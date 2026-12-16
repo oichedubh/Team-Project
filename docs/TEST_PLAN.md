@@ -172,3 +172,25 @@ How it was tested: Godot 4.8 headless with Dave's tests (27 of 27 passed), my ow
 - **Wave 20 boss is a wall.** A bot that keeps buying the best-value upgrade reached wave 20 after about 8 minutes, then still couldn't beat the boss after 30 minutes (Power 31, Toughness 30, Speed 9). The design aims for about 20 minutes.
 - **Why**: the wave 20 boss hits for 60 every 1.5 s (40 damage a second). With 730 health the hero lasts about 18 s, but needs about 29 s to deal 4,643 damage. Toughness adds a flat +20 a level while monster damage grows 14% a wave, so health falls behind.
 - Special powers (Stone Ward at wave 15, signature powers at wave 5) are not in this build yet and may close the gap, so re-check after Milestone 4 before tuning.
+
+## Results: classes, saving, balance pass 1, art and sound (PR 16 branch, tested 16 December 2026)
+
+**Verdict: PASS with one Major bug (B-004).** The PR 16 branch includes PRs 11 and 14. I tested it merged with the latest main.
+
+- **Automatic checks**: all 54 of Dave's tests pass on Godot 4.8 headless.
+- **B-001, B-002, B-003**: fixed and closed.
+- **Classes and picker (T-501 to T-506)**: pass. The picker shows on first launch and can't be closed without choosing; a class switch mid-wave waits for the wave to end; upgrades are kept.
+- **Saving (T-701 to T-703)**: pass, apart from B-004. A broken save file means a fresh start, not a crash.
+- **Art and sound**: all 14 sound files load. Screenshots show the right monster names (Goblin, Alpha Wolf), boss crowns, upgrade icons and locked power slots.
+- **Not tested yet**: special powers and offline earnings (Milestone 4).
+
+### Balance after pass 1 (no special powers yet)
+The same bot as before ran for 45 simulated minutes per class. It buys the best-value upgrade every second and tries the boss again after 2 minutes of practising.
+
+| Class | Wave 10 boss beaten | Wave 20 boss beaten | Best wave after 45 min |
+|-------|--------------------|---------------------|------------------------|
+| Knight | 5.8 min | 24.9 min | 29 |
+| Ranger | 5.8 min | 19.3 min | 30 (wave 30 reached at 41 min) |
+| Alchemist | 5.7 min | 22.1 min | 29 |
+
+This meets the design aims (wave 10 at about 5 minutes, wave 20 at about 20 minutes), even without special powers. The three classes are close, and the Ranger is slightly ahead. Special powers will speed things up, so I'll re-check once they're in. Paul expected about 18 minutes for wave 20 with powers.
