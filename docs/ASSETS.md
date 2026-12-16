@@ -1,0 +1,99 @@
+# Assets: Gatewarden
+
+Kept up to date by Steve (`steve-art-sound`). Every asset here is **original**: drawn or synthesised from scratch by the scripts in `tools/`, with no downloaded art, samples or fonts. To rebuild everything, run from the repository root (needs Python 3 with Pillow and numpy, plus ffmpeg for the music):
+
+```
+python3 tools/art/make_art.py
+python3 tools/sound/make_sounds.py
+python3 tools/sound/make_music.py
+```
+
+All files live inside the Godot project, so in Godot they are under `res://assets/...`.
+
+## Style
+
+- **Look**: flat storybook cartoon, bold dark-purple outlines (`#2B2340`), medieval fantasy, nothing gory.
+- **Facing**: heroes face **right**, monsters face **left**. Every frame has the character's feet on the same line (y = 178 of 192), so frames never jump.
+- **Sizes**: heroes and normal monsters are 192 × 192 per frame; bosses are 288 × 288 (1.5× bigger).
+
+| Colour | Hex | Used for |
+|--------|-----|----------|
+| Outline | `#2B2340` | every outline |
+| Royal blue / steel | `#2F5BC9` / `#B9C3CF` | Knight |
+| Forest green / leather | `#3E8E4A` / `#8A5A3B` | Ranger |
+| Purple / gold | `#7A4CC2` / `#FFC93C` | Alchemist |
+| Gold | `#FFC93C` | coins, crowns, cooldown ring |
+| Wood | `#A56B3F` | buttons, health-bar frames |
+| Parchment | `#F7E9C8` | panels |
+
+## Images (`game/assets/images/`)
+
+### Heroes: `heroes/hero_<class>_sheet.png`
+`hero_knight_sheet.png`, `hero_ranger_sheet.png`, `hero_alchemist_sheet.png`. Each is **1152 × 192: 6 frames of 192 × 192**, in this order:
+
+| Frame | 0 | 1 | 2 | 3 | 4 | 5 |
+|-------|---|---|---|---|---|---|
+| Animation | idle | idle | attack (wind-up) | attack (strike) | hurt (white flash) | hurt |
+
+The Ranger's strike frame shows the arrow flying; the Alchemist's shows the flask in the air.
+
+### Monsters: `monsters/<type>_sheet.png` and `monsters/boss_<name>_sheet.png`
+| Waves | Monster sheet (960 × 192) | Boss sheet (1440 × 288) |
+|-------|---------------------------|-------------------------|
+| 1–10 | `goblin_sheet.png` | `boss_goblin_chief_sheet.png` |
+| 11–20 | `wolf_sheet.png` | `boss_alpha_wolf_sheet.png` |
+| 21–30 | `bog_troll_sheet.png` | `boss_troll_king_sheet.png` |
+| 31–40 | `stone_golem_sheet.png` | `boss_golem_lord_sheet.png` |
+
+Each sheet has **5 frames**: 0 idle, 1 idle, 2 attack, 3 hurt (white flash), 4 beaten (puff of smoke).
+
+From wave 41 the four types repeat "with a darker tint": no extra files needed, just set the sprite's `modulate` to something like `Color(0.7, 0.7, 0.85)` (and darker again for the next cycle).
+
+### Effects, items and icons
+| File | Size | What it's for |
+|------|------|---------------|
+| `fx/smoke_puff_sheet.png` | 768 × 192, 4 frames | Smoke puff that grows and fades when a monster is beaten (play once, about 12 fps) |
+| `items/coin.png` | 32 × 32 | Gold coin for the top bar and drops |
+| `items/coin_spin_sheet.png` | 128 × 32, 4 frames | Spinning coin for drops |
+| `icons/icon_mighty_swing.png` | 64 × 64 | Knight's signature power |
+| `icons/icon_hunters_focus.png` | 64 × 64 | Ranger's signature power |
+| `icons/icon_fire_flask.png` | 64 × 64 | Alchemist's signature power |
+| `icons/icon_stone_ward.png` | 64 × 64 | Stone Ward |
+| `icons/icon_lucky_charm.png` | 64 × 64 | Lucky Charm |
+| `icons/icon_power.png`, `icon_toughness.png`, `icon_speed.png` | 64 × 64 | Stat upgrade buttons |
+
+### Background and UI
+| File | Size | What it's for |
+|------|------|---------------|
+| `background/gate_background.png` | 1280 × 720 | Full-screen backdrop: village gate on the left (the hero stands in front of it), dark forest on the right (monsters come from there). The upgrade panel can sit on top of the right side. |
+| `ui/button_normal.png`, `_hover`, `_pressed`, `_disabled` | 96 × 48 | Wooden buttons. Use as `StyleBoxTexture` with texture margins of 12 px so they stretch to any size. |
+| `ui/panel_parchment.png` | 96 × 96 | Parchment panel: `NinePatchRect` with patch margins of 24 px |
+| `ui/healthbar_under.png`, `healthbar_frame.png` | 200 × 24 | Health bar background and wooden frame (`TextureProgressBar` under / over) |
+| `ui/healthbar_fill_hero.png` (green), `_fill_monster` (red), `_fill_boss` (purple) | 200 × 24 | Health bar fill (`TextureProgressBar` progress) |
+| `ui/cooldown_ring_under.png`, `cooldown_ring_fill.png` | 80 × 80 | Cooldown ring round a 64 px power icon: `TextureProgressBar` with Fill Mode **Clockwise** |
+
+## Sounds (`game/assets/sounds/`)
+
+All effects are 16-bit mono WAV at 44.1 kHz. Music is OGG Vorbis.
+
+| File | Length | When it plays |
+|------|--------|---------------|
+| `sword_clang.wav` | 0.6 s | Knight's normal hit |
+| `arrow_thwip.wav` | 0.25 s | Ranger's normal hit |
+| `hit_thwack.wav` | 0.18 s | Alchemist's normal hit, and the click "cheer" hit |
+| `monster_grunt.wav` | 0.3 s | A monster hits the hero |
+| `smoke_poof.wav` | 0.45 s | A monster is beaten and vanishes |
+| `coin_clink.wav` | 0.35 s | Coins dropped / collected |
+| `upgrade_ding.wav` | 0.8 s | An upgrade or power is bought |
+| `boss_war_horn.wav` | 2.2 s | A boss wave starts |
+| `mighty_swing.wav` | 0.6 s | Mighty Swing fires |
+| `hunters_focus_hum.wav` | 0.8 s | Hunter's Focus starts |
+| `fire_flask.wav` | 0.9 s | Fire Flask hits |
+| `stone_ward_shimmer.wav` | 1.0 s | Stone Ward goes up |
+| `away_fanfare.wav` | 2.2 s | "While you were away" pop-up opens |
+| `music_village_loop.ogg` | 16 s | Background music: lute, drone and hand drum, 120 bpm. In the Import tab tick **Loop** and click Reimport. Play at about −8 dB so effects stand out. |
+
+Tip: hits happen every second or so, so give the hit sounds a little random pitch (`pitch_scale` between 0.9 and 1.1) so they don't sound repetitive.
+
+## Licences
+Everything is made by the scripts in `tools/` for this project. No third-party assets are used.
