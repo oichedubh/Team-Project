@@ -20,7 +20,7 @@ func _ready() -> void:
 	_add_heading("Training")
 	for kind in GameSettings.UPGRADES:
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(0, 62)
+		button.custom_minimum_size = Vector2(0, 56)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.icon = load(GameSettings.UPGRADES[kind]["icon"])
 		button.add_theme_font_size_override("font_size", 19)
@@ -131,7 +131,7 @@ func _process(_delta: float) -> void:
 func _add_heading(text: String) -> void:
 	var heading := Label.new()
 	heading.text = text
-	heading.add_theme_font_size_override("font_size", 26)
+	heading.add_theme_font_size_override("font_size", 22)
 	heading.add_theme_color_override("font_color", INK)
 	list.add_child(heading)
 

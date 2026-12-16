@@ -8,7 +8,7 @@ The game is built with [Godot](https://godotengine.org), a free game engine, usi
 2. Open Godot. In the Project Manager, click **Import**, pick this `game` folder (the one with `project.godot` in it), then **Import & Edit**.
 3. Press **F5** (or the ▶ Play button, top right) to run the game.
 
-On first launch, pick a class (Knight, Ranger or Alchemist). The hero then fights by themselves. Click the upgrade buttons to spend coins, click the enemy for a small "cheer" hit, press **Class** to switch class (it happens when the current wave ends), and press **Esc** to pause. Progress saves every 10 seconds and when you close the window.
+On first launch, pick a class (Knight, Ranger or Alchemist). The hero then fights by themselves. Click the upgrade buttons to spend coins, click the enemy for a small "cheer" hit, press **Class** to switch class (it happens when the current wave ends), and press **Esc** to pause. Progress saves every 10 seconds and when you close the window. From wave 5 you can unlock special powers in the panel; their rings fill up until they fire. When you come back after closing the game, a pop-up gives you the coins your hero earned while you were away.
 
 ## Where things are
 
@@ -19,10 +19,11 @@ On first launch, pick a class (Knight, Ranger or Alchemist). The hero then fight
 | `data/classes/*.tres` + `scripts/hero_class.gd` | One data file per hero class with its starting stats. Open one in Godot to edit it in the Inspector. |
 | `scripts/class_picker.gd` | The "Choose your hero" screen. |
 | `scenes/fighter.tscn` + `scripts/fighter.gd` | One fighter (box, name, health bar, attack timer). Used for both the hero and the enemy. |
-| `scripts/battle.gd` | The arena: fights, waves, bosses, losing and dropping back, cheer clicks, floating damage numbers. |
+| `scripts/battle.gd` | The arena: fights, waves, bosses, losing and dropping back, special power timers, cheer clicks, floating numbers. |
 | `scripts/hud.gd` | The top bar. |
-| `scripts/upgrade_panel.gd` | The upgrade buttons (made from the list in `game_settings.gd`) and locked special power slots. |
+| `scripts/upgrade_panel.gd` | The upgrade buttons and special power slots with cooldown rings (made from the lists in `game_settings.gd`). |
 | `scripts/pause_menu.gd` | The Esc menu. |
+| `scripts/away_popup.gd` | The "While you were away" pop-up. |
 | `scenes/main.tscn` | The screen layout: top bar, arena on the left, upgrade panel on the right, pause menu. |
 | `scripts/sound.gd` | Sound effects and music. Loaded automatically as `Sound`, so any script can call `Sound.play("coin_clink")`. |
 | `ui/theme.tres` | The wooden button look, used by every button in the game. |

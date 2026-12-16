@@ -47,7 +47,8 @@ var _saved_at := 0.0
 
 
 func _ready() -> void:
-	_reset_power_levels()
+	if power_levels.is_empty():
+		_reset_power_levels()
 	if load_game():
 		work_out_offline_coins()
 	_autosave_timer.wait_time = GameSettings.AUTOSAVE_EVERY
