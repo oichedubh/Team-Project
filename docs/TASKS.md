@@ -2,7 +2,7 @@
 
 Kept up to date by Tom (`tom-project-manager`).
 
-**Goal:** build a small, original browser game (plain HTML, CSS and JavaScript, opened from `game/index.html`).
+**Goal:** build a small, original 2D game in **Godot 4** (a free game engine), using GDScript (Godot's own simple scripting language). The Godot project lives in `game/`.
 
 **Where we are:** Milestone 1. Paul is pitching concepts. Once Ciaran picks one, Tom fills in the `[concept]` gaps below and adds game-specific tasks.
 
@@ -18,10 +18,10 @@ Kept up to date by Tom (`tom-project-manager`).
 | # | Milestone | You can… |
 |---|-----------|----------|
 | M1 | Pick the idea | read a one-page design for the game we chose |
-| M2 | First playable | open the game in a browser and play it with coloured boxes |
+| M2 | First playable | press Play in Godot and play it with coloured boxes |
 | M3 | Looks and sounds | play it with real sprites, colours and sound |
 | M4 | Tested and fixed | play it with no known major bugs |
-| M5 | Polish and share | share a link with a friend |
+| M5 | Polish and share | send a friend a link to play it in their browser |
 
 ## Tasks
 
@@ -38,8 +38,9 @@ Kept up to date by Tom (`tom-project-manager`).
 
 | ID | Owner | Task | Done when | Status |
 |----|-------|------|-----------|--------|
-| T-010 | Dave | Set up `game/`: `index.html`, a canvas, a game loop and a settings file | Page opens with no errors in the browser console | To do |
-| T-011 | Dave | Player moves with the controls in the design | Player box moves on screen with the right keys | To do |
+| T-009 | Ciaran | Install Godot 4 (latest stable, standard version) from godotengine.org | Godot opens on your computer |
+| T-010 | Dave | Set up the Godot project in `game/`: main scene, player scene and a settings script for all the game numbers | Project opens in Godot and Play (F5) runs with no errors in the Output panel | To do |
+| T-011 | Dave | Player moves with the controls in the design (set up in Godot's Input Map) | Player box moves on screen with the right keys | To do |
 | T-012 | Dave | [concept] Main object(s): enemies, items or obstacles | They appear and behave as the design says | To do |
 | T-013 | Dave | Win, lose and score rules | Score shows on screen; the game ends and can restart | To do |
 | T-014 | Mike | Play the first version and report bugs | Bugs listed in `docs/BUGS.md` | To do |
@@ -51,13 +52,13 @@ Kept up to date by Tom (`tom-project-manager`).
 | T-020 | Steve | Colour palette and player sprite | Files in `assets/images/`, listed in `docs/ASSETS.md` | To do |
 | T-021 | Steve | [concept] Sprites for the other objects and background | Files in `assets/images/`, listed in `docs/ASSETS.md` | To do |
 | T-022 | Steve | Sound effects (for example jump, hit, score) and one short music loop | Files in `assets/sounds/`, listed in `docs/ASSETS.md` | To do |
-| T-023 | Dave | Swap the boxes for Steve's art and add the sounds | The game uses the new assets with no errors | To do |
+| T-023 | Dave | Import Steve's art and sounds into Godot and swap out the boxes | The game uses the new assets with no errors | To do |
 
 ### M4: Tested and fixed
 
 | ID | Owner | Task | Done when | Status |
 |----|-------|------|-----------|--------|
-| T-030 | Mike | Full test pass in two browsers | Every problem is in `docs/BUGS.md` | To do |
+| T-030 | Mike | Full test pass, in Godot and in a web export | Every problem is in `docs/BUGS.md` | To do |
 | T-031 | Dave | Fix Critical and Major bugs | Those bugs are `Fixed (needs retest)` | To do |
 | T-032 | Mike | Retest the fixes | No open Critical or Major bugs | To do |
 | T-033 | Paul | Tune the numbers (speed, difficulty) from Mike's notes | Settings updated; Mike agrees it feels fair | To do |
@@ -67,8 +68,12 @@ Kept up to date by Tom (`tom-project-manager`).
 | ID | Owner | Task | Done when | Status |
 |----|-------|------|-----------|--------|
 | T-040 | Dave | Title screen and "how to play" text | Game starts on a title screen | To do |
-| T-041 | Dave | Publish the game online (for example GitHub Pages, a free host) | A link opens the game | To do |
-| T-042 | Mike | Final check on the live link | Mike signs it off | To do |
+| T-041 | Dave | Export to web (HTML5) and publish it (for example on itch.io, free) | A link opens the game in a browser | To do |
+| T-042 | Mike | Final check on the live link | Mike signs it off |
+
+## Notes
+
+- Godot words: a **scene** is a reusable piece of the game (the player, an enemy, a level); a **node** is one building block inside a scene; **export** means turning the project into something people can play without Godot. To do |
 
 ## Later
 
