@@ -1,4 +1,4 @@
-"""Steve's sound generator for Cape Camp.
+"""Steve's sound generator for Gatewarden.
 
 Every sound is synthesised from scratch with numpy (no samples), then saved
 as 16-bit mono 44.1 kHz WAV for Godot. Run from the repository root:
@@ -147,38 +147,7 @@ def upgrade_ding():
     return out
 
 
-def enemy_defeat_boing():
-    d = 0.6
-    n = int(SR * d)
-    t = t_of(d)
-    f = 220 + 160 * np.sin(2 * np.pi * 9 * t) * np.exp(-t * 4) + 200 * t
-    s = tone(f, d, "triangle") * env(n, 0.002, 0.25)
-    pop = lowpass(noise(0.05), 3000) * env(int(SR * 0.05), 0.0005, 0.01)
-    return mix(s, pop * 0.8)
 
-
-def boss_alarm():
-    """A heraldic two-note horn call, played twice."""
-    d = 1.6
-    out = np.zeros(int(SR * d))
-    for k, (m, st, ln) in enumerate(((60, 0.0, 0.18), (67, 0.2, 0.5), (60, 0.8, 0.18), (67, 1.0, 0.55))):
-        n = int(SR * ln)
-        f = note(m) * (1 + 0.004 * np.sin(2 * np.pi * 5.5 * t_of(ln)))
-        s = tone(f, ln, "saw") + 0.5 * tone(f * 1.005, ln, "saw")
-        s = lowpass(s, 1800) * env(n, 0.03, None, 0.6)
-        out += at(s, st, d)
-    drum = lowpass(noise(0.25), 400) * env(int(SR * 0.25), 0.001, 0.08)
-    out += at(drum * 1.5, 0.0, d) + at(drum * 1.5, 0.8, d)
-    return out
-
-
-def ground_pound_thud():
-    d = 0.7
-    n = int(SR * d)
-    boom = tone(np.linspace(90, 35, n), d) * env(n, 0.001, 0.18)
-    rumble = lowpass(noise(d), 250) * env(n, 0.002, 0.25)
-    debris = highpass(lowpass(noise(d), 3000), 800) * env(n, 0.01, 0.08)
-    return mix(boom * 1.2, rumble * 2.5, at(debris * 0.4, 0.04, d))
 
 
 def blur_rush_whoosh():
@@ -191,50 +160,147 @@ def blur_rush_whoosh():
     return s
 
 
-def zap_buzz():
-    d = 0.4
+
+
+
+def sword_clang():
+    """Metal on metal: inharmonic ringing partials plus a sharp click."""
+    d = 0.6
+    n = int(SR * d)
+    out = np.zeros(n)
+    for f, a, dec in ((1250, 1.0, 0.18), (1870, 0.7, 0.12), (2930, 0.5, 0.09), (4100, 0.35, 0.06), (620, 0.4, 0.1)):
+        out += a * tone(f * (1 + 0.002 * rng.uniform(-1, 1)), d) * env(n, 0.0005, dec)
+    click = highpass(noise(0.02), 2000) * env(int(SR * 0.02), 0.0002, 0.004)
+    thud = tone(np.linspace(160, 80, int(SR * 0.08)), 0.08) * env(int(SR * 0.08), 0.0005, 0.03)
+    return mix(out * 0.6, click * 1.2, thud * 0.8)
+
+
+def arrow_thwip():
+    d = 0.25
+    n = int(SR * d)
+    twang = tone(np.linspace(240, 190, n), d, "triangle") * env(n, 0.001, 0.06)
+    hiss = lowpass(highpass(noise(d), 1500), np.linspace(7000, 2000, n)) * env(n, 0.01, 0.07)
+    return mix(twang * 0.8, hiss * 0.9)
+
+
+def monster_grunt():
+    """A short, silly 'hrrmph' made from a growly vowel."""
+    d = 0.32
     n = int(SR * d)
     t = t_of(d)
-    f = 520 + 380 * np.sin(2 * np.pi * 30 * t)
-    s = tone(f, d, "square") * env(n, 0.002, 0.12)
-    crackle = highpass(noise(d), 3000) * (rng.uniform(0, 1, n) > 0.92) * env(n, 0.001, 0.1)
-    return mix(lowpass(s, 3500), crackle * 0.8)
+    f0 = 110 + 40 * np.sin(np.pi * t / d) - 30 * t / d
+    src = tone(f0, d, "saw") + 0.3 * noise(d)
+    s = lowpass(src, 900) + 0.5 * lowpass(highpass(src, 500), 1400)
+    wob = 1 + 0.3 * np.sin(2 * np.pi * 28 * t)
+    return s * wob * env(n, 0.02, None, 1.5)
 
 
-def shield_bloop():
-    d = 0.4
+def smoke_poof():
+    d = 0.45
     n = int(SR * d)
-    f = np.linspace(300, 900, n) ** 1.0
-    s = tone(f, d) * env(n, 0.004, 0.12)
-    s2 = tone(f * 1.5, d) * env(n, 0.004, 0.08) * 0.3
-    return mix(s, s2)
+    pop = tone(np.linspace(500, 120, int(SR * 0.06)), 0.06) * env(int(SR * 0.06), 0.0005, 0.02)
+    hiss = lowpass(noise(d), np.linspace(3000, 300, n)) * env(n, 0.005, 0.12)
+    sparkle = np.zeros(n)
+    for k, m in enumerate((96, 100, 103)):
+        b = tone(note(m), 0.2) * env(int(SR * 0.2), 0.001, 0.05)
+        sparkle += at(b, 0.08 + k * 0.05, d)
+    return mix(pop * 1.2, hiss * 1.3, sparkle * 0.25)
 
 
-def away_jingle():
-    """Cheerful little lute flourish ending on a chord."""
-    seq = [(67, 0.0), (71, 0.12), (74, 0.24), (79, 0.36), (78, 0.54), (79, 0.66)]
-    d = 2.0
+def boss_war_horn():
+    """A deep two-note war horn with a drum hit, played twice."""
+    d = 2.2
     out = np.zeros(int(SR * d))
-    for m, st in seq:
-        out += at(pluck(note(m), 0.6, 0.7), st, d)
-    for m in (55, 62, 67, 71, 74):
-        out += at(pluck(note(m), 1.2, 0.5) * 0.7, 0.9 + (m - 55) * 0.004, d)
-    bell = tone(note(91), 1.0) * env(int(SR * 1.0), 0.002, 0.3) * 0.3
-    out += at(bell, 0.9, d)
+    for m, st, ln in ((45, 0.0, 0.45), (52, 0.5, 0.6), (45, 1.15, 0.4), (52, 1.6, 0.6)):
+        n = int(SR * ln)
+        f = note(m) * (1 + 0.006 * np.sin(2 * np.pi * 5 * t_of(ln)))
+        s = tone(f, ln, "saw") + 0.6 * tone(f * 1.006, ln, "saw") + 0.3 * tone(f * 2, ln, "saw")
+        s = lowpass(s, 1100) * env(n, 0.06, None, 0.5)
+        out += at(s, st, d)
+    drum = (lowpass(noise(0.4), 220) * 2 + tone(np.linspace(70, 45, int(SR * 0.4)), 0.4)) * env(int(SR * 0.4), 0.001, 0.1)
+    out += at(drum * 1.2, 0.0, d) + at(drum * 1.2, 1.15, d)
+    return out
+
+
+def mighty_swing():
+    d = 0.6
+    whoosh = blur_rush_whoosh()[: int(SR * 0.3)]
+    n2 = int(SR * 0.35)
+    thud = tone(np.linspace(110, 40, n2), 0.35) * env(n2, 0.001, 0.1)
+    rumble = lowpass(noise(0.35), 300) * env(n2, 0.001, 0.12)
+    return mix(at(whoosh * 0.9, 0.0, d), at(thud * 1.2 + rumble * 2.0, 0.22, d))
+
+
+def hunters_focus_hum():
+    """A bowstring pulled tight, humming and rising."""
+    d = 0.8
+    n = int(SR * d)
+    t = t_of(d)
+    f = 180 + 120 * (t / d) ** 0.6
+    s = tone(f, d, "triangle") + 0.4 * tone(f * 2, d) + 0.2 * tone(f * 3.01, d)
+    trem = 0.8 + 0.2 * np.sin(2 * np.pi * 7 * t)
+    creak = lowpass(noise(d), 1200) * 0.15
+    return (s * trem + creak) * env(n, 0.1, None, 1.2)
+
+
+def fire_flask():
+    """Glass smash, then a whoosh of flame and fizzing."""
+    d = 0.9
+    n = int(SR * d)
+    smash = np.zeros(int(SR * 0.25))
+    for k in range(14):
+        f = rng.uniform(2500, 7000)
+        st = rng.uniform(0, 0.06)
+        ln = rng.uniform(0.05, 0.15)
+        b = tone(f, ln) * env(int(SR * ln), 0.0005, ln / 4)
+        smash += at(b, st, 0.25)
+    smash += highpass(noise(0.25), 3000) * env(int(SR * 0.25), 0.0005, 0.03)
+    flame = lowpass(noise(d), 900 + 600 * np.sin(np.pi * t_of(d) / d)) * env(n, 0.05, None, 1.5)
+    fizz = highpass(noise(d), 5000) * (rng.uniform(0, 1, n) > 0.7) * env(n, 0.1, None, 2)
+    return mix(smash * 0.7, at(flame * 1.6, 0.04, d), at(fizz * 0.3, 0.1, d))
+
+
+def stone_ward_shimmer():
+    """A rocky thunk, then magical shimmering bells."""
+    d = 1.0
+    thunk = (tone(np.linspace(140, 70, int(SR * 0.12)), 0.12) + lowpass(noise(0.12), 600)) * env(int(SR * 0.12), 0.001, 0.04)
+    out = at(thunk, 0, d)
+    for k, m in enumerate((79, 83, 86, 91, 95)):
+        ln = d - 0.06 - k * 0.06
+        b = (tone(note(m), ln) + 0.3 * tone(note(m) * 2.01, ln)) * env(int(SR * ln), 0.005, 0.25)
+        b *= 0.8 + 0.2 * np.sin(2 * np.pi * 9 * t_of(ln))
+        out += at(b * 0.35, 0.06 + k * 0.06, d)
+    return out
+
+
+def away_fanfare():
+    """Trumpet-ish fanfare: da-da-da-daaa, then a lute chord."""
+    d = 2.2
+    out = np.zeros(int(SR * d))
+    for m, st, ln in ((67, 0.0, 0.12), (67, 0.15, 0.12), (67, 0.3, 0.12), (72, 0.45, 0.35), (71, 0.85, 0.15), (72, 1.02, 0.7)):
+        n = int(SR * ln)
+        f = note(m) * (1 + 0.004 * np.sin(2 * np.pi * 6 * t_of(ln)))
+        s = lowpass(tone(f, ln, "saw") + 0.5 * tone(f * 1.004, ln, "saw"), 2600) * env(n, 0.015, None, 0.7)
+        out += at(s * 0.6, st, d)
+    for k, m in enumerate((48, 55, 60, 64, 67)):
+        out += at(pluck(note(m), 1.1, 0.5) * 0.5, 1.02 + k * 0.012, d)
     return out
 
 
 def main():
-    save(hit_thwack(), "hit_thwack.wav")
-    save(enemy_defeat_boing(), "enemy_defeat_boing.wav")
+    save(sword_clang(), "sword_clang.wav")
+    save(arrow_thwip(), "arrow_thwip.wav")
+    save(monster_grunt(), "monster_grunt.wav")
+    save(smoke_poof(), "smoke_poof.wav")
     save(coin_clink(), "coin_clink.wav")
     save(upgrade_ding(), "upgrade_ding.wav")
-    save(boss_alarm(), "boss_alarm.wav")
-    save(ground_pound_thud(), "ground_pound_thud.wav")
-    save(blur_rush_whoosh(), "blur_rush_whoosh.wav")
-    save(zap_buzz(), "zap_buzz.wav")
-    save(shield_bloop(), "shield_bloop.wav")
-    save(away_jingle(), "away_jingle.wav")
+    save(boss_war_horn(), "boss_war_horn.wav")
+    save(mighty_swing(), "mighty_swing.wav")
+    save(hunters_focus_hum(), "hunters_focus_hum.wav")
+    save(fire_flask(), "fire_flask.wav")
+    save(stone_ward_shimmer(), "stone_ward_shimmer.wav")
+    save(away_fanfare(), "away_fanfare.wav")
+    save(hit_thwack(), "hit_thwack.wav")
 
 
 if __name__ == "__main__":

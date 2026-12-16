@@ -1,4 +1,4 @@
-"""Steve's music loop for Cape Camp: a cheerful medieval tune.
+"""Steve's music loop for Gatewarden: a cheerful medieval tune.
 
 Plucked lute melody, a soft drone and a tabor (hand drum), in D Dorian at
 120 beats per minute, 8 bars long so it loops cleanly. Saves a WAV, then
@@ -66,9 +66,9 @@ def main():
     # fold the ringing tail back onto the start so the loop is seamless
     loop = full[:n].copy()
     loop[: len(tail)] += full[n:]
-    wav = os.path.join(OUT_DIR, "music_camp_loop.wav")
-    save(loop, "music_camp_loop.wav", peak=0.7)
-    ogg = os.path.join(OUT_DIR, "music_camp_loop.ogg")
+    wav = os.path.join(OUT_DIR, "music_village_loop.wav")
+    save(loop, "music_village_loop.wav", peak=0.7)
+    ogg = os.path.join(OUT_DIR, "music_village_loop.ogg")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis", "-q:a", "5", ogg], check=True)
     os.remove(wav)
     print(ogg)
