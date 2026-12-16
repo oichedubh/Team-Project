@@ -1,0 +1,2 @@
+# Godot's cache folder. It rebuilds itself, so never commit it.
+.godot/

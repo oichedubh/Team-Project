@@ -8,7 +8,7 @@ A game built by a small team of AI agents, each with its own job.
 |-------|------|----------------------|
 | **Tom** (`tom-project-manager`) | Project manager | Plans the work, splits it into tasks, says who does what next. Keeps `docs/TASKS.md`. |
 | **Paul** (`paul-game-designer`) | Game designer | The game idea, rules, controls, levels and balance. Keeps `docs/GAME_DESIGN.md`. |
-| **Dave** (`dave-programmer`) | Programmer | Writes the game code in `game/` and fixes bugs. |
+| **Dave** (`dave-programmer`) | Programmer | Writes the game in Godot 4.8 (GDScript) in `game/` and fixes bugs. |
 | **Steve** (`steve-art-sound`) | Art and sound | Original sprites, colours, sound effects and music in `assets/`. Keeps `docs/ASSETS.md`. |
 | **Mike** (`mike-qa-tester`) | QA tester | Tests the game and writes bug reports in `docs/BUGS.md`. |
 
