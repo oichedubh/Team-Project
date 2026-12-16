@@ -1,37 +1,204 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/battle.gd" id="2_battle"]
+[ext_resource type="PackedScene" path="res://scenes/fighter.tscn" id="3_fighter"]
+[ext_resource type="Script" path="res://scripts/upgrade_panel.gd" id="4_upgrades"]
+[ext_resource type="Script" path="res://scripts/pause_menu.gd" id="5_pause"]
 
-[node name="Main" type="Node2D"]
-process_mode = 3
-script = ExtResource("1_main")
-
-[node name="Background" type="ColorRect" parent="."]
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 0
 offset_right = 1280.0
 offset_bottom = 720.0
-color = Color(0.165, 0.165, 0.227, 1)
 
-[node name="Title" type="Label" parent="."]
+[node name="HUD" type="ColorRect" parent="."]
+layout_mode = 0
 offset_right = 1280.0
-offset_bottom = 720.0
-theme_override_font_sizes/font_size = 40
-text = "Cape Camp"
-horizontal_alignment = 1
+offset_bottom = 80.0
+color = Color(0.13, 0.15, 0.25, 1)
+script = ExtResource("1_hud")
+
+[node name="CoinsLabel" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 16.0
+offset_right = 324.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 30
+text = "Coins: 0"
 vertical_alignment = 1
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="WaveLabel" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 16.0
+offset_right = 600.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 30
+text = "Wave: 1"
+vertical_alignment = 1
 
-[node name="PauseLabel" type="Label" parent="UI"]
+[node name="BestLabel" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 620.0
+offset_top = 16.0
+offset_right = 860.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 30
+text = "Best: 1"
+vertical_alignment = 1
+
+[node name="ClassButton" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 1100.0
+offset_top = 16.0
+offset_right = 1256.0
+offset_bottom = 64.0
+tooltip_text = "Choosing a class comes in the next version"
+disabled = true
+text = "Class"
+
+[node name="Arena" type="Control" parent="."]
+layout_mode = 0
+offset_top = 80.0
+offset_right = 800.0
+offset_bottom = 720.0
+script = ExtResource("2_battle")
+
+[node name="Sky" type="ColorRect" parent="Arena"]
+layout_mode = 0
+offset_right = 800.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0.55, 0.78, 0.95, 1)
+
+[node name="Grass" type="ColorRect" parent="Arena"]
+layout_mode = 0
+offset_top = 460.0
+offset_right = 800.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0.4, 0.7, 0.35, 1)
+
+[node name="Hero" parent="Arena" instance=ExtResource("3_fighter")]
+offset_left = 130.0
+offset_top = 280.0
+offset_right = 270.0
+offset_bottom = 460.0
+
+[node name="Enemy" parent="Arena" instance=ExtResource("3_fighter")]
+offset_left = 530.0
+offset_top = 280.0
+offset_right = 670.0
+offset_bottom = 460.0
+tooltip_text = "Click for a cheer hit!"
+mouse_default_cursor_shape = 2
+
+[node name="WaveProgressLabel" type="Label" parent="Arena"]
+layout_mode = 0
+offset_top = 24.0
+offset_right = 800.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(0.1, 0.1, 0.2, 1)
+theme_override_font_sizes/font_size = 28
+text = "Wave 1"
+horizontal_alignment = 1
+
+[node name="BossTimerLabel" type="Label" parent="Arena"]
 visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -60.0
-offset_top = -20.0
-offset_right = 60.0
-offset_bottom = 20.0
-theme_override_font_sizes/font_size = 32
+layout_mode = 0
+offset_top = 70.0
+offset_right = 800.0
+offset_bottom = 110.0
+theme_override_colors/font_color = Color(0.8, 0.1, 0.1, 1)
+theme_override_font_sizes/font_size = 26
+text = "Boss time left: 30 s"
+horizontal_alignment = 1
+
+[node name="TryBossButton" type="Button" parent="Arena"]
+visible = false
+layout_mode = 0
+offset_left = 290.0
+offset_top = 530.0
+offset_right = 510.0
+offset_bottom = 590.0
+theme_override_font_sizes/font_size = 22
+text = "Try boss again"
+
+[node name="DamageNumbers" type="Control" parent="Arena"]
+layout_mode = 0
+offset_right = 800.0
+offset_bottom = 640.0
+mouse_filter = 2
+
+[node name="BossTimer" type="Timer" parent="Arena"]
+one_shot = true
+
+[node name="UpgradePanel" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 800.0
+offset_top = 80.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.18, 0.2, 0.3, 1)
+script = ExtResource("4_upgrades")
+
+[node name="List" type="VBoxContainer" parent="UpgradePanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 456.0
+offset_bottom = 620.0
+theme_override_constants/separation = 14
+
+[node name="PauseMenu" type="Control" parent="."]
+process_mode = 3
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+script = ExtResource("5_pause")
+
+[node name="Dim" type="ColorRect" parent="PauseMenu"]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0, 0, 0, 0.6)
+
+[node name="Card" type="ColorRect" parent="PauseMenu"]
+layout_mode = 0
+offset_left = 460.0
+offset_top = 190.0
+offset_right = 820.0
+offset_bottom = 500.0
+color = Color(0.18, 0.2, 0.3, 1)
+
+[node name="Box" type="VBoxContainer" parent="PauseMenu"]
+layout_mode = 0
+offset_left = 490.0
+offset_top = 220.0
+offset_right = 790.0
+offset_bottom = 470.0
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="PauseMenu/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
 text = "Paused"
 horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="PauseMenu/Box"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Resume"
+
+[node name="SoundToggle" type="CheckButton" parent="PauseMenu/Box"]
+layout_mode = 2
+button_pressed = true
+text = "Sound"
+
+[node name="QuitButton" type="Button" parent="PauseMenu/Box"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Quit"
