@@ -14,6 +14,10 @@ const ENEMY_BAR := preload("res://assets/images/ui/healthbar_fill_monster.png")
 const BOSS_BAR := preload("res://assets/images/ui/healthbar_fill_boss.png")
 
 var enemies_beaten_this_wave := 0
+## Seconds counted towards each special power's next use (power id -> seconds).
+var power_charge := {}
+var _rush_time_left := 0.0 # Hunter's Focus
+var _ward_time_left := 0.0 # Stone Ward
 var _last_cheer_time := -1.0
 # Goes up every time a new fight starts. A delayed step checks it, so a step
 # left over from an older fight (e.g. after "Try boss again") does nothing.
@@ -51,15 +55,111 @@ func _setup_hero() -> void:
 	hero.set_health_bar_fill(HERO_BAR)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not boss_timer.is_stopped():
 		boss_timer_label.text = "Boss time left: %d s" % ceili(boss_timer.time_left)
+	# Power timers only count while a monster is on screen and fighting
+	# (design Clarification 16). This whole node stops while paused.
+	if _is_fighting():
+		_tick_powers(delta)
+
+
+func _is_fighting() -> bool:
+	return enemy.visible and enemy.is_alive() and not enemy.attack_timer.is_stopped()
+
+
+# --- Special powers ---
+
+## How full a power's cooldown ring is, from 0 to 1 (for the panel).
+func power_progress(id: String) -> float:
+	var cooldown: float = GameSettings.POWERS[id]["cooldown"]
+	if Game.power_level(id) <= 0 or cooldown <= 0.0:
+		return 0.0
+	return clampf(power_charge.get(id, 0.0) / cooldown, 0.0, 1.0)
+
+
+func is_ward_up() -> bool:
+	return _ward_time_left > 0.0
+
+
+func is_rush_on() -> bool:
+	return _rush_time_left > 0.0
+
+
+# The powers that fire on a timer right now: the class's signature power and
+# Stone Ward, if unlocked. (Lucky Charm is always on, so it has no timer.)
+func _timed_powers() -> Array:
+	var ids := []
+	for slot in GameSettings.POWER_SLOTS:
+		var id := Game.power_in_slot(slot)
+		if Game.power_level(id) > 0 and GameSettings.POWERS[id]["cooldown"] > 0.0:
+			ids.append(id)
+	return ids
+
+
+func _tick_powers(delta: float) -> void:
+	if _rush_time_left > 0.0:
+		_rush_time_left -= delta
+		if _rush_time_left <= 0.0:
+			_set_rush(false)
+	if _ward_time_left > 0.0:
+		_ward_time_left -= delta
+		if _ward_time_left <= 0.0:
+			_set_ward_look(false)
+	for id in _timed_powers():
+		power_charge[id] = power_charge.get(id, 0.0) + delta
+		if power_charge[id] >= GameSettings.POWERS[id]["cooldown"]:
+			power_charge[id] = 0.0
+			_fire_power(id)
+			if not _is_fighting():
+				return # that hit beat the monster
+
+
+func _fire_power(id: String) -> void:
+	var power: Dictionary = GameSettings.POWERS[id]
+	var amount := GameSettings.power_amount(id, Game.power_level(id))
+	if power["sound"] != "":
+		Sound.play(power["sound"])
+	_show_floating_text(power["name"] + "!", hero.position + Vector2(-40, -120), Color(0.75, 0.9, 1))
+	match power["kind"]:
+		"strike":
+			enemy.take_damage(roundi(Game.hero_power() * amount))
+		"rush":
+			_rush_time_left = amount
+			_set_rush(true)
+		"ward":
+			_ward_time_left = amount
+			_set_ward_look(true)
+
+
+# Hunter's Focus halves the attack time. It may go below the normal 0.3 s
+# floor, down to 0.15 s (design Clarification 3).
+func _set_rush(on: bool) -> void:
+	var time := Game.hero_attack_time()
+	if on:
+		time = maxf(GameSettings.MIN_ATTACK_TIME_WITH_HUNTERS_FOCUS, time / 2.0)
+	hero.set_attack_time(time)
+
+
+func _set_ward_look(on: bool) -> void:
+	hero.sprite.self_modulate = Color(0.6, 0.8, 1.3) if on else Color.WHITE
+
+
+## Powers restart from empty at the start of each wave and after a loss.
+func _reset_powers() -> void:
+	power_charge.clear()
+	if _rush_time_left > 0.0:
+		_rush_time_left = 0.0
+		_set_rush(false)
+	_ward_time_left = 0.0
+	_set_ward_look(false)
 
 
 func start_wave(wave: int) -> void:
 	Game.set_wave(wave)
 	Game.apply_pending_class() # a class picked mid-wave switches now
 	enemies_beaten_this_wave = 0
+	_reset_powers()
 	hero.heal_full() # heal between waves, not between enemies
 	try_boss_button.visible = Game.farming
 	_start_next_fight()
@@ -99,6 +199,9 @@ func _on_hero_attacked(damage: int) -> void:
 
 func _on_enemy_attacked(damage: int) -> void:
 	Sound.play("monster_grunt", true)
+	if is_ward_up():
+		_show_floating_text("Blocked", hero.position + Vector2(20, 20), Color(0.75, 0.9, 1))
+		return
 	# A tie: this hit would knock the hero out, but the hero's own hit is also
 	# due this very frame and would beat the enemy. The design says the hero
 	# wins and is left on 1 health.
@@ -171,6 +274,8 @@ func _on_enemy_clicked() -> void:
 
 func _apply_hero_stats() -> void:
 	hero.set_stats(Game.hero_max_health(), Game.hero_power(), Game.hero_attack_time())
+	if is_rush_on():
+		_set_rush(true) # keep Hunter's Focus going after a Speed upgrade
 
 
 ## Waits a moment between fights. Returns false if another fight started

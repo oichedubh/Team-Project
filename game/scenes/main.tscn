@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/battle.gd" id="2_battle"]
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/images/background/gate_background.png" id="8_background"]
 [ext_resource type="Texture2D" path="res://assets/images/items/coin.png" id="9_coin"]
 [ext_resource type="Texture2D" path="res://assets/images/ui/panel_parchment.png" id="10_parchment"]
+[ext_resource type="Script" path="res://scripts/away_popup.gd" id="11_away"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -176,7 +177,7 @@ offset_left = 28.0
 offset_top = 22.0
 offset_right = 428.0
 offset_bottom = 600.0
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="ClassPicker" type="Control" parent="."]
 layout_mode = 0
@@ -215,6 +216,60 @@ offset_top = 610.0
 offset_right = 740.0
 offset_bottom = 662.0
 text = "Cancel"
+
+[node name="AwayPopup" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+script = ExtResource("11_away")
+
+[node name="Dim" type="ColorRect" parent="AwayPopup"]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0, 0, 0, 0.6)
+
+[node name="Card" type="NinePatchRect" parent="AwayPopup"]
+layout_mode = 0
+offset_left = 380.0
+offset_top = 220.0
+offset_right = 900.0
+offset_bottom = 480.0
+texture = ExtResource("10_parchment")
+patch_margin_left = 24
+patch_margin_top = 24
+patch_margin_right = 24
+patch_margin_bottom = 24
+
+[node name="CoinIcon" type="TextureRect" parent="AwayPopup/Card"]
+layout_mode = 0
+offset_left = 244.0
+offset_top = 28.0
+offset_right = 276.0
+offset_bottom = 60.0
+texture = ExtResource("9_coin")
+
+[node name="Message" type="Label" parent="AwayPopup/Card"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 70.0
+offset_right = 490.0
+offset_bottom = 160.0
+theme_override_colors/font_color = Color(0.17, 0.14, 0.25, 1)
+theme_override_font_sizes/font_size = 24
+text = "While you were away, your hero earned
+0 coins!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CollectButton" type="Button" parent="AwayPopup/Card"]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 180.0
+offset_right = 350.0
+offset_bottom = 232.0
+theme_override_font_sizes/font_size = 22
+text = "Collect"
 
 [node name="PauseMenu" type="Control" parent="."]
 process_mode = 3

@@ -88,22 +88,32 @@ const CHEER_MIN_GAP := 0.2 # seconds
 # and is left on this much health.
 const TIE_HERO_HEALTH := 1
 
-# --- Special powers (shown as locked slots for now; they arrive in Milestone 4).
-const SPECIAL_POWERS := [
-	# The first slot is the current class's signature power (name and icon
-	# come from its data file).
-	{"name": "Signature power", "unlock_wave": 5, "cost": 100, "cost_growth": 1.6, "icon": ""},
-	{"name": "Stone Ward", "unlock_wave": 15, "cost": 1000, "cost_growth": 1.8,
-		"icon": "res://assets/images/icons/icon_stone_ward.png"},
-	{"name": "Lucky Charm", "unlock_wave": 25, "cost": 5000, "cost_growth": 2.0,
-		"icon": "res://assets/images/icons/icon_lucky_charm.png"},
-]
-const MIGHTY_SWING := {"cooldown": 8.0, "power_multiplier": 5.0, "per_level": 1.0}
-const HUNTERS_FOCUS := {"cooldown": 10.0, "duration": 3.0, "per_level": 0.5}
-const FIRE_FLASK := {"cooldown": 6.0, "power_multiplier": 3.0, "per_level": 0.5}
-const STONE_WARD := {"cooldown": 15.0, "duration": 3.0, "per_level": 0.5}
-# Coin bonuses add together: Alchemist +20% and Lucky Charm +50% = ×1.7.
-const LUCKY_CHARM := {"coin_bonus": 0.5, "per_level": 0.25}
+# --- Special powers (design section 5). Unlock by reaching the wave AND
+# paying "cost"; that's level 1. Level n+1 costs cost × cost_growth^n.
+# "kind" says what the power does:
+#   strike: every cooldown, a hit for (amount + per_level × (level−1)) × Power
+#   rush:   every cooldown, attack time halved for (amount + per_level × (level−1)) s
+#   ward:   every cooldown, blocks all damage for (amount + per_level × (level−1)) s
+#   coins:  always on, +(amount + per_level × (level−1)) coins (added to other bonuses)
+const POWERS := {
+	"mighty_swing": {"name": "Mighty Swing", "kind": "strike", "cooldown": 8.0,
+		"amount": 5.0, "per_level": 1.0, "unlock_wave": 5, "cost": 100, "cost_growth": 1.6,
+		"icon": "res://assets/images/icons/icon_mighty_swing.png", "sound": "mighty_swing"},
+	"hunters_focus": {"name": "Hunter's Focus", "kind": "rush", "cooldown": 10.0,
+		"amount": 3.0, "per_level": 0.5, "unlock_wave": 5, "cost": 100, "cost_growth": 1.6,
+		"icon": "res://assets/images/icons/icon_hunters_focus.png", "sound": "hunters_focus_hum"},
+	"fire_flask": {"name": "Fire Flask", "kind": "strike", "cooldown": 6.0,
+		"amount": 3.0, "per_level": 0.5, "unlock_wave": 5, "cost": 100, "cost_growth": 1.6,
+		"icon": "res://assets/images/icons/icon_fire_flask.png", "sound": "fire_flask"},
+	"stone_ward": {"name": "Stone Ward", "kind": "ward", "cooldown": 15.0,
+		"amount": 3.0, "per_level": 0.5, "unlock_wave": 15, "cost": 1000, "cost_growth": 1.8,
+		"icon": "res://assets/images/icons/icon_stone_ward.png", "sound": "stone_ward_shimmer"},
+	"lucky_charm": {"name": "Lucky Charm", "kind": "coins", "cooldown": 0.0,
+		"amount": 0.5, "per_level": 0.25, "unlock_wave": 25, "cost": 5000, "cost_growth": 2.0,
+		"icon": "res://assets/images/icons/icon_lucky_charm.png", "sound": ""},
+}
+## The three slots in the panel. "signature" means the current class's own power.
+const POWER_SLOTS := ["signature", "stone_ward", "lucky_charm"]
 
 # --- Saving and offline earnings (Milestones 3 and 4) ---
 const SAVE_PATH := "user://save.json"
@@ -157,6 +167,20 @@ static func enemy_tint(wave: int) -> Color:
 		tint *= ENEMY_TINT_PER_ROUND
 	tint.a = 1.0
 	return tint
+
+
+## What a power does at a level (see POWERS above). 0 if not unlocked.
+static func power_amount(id: String, level: int) -> float:
+	if level <= 0:
+		return 0.0
+	var power: Dictionary = POWERS[id]
+	return power["amount"] + power["per_level"] * (level - 1)
+
+
+## Cost of the next level of a power (level 0 → unlocking it).
+static func power_cost(id: String, level: int) -> int:
+	var power: Dictionary = POWERS[id]
+	return roundi(power["cost"] * pow(power["cost_growth"], level))
 
 
 static func upgrade_cost(kind: String, level: int) -> int:

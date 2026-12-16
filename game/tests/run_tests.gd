@@ -26,6 +26,18 @@ func wait_seconds(seconds: float) -> void:
 		await process_frame
 
 
+# Starts wave 3 against a monster that can't be beaten or hurt the hero, and
+# returns how much damage it took in that many seconds.
+func _damage_over(seconds: float) -> int:
+	battle.start_wave(3)
+	var target: Fighter = battle.get_node("Enemy")
+	target.setup("Dummy", Color.GRAY, 1000000, 0, 1.5)
+	target.start_fighting()
+	var start := target.health
+	await wait_seconds(seconds)
+	return start - target.health
+
+
 func _run() -> void:
 	var game: Node = root.get_node("Game")
 	# Use a separate save file so tests never touch a real save, and start fresh.
@@ -189,6 +201,91 @@ func _run() -> void:
 	game.reset_progress()
 	check(not game.load_game() and game.coins == 0, "a broken save file is ignored (fresh start)")
 	game.has_chosen_class = true
+
+	# --- Special powers ---
+	check(GameSettings.power_amount("mighty_swing", 1) == 5.0 and GameSettings.power_amount("mighty_swing", 2) == 6.0, "Mighty Swing: 5 × Power, +1 per level")
+	check(GameSettings.power_cost("mighty_swing", 0) == 100 and GameSettings.power_cost("mighty_swing", 1) == 160, "signature power costs 100, then 160")
+	game.hero_class = "knight"
+	game.class_changed.emit()
+	game.upgrade_levels = {"power": 0, "toughness": 0, "speed": 0}
+	game.upgrades_changed.emit()
+	game.best_wave = 4
+	game.coins = 1000
+	check(not game.try_buy_power("mighty_swing") and game.coins == 1000, "can't unlock Mighty Swing before reaching wave 5")
+	game.best_wave = 5
+	check(game.try_buy_power("mighty_swing") and game.power_level("mighty_swing") == 1 and game.coins == 900, "unlocking Mighty Swing at wave 5 costs 100")
+	check(game.power_in_slot("signature") == "mighty_swing", "the Knight's signature slot holds Mighty Swing")
+
+	# Mighty Swing adds an extra 5 × 9 = 45 damage after 8 s of fighting.
+	var lost_with := await _damage_over(8.2)
+	game.power_levels["mighty_swing"] = 0
+	var lost_without := await _damage_over(8.2)
+	check(lost_with - lost_without == 45, "Mighty Swing hits for 45 after 8 s (extra damage %d)" % (lost_with - lost_without))
+	game.power_levels["mighty_swing"] = 1
+	battle.start_wave(3)
+	await wait_seconds(4)
+	var ring: float = battle.power_progress("mighty_swing")
+	check(ring > 0.4 and ring < 0.6, "cooldown ring is about half full after 4 s (%.2f)" % ring)
+	battle.start_wave(3)
+	check(battle.power_progress("mighty_swing") == 0.0, "power timers restart at the start of a wave")
+
+	# Stone Ward blocks all damage while it's up.
+	game.best_wave = 15
+	game.coins = 1000
+	check(game.try_buy_power("stone_ward"), "Stone Ward unlocks at wave 15 for 1,000")
+	battle.start_wave(3)
+	battle.power_charge["stone_ward"] = 14.99
+	await wait_seconds(0.1)
+	var warded_health: int = battle.get_node("Hero").health
+	battle.get_node("Enemy").attacked.emit(10)
+	check(battle.is_ward_up() and battle.get_node("Hero").health == warded_health, "Stone Ward is up and blocks a hit")
+
+	# Hunter's Focus halves the attack time, down to 0.15 s at the least.
+	game.power_levels["hunters_focus"] = 1
+	game.upgrade_levels["speed"] = 30 # attack time at the 0.3 s floor
+	game.upgrades_changed.emit()
+	battle._fire_power("hunters_focus")
+	check(is_equal_approx(battle.get_node("Hero").attack_time, 0.15), "Hunter's Focus halves 0.3 s to 0.15 s")
+	game.upgrade_levels["speed"] = 0
+	game.upgrades_changed.emit()
+	battle.start_wave(3)
+	check(is_equal_approx(battle.get_node("Hero").attack_time, game.hero_attack_time()), "Hunter's Focus ends when the wave restarts")
+
+	# Lucky Charm adds to the Alchemist's bonus: 1 + 0.2 + 0.5 = 1.7.
+	game.hero_class = "alchemist"
+	game.power_levels["lucky_charm"] = 1
+	check(is_equal_approx(game.coin_multiplier(), 1.7), "Alchemist + Lucky Charm = ×1.7 coins")
+	game.power_levels["lucky_charm"] = 2
+	check(is_equal_approx(game.coin_multiplier(), 1.95), "Lucky Charm level 2 adds another 25%")
+	game.hero_class = "knight"
+	game.class_changed.emit()
+
+	# --- While you were away ---
+	await wait_seconds(1)
+	game.add_coins(30) # earned during play, so coins per second is above 0
+	game.save_game()
+	game.reset_progress()
+	game.load_game()
+	check(game.power_level("mighty_swing") == 1 and game.power_level("stone_ward") == 1 and game.power_level("lucky_charm") == 2, "power levels are saved and loaded")
+	var cps: float = game._saved_coins_per_second
+	check(cps > 0.0, "coins per second is saved (%.2f)" % cps)
+	game.work_out_offline_coins(game._saved_at + 100)
+	check(game.offline_coins == roundi(100 * cps * 0.5), "100 s away earns 100 × coins per second × 0.5 (%d)" % game.offline_coins)
+	game.work_out_offline_coins(game._saved_at + 20 * 3600)
+	check(game.offline_coins == roundi(8 * 3600 * cps * 0.5), "time away is capped at 8 hours")
+	game.work_out_offline_coins(game._saved_at - 500)
+	check(game.offline_coins == 0, "a clock set backwards earns nothing")
+	game.work_out_offline_coins(game._saved_at + 100)
+	var popup: Control = main.get_node("AwayPopup")
+	popup.open()
+	var coins_before_collect: int = game.coins
+	var offline: int = game.offline_coins
+	popup.get_node("Card/CollectButton").pressed.emit()
+	check(game.coins == coins_before_collect + offline and game.offline_coins == 0 and not popup.visible, "Collect adds the coins and closes the pop-up")
+	game.reset_progress()
+	game.has_chosen_class = true
+	game.coins = 0
+	check(game.coins_per_second() == 0.0, "nothing earned yet means 0 coins per second")
 
 	# Esc pauses and unpauses.
 	var esc := InputEventAction.new()
