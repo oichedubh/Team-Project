@@ -1,6 +1,6 @@
 # Team Project
 
-A game built by a small team of AI agents, each with its own job.
+An original game made in **Godot 4** (using GDScript) by a small team of AI agents, each with its own job.
 
 ## The team
 
@@ -8,11 +8,17 @@ A game built by a small team of AI agents, each with its own job.
 |-------|------|----------------------|
 | **Tom** (`tom-project-manager`) | Project manager | Plans the work, splits it into tasks, says who does what next. Keeps `docs/TASKS.md`. |
 | **Paul** (`paul-game-designer`) | Game designer | The game idea, rules, controls, levels and balance. Keeps `docs/GAME_DESIGN.md`. |
-| **Dave** (`dave-programmer`) | Programmer | Writes the game code in `game/` and fixes bugs. |
-| **Steve** (`steve-art-sound`) | Art and sound | Original sprites, colours, sound effects and music in `assets/`. Keeps `docs/ASSETS.md`. |
-| **Mike** (`mike-qa-tester`) | QA tester | Tests the game and writes bug reports in `docs/BUGS.md`. |
+| **Dave** (`dave-programmer`) | Programmer | Builds the Godot project in `game/` and fixes bugs. |
+| **Steve** (`steve-art-sound`) | Art and sound | Original PNG/SVG art, WAV sound effects and OGG music in `game/assets/`. Keeps `docs/ASSETS.md`. |
+| **Mike** (`mike-qa-tester`) | QA tester | Runs the game headless and its GUT tests, and writes bug reports in `docs/BUGS.md`. |
 
 Each agent is a "subagent": a helper with its own instructions that Claude Code can hand a job to. Their instructions live in `.claude/agents/`, one file each, and you can edit them like any text file.
+
+## What you need
+
+- [Godot 4](https://godotengine.org/download) (the standard version, not .NET) to open and play the game.
+- Optional: put Godot on your command line as `godot` so Dave and Mike can check the game loads and run tests.
+- GUT ("Godot Unit Test"), a free add-on for automated tests. Dave sets it up in `game/addons/gut/` when the first tests are written.
 
 ## How to use them
 
@@ -41,6 +47,10 @@ Paul (design) → Tom (tasks) → Dave (code) + Steve (art/sound) → Mike (test
 - `docs/BUGS.md`: problems found and their status (Mike, Dave)
 
 Each agent finishes by saying which teammate should go next, so a simple way to work is to follow that suggestion each time.
+
+## Playing the game
+
+Open Godot, choose **Import**, select `game/project.godot`, then press **F5** to play.
 
 ## House rules
 
