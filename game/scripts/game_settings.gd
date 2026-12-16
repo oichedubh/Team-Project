@@ -142,16 +142,20 @@ static func upgrade_cost(kind: String, level: int) -> int:
 static func format_number(value: float) -> String:
 	var n := absf(value)
 	var sign := "-" if value < 0 else ""
-	if n >= 1e12:
-		return sign + "%.1fT" % (n / 1e12)
-	if n >= 1e9:
-		return sign + "%.1fB" % (n / 1e9)
-	if n >= 1e6:
-		return sign + "%.1fM" % (n / 1e6)
-	# Add a comma every three digits.
-	var digits := str(roundi(n))
-	var result := ""
-	while digits.length() > 3:
-		result = "," + digits.right(3) + result
-		digits = digits.left(digits.length() - 3)
-	return sign + digits + result
+	if n < 1e6:
+		# Add a comma every three digits.
+		var digits := str(roundi(n))
+		var result := ""
+		while digits.length() > 3:
+			result = "," + digits.right(3) + result
+			digits = digits.left(digits.length() - 3)
+		return sign + digits + result
+	# Pick the unit after rounding to one decimal place, so 999,950,000
+	# shows as "1.0B" rather than "1000.0M".
+	var suffixes := ["M", "B", "T"]
+	var scaled := n / 1e6
+	var unit := 0
+	while unit < suffixes.size() - 1 and snappedf(scaled, 0.1) >= 1000.0:
+		scaled /= 1000.0
+		unit += 1
+	return sign + "%.1f%s" % [scaled, suffixes[unit]]

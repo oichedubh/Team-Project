@@ -39,6 +39,7 @@ func _run() -> void:
 	check(GameSettings.enemy_coins(10) == 176, "wave 10 boss drops 176 coins")
 	check(GameSettings.upgrade_cost("power", 0) == 10 and GameSettings.upgrade_cost("power", 1) == 12, "power costs 10 then 12")
 	check(GameSettings.format_number(999999) == "999,999" and GameSettings.format_number(1234567) == "1.2M" and GameSettings.format_number(3.4e9) == "3.4B", "big numbers: 999,999 / 1.2M / 3.4B")
+	check(GameSettings.format_number(999950000) == "1.0B" and GameSettings.format_number(999949999) == "999.9M" and GameSettings.format_number(999.96e9) == "1.0T", "B-003: just under a billion shows 1.0B, not 1000.0M")
 	check(game.hero_max_health() == 130 and game.hero_power() == 9, "Knight starts with 130 health and 9 power")
 
 	# --- Playing the real main scene ---
@@ -74,6 +75,24 @@ func _run() -> void:
 	check(battle.get_node("Hero").power == 12, "the hero in the arena gets the new power at once")
 	game.coins = 5
 	check(not game.try_buy_upgrade("power") and game.coins == 5, "can't buy without enough coins")
+
+	# B-001: Speed stops at the 0.3 s floor. Knight level 23 = 0.307 s, level 24 hits the floor.
+	game.upgrade_levels["speed"] = 23
+	check(not game.is_upgrade_maxed("speed"), "B-001: Speed level 23 can still be bought")
+	game.coins = 1000000
+	check(game.try_buy_upgrade("speed") and is_equal_approx(game.hero_attack_time(), 0.3), "B-001: level 24 reaches 0.3 s")
+	var coins_now: int = game.coins
+	check(game.is_upgrade_maxed("speed") and not game.try_buy_upgrade("speed") and game.coins == coins_now, "B-001: Speed is maxed after that and costs nothing")
+	game.upgrade_levels["speed"] = 0
+	game.upgrades_changed.emit()
+
+	# B-002: buying Toughness doesn't revive a knocked-out hero.
+	var knocked_out: Fighter = battle.get_node("Hero")
+	knocked_out.set_health(0)
+	game.coins = 1000
+	game.try_buy_upgrade("toughness")
+	check(knocked_out.health == 0, "B-002: knocked-out hero stays on 0 health after buying Toughness")
+	battle.start_wave(game.wave)
 
 	# Losing to the wave 10 boss: farm wave 9, then try again.
 	battle.start_wave(10)

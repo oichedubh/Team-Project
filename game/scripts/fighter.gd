@@ -36,9 +36,11 @@ func setup(display_name: String, colour: Color, new_max_health: int, new_power: 
 
 
 ## Changes stats mid-fight (after an upgrade) without a full heal.
-## Extra max health is added to current health too, so Toughness helps at once.
+## Extra max health is added to current health too, so Toughness helps at once,
+## but never to a knocked-out fighter (bug B-002).
 func set_stats(new_max_health: int, new_power: int, new_attack_time: float) -> void:
-	health += maxi(0, new_max_health - max_health)
+	if is_alive():
+		health += maxi(0, new_max_health - max_health)
 	max_health = new_max_health
 	power = new_power
 	set_attack_time(new_attack_time)

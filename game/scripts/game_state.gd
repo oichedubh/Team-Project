@@ -34,10 +34,18 @@ func upgrade_cost(kind: String) -> int:
 	return GameSettings.upgrade_cost(kind, upgrade_levels[kind])
 
 
+## True when another level would do nothing (Speed at the attack time floor).
+func is_upgrade_maxed(kind: String) -> bool:
+	if kind == "speed":
+		var time: float = _class_stats()["attack_time"] * pow(GameSettings.UPGRADES["speed"]["amount"], upgrade_levels["speed"])
+		return time <= GameSettings.MIN_ATTACK_TIME
+	return false
+
+
 ## Buys one level of an upgrade. Returns false if there aren't enough coins.
 func try_buy_upgrade(kind: String) -> bool:
 	var cost := upgrade_cost(kind)
-	if coins < cost or get_tree().paused: # no shopping while paused
+	if coins < cost or is_upgrade_maxed(kind) or get_tree().paused: # no shopping while paused
 		return false
 	coins -= cost
 	upgrade_levels[kind] += 1
