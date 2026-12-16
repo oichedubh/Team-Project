@@ -22,7 +22,7 @@ Mouse only, in a PC window.
 | Input | What it does |
 |-------|--------------|
 | Click an upgrade button | Buy that upgrade if you have enough coins |
-| Click the robot | A "cheer" hit: extra damage equal to 25% of the hero's Power. Optional fun, never needed to progress |
+| Click the robot | A "cheer" hit: extra damage equal to 10% of the hero's Power (rounded, at least 1). At most 5 cheer hits count per second. Optional fun, never needed to progress |
 | Click "Class" | Open the class screen to switch class (only between waves) |
 | Click "Try boss again" | Appears after losing to a boss; sends the hero back to the boss wave |
 | Esc | Pause menu (resume, sound on/off, quit) |
@@ -61,12 +61,12 @@ There is one hero at a time, but you choose their **class**. Each class has diff
 ### Robots (wave number = n, starting at 1)
 | Stat | Formula | Wave 1 | Wave 10 (boss) |
 |------|---------|--------|----------------|
-| Health | 20 × 1.18^(n−1) | 20 | about 89, ×10 for boss = 890 |
-| Damage per hit | 4 × 1.14^(n−1) | 4 | about 13, ×1.5 for boss = 20 |
+| Health | 20 × 1.18^(n−1) | 20 | 88.71 × 10 = **887** |
+| Damage per hit | 4 × 1.14^(n−1) | 4 | 13.01 × 1.25 = **16** |
 | Attack time | 1.5 seconds | 1.5 s | 1.5 s |
-| Coins dropped | 5 × 1.15^(n−1), rounded | 5 | about 18, ×10 for boss = 176 |
+| Coins dropped | 5 × 1.15^(n−1) | 5 | 17.59 × 10 = **176** |
 
-Round health, damage and coins to whole numbers. Boss: health × 10, damage × 1.5, coins × 10. Robots change colour every 10 waves so progress is visible.
+**Rounding rule (everywhere in the game):** work everything out with decimals, apply every multiplier (boss, class, Magnet Hands), and round to a whole number **once, at the very end**, using Godot's `round()`. Boss: health × 10, damage × 1.25, coins × 10. Robots change colour every 10 waves so progress is visible.
 
 ### Stat upgrades
 Cost of the next level = base cost × growth^(level). Starting level is 0.
@@ -84,7 +84,7 @@ Each fires automatically on its own timer during fights. Unlock by reaching the 
 |-------|-----------|------|--------------|------------|
 | Class signature power | Wave 5 | 100 | See the class table above | Cost × 1.6 per level |
 | Bubble Shield | Wave 15 | 1,000 | Every 15 s, blocks all damage for 3 s | +0.5 s shield (cost × 1.8) |
-| Magnet Hands | Wave 25 | 5,000 | All coins dropped × 1.5 | +0.25 × coins (cost × 2) |
+| Magnet Hands | Wave 25 | 5,000 | +50% coins | +25% more per level (cost × 2) |
 
 Show each power's cooldown as a ring filling up around its icon.
 
@@ -126,6 +126,29 @@ Suggested Godot scenes for Dave: `Main` (game flow and saving), `Battle` (fight 
 - More superpowers and robot types (shielded robots, healing robots).
 - Achievements ("Beat 1,000 robots").
 - Phone export.
+
+## Clarifications (answers to Mike's test plan questions)
+These settle the gaps Mike found. Where this section and an earlier one disagree, this section wins.
+
+1. **Rounding**: see the rounding rule in section 5. Wave 10 boss: 887 health, 16 damage, 176 coins.
+2. **Wave 10 margin**: boss damage is now × 1.25 (was × 1.5) so a hero with Power 10 and Toughness 10 survives about 30 s instead of 25 s. Rough check per class at Power 10 / Toughness 10: Brawler kills in about 23 s, Speedster about 15 s, Gadgeteer about 23 s, and all survive past 26 s. Tune after testing.
+3. **Blur Rush and the speed floor**: the 0.3 s floor applies to Speed upgrades only. Blur Rush halves the attack time on top of that, so it can go down to 0.15 s, never lower.
+4. **Both knocked out on the same hit**: the hero wins. The robot counts as beaten and the hero is left on 1 health.
+5. **Cheer hit damage**: 10% of Power, rounded, at least 1 (a new Brawler does 1). Lowered from 25% because of point 6.
+6. **Click limit**: at most 5 cheer hits count per second (ignore clicks less than 0.2 s after the last counted one). At most that adds about half of the hero's normal damage early on, and much less later.
+7. **"Try boss again" mid-fight**: the current robot is dropped (no coins for it), the hero heals to full, and the boss wave starts with a fresh 30 s timer.
+8. **Buying Toughness mid-fight**: adds 20 to both maximum and current health.
+9. **Coin bonuses**: they add together. Gadgeteer +20% and Magnet Hands +50% gives +70% (× 1.7). Each Magnet Hands level adds another +25%.
+10. **Coins per second with under 60 s played**: average over the time played so far. If nothing has been earned yet, it's 0, so no offline coins.
+11. **Closing mid-fight (including a boss)**: the fight in progress isn't saved. On reopening, the hero starts the same wave again from robot 1 at full health; for a boss wave that means a fresh 30 s timer.
+12. **Losing on wave 1**: the hero stays on wave 1. The wave number is never below 1.
+13. **"Best wave"** only ever goes up.
+14. **Class button mid-wave**: you can choose a class at any time, but the switch happens when the current wave ends. Show "Switching after this wave".
+15. **First launch class picker**: can't be closed without choosing a class.
+16. **Superpower timers**: they only count down while a robot is on screen, and they restart from empty at the start of each wave and after the hero loses.
+17. **Pause**: the pause menu covers the screen; upgrades can't be bought while paused. Everything stops, including the boss timer and power timers.
+18. **Big numbers**: show with commas up to 999,999, then as 1.2M, 3.4B, 5.6T.
+19. **Computer clock set backwards**: treat negative time away as 0.
 
 ## Decided with Ciaran
 - Godot 4.8, PC window (landscape), one hero with a choice of classes.
