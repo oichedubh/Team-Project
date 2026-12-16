@@ -2,7 +2,7 @@
 
 Kept up to date by Paul (`paul-game-designer`). All numbers are **starting values, tune after testing**.
 
-**Engine: Godot 4** (2D). **Genre**: idle auto-battler. The game is an original design; it borrows only the general genre idea (fights happen by themselves, you spend what you earn on upgrades, progress continues while you're away).
+**Engine: Godot 4.8** (2D), matching the starter project in `game/`. **Genre**: idle auto-battler. The game is an original design; it borrows only the general genre idea (fights happen by themselves, you spend what you earn on upgrades, progress continues while you're away).
 
 ## 1. Pitch
 You run a tiny summer camp for brand-new superheroes. Your rookie hero fights wave after wave of mischievous wind-up robots all by themselves; you spend the coins they drop on training and new superpowers, and the hero keeps earning even while the game is closed.
@@ -121,4 +121,3 @@ Suggested Godot scenes for Dave: `Main` (game flow and saving), `Battle` (fight 
 ## Open questions for Ciaran
 - Is portrait (phone-shaped) right, or would you rather a wide PC window?
 - One hero to start, with a squad as a later idea: is that the right level of simple?
-- Which Godot version do you have installed? I've assumed Godot 4.
