@@ -24,9 +24,12 @@ On first launch, pick a class (Knight, Ranger or Alchemist). The hero then fight
 | `scripts/upgrade_panel.gd` | The upgrade buttons (made from the list in `game_settings.gd`) and locked special power slots. |
 | `scripts/pause_menu.gd` | The Esc menu. |
 | `scenes/main.tscn` | The screen layout: top bar, arena on the left, upgrade panel on the right, pause menu. |
+| `scripts/sound.gd` | Sound effects and music. Loaded automatically as `Sound`, so any script can call `Sound.play("coin_clink")`. |
+| `ui/theme.tres` | The wooden button look, used by every button in the game. |
+| `assets/` | Steve's pictures and sounds. `docs/ASSETS.md` lists them all. |
 | `tests/run_tests.gd` | Automatic checks of the rules (see below). |
 
-The code says "hero" and "enemy" rather than naming a theme, so a re-theme mostly means changing words and colours in `game_settings.gd`.
+The code says "hero" and "enemy" rather than naming a theme, so a re-theme mostly means changing the names, pictures and sounds listed in `game_settings.gd` and `data/classes/`.
 
 ## Where the save file is
 

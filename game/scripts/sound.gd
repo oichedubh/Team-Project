@@ -1,0 +1,61 @@
+extends Node
+## Plays sound effects and the background music. An autoload, so any script
+## can call e.g. Sound.play("coin_clink").
+## Its process mode is "Always" so music carries on while the game is paused.
+
+const EFFECTS := {
+	"sword_clang": preload("res://assets/sounds/sword_clang.wav"),
+	"arrow_thwip": preload("res://assets/sounds/arrow_thwip.wav"),
+	"hit_thwack": preload("res://assets/sounds/hit_thwack.wav"),
+	"monster_grunt": preload("res://assets/sounds/monster_grunt.wav"),
+	"smoke_poof": preload("res://assets/sounds/smoke_poof.wav"),
+	"coin_clink": preload("res://assets/sounds/coin_clink.wav"),
+	"upgrade_ding": preload("res://assets/sounds/upgrade_ding.wav"),
+	"boss_war_horn": preload("res://assets/sounds/boss_war_horn.wav"),
+}
+const MUSIC := preload("res://assets/sounds/music_village_loop.ogg")
+const MUSIC_VOLUME_DB := -8.0 # quieter than effects so they stand out
+const PLAYER_COUNT := 8 # how many effects can overlap
+
+var _players: Array[AudioStreamPlayer] = []
+var _next_player := 0
+var _music := AudioStreamPlayer.new()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in PLAYER_COUNT:
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		_players.append(player)
+	_music.stream = MUSIC # set to loop in its Import settings
+	_music.volume_db = MUSIC_VOLUME_DB
+	add_child(_music)
+	_music.play()
+	set_enabled(Game.sound_on)
+
+
+## Plays an effect by name, or any AudioStream. vary_pitch gives hits a
+## slightly different pitch each time so they don't sound repetitive.
+func play(effect: Variant, vary_pitch := false) -> void:
+	var stream: AudioStream = EFFECTS[effect] if effect is String else effect
+	if stream == null:
+		return
+	# Take turns using the players, so a new sound doesn't cut off the last one.
+	var player := _players[_next_player]
+	_next_player = (_next_player + 1) % _players.size()
+	player.stream = stream
+	player.pitch_scale = randf_range(0.9, 1.1) if vary_pitch else 1.0
+	player.play()
+
+
+## Sound on/off from the pause menu: mutes everything.
+func set_enabled(on: bool) -> void:
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), not on)
+
+
+# Stop everything when the game closes, so Godot can tidy up the sounds.
+func _exit_tree() -> void:
+	_music.stop()
+	for player in _players:
+		player.stop()

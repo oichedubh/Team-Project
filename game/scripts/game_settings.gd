@@ -4,10 +4,9 @@ class_name GameSettings
 ## class_name lets any script use these as GameSettings.SOMETHING.
 
 # --- Theme words shown on screen. The code says "hero" and "enemy"
-# everywhere else, so a re-theme only needs changes here (and in the names below).
+# everywhere else, so a re-theme only needs changes here (and in the names,
+# pictures and sounds below and in data/classes/).
 const GAME_TITLE := "Gatewarden"
-const ENEMY_NAME := "Monster"
-const BOSS_NAME := "Boss monster"
 
 # --- Window ---
 const WINDOW_SIZE := Vector2i(1280, 720)
@@ -29,14 +28,29 @@ const ENEMY_DAMAGE_GROWTH := 1.12
 const ENEMY_ATTACK_TIME := 1.5
 const ENEMY_BASE_COINS := 3.0
 const ENEMY_COINS_GROWTH := 1.15
-# Enemy colour changes every 10 waves so progress shows.
-const ENEMY_COLOURS := [
-	Color(0.93, 0.55, 0.2),  # orange, waves 1–10
-	Color(0.2, 0.7, 0.7),    # teal, waves 11–20
-	Color(0.6, 0.35, 0.8),   # purple, waves 21–30
-	Color(0.9, 0.35, 0.55),  # pink, waves 31–40
-	Color(0.55, 0.75, 0.25), # lime, waves 41–50
+# A new enemy type every 10 waves (waves 1–10 goblins, 11–20 wolves, ...);
+# the 10th wave of each block is that type's boss. After the last type the
+# list repeats, a little darker each time round.
+const ENEMY_TYPES := [
+	{"name": "Goblin", "boss_name": "Goblin Chief",
+		"sheet": "res://assets/images/monsters/goblin_sheet.png",
+		"boss_sheet": "res://assets/images/monsters/boss_goblin_chief_sheet.png"},
+	{"name": "Wolf", "boss_name": "Alpha Wolf",
+		"sheet": "res://assets/images/monsters/wolf_sheet.png",
+		"boss_sheet": "res://assets/images/monsters/boss_alpha_wolf_sheet.png"},
+	{"name": "Bog troll", "boss_name": "Troll King",
+		"sheet": "res://assets/images/monsters/bog_troll_sheet.png",
+		"boss_sheet": "res://assets/images/monsters/boss_troll_king_sheet.png"},
+	{"name": "Stone golem", "boss_name": "Golem Lord",
+		"sheet": "res://assets/images/monsters/stone_golem_sheet.png",
+		"boss_sheet": "res://assets/images/monsters/boss_golem_lord_sheet.png"},
 ]
+const ENEMY_TINT_PER_ROUND := Color(0.8, 0.8, 0.9) # multiplied in once per time round
+
+# Which frame of each sprite sheet to show for each pose (see docs/ASSETS.md).
+const HERO_FRAMES := {"idle": [0, 1], "attack": [2, 3], "hurt": [4, 5]}
+const ENEMY_FRAMES := {"idle": [0, 1], "attack": [2], "hurt": [3], "beaten": [4]}
+const IDLE_FRAME_TIME := 0.4 # seconds per idle frame
 
 # --- Waves and bosses (section 4) ---
 const ENEMIES_PER_WAVE := 5
@@ -50,9 +64,12 @@ const PAUSE_BETWEEN_FIGHTS := 0.5 # seconds, so you can see who won
 # --- Stat upgrades. Cost of next level = base_cost × growth^level.
 # "amount" is what one level adds (for speed, what attack time is multiplied by).
 const UPGRADES := {
-	"power": {"name": "Power", "amount": 3, "base_cost": 10.0, "growth": 1.15},
-	"toughness": {"name": "Toughness", "amount": 20, "base_cost": 10.0, "growth": 1.15},
-	"speed": {"name": "Speed", "amount": 0.95, "base_cost": 50.0, "growth": 1.35},
+	"power": {"name": "Power", "amount": 3, "base_cost": 10.0, "growth": 1.15,
+		"icon": "res://assets/images/icons/icon_power.png"},
+	"toughness": {"name": "Toughness", "amount": 20, "base_cost": 10.0, "growth": 1.15,
+		"icon": "res://assets/images/icons/icon_toughness.png"},
+	"speed": {"name": "Speed", "amount": 0.95, "base_cost": 50.0, "growth": 1.35,
+		"icon": "res://assets/images/icons/icon_speed.png"},
 }
 # Power and Toughness also grow by 2% per level on top of the flat amount:
 # Power = (class Power + 3 × level) × 1.02^level (same shape for health).
@@ -73,9 +90,13 @@ const TIE_HERO_HEALTH := 1
 
 # --- Special powers (shown as locked slots for now; they arrive in Milestone 4).
 const SPECIAL_POWERS := [
-	{"name": "Signature power", "unlock_wave": 5, "cost": 100, "cost_growth": 1.6},
-	{"name": "Stone Ward", "unlock_wave": 15, "cost": 1000, "cost_growth": 1.8},
-	{"name": "Lucky Charm", "unlock_wave": 25, "cost": 5000, "cost_growth": 2.0},
+	# The first slot is the current class's signature power (name and icon
+	# come from its data file).
+	{"name": "Signature power", "unlock_wave": 5, "cost": 100, "cost_growth": 1.6, "icon": ""},
+	{"name": "Stone Ward", "unlock_wave": 15, "cost": 1000, "cost_growth": 1.8,
+		"icon": "res://assets/images/icons/icon_stone_ward.png"},
+	{"name": "Lucky Charm", "unlock_wave": 25, "cost": 5000, "cost_growth": 2.0,
+		"icon": "res://assets/images/icons/icon_lucky_charm.png"},
 ]
 const MIGHTY_SWING := {"cooldown": 8.0, "power_multiplier": 5.0, "per_level": 1.0}
 const HUNTERS_FOCUS := {"cooldown": 10.0, "duration": 3.0, "per_level": 0.5}
@@ -123,9 +144,19 @@ static func enemy_coins(wave: int, coin_multiplier := 1.0) -> int:
 	return _wave_value(ENEMY_BASE_COINS, ENEMY_COINS_GROWTH, wave, BOSS_COINS_MULTIPLIER, coin_multiplier)
 
 
-static func enemy_colour(wave: int) -> Color:
-	var index := ((wave - 1) / BOSS_EVERY) % ENEMY_COLOURS.size()
-	return ENEMY_COLOURS[index]
+static func enemy_type(wave: int) -> Dictionary:
+	var block := (wave - 1) / BOSS_EVERY
+	return ENEMY_TYPES[block % ENEMY_TYPES.size()]
+
+
+## Plain white (no change) for the first time round, then darker each round.
+static func enemy_tint(wave: int) -> Color:
+	var round_number := (wave - 1) / (BOSS_EVERY * ENEMY_TYPES.size())
+	var tint := Color.WHITE
+	for i in round_number:
+		tint *= ENEMY_TINT_PER_ROUND
+	tint.a = 1.0
+	return tint
 
 
 static func upgrade_cost(kind: String, level: int) -> int:

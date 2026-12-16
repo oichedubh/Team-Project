@@ -14,7 +14,9 @@ func _ready() -> void:
 		Game.save_game()
 		get_tree().quit())
 	sound_toggle.button_pressed = Game.sound_on
-	sound_toggle.toggled.connect(func(on: bool) -> void: Game.sound_on = on) # no sounds yet (Milestone 5)
+	sound_toggle.toggled.connect(func(on: bool) -> void:
+		Game.sound_on = on
+		Sound.set_enabled(on))
 
 
 func _unhandled_input(event: InputEvent) -> void:

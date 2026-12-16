@@ -45,6 +45,9 @@ func _run() -> void:
 	check(GameSettings.upgrade_cost("power", 0) == 10 and GameSettings.upgrade_cost("power", 1) == 12, "power costs 10 then 12")
 	check(GameSettings.format_number(999999) == "999,999" and GameSettings.format_number(1234567) == "1.2M" and GameSettings.format_number(3.4e9) == "3.4B", "big numbers: 999,999 / 1.2M / 3.4B")
 	check(GameSettings.format_number(999950000) == "1.0B" and GameSettings.format_number(999949999) == "999.9M" and GameSettings.format_number(999.96e9) == "1.0T", "B-003: just under a billion shows 1.0B, not 1000.0M")
+	check(GameSettings.enemy_type(10)["boss_name"] == "Goblin Chief" and GameSettings.enemy_type(11)["name"] == "Wolf" and GameSettings.enemy_type(41)["name"] == "Goblin", "enemy types change every 10 waves and repeat after 40")
+	check(GameSettings.enemy_tint(40) == Color.WHITE and GameSettings.enemy_tint(41) != Color.WHITE, "enemies are darker the second time round")
+	check(game.hero_class_data("ranger").sprite_sheet != null and game.hero_class_data("knight").hit_sound != null, "classes have their picture and hit sound")
 	check(game.hero_max_health() == 130 and game.hero_power() == 9, "Knight starts with 130 health and 9 power")
 	var ranger: HeroClass = game.hero_class_data("ranger")
 	check(ranger.max_health == 90 and ranger.power == 5 and is_equal_approx(ranger.attack_time, 0.8), "Ranger's stats come from its data file (90 / 5 / 0.8 s)")
@@ -60,10 +63,11 @@ func _run() -> void:
 	var picker: Control = main.get_node("ClassPicker")
 	await wait_seconds(3)
 	check(picker.visible and not picker.get_node("CancelButton").visible, "first launch shows the class picker, with no Cancel")
-	check(enemy.attack_timer.is_stopped() and game.coins == 0, "no fighting before a class is picked")
+	check(enemy.attack_timer.is_stopped() and game.coins == 0 and not enemy.visible, "no fighting (and no enemy shown) before a class is picked")
 	picker._on_class_chosen("knight")
 	await process_frame
 	check(not picker.visible and game.has_chosen_class and not enemy.attack_timer.is_stopped(), "picking the Knight closes the picker and starts the fight")
+	check(enemy.visible and enemy.sprite.visible and enemy.name_label.text == "Goblin", "a goblin picture appears for wave 1")
 
 	# Cheer hit: 10% of 9 power rounds to 1. A second click straight away is ignored.
 	var before := enemy.health

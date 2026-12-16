@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/battle.gd" id="2_battle"]
@@ -6,23 +6,43 @@
 [ext_resource type="Script" path="res://scripts/upgrade_panel.gd" id="4_upgrades"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="5_pause"]
 [ext_resource type="Script" path="res://scripts/class_picker.gd" id="6_picker"]
+[ext_resource type="Theme" path="res://ui/theme.tres" id="7_theme"]
+[ext_resource type="Texture2D" path="res://assets/images/background/gate_background.png" id="8_background"]
+[ext_resource type="Texture2D" path="res://assets/images/items/coin.png" id="9_coin"]
+[ext_resource type="Texture2D" path="res://assets/images/ui/panel_parchment.png" id="10_parchment"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 1280.0
 offset_bottom = 720.0
+theme = ExtResource("7_theme")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+texture = ExtResource("8_background")
 
 [node name="HUD" type="ColorRect" parent="."]
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 80.0
-color = Color(0.13, 0.15, 0.25, 1)
+color = Color(0.1, 0.08, 0.18, 0.65)
 script = ExtResource("1_hud")
+
+[node name="CoinIcon" type="TextureRect" parent="HUD"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 56.0
+offset_bottom = 56.0
+texture = ExtResource("9_coin")
 
 [node name="CoinsLabel" type="Label" parent="HUD"]
 layout_mode = 0
-offset_left = 24.0
+offset_left = 66.0
 offset_top = 16.0
 offset_right = 324.0
 offset_bottom = 64.0
@@ -79,32 +99,17 @@ offset_right = 800.0
 offset_bottom = 720.0
 script = ExtResource("2_battle")
 
-[node name="Sky" type="ColorRect" parent="Arena"]
-layout_mode = 0
-offset_right = 800.0
-offset_bottom = 640.0
-mouse_filter = 2
-color = Color(0.55, 0.78, 0.95, 1)
-
-[node name="Grass" type="ColorRect" parent="Arena"]
-layout_mode = 0
-offset_top = 460.0
-offset_right = 800.0
-offset_bottom = 640.0
-mouse_filter = 2
-color = Color(0.4, 0.7, 0.35, 1)
-
 [node name="Hero" parent="Arena" instance=ExtResource("3_fighter")]
-offset_left = 130.0
-offset_top = 280.0
-offset_right = 270.0
-offset_bottom = 460.0
+offset_left = 250.0
+offset_top = 370.0
+offset_right = 390.0
+offset_bottom = 550.0
 
 [node name="Enemy" parent="Arena" instance=ExtResource("3_fighter")]
-offset_left = 530.0
-offset_top = 280.0
-offset_right = 670.0
-offset_bottom = 460.0
+offset_left = 560.0
+offset_top = 370.0
+offset_right = 700.0
+offset_bottom = 550.0
 tooltip_text = "Click for a cheer hit!"
 mouse_default_cursor_shape = 2
 
@@ -113,8 +118,10 @@ layout_mode = 0
 offset_top = 24.0
 offset_right = 800.0
 offset_bottom = 64.0
-theme_override_colors/font_color = Color(0.1, 0.1, 0.2, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(1, 0.97, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.17, 0.14, 0.25, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 30
 text = "Wave 1"
 horizontal_alignment = 1
 
@@ -124,7 +131,9 @@ layout_mode = 0
 offset_top = 70.0
 offset_right = 800.0
 offset_bottom = 110.0
-theme_override_colors/font_color = Color(0.8, 0.1, 0.1, 1)
+theme_override_colors/font_color = Color(1, 0.4, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.17, 0.14, 0.25, 1)
+theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 text = "Boss time left: 30 s"
 horizontal_alignment = 1
@@ -148,22 +157,26 @@ mouse_filter = 2
 [node name="BossTimer" type="Timer" parent="Arena"]
 one_shot = true
 
-[node name="UpgradePanel" type="ColorRect" parent="."]
+[node name="UpgradePanel" type="NinePatchRect" parent="."]
 layout_mode = 0
-offset_left = 800.0
-offset_top = 80.0
-offset_right = 1280.0
-offset_bottom = 720.0
-color = Color(0.18, 0.2, 0.3, 1)
+offset_left = 812.0
+offset_top = 92.0
+offset_right = 1268.0
+offset_bottom = 708.0
+texture = ExtResource("10_parchment")
+patch_margin_left = 24
+patch_margin_top = 24
+patch_margin_right = 24
+patch_margin_bottom = 24
 script = ExtResource("4_upgrades")
 
 [node name="List" type="VBoxContainer" parent="UpgradePanel"]
 layout_mode = 0
-offset_left = 24.0
-offset_top = 20.0
-offset_right = 456.0
-offset_bottom = 620.0
-theme_override_constants/separation = 14
+offset_left = 28.0
+offset_top = 22.0
+offset_right = 428.0
+offset_bottom = 600.0
+theme_override_constants/separation = 12
 
 [node name="ClassPicker" type="Control" parent="."]
 layout_mode = 0
@@ -189,18 +202,18 @@ horizontal_alignment = 1
 [node name="Cards" type="HBoxContainer" parent="ClassPicker"]
 layout_mode = 0
 offset_left = 60.0
-offset_top = 130.0
+offset_top = 120.0
 offset_right = 1220.0
-offset_bottom = 560.0
+offset_bottom = 580.0
 theme_override_constants/separation = 30
 alignment = 1
 
 [node name="CancelButton" type="Button" parent="ClassPicker"]
 layout_mode = 0
 offset_left = 540.0
-offset_top = 600.0
+offset_top = 610.0
 offset_right = 740.0
-offset_bottom = 650.0
+offset_bottom = 662.0
 text = "Cancel"
 
 [node name="PauseMenu" type="Control" parent="."]
