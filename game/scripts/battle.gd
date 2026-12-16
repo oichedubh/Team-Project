@@ -129,6 +129,7 @@ func _on_enemy_beaten() -> void:
 		return
 
 	if was_boss:
+		Game.farming = false # beating a boss always ends practising (bug B-004)
 		start_wave(Game.wave + 1)
 	elif enemies_beaten_this_wave < GameSettings.ENEMIES_PER_WAVE:
 		_start_next_fight()

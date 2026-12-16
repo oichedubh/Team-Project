@@ -125,6 +125,21 @@ func _run() -> void:
 	await process_frame
 	check(game.wave == 10 and not game.farming, "'Try boss again' goes back to the boss")
 
+	# B-004: a save made just after losing to a boss, then beating the boss.
+	game.farming = true
+	game.boss_wave_to_retry = 10
+	game.set_wave(10) # what the save holds in the half-second after losing
+	game.save_game()
+	game.load_game()
+	check(game.wave == 9 and game.farming, "B-004: loading that save practises wave 9, not the boss")
+	game.set_wave(10)
+	battle.start_wave(10)
+	battle.get_node("Enemy").set_health(1)
+	battle.get_node("Enemy").take_damage(5) # beat the boss
+	await wait_seconds(1)
+	check(not game.farming and game.wave == 11, "B-004: beating a boss ends practising and moves on to wave 11")
+	game.farming = false
+
 	# Losing a normal wave drops back one.
 	game.farming = false
 	battle.start_wave(30) # far too strong for this hero
