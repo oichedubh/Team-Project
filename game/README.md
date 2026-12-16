@@ -20,4 +20,4 @@ The game is built with [Godot](https://godotengine.org), a free game engine, usi
 
 Files ending in `.uid` and `.import` are made by Godot. Commit them, but don't edit them. The `.godot/` folder is a cache and is ignored by git.
 
-This is a starter skeleton. The real gameplay will follow Paul's design for **Cape Camp** in `docs/GAME_DESIGN.md`. The window is still 800×450 until the screen size is decided.
+This is a starter skeleton. The real gameplay will follow Paul's design for **Cape Camp** in `docs/GAME_DESIGN.md`. The window is 1280×720 (PC landscape).
