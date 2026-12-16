@@ -303,6 +303,12 @@ func load_game() -> bool:
 	_recent_earnings.clear()
 	farming = bool(data.get("farming", false))
 	boss_wave_to_retry = int(data.get("boss_wave_to_retry", 0))
+	# A save made just after losing to a boss still holds the boss wave with
+	# practising on. Tidy it up so the hero practises the wave below (B-004).
+	if farming and boss_wave_to_retry <= 0:
+		farming = false
+	if farming and wave >= boss_wave_to_retry:
+		wave = maxi(1, boss_wave_to_retry - 1)
 	sound_on = bool(data.get("sound_on", true))
 	return true
 
