@@ -12,6 +12,11 @@ const EFFECTS := {
 	"coin_clink": preload("res://assets/sounds/coin_clink.wav"),
 	"upgrade_ding": preload("res://assets/sounds/upgrade_ding.wav"),
 	"boss_war_horn": preload("res://assets/sounds/boss_war_horn.wav"),
+	"mighty_swing": preload("res://assets/sounds/mighty_swing.wav"),
+	"hunters_focus_hum": preload("res://assets/sounds/hunters_focus_hum.wav"),
+	"fire_flask": preload("res://assets/sounds/fire_flask.wav"),
+	"stone_ward_shimmer": preload("res://assets/sounds/stone_ward_shimmer.wav"),
+	"away_fanfare": preload("res://assets/sounds/away_fanfare.wav"),
 }
 const MUSIC := preload("res://assets/sounds/music_village_loop.ogg")
 const MUSIC_VOLUME_DB := -8.0 # quieter than effects so they stand out

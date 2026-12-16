@@ -16,6 +16,7 @@ attack_time = 1.0
 coin_bonus = 0.2
 colour = Color(0.55, 0.3, 0.75, 1)
 signature_power = "Fire Flask"
+signature_power_id = "fire_flask"
 signature_description = "Every 6 s, a hit for 3 × Power."
 sprite_sheet = ExtResource("2_sheet")
 hit_sound = ExtResource("3_hit")

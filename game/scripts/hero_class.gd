@@ -11,7 +11,8 @@ extends Resource
 @export var attack_time := 1.0 ## Seconds between hits.
 @export var coin_bonus := 0.0 ## 0.2 means +20% coins.
 @export var colour := Color.WHITE
-@export var signature_power := ""
+@export var signature_power := "" ## Name shown on screen.
+@export var signature_power_id := "" ## Key in GameSettings.POWERS.
 @export_multiline var signature_description := ""
 @export var sprite_sheet: Texture2D ## 6 frames, see docs/ASSETS.md.
 @export var signature_icon: Texture2D

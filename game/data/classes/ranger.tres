@@ -16,6 +16,7 @@ attack_time = 0.8
 coin_bonus = 0.0
 colour = Color(0.25, 0.6, 0.3, 1)
 signature_power = "Hunter's Focus"
+signature_power_id = "hunters_focus"
 signature_description = "Every 10 s, attacks twice as fast for 3 s."
 sprite_sheet = ExtResource("2_sheet")
 hit_sound = ExtResource("3_hit")

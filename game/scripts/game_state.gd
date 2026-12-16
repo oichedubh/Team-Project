@@ -11,6 +11,8 @@ signal upgrades_changed
 signal class_changed
 ## A class switch was asked for; it happens when the current wave ends.
 signal pending_class_changed
+## A special power was unlocked or levelled up.
+signal powers_changed
 
 var coins := 0
 var wave := 1
@@ -21,6 +23,10 @@ var has_chosen_class := false
 ## A class picked mid-wave, waiting for the wave to end. "" means none.
 var pending_class := ""
 var upgrade_levels := {"power": 0, "toughness": 0, "speed": 0}
+## Special power levels; 0 = locked. Each class's signature power has its own.
+var power_levels := {}
+## Coins waiting in the "While you were away" pop-up (0 = no pop-up).
+var offline_coins := 0
 ## True after losing to a boss: the hero repeats the wave below it.
 var farming := false
 ## The boss wave to go back to when "Try boss again" is clicked.
@@ -31,10 +37,19 @@ var sound_on := true
 var save_path := GameSettings.SAVE_PATH
 
 var _autosave_timer := Timer.new()
+# For "coins per second": seconds played this session, and recent earnings
+# as [time played when earned, amount] pairs.
+var _play_time := 0.0
+var _recent_earnings: Array = []
+# The rate loaded from the last save, used until this session has some play.
+var _saved_coins_per_second := 0.0
+var _saved_at := 0.0
 
 
 func _ready() -> void:
-	load_game()
+	_reset_power_levels()
+	if load_game():
+		work_out_offline_coins()
 	_autosave_timer.wait_time = GameSettings.AUTOSAVE_EVERY
 	_autosave_timer.timeout.connect(save_game)
 	add_child(_autosave_timer)
@@ -53,14 +68,53 @@ func set_wave(new_wave: int) -> void:
 	wave_changed.emit()
 
 
+func _process(delta: float) -> void:
+	# Only count time actually spent playing (not paused, class chosen).
+	if has_chosen_class and not get_tree().paused:
+		_play_time += delta
+
+
 func add_coins(amount: int) -> void:
 	coins += amount
+	_recent_earnings.append([_play_time, amount])
 	coins_changed.emit()
 
 
-## 1.0 plus every coin bonus. Bonuses add together (design Clarification 9).
+## 1.0 plus every coin bonus. Bonuses add together (design Clarification 9):
+## Alchemist +20% and Lucky Charm +50% make ×1.7.
 func coin_multiplier() -> float:
-	return 1.0 + hero_class_data().coin_bonus
+	return 1.0 + hero_class_data().coin_bonus + GameSettings.power_amount("lucky_charm", power_level("lucky_charm"))
+
+
+## Average coins earned per second over the last 60 s of play (or over all
+## the play so far, if less). 0 if nothing earned yet.
+func coins_per_second() -> float:
+	if _play_time <= 0.0:
+		return _saved_coins_per_second
+	var window := GameSettings.COINS_PER_SECOND_WINDOW
+	var since := _play_time - window
+	while not _recent_earnings.is_empty() and _recent_earnings[0][0] < since:
+		_recent_earnings.pop_front() # forget earnings older than the window
+	var total := 0
+	for earning in _recent_earnings:
+		total += earning[1]
+	return total / minf(_play_time, window)
+
+
+## Called once at start-up after loading: works out the "while you were
+## away" coins from how long the game was closed (design section 5).
+func work_out_offline_coins(now := Time.get_unix_time_from_system()) -> void:
+	var seconds_away := clampf(now - _saved_at, 0.0, GameSettings.OFFLINE_CAP_HOURS * 3600.0) # a clock set backwards counts as 0
+	offline_coins = roundi(seconds_away * _saved_coins_per_second * GameSettings.OFFLINE_RATE)
+
+
+## The "Collect" button on the pop-up.
+func collect_offline_coins() -> void:
+	if offline_coins <= 0:
+		return
+	coins += offline_coins # not counted in coins per second: that's for play
+	offline_coins = 0
+	coins_changed.emit()
 
 
 # --- Classes ---
@@ -94,6 +148,44 @@ func apply_pending_class() -> bool:
 	pending_class = ""
 	pending_class_changed.emit()
 	class_changed.emit()
+	return true
+
+
+# --- Special powers ---
+
+func _reset_power_levels() -> void:
+	power_levels.clear()
+	for id in GameSettings.POWERS:
+		power_levels[id] = 0
+
+
+## The power in a panel slot: "signature" means the current class's own.
+func power_in_slot(slot: String) -> String:
+	return hero_class_data().signature_power_id if slot == "signature" else slot
+
+
+func power_level(id: String) -> int:
+	return power_levels.get(id, 0)
+
+
+func power_cost(id: String) -> int:
+	return GameSettings.power_cost(id, power_level(id))
+
+
+## True once the best wave reached is high enough to unlock it.
+func is_power_available(id: String) -> bool:
+	return best_wave >= GameSettings.POWERS[id]["unlock_wave"]
+
+
+## Unlocks a power, or buys its next level. Returns false if it can't.
+func try_buy_power(id: String) -> bool:
+	var cost := power_cost(id)
+	if not is_power_available(id) or coins < cost or get_tree().paused:
+		return false
+	coins -= cost
+	power_levels[id] += 1
+	coins_changed.emit()
+	powers_changed.emit()
 	return true
 
 
@@ -164,6 +256,8 @@ func save_game() -> void:
 		"hero_class": pending_class if pending_class != "" else hero_class,
 		"has_chosen_class": has_chosen_class,
 		"upgrade_levels": upgrade_levels,
+		"power_levels": power_levels,
+		"coins_per_second": coins_per_second(),
 		"farming": farming,
 		"boss_wave_to_retry": boss_wave_to_retry,
 		"sound_on": sound_on,
@@ -198,6 +292,15 @@ func load_game() -> bool:
 	if typeof(levels) == TYPE_DICTIONARY:
 		for kind in upgrade_levels:
 			upgrade_levels[kind] = maxi(0, int(levels.get(kind, 0)))
+	var powers = data.get("power_levels", {})
+	_reset_power_levels()
+	if typeof(powers) == TYPE_DICTIONARY:
+		for id in power_levels:
+			power_levels[id] = maxi(0, int(powers.get(id, 0)))
+	_saved_coins_per_second = maxf(0.0, float(data.get("coins_per_second", 0.0)))
+	_saved_at = float(data.get("saved_at", Time.get_unix_time_from_system()))
+	_play_time = 0.0
+	_recent_earnings.clear()
 	farming = bool(data.get("farming", false))
 	boss_wave_to_retry = int(data.get("boss_wave_to_retry", 0))
 	sound_on = bool(data.get("sound_on", true))
@@ -214,6 +317,11 @@ func reset_progress() -> void:
 	pending_class = ""
 	for kind in upgrade_levels:
 		upgrade_levels[kind] = 0
+	_reset_power_levels()
+	offline_coins = 0
+	_play_time = 0.0
+	_recent_earnings.clear()
+	_saved_coins_per_second = 0.0
 	farming = false
 	boss_wave_to_retry = 0
 	sound_on = true
