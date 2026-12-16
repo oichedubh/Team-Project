@@ -1,6 +1,9 @@
-[gd_resource type="Resource" script_class="HeroClass" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="HeroClass" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/hero_class.gd" id="1_class"]
+[ext_resource type="Texture2D" path="res://assets/images/heroes/hero_ranger_sheet.png" id="2_sheet"]
+[ext_resource type="AudioStream" path="res://assets/sounds/arrow_thwip.wav" id="3_hit"]
+[ext_resource type="Texture2D" path="res://assets/images/icons/icon_hunters_focus.png" id="4_icon"]
 
 [resource]
 script = ExtResource("1_class")
@@ -14,3 +17,6 @@ coin_bonus = 0.0
 colour = Color(0.25, 0.6, 0.3, 1)
 signature_power = "Hunter's Focus"
 signature_description = "Every 10 s, attacks twice as fast for 3 s."
+sprite_sheet = ExtResource("2_sheet")
+hit_sound = ExtResource("3_hit")
+signature_icon = ExtResource("4_icon")

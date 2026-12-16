@@ -9,6 +9,10 @@ extends Control
 @onready var try_boss_button: Button = $TryBossButton
 @onready var damage_numbers: Control = $DamageNumbers
 
+const HERO_BAR := preload("res://assets/images/ui/healthbar_fill_hero.png")
+const ENEMY_BAR := preload("res://assets/images/ui/healthbar_fill_monster.png")
+const BOSS_BAR := preload("res://assets/images/ui/healthbar_fill_boss.png")
+
 var enemies_beaten_this_wave := 0
 var _last_cheer_time := -1.0
 # Goes up every time a new fight starts. A delayed step checks it, so a step
@@ -17,7 +21,7 @@ var _fight_id := 0
 
 
 func _ready() -> void:
-	hero.attacked.connect(func(damage: int) -> void: enemy.take_damage(damage))
+	hero.attacked.connect(_on_hero_attacked)
 	enemy.attacked.connect(_on_enemy_attacked)
 	hero.damaged.connect(_show_damage_number.bind(hero))
 	enemy.damaged.connect(_show_damage_number.bind(enemy))
@@ -30,6 +34,7 @@ func _ready() -> void:
 	Game.class_changed.connect(_setup_hero)
 
 	_setup_hero()
+	enemy.hide() # no enemy until the first fight starts
 	if Game.has_chosen_class:
 		start_wave(Game.wave)
 	else:
@@ -41,6 +46,9 @@ func _ready() -> void:
 func _setup_hero() -> void:
 	var hero_class := Game.hero_class_data()
 	hero.setup(hero_class.display_name, hero_class.colour, Game.hero_max_health(), Game.hero_power(), Game.hero_attack_time())
+	if hero_class.sprite_sheet:
+		hero.set_sprite_sheet(hero_class.sprite_sheet, GameSettings.HERO_FRAMES)
+	hero.set_health_bar_fill(HERO_BAR)
 
 
 func _process(_delta: float) -> void:
@@ -61,15 +69,21 @@ func _start_next_fight() -> void:
 	_fight_id += 1
 	var wave := Game.wave
 	var is_boss := GameSettings.is_boss_wave(wave)
-	var enemy_name := GameSettings.BOSS_NAME if is_boss else GameSettings.ENEMY_NAME
-	enemy.setup(enemy_name, GameSettings.enemy_colour(wave), GameSettings.enemy_health(wave),
+	var type := GameSettings.enemy_type(wave)
+	var enemy_name: String = type["boss_name"] if is_boss else type["name"]
+	var tint := GameSettings.enemy_tint(wave)
+	enemy.setup(enemy_name, Color(0.55, 0.6, 0.45) * tint, GameSettings.enemy_health(wave),
 		GameSettings.enemy_damage(wave), GameSettings.ENEMY_ATTACK_TIME)
+	enemy.set_sprite_sheet(load(type["boss_sheet"] if is_boss else type["sheet"]), GameSettings.ENEMY_FRAMES, tint)
+	enemy.set_health_bar_fill(BOSS_BAR if is_boss else ENEMY_BAR)
+	enemy.show()
 
 	if is_boss:
-		wave_progress_label.text = "Wave %d: BOSS!" % wave
+		wave_progress_label.text = "Wave %d: BOSS! %s" % [wave, enemy_name]
 		boss_timer.start(GameSettings.BOSS_TIME_LIMIT)
+		Sound.play("boss_war_horn")
 	else:
-		wave_progress_label.text = "Wave %d: %s %d of %d" % [wave, GameSettings.ENEMY_NAME.to_lower(), enemies_beaten_this_wave + 1, GameSettings.ENEMIES_PER_WAVE]
+		wave_progress_label.text = "Wave %d: %s %d of %d" % [wave, enemy_name.to_lower(), enemies_beaten_this_wave + 1, GameSettings.ENEMIES_PER_WAVE]
 	if Game.farming:
 		wave_progress_label.text += "  (practising)"
 	boss_timer_label.visible = is_boss
@@ -78,7 +92,13 @@ func _start_next_fight() -> void:
 	enemy.start_fighting()
 
 
+func _on_hero_attacked(damage: int) -> void:
+	Sound.play(Game.hero_class_data().hit_sound, true)
+	enemy.take_damage(damage)
+
+
 func _on_enemy_attacked(damage: int) -> void:
+	Sound.play("monster_grunt", true)
 	# A tie: this hit would knock the hero out, but the hero's own hit is also
 	# due this very frame and would beat the enemy. The design says the hero
 	# wins and is left on 1 health.
@@ -98,7 +118,11 @@ func _end_fight() -> void:
 
 func _on_enemy_beaten() -> void:
 	_end_fight()
-	Game.add_coins(GameSettings.enemy_coins(Game.wave, Game.coin_multiplier()))
+	var coins := GameSettings.enemy_coins(Game.wave, Game.coin_multiplier())
+	Game.add_coins(coins)
+	Sound.play("smoke_poof")
+	Sound.play("coin_clink")
+	_show_floating_text("+%s coins" % GameSettings.format_number(coins), enemy.position + Vector2(-20, 60), Color(1, 0.84, 0.3))
 	var was_boss := GameSettings.is_boss_wave(Game.wave)
 	enemies_beaten_this_wave += 1
 	if not await _short_pause():
@@ -139,6 +163,7 @@ func _on_enemy_clicked() -> void:
 	if _last_cheer_time >= 0.0 and now - _last_cheer_time < GameSettings.CHEER_MIN_GAP:
 		return
 	_last_cheer_time = now
+	Sound.play("hit_thwack", true)
 	var cheer := roundi(Game.hero_power() * GameSettings.CHEER_POWER_FRACTION)
 	enemy.take_damage(maxi(GameSettings.CHEER_MIN_DAMAGE, cheer))
 
@@ -157,15 +182,19 @@ func _short_pause() -> bool:
 
 
 func _show_damage_number(amount: int, target: Fighter) -> void:
+	_show_floating_text(GameSettings.format_number(amount), target.position + Vector2(randf_range(30, 90), 20), Color(1, 0.95, 0.4))
+
+
+## Text that floats up and fades out, then removes itself.
+func _show_floating_text(text: String, at: Vector2, colour: Color) -> void:
 	var label := Label.new()
-	label.text = GameSettings.format_number(amount)
+	label.text = text
 	label.add_theme_font_size_override("font_size", 28)
-	label.add_theme_color_override("font_color", Color(1, 0.95, 0.4))
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_color_override("font_color", colour)
+	label.add_theme_color_override("font_outline_color", Color(0.17, 0.14, 0.25))
 	label.add_theme_constant_override("outline_size", 6)
-	label.position = target.position + Vector2(randf_range(30, 90), 20)
+	label.position = at
 	damage_numbers.add_child(label)
-	# Float up and fade out, then remove itself.
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label, "position:y", label.position.y - 70, 0.8)
 	tween.tween_property(label, "modulate:a", 0.0, 0.8)

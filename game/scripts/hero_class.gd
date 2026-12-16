@@ -13,3 +13,6 @@ extends Resource
 @export var colour := Color.WHITE
 @export var signature_power := ""
 @export_multiline var signature_description := ""
+@export var sprite_sheet: Texture2D ## 6 frames, see docs/ASSETS.md.
+@export var signature_icon: Texture2D
+@export var hit_sound: AudioStream ## Plays on each normal hit.

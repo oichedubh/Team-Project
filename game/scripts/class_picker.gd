@@ -38,7 +38,7 @@ func _build_cards() -> void:
 
 func _make_card(hero_class: HeroClass) -> Control:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(340, 380)
+	card.custom_minimum_size = Vector2(340, 440)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.18, 0.2, 0.3)
 	style.border_color = hero_class.colour
@@ -56,6 +56,19 @@ func _make_card(hero_class: HeroClass) -> Control:
 	name_label.add_theme_font_size_override("font_size", 32)
 	name_label.add_theme_color_override("font_color", hero_class.colour.lightened(0.3))
 	box.add_child(name_label)
+
+	if hero_class.sprite_sheet:
+		# Show the first frame of the class's sprite sheet.
+		var picture := AtlasTexture.new()
+		picture.atlas = hero_class.sprite_sheet
+		var frame_size := hero_class.sprite_sheet.get_height()
+		picture.region = Rect2(0, 0, frame_size, frame_size)
+		var image := TextureRect.new()
+		image.texture = picture
+		image.custom_minimum_size = Vector2(0, 120)
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		box.add_child(image)
 
 	_add_text(box, "(%s)" % hero_class.tagline)
 	_add_text(box, "Health: %d\nPower: %d\nAttacks every %.1f s" % [hero_class.max_health, hero_class.power, hero_class.attack_time])
@@ -82,6 +95,7 @@ func _make_card(hero_class: HeroClass) -> Control:
 	else:
 		button.text = "Choose %s" % hero_class.display_name
 	button.pressed.connect(_on_class_chosen.bind(hero_class.id))
+	button.custom_minimum_size = Vector2(0, 52)
 	box.add_child(button)
 	return card
 
@@ -94,5 +108,6 @@ func _add_text(box: VBoxContainer, text: String) -> void:
 
 
 func _on_class_chosen(id: String) -> void:
+	Sound.play("upgrade_ding")
 	Game.choose_class(id)
 	close()
