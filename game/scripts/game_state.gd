@@ -44,6 +44,7 @@ var _recent_earnings: Array = []
 # The rate loaded from the last save, used until this session has some play.
 var _saved_coins_per_second := 0.0
 var _saved_at := 0.0
+var _saved_uncollected := 0
 
 
 func _ready() -> void:
@@ -87,12 +88,17 @@ func coin_multiplier() -> float:
 	return 1.0 + hero_class_data().coin_bonus + GameSettings.power_amount("lucky_charm", power_level("lucky_charm"))
 
 
-## Average coins earned per second over the last 60 s of play (or over all
-## the play so far, if less). 0 if nothing earned yet.
+## Average coins earned per second over the last 60 s of play.
+## Until this session has a full 60 s of play, the rate saved last time is
+## used, so opening the game briefly doesn't wipe it out or blow it up
+## (bug B-005). With no saved rate yet, it's the average over the play so
+## far, and 0 if nothing has been earned.
 func coins_per_second() -> float:
-	if _play_time <= 0.0:
-		return _saved_coins_per_second
 	var window := GameSettings.COINS_PER_SECOND_WINDOW
+	if _play_time < window and _saved_coins_per_second > 0.0:
+		return _saved_coins_per_second
+	if _play_time <= 0.0:
+		return 0.0
 	var since := _play_time - window
 	while not _recent_earnings.is_empty() and _recent_earnings[0][0] < since:
 		_recent_earnings.pop_front() # forget earnings older than the window
@@ -106,7 +112,8 @@ func coins_per_second() -> float:
 ## away" coins from how long the game was closed (design section 5).
 func work_out_offline_coins(now := Time.get_unix_time_from_system()) -> void:
 	var seconds_away := clampf(now - _saved_at, 0.0, GameSettings.OFFLINE_CAP_HOURS * 3600.0) # a clock set backwards counts as 0
-	offline_coins = roundi(seconds_away * _saved_coins_per_second * GameSettings.OFFLINE_RATE)
+	# Plus any coins from last time that weren't collected (bug B-006).
+	offline_coins = _saved_uncollected + roundi(seconds_away * _saved_coins_per_second * GameSettings.OFFLINE_RATE)
 
 
 ## The "Collect" button on the pop-up.
@@ -259,6 +266,7 @@ func save_game() -> void:
 		"upgrade_levels": upgrade_levels,
 		"power_levels": power_levels,
 		"coins_per_second": coins_per_second(),
+		"uncollected_coins": offline_coins, # pop-up closed without Collect
 		"farming": farming,
 		"boss_wave_to_retry": boss_wave_to_retry,
 		"sound_on": sound_on,
@@ -300,6 +308,7 @@ func load_game() -> bool:
 			power_levels[id] = maxi(0, int(powers.get(id, 0)))
 	_saved_coins_per_second = maxf(0.0, float(data.get("coins_per_second", 0.0)))
 	_saved_at = float(data.get("saved_at", Time.get_unix_time_from_system()))
+	_saved_uncollected = maxi(0, int(data.get("uncollected_coins", 0)))
 	_play_time = 0.0
 	_recent_earnings.clear()
 	farming = bool(data.get("farming", false))
@@ -329,6 +338,7 @@ func reset_progress() -> void:
 	_play_time = 0.0
 	_recent_earnings.clear()
 	_saved_coins_per_second = 0.0
+	_saved_uncollected = 0
 	farming = false
 	boss_wave_to_retry = 0
 	sound_on = true

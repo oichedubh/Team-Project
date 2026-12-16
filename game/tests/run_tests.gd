@@ -282,6 +282,30 @@ func _run() -> void:
 	var offline: int = game.offline_coins
 	popup.get_node("Card/CollectButton").pressed.emit()
 	check(game.coins == coins_before_collect + offline and game.offline_coins == 0 and not popup.visible, "Collect adds the coins and closes the pop-up")
+	# B-005: open, collect, close within seconds keeps the earning rate.
+	game.save_game()
+	game.load_game() # a new session with no play yet
+	check(is_equal_approx(game.coins_per_second(), cps), "B-005: a new session uses the saved rate (%.2f)" % game.coins_per_second())
+	await wait_seconds(3)
+	game.save_game()
+	game.load_game()
+	check(is_equal_approx(game._saved_coins_per_second, cps), "B-005: closing after 3 s with nothing earned keeps the rate")
+	game.add_coins(5000) # a boss kill in a short session
+	check(is_equal_approx(game.coins_per_second(), cps), "B-005: one big drop in a short session doesn't blow up the rate")
+
+	# B-006: closing without clicking Collect keeps the coins for next time.
+	game.work_out_offline_coins(game._saved_at + 100)
+	var waiting: int = game.offline_coins
+	game.save_game()
+	game.load_game()
+	game.work_out_offline_coins(game._saved_at + 100)
+	check(waiting > 0 and game.offline_coins == waiting * 2, "B-006: uncollected coins are added to the next pop-up (%d)" % game.offline_coins)
+	game.collect_offline_coins()
+	game.save_game()
+	game.load_game()
+	game.work_out_offline_coins(game._saved_at)
+	check(game.offline_coins == 0, "B-006: once collected, they aren't paid again")
+
 	game.reset_progress()
 	game.has_chosen_class = true
 	game.coins = 0
