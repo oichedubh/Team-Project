@@ -150,3 +150,25 @@ Speed hits the 0.3 s floor after 23 levels for the Brawler (1.0 s) and 13 levels
 - **Q9** Do Magnet Hands and the Gadgeteer bonus add (+70%) or multiply (× 1.8)?
 - **Q10** How is "coins per second" worked out when less than 60 s has been played?
 - **Q11** Is a boss fight in progress saved, or does the player resume on the wave before?
+
+## Results: first playable (PR 9, tested 16 December 2026)
+
+**Verdict: PASS.** The first playable works and matches the design. Three minor bugs (B-001 to B-003) and one balance finding for Paul, below.
+
+How it was tested: Godot 4.8 headless with Dave's tests (27 of 27 passed), my own extra checks script, two 25 to 30-minute simulated play-throughs with a bot that buys upgrades, and screenshots under a virtual display.
+
+| Area | Tests | Result |
+|------|-------|--------|
+| Start-up and screen | T-101 to T-105 | Pass. Loads with no script errors; layout matches the design |
+| Fighting | T-201 to T-209 | Pass. Knight hits for 9 at 1.0 s, monster for 4 at 1.5 s; cheer hit 1, at most 5 a second; tie goes to the hero |
+| Waves, bosses, losing | T-301 to T-311 | Pass. All formula values match the clarified design (wave 10 boss 887 / 16 / 176); "Try boss again" mid-fight gives no coins, full heal, fresh 30 s |
+| Coins and upgrades | T-401 to T-409 | Pass, except B-001 (Speed past the floor) and B-003 (number format edge case). Toughness mid-fight adds to current health as designed |
+| Pause | T-801, T-802 | Pass |
+| Long run | T-804 | Pass. Damage numbers clean themselves up; no pile-up after 2 minutes |
+| Pacing | T-312, T-313 | See balance finding |
+
+### Balance finding for Paul (not a bug)
+- **Wave 10 boss is beaten after about 2 minutes 20 seconds**, faster than the design's aim of about 5 minutes. Fine for a first version.
+- **Wave 20 boss is a wall.** A bot that keeps buying the best-value upgrade reached wave 20 after about 8 minutes, then still couldn't beat the boss after 30 minutes (Power 31, Toughness 30, Speed 9). The design aims for about 20 minutes.
+- **Why**: the wave 20 boss hits for 60 every 1.5 s (40 damage a second). With 730 health the hero lasts about 18 s, but needs about 29 s to deal 4,643 damage. Toughness adds a flat +20 a level while monster damage grows 14% a wave, so health falls behind.
+- Special powers (Stone Ward at wave 15, signature powers at wave 5) are not in this build yet and may close the gap, so re-check after Milestone 4 before tuning.
