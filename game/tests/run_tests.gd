@@ -28,26 +28,42 @@ func wait_seconds(seconds: float) -> void:
 
 func _run() -> void:
 	var game: Node = root.get_node("Game")
+	# Use a separate save file so tests never touch a real save, and start fresh.
+	game.save_path = "user://test_save.json"
+	DirAccess.remove_absolute(game.save_path)
+	game.reset_progress()
 
 	# --- Formulas (design section 5) ---
-	check(GameSettings.enemy_health(1) == 20, "wave 1 enemy has 20 health")
+	check(GameSettings.enemy_health(1) == 30, "wave 1 enemy has 30 health")
 	check(GameSettings.enemy_damage(1) == 4, "wave 1 enemy hits for 4")
-	check(GameSettings.enemy_coins(1) == 5, "wave 1 enemy drops 5 coins")
+	check(GameSettings.enemy_coins(1) == 3, "wave 1 enemy drops 3 coins")
+	check(GameSettings.enemy_coins(1, 1.2) == 4, "Alchemist (+20%) gets 3.6, rounded to 4, from a wave 1 enemy")
 	check(GameSettings.is_boss_wave(10) and not GameSettings.is_boss_wave(9), "wave 10 is a boss, 9 is not")
-	check(GameSettings.enemy_health(10) == 887, "wave 10 boss has 887 health")
-	check(GameSettings.enemy_damage(10) == 16, "wave 10 boss hits for 16")
-	check(GameSettings.enemy_coins(10) == 176, "wave 10 boss drops 176 coins")
+	check(GameSettings.enemy_health(10) == 1331, "wave 10 boss has 1,331 health")
+	check(GameSettings.enemy_damage(10) == 14, "wave 10 boss hits for 14")
+	check(GameSettings.enemy_coins(10) == 106, "wave 10 boss drops 106 coins")
 	check(GameSettings.upgrade_cost("power", 0) == 10 and GameSettings.upgrade_cost("power", 1) == 12, "power costs 10 then 12")
 	check(GameSettings.format_number(999999) == "999,999" and GameSettings.format_number(1234567) == "1.2M" and GameSettings.format_number(3.4e9) == "3.4B", "big numbers: 999,999 / 1.2M / 3.4B")
 	check(GameSettings.format_number(999950000) == "1.0B" and GameSettings.format_number(999949999) == "999.9M" and GameSettings.format_number(999.96e9) == "1.0T", "B-003: just under a billion shows 1.0B, not 1000.0M")
 	check(game.hero_max_health() == 130 and game.hero_power() == 9, "Knight starts with 130 health and 9 power")
+	var ranger: HeroClass = game.hero_class_data("ranger")
+	check(ranger.max_health == 90 and ranger.power == 5 and is_equal_approx(ranger.attack_time, 0.8), "Ranger's stats come from its data file (90 / 5 / 0.8 s)")
+	game.upgrade_levels["power"] = 10
+	check(game.hero_power() == 48, "Power level 10: (9 + 30) × 1.02^10 = 47.54, rounds to 48")
+	game.upgrade_levels["power"] = 0
 
-	# --- Playing the real main scene ---
+	# --- First launch: the class picker shows and nothing fights until a class is picked ---
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	battle = main.get_node("Arena")
 	var enemy: Fighter = battle.get_node("Enemy")
+	var picker: Control = main.get_node("ClassPicker")
+	await wait_seconds(3)
+	check(picker.visible and not picker.get_node("CancelButton").visible, "first launch shows the class picker, with no Cancel")
+	check(enemy.attack_timer.is_stopped() and game.coins == 0, "no fighting before a class is picked")
+	picker._on_class_chosen("knight")
 	await process_frame
+	check(not picker.visible and game.has_chosen_class and not enemy.attack_timer.is_stopped(), "picking the Knight closes the picker and starts the fight")
 
 	# Cheer hit: 10% of 9 power rounds to 1. A second click straight away is ignored.
 	var before := enemy.health
@@ -65,8 +81,8 @@ func _run() -> void:
 	check(hero.health == 1 and not enemy.is_alive() and game.coins > coins_before, "a tie goes to the hero, left on 1 health")
 	battle.start_wave(1) # fresh start for the next checks
 
-	await wait_seconds(20)
-	check(game.wave > 1, "after 20 s the hero has reached wave %d" % game.wave)
+	await wait_seconds(30)
+	check(game.wave > 1, "after 30 s the hero has reached wave %d" % game.wave)
 	check(game.coins > 0, "coins earned: %d" % game.coins)
 
 	# Buying an upgrade.
@@ -117,6 +133,44 @@ func _run() -> void:
 	check(game.wave == 1 and battle.get_node("Hero").health == game.hero_max_health(), "losing on wave 1 stays on wave 1, healed")
 	check(game.best_wave == 30, "best wave remembers 30")
 
+	# --- Switching class mid-wave waits for the wave to end ---
+	game.farming = false
+	battle.start_wave(3)
+	game.coins = 0
+	game.upgrade_levels["toughness"] = 2
+	game.choose_class("alchemist")
+	await process_frame
+	check(game.hero_class == "knight" and game.pending_class == "alchemist", "picking Alchemist mid-wave waits")
+	check(main.get_node("HUD/SwitchingLabel").visible, "top bar says 'Switching to Alchemist after this wave'")
+	battle.start_wave(4) # what happens when a wave ends
+	check(game.hero_class == "alchemist" and battle.get_node("Hero").name_label.text == "Alchemist", "the switch happens when the next wave starts")
+	check(game.upgrade_levels["toughness"] == 2 and game.hero_max_health() == roundi((100 + 40) * pow(1.02, 2)), "upgrades are kept after switching")
+	await wait_seconds(8)
+	check(game.coins > 0 and game.coins % 1 == 0, "Alchemist earns coins (%d)" % game.coins)
+
+	# --- Saving and loading ---
+	game.coins = 1234
+	game.best_wave = 17
+	game.set_wave(12)
+	game.upgrade_levels = {"power": 5, "toughness": 3, "speed": 1}
+	game.save_game()
+	game.reset_progress()
+	check(game.coins == 0 and not game.has_chosen_class, "reset clears progress")
+	check(game.load_game(), "the save file loads")
+	check(game.coins == 1234 and game.wave == 12 and game.best_wave == 17 and game.hero_class == "alchemist" and game.has_chosen_class, "coins, wave, best wave and class come back")
+	check(game.upgrade_levels["power"] == 5 and game.upgrade_levels["toughness"] == 3 and game.upgrade_levels["speed"] == 1, "upgrade levels come back")
+	game.choose_class("ranger")
+	game.save_game()
+	game.reset_progress()
+	game.load_game()
+	check(game.hero_class == "ranger", "a pending class switch is saved as the class")
+	var file := FileAccess.open(game.save_path, FileAccess.WRITE)
+	file.store_string("this is not a save file {")
+	file.close()
+	game.reset_progress()
+	check(not game.load_game() and game.coins == 0, "a broken save file is ignored (fresh start)")
+	game.has_chosen_class = true
+
 	# Esc pauses and unpauses.
 	var esc := InputEventAction.new()
 	esc.action = "pause"
@@ -130,5 +184,6 @@ func _run() -> void:
 	await process_frame
 	check(not paused, "Esc again resumes")
 
+	DirAccess.remove_absolute(game.save_path)
 	print("\n%s: %d failed" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures else 0)

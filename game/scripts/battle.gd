@@ -27,10 +27,20 @@ func _ready() -> void:
 	boss_timer.timeout.connect(_on_hero_lost)
 	try_boss_button.pressed.connect(_on_try_boss_pressed)
 	Game.upgrades_changed.connect(_apply_hero_stats)
+	Game.class_changed.connect(_setup_hero)
 
-	var hero_class: Dictionary = GameSettings.HERO_CLASSES[Game.hero_class]
-	hero.setup(hero_class["name"], hero_class["colour"], Game.hero_max_health(), Game.hero_power(), Game.hero_attack_time())
-	start_wave(Game.wave)
+	_setup_hero()
+	if Game.has_chosen_class:
+		start_wave(Game.wave)
+	else:
+		# First launch: wait for the class picker, then start.
+		await Game.class_changed
+		start_wave(Game.wave)
+
+
+func _setup_hero() -> void:
+	var hero_class := Game.hero_class_data()
+	hero.setup(hero_class.display_name, hero_class.colour, Game.hero_max_health(), Game.hero_power(), Game.hero_attack_time())
 
 
 func _process(_delta: float) -> void:
@@ -40,6 +50,7 @@ func _process(_delta: float) -> void:
 
 func start_wave(wave: int) -> void:
 	Game.set_wave(wave)
+	Game.apply_pending_class() # a class picked mid-wave switches now
 	enemies_beaten_this_wave = 0
 	hero.heal_full() # heal between waves, not between enemies
 	try_boss_button.visible = Game.farming
@@ -87,7 +98,7 @@ func _end_fight() -> void:
 
 func _on_enemy_beaten() -> void:
 	_end_fight()
-	Game.add_coins(GameSettings.enemy_coins(Game.wave))
+	Game.add_coins(GameSettings.enemy_coins(Game.wave, Game.coin_multiplier()))
 	var was_boss := GameSettings.is_boss_wave(Game.wave)
 	enemies_beaten_this_wave += 1
 	if not await _short_pause():
