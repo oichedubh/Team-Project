@@ -10,13 +10,16 @@ extends Control
 func _ready() -> void:
 	hide()
 	resume_button.pressed.connect(_set_paused.bind(false))
-	quit_button.pressed.connect(func() -> void: get_tree().quit())
+	quit_button.pressed.connect(func() -> void:
+		Game.save_game()
+		get_tree().quit())
 	sound_toggle.button_pressed = Game.sound_on
 	sound_toggle.toggled.connect(func(on: bool) -> void: Game.sound_on = on) # no sounds yet (Milestone 5)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause"):
+	# No pausing until a class is picked on first launch.
+	if event.is_action_pressed("pause") and Game.has_chosen_class:
 		_set_paused(not get_tree().paused)
 		get_viewport().set_input_as_handled()
 

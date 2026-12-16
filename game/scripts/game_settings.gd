@@ -12,31 +12,22 @@ const BOSS_NAME := "Boss monster"
 # --- Window ---
 const WINDOW_SIZE := Vector2i(1280, 720)
 
-# --- Hero classes (section 5). Only the Knight is used in the first playable.
-# "attack_time" is seconds between hits. "coin_bonus" 0.2 means +20% coins.
-const HERO_CLASSES := {
-	"knight": {
-		"name": "Knight", "health": 130, "power": 9, "attack_time": 1.0,
-		"coin_bonus": 0.0, "colour": Color(0.86, 0.25, 0.22),
-	},
-	"ranger": {
-		"name": "Ranger", "health": 80, "power": 6, "attack_time": 0.6,
-		"coin_bonus": 0.0, "colour": Color(0.22, 0.48, 0.9),
-	},
-	"alchemist": {
-		"name": "Alchemist", "health": 100, "power": 8, "attack_time": 1.0,
-		"coin_bonus": 0.2, "colour": Color(0.25, 0.7, 0.35),
-	},
+# --- Hero classes (section 5). Each class's stats live in its own data file,
+# listed here in the order the class picker shows them.
+const HERO_CLASS_FILES := {
+	"knight": "res://data/classes/knight.tres",
+	"ranger": "res://data/classes/ranger.tres",
+	"alchemist": "res://data/classes/alchemist.tres",
 }
 const STARTING_CLASS := "knight"
 
 # --- Enemies (wave number n starts at 1). Value = base × growth^(n−1).
-const ENEMY_BASE_HEALTH := 20.0
+const ENEMY_BASE_HEALTH := 30.0
 const ENEMY_HEALTH_GROWTH := 1.18 # Design tip: lower to 1.16 if bosses feel too hard.
 const ENEMY_BASE_DAMAGE := 4.0
-const ENEMY_DAMAGE_GROWTH := 1.14
+const ENEMY_DAMAGE_GROWTH := 1.12
 const ENEMY_ATTACK_TIME := 1.5
-const ENEMY_BASE_COINS := 5.0
+const ENEMY_BASE_COINS := 3.0
 const ENEMY_COINS_GROWTH := 1.15
 # Enemy colour changes every 10 waves so progress shows.
 const ENEMY_COLOURS := [
@@ -63,6 +54,9 @@ const UPGRADES := {
 	"toughness": {"name": "Toughness", "amount": 20, "base_cost": 10.0, "growth": 1.15},
 	"speed": {"name": "Speed", "amount": 0.95, "base_cost": 50.0, "growth": 1.35},
 }
+# Power and Toughness also grow by 2% per level on top of the flat amount:
+# Power = (class Power + 3 × level) × 1.02^level (same shape for health).
+const UPGRADE_COMPOUND := 1.02
 const MIN_ATTACK_TIME := 0.3 # floor for Speed upgrades only
 const MIN_ATTACK_TIME_WITH_HUNTERS_FOCUS := 0.15 # Hunter's Focus may halve below the floor, down to this
 
@@ -92,6 +86,7 @@ const LUCKY_CHARM := {"coin_bonus": 0.5, "per_level": 0.25}
 
 # --- Saving and offline earnings (Milestones 3 and 4) ---
 const SAVE_PATH := "user://save.json"
+const SAVE_VERSION := 1 # bump if the save format changes
 const AUTOSAVE_EVERY := 10.0 # seconds
 const OFFLINE_CAP_HOURS := 8.0
 const OFFLINE_RATE := 0.5
@@ -108,8 +103,8 @@ static func is_boss_wave(wave: int) -> bool:
 # Shared by the three enemy stats: base × growth^(wave−1), ×boss multiplier.
 # Round once, at the very end, after every multiplier (design Clarification 1):
 # wave 10 boss = 887 health, 16 damage, 176 coins.
-static func _wave_value(base: float, growth: float, wave: int, boss_multiplier: float) -> int:
-	var value := base * pow(growth, wave - 1)
+static func _wave_value(base: float, growth: float, wave: int, boss_multiplier: float, extra_multiplier := 1.0) -> int:
+	var value := base * pow(growth, wave - 1) * extra_multiplier
 	if is_boss_wave(wave):
 		value *= boss_multiplier
 	return maxi(1, roundi(value))
@@ -123,8 +118,9 @@ static func enemy_damage(wave: int) -> int:
 	return _wave_value(ENEMY_BASE_DAMAGE, ENEMY_DAMAGE_GROWTH, wave, BOSS_DAMAGE_MULTIPLIER)
 
 
-static func enemy_coins(wave: int) -> int:
-	return _wave_value(ENEMY_BASE_COINS, ENEMY_COINS_GROWTH, wave, BOSS_COINS_MULTIPLIER)
+## coin_multiplier is 1.0 plus any bonuses (Alchemist +0.2 makes 1.2).
+static func enemy_coins(wave: int, coin_multiplier := 1.0) -> int:
+	return _wave_value(ENEMY_BASE_COINS, ENEMY_COINS_GROWTH, wave, BOSS_COINS_MULTIPLIER, coin_multiplier)
 
 
 static func enemy_colour(wave: int) -> Color:

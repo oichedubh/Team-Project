@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/battle.gd" id="2_battle"]
 [ext_resource type="PackedScene" path="res://scenes/fighter.tscn" id="3_fighter"]
 [ext_resource type="Script" path="res://scripts/upgrade_panel.gd" id="4_upgrades"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="5_pause"]
+[ext_resource type="Script" path="res://scripts/class_picker.gd" id="6_picker"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -42,9 +43,9 @@ vertical_alignment = 1
 
 [node name="BestLabel" type="Label" parent="HUD"]
 layout_mode = 0
-offset_left = 620.0
+offset_left = 580.0
 offset_top = 16.0
-offset_right = 860.0
+offset_right = 760.0
 offset_bottom = 64.0
 theme_override_font_sizes/font_size = 30
 text = "Best: 1"
@@ -56,9 +57,20 @@ offset_left = 1100.0
 offset_top = 16.0
 offset_right = 1256.0
 offset_bottom = 64.0
-tooltip_text = "Choosing a class comes in the next version"
-disabled = true
 text = "Class"
+
+[node name="SwitchingLabel" type="Label" parent="HUD"]
+visible = false
+layout_mode = 0
+offset_left = 760.0
+offset_top = 16.0
+offset_right = 1084.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+text = "Switching after this wave"
+horizontal_alignment = 2
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="Arena" type="Control" parent="."]
 layout_mode = 0
@@ -152,6 +164,44 @@ offset_top = 20.0
 offset_right = 456.0
 offset_bottom = 620.0
 theme_override_constants/separation = 14
+
+[node name="ClassPicker" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+script = ExtResource("6_picker")
+
+[node name="Dim" type="ColorRect" parent="ClassPicker"]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0, 0, 0, 0.75)
+
+[node name="Title" type="Label" parent="ClassPicker"]
+layout_mode = 0
+offset_top = 40.0
+offset_right = 1280.0
+offset_bottom = 100.0
+theme_override_font_sizes/font_size = 40
+text = "Choose your hero"
+horizontal_alignment = 1
+
+[node name="Cards" type="HBoxContainer" parent="ClassPicker"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 130.0
+offset_right = 1220.0
+offset_bottom = 560.0
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="CancelButton" type="Button" parent="ClassPicker"]
+layout_mode = 0
+offset_left = 540.0
+offset_top = 600.0
+offset_right = 740.0
+offset_bottom = 650.0
+text = "Cancel"
 
 [node name="PauseMenu" type="Control" parent="."]
 process_mode = 3

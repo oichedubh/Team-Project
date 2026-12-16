@@ -8,14 +8,16 @@ The game is built with [Godot](https://godotengine.org), a free game engine, usi
 2. Open Godot. In the Project Manager, click **Import**, pick this `game` folder (the one with `project.godot` in it), then **Import & Edit**.
 3. Press **F5** (or the ▶ Play button, top right) to run the game.
 
-The hero fights by themselves. Click the upgrade buttons to spend coins, click the enemy for a small "cheer" hit, and press **Esc** to pause.
+On first launch, pick a class (Knight, Ranger or Alchemist). The hero then fights by themselves. Click the upgrade buttons to spend coins, click the enemy for a small "cheer" hit, press **Class** to switch class (it happens when the current wave ends), and press **Esc** to pause. Progress saves every 10 seconds and when you close the window.
 
 ## Where things are
 
 | Path | What it is |
 |------|------------|
 | `scripts/game_settings.gd` | **Every number in the game** (stats, costs, timings) and the on-screen theme words. Tune the game here. |
-| `scripts/game_state.gd` | The player's progress: coins, wave, best wave, upgrade levels. Loaded automatically as `Game`, so any script can use it. |
+| `scripts/game_state.gd` | The player's progress (coins, wave, best wave, class, upgrade levels) and saving/loading it. Loaded automatically as `Game`, so any script can use it. |
+| `data/classes/*.tres` + `scripts/hero_class.gd` | One data file per hero class with its starting stats. Open one in Godot to edit it in the Inspector. |
+| `scripts/class_picker.gd` | The "Choose your hero" screen. |
 | `scenes/fighter.tscn` + `scripts/fighter.gd` | One fighter (box, name, health bar, attack timer). Used for both the hero and the enemy. |
 | `scripts/battle.gd` | The arena: fights, waves, bosses, losing and dropping back, cheer clicks, floating damage numbers. |
 | `scripts/hud.gd` | The top bar. |
@@ -25,6 +27,10 @@ The hero fights by themselves. Click the upgrade buttons to spend coins, click t
 | `tests/run_tests.gd` | Automatic checks of the rules (see below). |
 
 The code says "hero" and "enemy" rather than naming a theme, so a re-theme mostly means changing words and colours in `game_settings.gd`.
+
+## Where the save file is
+
+`user://save.json`. On Windows that's `%APPDATA%\Godot\app_userdata\Gatewarden\save.json`; on a Mac, `~/Library/Application Support/Godot/app_userdata/Gatewarden/save.json`. Delete it to start a brand-new game.
 
 ## Automatic checks
 
