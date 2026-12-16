@@ -2,6 +2,8 @@
 
 Kept up to date by Paul (`paul-game-designer`). All numbers are **starting values, tune after testing**.
 
+**Engine: Godot 4** (2D). Sizes are in pixels and speeds in pixels per second, which is how Godot's 2D nodes measure things.
+
 ## 1. Pitch
 You are a small glow-worm in a garden at night. The wind keeps blowing the lanterns out, and you have to dart around relighting them so the garden stays bright until dawn.
 
@@ -20,6 +22,8 @@ You are a small glow-worm in a garden at night. The wind keeps blowing the lante
 
 No mouse is needed. Touch controls are a later idea.
 
+In Godot, set these up as Input Map actions (Project Settings → Input Map) called `move_up`, `move_down`, `move_left`, `move_right`, `pause` and `confirm`, so keys can be changed later without touching code.
+
 ## 4. Rules
 - **Win a night**: keep at least one lantern lit until the dawn timer reaches 0.
 - **Lose**: if every lantern is dark at the same moment, the night has won. Show "The garden went dark" and the score, then Enter to try that night again.
@@ -28,11 +32,13 @@ No mouse is needed. Touch controls are a later idea.
   - +1 point per lit lantern, every second.
   - +10 points each time you relight a lantern that was fully dark.
   - Dawn bonus: +50 points for each lantern still lit when the night ends.
-  - Score carries over between nights. Show the best score on the title screen (saved in the browser).
+  - Score carries over between nights. Show the best score on the title screen (saved to a small file in Godot's `user://` folder so it survives closing the game).
 
 ## 5. Objects
 
-Play area: 800 × 600 pixels, one screen, no scrolling.
+Play area: 800 × 600 pixels (set as the window size in Project Settings), one screen, no scrolling.
+
+Suggested Godot scenes for Dave: `Main` (game flow, timer, score), `GlowWorm` (CharacterBody2D or Area2D), `Lantern` (Area2D), `Moth` (Area2D), and a `HUD` (CanvasLayer with labels). Touching is done with Area2D overlap signals.
 
 ### Glow-worm (the player)
 - Size: 20 px circle with a soft glow of 60 px radius around it.
@@ -87,12 +93,14 @@ Between nights, show "Night 2: the wind is picking up" and wait for Enter.
   - Game over: a soft falling tune
   - Optional: a quiet looping night music track with crickets
 - Keep everything original. Simple shapes are fine for the first version.
+- Formats that drop straight into Godot: PNG for sprites, `.ogg` for music, `.wav` for short sound effects.
 
 ## 8. First playable version
 The smallest version worth building:
 - Night 1 only (4 lanterns, 1 moth, gusts, oil draining, 60-second timer).
 - Arrow-key movement, relighting, dazing, win and lose screens, score on screen.
-- Coloured circles and rectangles instead of art, and no sound yet.
+- Coloured circles and rectangles instead of art (Godot's ColorRect or simple drawn shapes), and no sound yet.
+- Runs from the Godot editor with F5. Exporting (Windows, Mac or web) comes later.
 
 Once that plays well, add nights 2 and 3, then Steve's art, then sound, then the saved best score.
 
@@ -105,4 +113,5 @@ Once that plays well, add nights 2 and 3, then Steve's art, then sound, then the
 
 ## Open questions for Ciaran
 - Is one-screen, keyboard-only right for now, or do you want it playable on a phone from the start?
+- Which Godot version do you have installed? I've assumed Godot 4.
 - Three nights of 60 seconds each: does that feel like the right length (about 3 to 4 minutes in total)?
