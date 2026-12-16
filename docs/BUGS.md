@@ -53,7 +53,7 @@ Kept up to date by Mike (`mike-qa-tester`). Dave (`dave-programmer`) marks fixes
 - Actual: The first pop-up offers 32,730 coins. The second offers 0. Coins per second is worked out from this session only, so after 3 seconds with nothing earned it is saved as 0. A short session that happens to include a boss kill gives the opposite problem: a hugely inflated rate.
 - Why it matters: "open, collect, close" is the most common way people play idle games, so most away sessions would pay nothing.
 - Suggested fix: keep using the saved rate until this session has at least 60 seconds of play, or save the recent earnings list so the 60-second average carries across sessions. Paul may want to confirm which.
-- Status: Open
+- Status: Closed (fix in PR 21, retested on main on 16 December 2026: 32,460 coins for the first hour away and again 32,460 for the second hour after a 3-second session)
 
 ## B-006 "While you were away" coins are lost if you close the game without clicking Collect
 - Severity: Minor
@@ -61,4 +61,4 @@ Kept up to date by Mike (`mike-qa-tester`). Dave (`dave-programmer`) marks fixes
 - Steps to reproduce: 1. Be away long enough to get the pop-up. 2. Close the game without clicking Collect. 3. Reopen.
 - Expected: The uncollected coins are still waiting (or were added automatically).
 - Actual: They're gone. The pop-up amount isn't saved, and the away time restarts from the last save.
-- Status: Open
+- Status: Closed (fix in PR 21, retested on main on 16 December 2026: 32,460 uncollected coins were still there after reopening, plus the new away time)
