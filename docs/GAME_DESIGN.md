@@ -51,20 +51,20 @@ There is one hero at a time, but you choose their **class**. Each class has diff
 | Class | Health | Power (damage per hit) | Attack time | Special | Signature power (wave 5, 100 coins) |
 |-------|--------|------------------------|-------------|---------|-------------------------------------|
 | **Knight** (tough, slow) | 130 | 9 | 1.0 s | none | **Mighty Swing**: every 8 s, a hit for 5 × Power. Each level +1 × Power |
-| **Ranger** (fast, fragile) | 80 | 6 | 0.6 s | none | **Hunter's Focus**: every 10 s, attack twice as fast for 3 s. Each level +0.5 s |
+| **Ranger** (fast, fragile) | 90 | 5 | 0.8 s | none | **Hunter's Focus**: every 10 s, attack twice as fast for 3 s. Each level +0.5 s |
 | **Alchemist** (rich, clever) | 100 | 8 | 1.0 s | +20% coins | **Fire Flask**: every 6 s, a hit for 3 × Power. Each level +0.5 × Power |
 
 - The first time the game opens, show a class picker with the three heroes, their stats and their signature power.
 - **Switching class**: free, from the "Class" button, only between waves. Stat upgrades, coins and Stone Ward and Lucky Charm are kept. Each class's signature power is unlocked and levelled separately.
-- Upgrades add on top of the class's starting stats. Speed multiplies the class's attack time.
+- Upgrades build on the class's starting stats (formulas in "Stat upgrades" below). Speed multiplies the class's attack time.
 
 ### Monsters (wave number = n, starting at 1)
 | Stat | Formula | Wave 1 | Wave 10 (boss) |
 |------|---------|--------|----------------|
-| Health | 20 × 1.18^(n−1) | 20 | 88.71 × 10 = **887** |
-| Damage per hit | 4 × 1.14^(n−1) | 4 | 13.01 × 1.25 = **16** |
+| Health | 30 × 1.18^(n−1) | 30 | 133.06 × 10 = **1,331** |
+| Damage per hit | 4 × 1.12^(n−1) | 4 | 11.09 × 1.25 = **14** |
 | Attack time | 1.5 seconds | 1.5 s | 1.5 s |
-| Coins dropped | 5 × 1.15^(n−1) | 5 | 17.59 × 10 = **176** |
+| Coins dropped | 3 × 1.15^(n−1) | 3 | 10.55 × 10 = **106** |
 
 **Rounding rule (everywhere in the game):** work everything out with decimals, apply every multiplier (boss, class, Lucky Charm), and round to a whole number **once, at the very end**, using Godot's `round()`. Boss: health × 10, damage × 1.25, coins × 10. A new monster type appears every 10 waves (see section 7) so progress is visible.
 
@@ -73,9 +73,11 @@ Cost of the next level = base cost × growth^(level). Starting level is 0.
 
 | Upgrade | Each level gives | Base cost | Growth |
 |---------|------------------|-----------|--------|
-| Power | +3 damage | 10 | 1.15 |
-| Toughness | +20 health | 10 | 1.15 |
+| Power | +3 damage, then the total × 1.02 | 10 | 1.15 |
+| Toughness | +20 health, then the total × 1.02 | 10 | 1.15 |
 | Speed | attack time × 0.95 (never below 0.3 seconds) | 50 | 1.35 |
+
+As formulas: Power = (class Power + 3 × level) × 1.02^level, and Health = (class Health + 20 × level) × 1.02^level. The small 2% growth on top of the flat bonus lets the hero keep pace with monsters in later waves.
 
 ### Special powers
 Each fires automatically on its own timer during fights. Unlock by reaching the wave **and** paying the cost. Each can then be levelled up.
@@ -96,10 +98,10 @@ Show each power's cooldown as a ring filling up around its icon.
 
 ## 6. Levels and difficulty
 There are no hand-made levels: difficulty comes from the formulas above.
-- Monster health grows 18% per wave, but a Power upgrade adds a flat +3, so the player must keep upgrading to keep up. This is what makes the boss walls appear.
-- Rough check: beating the wave 10 boss in 30 s needs about Power level 10 and Toughness level 10, roughly 400 coins, which waves 1 to 9 give in a few minutes with a little farming.
+- Monster health grows 18% and damage 12% per wave. Power and Toughness grow by a flat amount plus 2% per level, so the player must keep upgrading to keep up. This is what makes the boss walls appear.
+- Simulated check (a bot that always buys the cheapest upgrade, with signature powers and Stone Ward): Knight reaches the wave 10 boss win at about 5 minutes and wave 20 at about 18 minutes; Alchemist about the same; Ranger a little faster (about 4.5 and 15 minutes). Wave 30 takes over 90 minutes of active play, so it needs offline time. Without special powers, wave 20 takes about 35 minutes, so powers matter.
 - Aim (to check in testing): wave 10 boss beatable after about 5 minutes of play; wave 20 after about 20 minutes; wave 30 needs some offline time.
-- If bosses are too hard, lower monster health growth from 1.18 to 1.16 first.
+- If bosses are too hard, lower monster damage growth from 1.12 to 1.11 first; if too easy, raise it to 1.13.
 
 ## 7. Look and sound brief (for Steve)
 - **Mood**: storybook medieval fantasy. Warm and adventurous, more fairy tale than grim. Nothing gory: beaten monsters vanish in a puff of smoke and drop gold.
@@ -130,14 +132,14 @@ Suggested Godot scenes for Dave: `Main` (game flow and saving), `Battle` (fight 
 ## Clarifications (answers to Mike's test plan questions)
 These settle the gaps Mike found. Where this section and an earlier one disagree, this section wins.
 
-1. **Rounding**: see the rounding rule in section 5. Wave 10 boss: 887 health, 16 damage, 176 coins.
-2. **Wave 10 margin**: boss damage is now × 1.25 (was × 1.5) so a hero with Power 10 and Toughness 10 survives about 30 s instead of 25 s. Rough check per class at Power 10 / Toughness 10: Knight kills in about 23 s, Ranger about 15 s, Alchemist about 23 s, and all survive past 26 s. Tune after testing.
+1. **Rounding**: see the rounding rule in section 5. Wave 10 boss: 1,331 health, 14 damage, 106 coins (after the balance pass below).
+2. **Wave 10 margin**: boss damage is × 1.25 (was × 1.5). See section 6 for the simulated pacing after the balance pass.
 3. **Hunter's Focus and the speed floor**: the 0.3 s floor applies to Speed upgrades only. Hunter's Focus halves the attack time on top of that, so it can go down to 0.15 s, never lower.
 4. **Both knocked out on the same hit**: the hero wins. The monster counts as beaten and the hero is left on 1 health.
 5. **Cheer hit damage**: 10% of Power, rounded, at least 1 (a new Knight does 1). Lowered from 25% because of point 6.
 6. **Click limit**: at most 5 cheer hits count per second (ignore clicks less than 0.2 s after the last counted one). At most that adds about half of the hero's normal damage early on, and much less later.
 7. **"Try boss again" mid-fight**: the current monster is dropped (no coins for it), the hero heals to full, and the boss wave starts with a fresh 30 s timer.
-8. **Buying Toughness mid-fight**: adds 20 to both maximum and current health.
+8. **Buying Toughness mid-fight**: current health goes up by the same amount as maximum health.
 9. **Coin bonuses**: they add together. Alchemist +20% and Lucky Charm +50% gives +70% (× 1.7). Each Lucky Charm level adds another +25%.
 10. **Coins per second with under 60 s played**: average over the time played so far. If nothing has been earned yet, it's 0, so no offline coins.
 11. **Closing mid-fight (including a boss)**: the fight in progress isn't saved. On reopening, the hero starts the same wave again from monster 1 at full health; for a boss wave that means a fresh 30 s timer.
@@ -149,6 +151,14 @@ These settle the gaps Mike found. Where this section and an earlier one disagree
 17. **Pause**: the pause menu covers the screen; upgrades can't be bought while paused. Everything stops, including the boss timer and power timers.
 18. **Big numbers**: show with commas up to 999,999, then as 1.2M, 3.4B, 5.6T.
 19. **Computer clock set backwards**: treat negative time away as 0.
+
+## Balance pass 1 (after Mike's first QA run)
+Mike found the wave 10 boss fell in about 2 minutes (aim: 5) and the wave 20 boss was a wall, because Toughness added a flat +20 while monster damage grew 14% a wave. Changes:
+- Monster health base 20 → **30** (growth unchanged at 18%).
+- Monster damage growth 14% → **12%** a wave.
+- Monster coins base 5 → **3**.
+- Power and Toughness levels now also give **+2%** on top of the flat bonus (compounding).
+- Ranger 80 health / 6 Power / 0.6 s → **90 / 5 / 0.8 s**, because fast attacks made every Power level worth much more.
 
 ## Decided with Ciaran
 - Godot 4.8, PC window (landscape), one hero with a choice of classes.
