@@ -1,117 +1,124 @@
-# Game design: Lamplighter
+# Game design: Cape Camp
 
 Kept up to date by Paul (`paul-game-designer`). All numbers are **starting values, tune after testing**.
 
-**Engine: Godot 4** (2D). Sizes are in pixels and speeds in pixels per second, which is how Godot's 2D nodes measure things.
+**Engine: Godot 4** (2D). **Genre**: idle auto-battler. The game is an original design; it borrows only the general genre idea (fights happen by themselves, you spend what you earn on upgrades, progress continues while you're away).
 
 ## 1. Pitch
-You are a small glow-worm in a garden at night. The wind keeps blowing the lanterns out, and you have to dart around relighting them so the garden stays bright until dawn.
+You run a tiny summer camp for brand-new superheroes. Your rookie hero fights wave after wave of mischievous wind-up robots all by themselves; you spend the coins they drop on training and new superpowers, and the hero keeps earning even while the game is closed.
 
 ## 2. Core loop
-1. Spot a lantern that has gone dark (or is flickering low).
-2. Fly to it, dodging moths.
-3. Touch it to relight it, and earn points for every lantern still lit.
-4. Repeat until the sun comes up.
+1. The hero automatically fights the robot in front of them.
+2. Beaten robots drop coins.
+3. You spend coins on upgrades (stronger, tougher, faster) and superpowers.
+4. Waves get harder; every 10th wave is a boss.
+5. If the hero loses, they drop back a wave and keep earning until you've upgraded enough to push on.
+6. Close the game, come back later, collect "while you were away" coins.
 
 ## 3. Controls
-| Key | What it does |
-|-----|--------------|
-| Arrow keys (or W A S D) | Move the glow-worm up, down, left, right. Diagonals allowed. |
-| P or Esc | Pause and unpause |
-| Enter or Space | Start the game from the title screen; continue to the next night; restart after losing |
+Mouse only (works with a touchscreen later with no changes).
 
-No mouse is needed. Touch controls are a later idea.
-
-In Godot, set these up as Input Map actions (Project Settings → Input Map) called `move_up`, `move_down`, `move_left`, `move_right`, `pause` and `confirm`, so keys can be changed later without touching code.
+| Input | What it does |
+|-------|--------------|
+| Click an upgrade button | Buy that upgrade if you have enough coins |
+| Click the robot | A "cheer" hit: extra damage equal to 25% of the hero's Power. Optional fun, never needed to progress |
+| Click "Try boss again" | Appears after losing to a boss; sends the hero back to the boss wave |
+| Esc | Pause menu (resume, sound on/off, quit) |
 
 ## 4. Rules
-- **Win a night**: keep at least one lantern lit until the dawn timer reaches 0.
-- **Lose**: if every lantern is dark at the same moment, the night has won. Show "The garden went dark" and the score, then Enter to try that night again.
-- **Win the game**: survive all three nights.
-- **Scoring**
-  - +1 point per lit lantern, every second.
-  - +10 points each time you relight a lantern that was fully dark.
-  - Dawn bonus: +50 points for each lantern still lit when the night ends.
-  - Score carries over between nights. Show the best score on the title screen (saved to a small file in Godot's `user://` folder so it survives closing the game).
+- **No game over.** Losing a fight just moves the hero back one wave. This is an idle game: progress always goes up.
+- **Waves**: each wave is 5 robots, one at a time. Beat all 5 to go to the next wave.
+- **Boss waves**: every 10th wave (10, 20, 30, ...) is one boss with a 30-second timer. Beat it in time to continue. If the timer runs out or the hero is knocked out, the hero goes back to the previous wave and keeps fighting it on repeat ("farming") until you click "Try boss again".
+- **Healing**: the hero heals to full between waves (not between robots inside a wave).
+- **Losing a normal wave**: the hero heals and restarts the previous wave.
+- **Scoring**: there is no score; progress is shown by **Best wave reached** and total coins earned.
+- **Saving**: auto-save every 10 seconds and when the game closes, to `user://save.json`.
 
 ## 5. Objects
 
-Play area: 800 × 600 pixels (set as the window size in Project Settings), one screen, no scrolling.
+Screen: 720 × 1280 pixels (portrait, phone-shaped, so it can go to mobile later). Set in Project Settings → Display → Window.
 
-Suggested Godot scenes for Dave: `Main` (game flow, timer, score), `GlowWorm` (CharacterBody2D or Area2D), `Lantern` (Area2D), `Moth` (Area2D), and a `HUD` (CanvasLayer with labels). Touching is done with Area2D overlap signals.
+Layout, top to bottom:
+- **Top bar** (about 120 px): coins, current wave, best wave.
+- **Arena** (about 600 px): hero on the left, robot on the right, each with a health bar and damage numbers that float up.
+- **Upgrade panel** (the rest): three stat buttons and three superpower slots.
 
-### Glow-worm (the player)
-- Size: 20 px circle with a soft glow of 60 px radius around it.
-- Speed: 200 px per second. Moving diagonally uses the same speed (not faster).
-- Cannot leave the screen.
-- **Dazed**: touching a moth dazes the glow-worm for 1.5 seconds. It can't move, and it flashes. After that it can't be dazed again for 1 second.
+### The hero
+| Stat | Starting value |
+|------|----------------|
+| Health | 100 |
+| Power (damage per hit) | 10 |
+| Attack time | 1.0 second between hits |
 
-### Lantern
-- Size: 30 × 40 px. Placed at fixed spots for each night (see section 6), at least 120 px apart.
-- Each lantern has **oil**: 0 to 100.
-  - A lit lantern loses 5 oil per second (so a full lantern lasts 20 seconds on its own).
-  - At 30 oil or below it **flickers**, so the player can see it needs help.
-  - At 0 it goes **dark**.
-- Touching a lantern (glow-worm within 30 px of its centre) refills it to 100 instantly, whether it was dark or just low.
-- All lanterns start the night full and lit.
+### Robots (wave number = n, starting at 1)
+| Stat | Formula | Wave 1 | Wave 10 (boss) |
+|------|---------|--------|----------------|
+| Health | 20 × 1.18^(n−1) | 20 | about 89, ×10 for boss = 890 |
+| Damage per hit | 4 × 1.14^(n−1) | 4 | about 13, ×1.5 for boss = 20 |
+| Attack time | 1.5 seconds | 1.5 s | 1.5 s |
+| Coins dropped | 5 × 1.15^(n−1), rounded | 5 | about 18, ×10 for boss = 176 |
 
-### Wind gust
-- Every few seconds (see section 6) a gust picks **one random lit lantern** and blows it out (oil to 0).
-- Warning first: 1 second before the gust, that lantern wobbles and a "whoosh" plays, so the player has a fair chance to react. The gust still happens even if the worm reaches it in time, but the worm can relight it straight after.
+Round health, damage and coins to whole numbers. Boss: health × 10, damage × 1.5, coins × 10. Robots change colour every 10 waves so progress is visible.
 
-### Moth
-- Size: 24 px.
-- Moths drift towards the glow-worm at 80 px per second, wobbling a little side to side so they don't move in a perfectly straight line.
-- They enter from a random screen edge at the start of the night.
-- Touching the worm dazes it (see above); the moth then flutters away to a random edge and comes back 3 seconds later.
+### Stat upgrades
+Cost of the next level = base cost × growth^(level). Starting level is 0.
 
-### Dawn timer
-- Each night lasts 60 seconds. Show it as a sun icon rising along a bar at the top of the screen.
+| Upgrade | Each level gives | Base cost | Growth |
+|---------|------------------|-----------|--------|
+| Power | +3 damage | 10 | 1.15 |
+| Toughness | +20 health | 10 | 1.15 |
+| Speed | attack time × 0.95 (never below 0.3 seconds) | 50 | 1.35 |
+
+### Superpowers
+Each fires automatically on its own timer during fights. Unlock by reaching the wave **and** paying the cost. Each can then be levelled up.
+
+| Power | Unlocks at | Cost | What it does | Each level |
+|-------|-----------|------|--------------|------------|
+| Thunder Clap | Wave 5 | 100 | Every 8 s, a hit for 5 × Power | +1 × Power (cost × 1.6) |
+| Bubble Shield | Wave 15 | 1,000 | Every 15 s, blocks all damage for 3 s | +0.5 s shield (cost × 1.8) |
+| Magnet Hands | Wave 25 | 5,000 | All coins dropped × 1.5 | +0.25 × coins (cost × 2) |
+
+Show each power's cooldown as a ring filling up around its icon.
+
+### While you were away (offline earnings)
+- When the game opens, work out how long it was closed (cap at 8 hours).
+- Coins earned = seconds away × (coins per second) × 0.5.
+- "Coins per second": keep a running average of coins earned over the last 60 seconds of play and save it.
+- Show a pop-up: "While you were away, your hero earned 1,234 coins!" with a "Collect" button.
 
 ## 6. Levels and difficulty
-
-| Night | Lanterns | Moths | Gust every | Gust strength | Oil drain per second |
-|-------|----------|-------|-----------|---------------|----------------------|
-| 1 | 4 | 1 | 6 seconds | 1 lantern | 5 |
-| 2 | 5 | 2 | 5 seconds | 1 lantern | 6 |
-| 3 | 6 | 3 | 4 seconds | 2 lanterns at once | 7 |
-
-Suggested lantern spots (x, y), Night 1: (150, 150), (650, 150), (150, 450), (650, 450). Night 2 adds (400, 300). Night 3 adds (400, 100). Dave can adjust these freely as long as they stay at least 120 px apart and 60 px from the edges.
-
-Between nights, show "Night 2: the wind is picking up" and wait for Enter.
+There are no hand-made levels: difficulty comes from the formulas above.
+- Robot health grows 18% per wave, but a Power upgrade adds a flat +3, so the player must keep upgrading to keep up. This is what makes the boss walls appear.
+- Rough check: beating the wave 10 boss in 30 s needs about Power level 10 and Toughness level 10, roughly 400 coins, which waves 1 to 9 give in a few minutes with a little farming.
+- Aim (to check in testing): wave 10 boss beatable after about 5 minutes of play; wave 20 after about 20 minutes; wave 30 needs some offline time.
+- If bosses are too hard, lower robot health growth from 1.18 to 1.16 first.
 
 ## 7. Look and sound brief (for Steve)
-- **Mood**: calm and cosy, a little bit magical, never scary. Think quiet summer garden at night.
-- **Palette ideas**: deep navy and indigo background, dark green hedge shapes around the edges, warm amber and gold for lantern light and the glow-worm, soft lilac for moths. Dawn tints the background slightly lighter as the timer runs out.
-- **Sprites needed**: glow-worm (with a small 2-frame wiggle), lantern in three states (lit, flickering, dark), moth (2-frame wing flap), sun icon for the timer, simple garden background.
-- **Sounds needed**:
-  - Relight: a soft warm "ping"
-  - Gust warning: short "whoosh"
-  - Lantern goes dark: gentle "puff"
-  - Dazed: a little "bonk" or wobble sound
-  - Dawn reached: a short happy chime
-  - Game over: a soft falling tune
-  - Optional: a quiet looping night music track with crickets
-- Keep everything original. Simple shapes are fine for the first version.
-- Formats that drop straight into Godot: PNG for sprites, `.ogg` for music, `.wav` for short sound effects.
+- **Mood**: bright, cheerful, Saturday-morning comic. Friendly, nothing scary or violent: robots pop into springs and bolts, not explode.
+- **Palette ideas**: sky blue and grass green camp background, a bold red-and-yellow hero cape, robots in tin grey with a different accent colour every 10 waves (orange, teal, purple, ...), gold coins.
+- **Sprites needed**: hero (idle, hit, hurt, 2 frames each), robot (idle, hit, broken), boss robot (bigger), coin, three superpower icons, simple camp background, buttons and health bars.
+- **Sounds needed**: punch "thwack", robot "boing" when beaten, coin "clink", upgrade bought "ding", boss alarm, Thunder Clap crack, shield "bloop", "while you were away" jingle. Optional: a short upbeat music loop.
+- **Formats**: PNG for sprites, `.wav` for sound effects, `.ogg` for music.
 
 ## 8. First playable version
 The smallest version worth building:
-- Night 1 only (4 lanterns, 1 moth, gusts, oil draining, 60-second timer).
-- Arrow-key movement, relighting, dazing, win and lose screens, score on screen.
-- Coloured circles and rectangles instead of art (Godot's ColorRect or simple drawn shapes), and no sound yet.
-- Runs from the Godot editor with F5. Exporting (Windows, Mac or web) comes later.
+- Hero vs robot auto-fight with health bars and floating damage numbers.
+- Waves with the formulas above, boss every 10 waves, drop back on losing.
+- Coins and the three stat upgrades.
+- Plain coloured rectangles and labels instead of art, no sound.
 
-Once that plays well, add nights 2 and 3, then Steve's art, then sound, then the saved best score.
+Then, in this order: saving, superpowers, offline earnings, Steve's art, sound.
+
+Suggested Godot scenes for Dave: `Main` (game flow and saving), `Battle` (fight logic and timers), `Fighter` (shared by hero and robot: health, damage, attack timer), `UpgradePanel` (buttons), `HUD` (top bar). Keep every number above in one `GameSettings` script so it's easy to tune.
 
 ## 9. Later ideas
-- Touch controls (tap where you want the worm to go) for phones.
-- Power-ups: a "big glow" that relights every lantern within 150 px for 5 seconds.
-- Rain nights where oil drains twice as fast.
-- A friendly hedgehog that sometimes blocks the wind for one lantern.
-- An endless mode that keeps going until the garden goes dark.
+- **Retire and restart**: after wave 50, retire the hero for "Camp Stars" that give a permanent +10% coins each, then start again from wave 1 (a "prestige" system).
+- A squad of up to 3 heroes fighting together.
+- More superpowers and robot types (shielded robots, healing robots).
+- Achievements ("Beat 1,000 robots").
+- Phone export.
 
 ## Open questions for Ciaran
-- Is one-screen, keyboard-only right for now, or do you want it playable on a phone from the start?
+- Is portrait (phone-shaped) right, or would you rather a wide PC window?
+- One hero to start, with a squad as a later idea: is that the right level of simple?
 - Which Godot version do you have installed? I've assumed Godot 4.
-- Three nights of 60 seconds each: does that feel like the right length (about 3 to 4 minutes in total)?
