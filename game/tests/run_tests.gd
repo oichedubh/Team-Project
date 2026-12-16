@@ -39,7 +39,7 @@ func _run() -> void:
 	check(GameSettings.enemy_coins(10) == 176, "wave 10 boss drops 176 coins")
 	check(GameSettings.upgrade_cost("power", 0) == 10 and GameSettings.upgrade_cost("power", 1) == 12, "power costs 10 then 12")
 	check(GameSettings.format_number(999999) == "999,999" and GameSettings.format_number(1234567) == "1.2M" and GameSettings.format_number(3.4e9) == "3.4B", "big numbers: 999,999 / 1.2M / 3.4B")
-	check(game.hero_max_health() == 130 and game.hero_power() == 9, "Brawler starts with 130 health and 9 power")
+	check(game.hero_max_health() == 130 and game.hero_power() == 9, "Knight starts with 130 health and 9 power")
 
 	# --- Playing the real main scene ---
 	main = load("res://scenes/main.tscn").instantiate()

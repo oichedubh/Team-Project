@@ -5,30 +5,30 @@ class_name GameSettings
 
 # --- Theme words shown on screen. The code says "hero" and "enemy"
 # everywhere else, so a re-theme only needs changes here (and in the names below).
-const GAME_TITLE := "Cape Camp"
-const ENEMY_NAME := "Robot"
-const BOSS_NAME := "Boss robot"
+const GAME_TITLE := "Gatewarden"
+const ENEMY_NAME := "Monster"
+const BOSS_NAME := "Boss monster"
 
 # --- Window ---
 const WINDOW_SIZE := Vector2i(1280, 720)
 
-# --- Hero classes (section 5). Only the Brawler is used in the first playable.
+# --- Hero classes (section 5). Only the Knight is used in the first playable.
 # "attack_time" is seconds between hits. "coin_bonus" 0.2 means +20% coins.
 const HERO_CLASSES := {
-	"brawler": {
-		"name": "Brawler", "health": 130, "power": 9, "attack_time": 1.0,
+	"knight": {
+		"name": "Knight", "health": 130, "power": 9, "attack_time": 1.0,
 		"coin_bonus": 0.0, "colour": Color(0.86, 0.25, 0.22),
 	},
-	"speedster": {
-		"name": "Speedster", "health": 80, "power": 6, "attack_time": 0.6,
+	"ranger": {
+		"name": "Ranger", "health": 80, "power": 6, "attack_time": 0.6,
 		"coin_bonus": 0.0, "colour": Color(0.22, 0.48, 0.9),
 	},
-	"gadgeteer": {
-		"name": "Gadgeteer", "health": 100, "power": 8, "attack_time": 1.0,
+	"alchemist": {
+		"name": "Alchemist", "health": 100, "power": 8, "attack_time": 1.0,
 		"coin_bonus": 0.2, "colour": Color(0.25, 0.7, 0.35),
 	},
 }
-const STARTING_CLASS := "brawler"
+const STARTING_CLASS := "knight"
 
 # --- Enemies (wave number n starts at 1). Value = base × growth^(n−1).
 const ENEMY_BASE_HEALTH := 20.0
@@ -64,7 +64,7 @@ const UPGRADES := {
 	"speed": {"name": "Speed", "amount": 0.95, "base_cost": 50.0, "growth": 1.35},
 }
 const MIN_ATTACK_TIME := 0.3 # floor for Speed upgrades only
-const MIN_ATTACK_TIME_WITH_BLUR_RUSH := 0.15 # Blur Rush may halve below the floor, down to this
+const MIN_ATTACK_TIME_WITH_HUNTERS_FOCUS := 0.15 # Hunter's Focus may halve below the floor, down to this
 
 # --- Cheer hit: clicking the enemy does this share of the hero's Power
 # (rounded, at least 1). Clicks closer together than the gap are ignored,
@@ -77,18 +77,18 @@ const CHEER_MIN_GAP := 0.2 # seconds
 # and is left on this much health.
 const TIE_HERO_HEALTH := 1
 
-# --- Superpowers (shown as locked slots for now; they arrive in Milestone 4).
-const SUPERPOWERS := [
+# --- Special powers (shown as locked slots for now; they arrive in Milestone 4).
+const SPECIAL_POWERS := [
 	{"name": "Signature power", "unlock_wave": 5, "cost": 100, "cost_growth": 1.6},
-	{"name": "Bubble Shield", "unlock_wave": 15, "cost": 1000, "cost_growth": 1.8},
-	{"name": "Magnet Hands", "unlock_wave": 25, "cost": 5000, "cost_growth": 2.0},
+	{"name": "Stone Ward", "unlock_wave": 15, "cost": 1000, "cost_growth": 1.8},
+	{"name": "Lucky Charm", "unlock_wave": 25, "cost": 5000, "cost_growth": 2.0},
 ]
-const GROUND_POUND := {"cooldown": 8.0, "power_multiplier": 5.0, "per_level": 1.0}
-const BLUR_RUSH := {"cooldown": 10.0, "duration": 3.0, "per_level": 0.5}
-const ZAP_DRONE := {"cooldown": 6.0, "power_multiplier": 3.0, "per_level": 0.5}
-const BUBBLE_SHIELD := {"cooldown": 15.0, "duration": 3.0, "per_level": 0.5}
-# Coin bonuses add together: Gadgeteer +20% and Magnet Hands +50% = ×1.7.
-const MAGNET_HANDS := {"coin_bonus": 0.5, "per_level": 0.25}
+const MIGHTY_SWING := {"cooldown": 8.0, "power_multiplier": 5.0, "per_level": 1.0}
+const HUNTERS_FOCUS := {"cooldown": 10.0, "duration": 3.0, "per_level": 0.5}
+const FIRE_FLASK := {"cooldown": 6.0, "power_multiplier": 3.0, "per_level": 0.5}
+const STONE_WARD := {"cooldown": 15.0, "duration": 3.0, "per_level": 0.5}
+# Coin bonuses add together: Alchemist +20% and Lucky Charm +50% = ×1.7.
+const LUCKY_CHARM := {"coin_bonus": 0.5, "per_level": 0.25}
 
 # --- Saving and offline earnings (Milestones 3 and 4) ---
 const SAVE_PATH := "user://save.json"

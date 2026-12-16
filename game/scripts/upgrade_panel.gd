@@ -1,5 +1,5 @@
 extends ColorRect
-## The right-hand panel: stat upgrade buttons and (locked) superpower slots.
+## The right-hand panel: stat upgrade buttons and (locked) special power slots.
 ## The buttons are made in code from GameSettings.UPGRADES, so adding an
 ## upgrade there adds a button here.
 
@@ -18,8 +18,8 @@ func _ready() -> void:
 		list.add_child(button)
 		_buttons[kind] = button
 
-	_add_heading("Superpowers")
-	for power in GameSettings.SUPERPOWERS:
+	_add_heading("Special powers")
+	for power in GameSettings.SPECIAL_POWERS:
 		var slot := Label.new()
 		slot.text = "Locked: %s, reach wave %d, %s coins" % [power["name"], power["unlock_wave"], GameSettings.format_number(power["cost"])]
 		slot.modulate = Color(1, 1, 1, 0.5)

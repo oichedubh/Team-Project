@@ -19,7 +19,7 @@ The hero fights by themselves. Click the upgrade buttons to spend coins, click t
 | `scenes/fighter.tscn` + `scripts/fighter.gd` | One fighter (box, name, health bar, attack timer). Used for both the hero and the enemy. |
 | `scripts/battle.gd` | The arena: fights, waves, bosses, losing and dropping back, cheer clicks, floating damage numbers. |
 | `scripts/hud.gd` | The top bar. |
-| `scripts/upgrade_panel.gd` | The upgrade buttons (made from the list in `game_settings.gd`) and locked superpower slots. |
+| `scripts/upgrade_panel.gd` | The upgrade buttons (made from the list in `game_settings.gd`) and locked special power slots. |
 | `scripts/pause_menu.gd` | The Esc menu. |
 | `scenes/main.tscn` | The screen layout: top bar, arena on the left, upgrade panel on the right, pause menu. |
 | `tests/run_tests.gd` | Automatic checks of the rules (see below). |
