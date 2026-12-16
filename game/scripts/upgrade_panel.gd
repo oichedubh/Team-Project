@@ -48,5 +48,9 @@ func _refresh() -> void:
 			"toughness": effect = "+%d health" % upgrade["amount"]
 			"speed": effect = "attack %d%% faster" % roundi((1.0 - upgrade["amount"]) * 100)
 		var button: Button = _buttons[kind]
+		if Game.is_upgrade_maxed(kind):
+			button.text = "%s (level %d)\nMaxed" % [upgrade["name"], Game.upgrade_levels[kind]]
+			button.disabled = true
+			continue
 		button.text = "%s (level %d)   %s\nCost: %s coins" % [upgrade["name"], Game.upgrade_levels[kind], effect, GameSettings.format_number(cost)]
 		button.disabled = Game.coins < cost
