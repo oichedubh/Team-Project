@@ -43,4 +43,22 @@ Kept up to date by Mike (`mike-qa-tester`). Dave (`dave-programmer`) marks fixes
 - Actual: The save holds wave 10 with "practising" still switched on. After reopening, the boss is shown with the "Try boss again" button. When the hero beats the boss, they go to wave 11 but keep repeating wave 11 forever, still marked "(practising)", and never move on. Clicking "Try boss again" sends them back to wave 10. Seen in a scripted run: still on wave 11 after 80 seconds.
 - Likely cause: practising mode (`Game.farming`) is only switched off by "Try boss again". Beating a boss doesn't switch it off.
 - Suggested fix: switch practising mode off whenever a boss is beaten. Possibly also save the wave below the boss while practising.
+- Status: Closed (fix in PR 18, retested on the PR 19 branch on 16 December 2026: after reopening the hero practises wave 9, and after "Try boss again" carries on past the boss to wave 21)
+
+## B-005 Opening the game briefly wipes out the next "while you were away" coins
+- Severity: Major
+- Found in: PR 19 branch
+- Steps to reproduce: 1. Play for a few minutes so coins per second is about 18. 2. Close the game for an hour. 3. Reopen, click Collect, and close the game again within a few seconds. 4. Stay away another hour and reopen.
+- Expected: The second pop-up offers about the same coins as the first (about 32,000 here), because the hero's earning rate hasn't changed.
+- Actual: The first pop-up offers 32,730 coins. The second offers 0. Coins per second is worked out from this session only, so after 3 seconds with nothing earned it is saved as 0. A short session that happens to include a boss kill gives the opposite problem: a hugely inflated rate.
+- Why it matters: "open, collect, close" is the most common way people play idle games, so most away sessions would pay nothing.
+- Suggested fix: keep using the saved rate until this session has at least 60 seconds of play, or save the recent earnings list so the 60-second average carries across sessions. Paul may want to confirm which.
+- Status: Open
+
+## B-006 "While you were away" coins are lost if you close the game without clicking Collect
+- Severity: Minor
+- Found in: PR 19 branch
+- Steps to reproduce: 1. Be away long enough to get the pop-up. 2. Close the game without clicking Collect. 3. Reopen.
+- Expected: The uncollected coins are still waiting (or were added automatically).
+- Actual: They're gone. The pop-up amount isn't saved, and the away time restarts from the last save.
 - Status: Open

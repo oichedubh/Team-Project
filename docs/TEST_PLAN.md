@@ -194,3 +194,27 @@ The same bot as before ran for 45 simulated minutes per class. It buys the best-
 | Alchemist | 5.7 min | 22.1 min | 29 |
 
 This meets the design aims (wave 10 at about 5 minutes, wave 20 at about 20 minutes), even without special powers. The three classes are close, and the Ranger is slightly ahead. Special powers will speed things up, so I'll re-check once they're in. Paul expected about 18 minutes for wave 20 with powers.
+
+## Results: special powers and away coins (PR 19 branch with PR 18, tested 16 December 2026)
+
+**Verdict: PASS with one Major bug (B-005).**
+
+- **Automatic checks**: all 76 of Dave's tests pass on Godot 4.8 headless.
+- **B-004**: fixed and closed.
+- **Special powers (T-601 to T-607)**: pass.
+  - Mighty Swing hits for 5 × Power every 8 s, and the next level costs 160.
+  - Stone Ward blocked the monster hits at 15.0 s and 16.5 s, and the hit at 18.0 s landed.
+  - Lucky Charm gives the Knight × 1.5 and the Alchemist × 1.7.
+  - Cooldown rings fill as expected.
+- **Away coins (T-704 to T-707)**: the pop-up and Collect work, and the amount is right for the first away session. Fails on B-005 (a short session wipes out the next away coins) and B-006 (coins lost if you close without collecting).
+
+### Balance with special powers
+Same bot as before (it tries the boss again after 2 minutes of practising), which now also buys powers when they cost no more than 4 × the cheapest stat upgrade.
+
+| Class | Wave 10 boss beaten | Wave 20 boss beaten | Wave 30 reached | Best after 45 min |
+|-------|--------------------|---------------------|-----------------|-------------------|
+| Knight | 5.8 min | 16.8 min | 37 min | 30 |
+| Ranger | 5.8 min | 16.4 min | 30 min | 30 |
+| Alchemist | 5.7 min | 16.6 min | 27 min | 30 |
+
+This meets the design aims: wave 10 at about 5 minutes, wave 20 at about 20, and wave 30 needing some time away (no class beat the wave 30 boss in 45 minutes of play). The classes are well matched; the Alchemist is slightly ahead later because of its coin bonus.
