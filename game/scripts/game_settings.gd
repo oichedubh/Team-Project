@@ -20,11 +20,20 @@ const HERO_CLASS_FILES := {
 }
 const STARTING_CLASS := "knight"
 
+# --- Skills. A skill is how the hero attacks. Its numbers are shares of the
+# hero's base stats: "damage" 1.0 = 100% of Power, "speed" 0.9 = 90% of the
+# class's attack speed (so with a 3 s base it attacks every 3 / 0.9 = 3.33 s).
+# Every hero starts with Default attack; more skills can be added here later.
+const SKILLS := {
+	"default_attack": {"name": "Default attack", "damage": 1.0, "speed": 0.9},
+}
+const STARTING_SKILL := "default_attack"
+
 # --- Enemies (wave number n starts at 1). Value = base × growth^(n−1).
 const ENEMY_BASE_HEALTH := 30.0
 const ENEMY_HEALTH_GROWTH := 1.18 # Design tip: lower to 1.16 if bosses feel too hard.
 const ENEMY_BASE_DAMAGE := 4.0
-const ENEMY_DAMAGE_GROWTH := 1.12
+const ENEMY_DAMAGE_GROWTH := 1.13 # was 1.12; raised with the slower Default attack (skills pass)
 const ENEMY_ATTACK_TIME := 1.5
 const ENEMY_BASE_COINS := 3.0
 const ENEMY_COINS_GROWTH := 1.15
@@ -64,7 +73,7 @@ const PAUSE_BETWEEN_FIGHTS := 0.5 # seconds, so you can see who won
 # --- Stat upgrades. Cost of next level = base_cost × growth^level.
 # "amount" is what one level adds (for speed, what attack time is multiplied by).
 const UPGRADES := {
-	"power": {"name": "Power", "amount": 3, "base_cost": 10.0, "growth": 1.15,
+	"power": {"name": "Power", "amount": 11, "base_cost": 10.0, "growth": 1.15,
 		"icon": "res://assets/images/icons/icon_power.png"},
 	"toughness": {"name": "Toughness", "amount": 20, "base_cost": 10.0, "growth": 1.15,
 		"icon": "res://assets/images/icons/icon_toughness.png"},
@@ -80,7 +89,7 @@ const MIN_ATTACK_TIME_WITH_HUNTERS_FOCUS := 0.15 # Hunter's Focus may halve belo
 # --- Cheer hit: clicking the enemy does this share of the hero's Power
 # (rounded, at least 1). Clicks closer together than the gap are ignored,
 # so at most 5 count per second.
-const CHEER_POWER_FRACTION := 0.10
+const CHEER_POWER_FRACTION := 0.03 # was 0.10, before Power went up ~3.7x
 const CHEER_MIN_DAMAGE := 1
 const CHEER_MIN_GAP := 0.2 # seconds
 
@@ -157,7 +166,7 @@ const GEAR_TYPES := {
 	"amulet": {"stat": "power", "weight": 1.0, "names": ["Amulet", "Pendant", "Necklace"]},
 	"trinket": {"stat": "power", "weight": 1.0, "names": ["Charm", "Idol", "Lucky stone"]},
 }
-const GEAR_POWER_BASE := 1.0 # a wave 1 common ring gives +1 Power
+const GEAR_POWER_BASE := 3.7 # a wave 1 common ring gives +4 Power (was 1.0, × 3.7 with class Power in balance pass 2)
 const GEAR_HEALTH_BASE := 6.0 # a wave 1 common helm gives +6 Health
 const GEAR_GROWTH := 1.1 # per wave
 # Rarities, from most to least common. "chance" values add up to 1.
@@ -174,7 +183,7 @@ const GEAR_BOSS_MIN_RARITY := 1 # boss drops are at least Rare
 # its value is per_tier × tier, and "flat" ones also grow with the item's
 # wave like the main stat (× GEAR_GROWTH^(wave − 1)). "text" shows the value.
 const GEAR_ATTRIBUTES := {
-	"power": {"text": "+%s Power", "per_tier": 0.4, "flat": true},
+	"power": {"text": "+%s Power", "per_tier": 1.5, "flat": true}, # was 0.4 before balance pass 2
 	"health": {"text": "+%s Health", "per_tier": 2.5, "flat": true},
 	"power_pct": {"text": "+%s%% Power", "per_tier": 1.0, "flat": false},
 	"health_pct": {"text": "+%s%% Health", "per_tier": 1.5, "flat": false},
@@ -287,6 +296,17 @@ static func xp_to_next_level(level: int) -> int:
 ## XP for beating one monster of this wave.
 static func enemy_xp(wave: int) -> int:
 	return wave * (BOSS_XP_MULTIPLIER if is_boss_wave(wave) else 1)
+
+
+## Seconds between hits for a skill, from the class's base attack time.
+## A skill at 90% speed attacks less often: 3 s / 0.9 = 3.33 s.
+static func skill_attack_time(base_attack_time: float, skill_id: String) -> float:
+	return base_attack_time / SKILLS[skill_id]["speed"]
+
+
+## Damage of one hit with a skill (rounded once, at least 1).
+static func skill_damage(power: int, skill_id: String) -> int:
+	return maxi(1, roundi(power * SKILLS[skill_id]["damage"]))
 
 
 ## What a power does at a level (see POWERS above). 0 if not unlocked.

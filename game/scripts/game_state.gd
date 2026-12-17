@@ -413,7 +413,7 @@ func empty_slot_for(type: String) -> String:
 ## A rough measure of how strong the hero is: damage per second (counting
 ## critical hits) × health. Used to compare gear with mixed attributes.
 func strength() -> float:
-	var hit := hero_power() * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
+	var hit := hero_hit_damage() * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
 	return hit / hero_attack_time() * hero_max_health()
 
 
@@ -616,16 +616,28 @@ func _speed_time() -> float:
 	return hero_class_data().attack_time * pow(GameSettings.UPGRADES["speed"]["amount"], upgrade_levels["speed"])
 
 
-## Gear's attack speed makes attacks come faster, down to the same floor.
+## The hero's attack skill. Only Default attack for now.
+func hero_skill() -> String:
+	return GameSettings.STARTING_SKILL
+
+
+## Seconds between the hero's hits: class attack time after Speed upgrades
+## and gear's attack speed (never below the 0.3 s floor), then slowed or
+## sped up by the skill.
 func hero_attack_time() -> float:
-	return maxf(GameSettings.MIN_ATTACK_TIME, _speed_time() / (1.0 + gear_stat("attack_speed") / 100.0))
+	var time := maxf(GameSettings.MIN_ATTACK_TIME, _speed_time() / (1.0 + gear_stat("attack_speed") / 100.0))
+	return GameSettings.skill_attack_time(time, hero_skill())
+
+
+## Damage of one normal hit: Power × the skill's damage share.
+## (Special powers and cheer hits still go by plain Power.)
+func hero_hit_damage() -> int:
+	return GameSettings.skill_damage(hero_power(), hero_skill())
 
 
 ## Average damage of one normal hit, counting critical hits.
 func average_hit() -> float:
-	# (Uses the attack skill's hit damage once skills are in the game.)
-	var hit: float = call("hero_hit_damage") if has_method("hero_hit_damage") else hero_power()
-	return hit * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
+	return hero_hit_damage() * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
 
 
 ## Damage per second from normal hits (not special powers or cheer clicks).

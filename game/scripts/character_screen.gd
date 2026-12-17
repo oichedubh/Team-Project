@@ -270,11 +270,9 @@ func _refresh_skills() -> void:
 		_power_row.add_child(cell)
 
 
-## The attack skill's name (from the skill list once skills are in the game).
+## The name of the hero's attack skill.
 func _attack_name() -> String:
-	var skills: Dictionary = load("res://scripts/game_settings.gd").get_script_constant_map().get("SKILLS", {})
-	var id: String = Game.call("hero_skill") if Game.has_method("hero_skill") else ""
-	return skills[id]["name"] if skills.has(id) else "Default attack"
+	return GameSettings.SKILLS[Game.hero_skill()]["name"]
 
 
 # --- Helpers ---

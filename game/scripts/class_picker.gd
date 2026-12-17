@@ -71,7 +71,9 @@ func _make_card(hero_class: HeroClass) -> Control:
 		box.add_child(image)
 
 	_add_text(box, "(%s)" % hero_class.tagline)
-	_add_text(box, "Health: %d\nPower: %d\nAttacks every %.1f s" % [hero_class.max_health, hero_class.power, hero_class.attack_time])
+	var skill := GameSettings.STARTING_SKILL
+	_add_text(box, "Health: %d\nPower: %d\n%s every %.1f s" % [hero_class.max_health, hero_class.power,
+		GameSettings.SKILLS[skill]["name"], GameSettings.skill_attack_time(hero_class.attack_time, skill)])
 	if hero_class.coin_bonus > 0.0:
 		_add_text(box, "Bonus: +%d%% coins" % roundi(hero_class.coin_bonus * 100))
 	_add_text(box, "Special power: %s\n%s" % [hero_class.signature_power, hero_class.signature_description])
