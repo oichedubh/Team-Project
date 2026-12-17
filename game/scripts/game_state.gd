@@ -327,7 +327,7 @@ func crit_chance() -> float:
 	return minf(GameSettings.MAX_CRIT_CHANCE, gear_stat("crit_chance") / 100.0)
 
 
-## A new random item from this wave. min_rarity 1 = at least Rare.
+## A new random item from this wave. min_rarity 2 = at least Rare.
 ## An item is a Dictionary like
 ##   {"type": "ring", "name": "Signet", "rarity": 1, "wave": 12, "stat": "power",
 ##    "amount": 5, "attributes": [{"id": "crit_chance", "tier": 4, "value": 2.0}]}
@@ -541,7 +541,8 @@ func set_auto_sell(below_rarity: int) -> void:
 
 ## Checks an item read from the save file. Returns a clean copy, or {} if
 ## it's broken or doesn't fit (so a hand-edited save can't crash the game).
-func _clean_item(data) -> Dictionary:
+## old_rarities: the save is from before Uncommon and Mythical (version 2 or older).
+func _clean_item(data, old_rarities := false) -> Dictionary:
 	if typeof(data) != TYPE_DICTIONARY:
 		return {}
 	var type := str(data.get("type", ""))
@@ -555,10 +556,13 @@ func _clean_item(data) -> Dictionary:
 				attributes.append({"id": str(entry["id"]),
 					"tier": clampi(int(entry.get("tier", 1)), 1, GameSettings.GEAR_MAX_TIER),
 					"value": maxf(0.0, float(entry.get("value", 0.0)))})
+	var rarity := maxi(0, int(data.get("rarity", 0)))
+	if old_rarities:
+		rarity = GameSettings.SAVE_RARITY_V2[mini(rarity, GameSettings.SAVE_RARITY_V2.size() - 1)]
 	return {
 		"type": type,
 		"name": str(data.get("name", GameSettings.GEAR_TYPES[type]["names"][0])),
-		"rarity": clampi(int(data.get("rarity", 0)), 0, GameSettings.GEAR_RARITIES.size() - 1),
+		"rarity": mini(rarity, GameSettings.GEAR_RARITIES.size() - 1),
 		"wave": maxi(1, int(data.get("wave", 1))),
 		"stat": GameSettings.GEAR_TYPES[type]["stat"],
 		"amount": maxi(1, int(data.get("amount", 1))),
@@ -692,6 +696,8 @@ func load_game() -> bool:
 	if error != OK or typeof(data) != TYPE_DICTIONARY:
 		push_warning("Save file was unreadable, starting fresh.")
 		return false
+	# Saves from before Uncommon and Mythical used 0-3 for Common to Legendary.
+	var old_rarities := int(data.get("version", 1)) < 3
 	# JSON stores every number as a decimal, so turn them back into whole numbers.
 	coins = maxi(0, int(data.get("coins", 0)))
 	best_wave = maxi(1, int(data.get("best_wave", 1)))
@@ -738,7 +744,7 @@ func load_game() -> bool:
 	var saved_gear = data.get("equipped", {})
 	if typeof(saved_gear) == TYPE_DICTIONARY:
 		for slot in equipped:
-			var item := _clean_item(saved_gear.get(slot))
+			var item := _clean_item(saved_gear.get(slot), old_rarities)
 			if not item.is_empty() and GameSettings.GEAR_SLOTS[slot]["type"] == item["type"]:
 				equipped[slot] = item
 	var saved_bags = data.get("bags", [])
@@ -750,10 +756,12 @@ func load_game() -> bool:
 	var saved_inventory = data.get("inventory", [])
 	if typeof(saved_inventory) == TYPE_ARRAY:
 		for entry in saved_inventory:
-			var item := _clean_item(entry)
+			var item := _clean_item(entry, old_rarities)
 			if not item.is_empty() and inventory.size() < inventory_size():
 				inventory.append(item)
 	auto_sell_below = clampi(int(data.get("auto_sell_below", 0)), 0, GameSettings.GEAR_RARITIES.size() - 1)
+	if old_rarities:
+		auto_sell_below = [0, 1, 3][mini(auto_sell_below, 2)] # Off, Commons, Commons and Rares
 	return true
 
 

@@ -171,14 +171,22 @@ const GEAR_HEALTH_BASE := 6.0 # a wave 1 common helm gives +6 Health
 const GEAR_GROWTH := 1.1 # per wave
 # Rarities, from most to least common. "chance" values add up to 1.
 # "attributes" is how many extra random attributes an item of that rarity gets.
+# Colours: Common grey, Uncommon green, Rare blue, Epic purple, Legendary
+# orange, Mythical red. Saves from before Uncommon and Mythical (version 2
+# and older) are moved up by SAVE_RARITY_V2 when loaded.
 const GEAR_RARITIES := [
-	{"name": "Common", "multiplier": 1.0, "chance": 0.70, "attributes": 0, "colour": Color(0.85, 0.85, 0.85)},
-	{"name": "Rare", "multiplier": 1.5, "chance": 0.22, "attributes": 1, "colour": Color(0.45, 0.7, 1.0)},
-	{"name": "Epic", "multiplier": 2.25, "chance": 0.06, "attributes": 2, "colour": Color(0.8, 0.5, 1.0)},
-	{"name": "Legendary", "multiplier": 3.0, "chance": 0.02, "attributes": 3, "colour": Color(1.0, 0.6, 0.2)},
+	{"name": "Common", "multiplier": 1.0, "chance": 0.60, "attributes": 0, "colour": Color(0.72, 0.72, 0.72)},
+	{"name": "Uncommon", "multiplier": 1.25, "chance": 0.25, "attributes": 1, "colour": Color(0.3, 0.8, 0.35)},
+	{"name": "Rare", "multiplier": 1.5, "chance": 0.10, "attributes": 2, "colour": Color(0.3, 0.55, 1.0)},
+	{"name": "Epic", "multiplier": 2.25, "chance": 0.035, "attributes": 3, "colour": Color(0.7, 0.4, 0.95)},
+	{"name": "Legendary", "multiplier": 3.0, "chance": 0.012, "attributes": 4, "colour": Color(1.0, 0.55, 0.15)},
+	{"name": "Mythical", "multiplier": 4.0, "chance": 0.003, "attributes": 5, "colour": Color(0.95, 0.22, 0.22)},
 ]
+# Old rarity number (index) → new one, for saves made before Uncommon and
+# Mythical: Common, Rare, Epic, Legendary.
+const SAVE_RARITY_V2 := [0, 2, 3, 4]
 const GEAR_DROP_CHANCE := 0.15 # per normal monster; bosses always drop
-const GEAR_BOSS_MIN_RARITY := 1 # boss drops are at least Rare
+const GEAR_BOSS_MIN_RARITY := 2 # boss drops are at least Rare
 # Extra attributes. Each rolls a tier from 1 to 10 (shown as "[4/10]");
 # its value is per_tier × tier, and "flat" ones also grow with the item's
 # wave like the main stat (× GEAR_GROWTH^(wave − 1)). "text" shows the value.
@@ -236,7 +244,7 @@ const MENU_ITEMS := [
 
 # --- Saving and offline earnings (Milestones 3 and 4) ---
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 2 # bump if the save format changes
+const SAVE_VERSION := 3 # bump if the save format changes (3: Uncommon and Mythical rarities)
 const AUTOSAVE_EVERY := 10.0 # seconds
 const OFFLINE_CAP_HOURS := 8.0
 const OFFLINE_RATE := 0.5

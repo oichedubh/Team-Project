@@ -334,8 +334,8 @@ func _run() -> void:
 
 	# --- Equipment ---
 	check(GameSettings.GEAR_SLOTS.size() == 15, "there are 15 gear slots")
-	check(GameSettings.gear_amount("main_weapon", 0, 1) == 11 and GameSettings.gear_amount("helm", 0, 1) == 6 and GameSettings.gear_amount("ring", 1, 1) == 6, "wave 1 gear: weapon +11 Power, helm +6 Health, rare ring +6 Power")
-	check(GameSettings.gear_amount("chest", 2, 11) == roundi(6 * 2 * 2.25 * pow(1.1, 10)), "gear grows with the wave and rarity")
+	check(GameSettings.gear_amount("main_weapon", 0, 1) == 11 and GameSettings.gear_amount("helm", 0, 1) == 6 and GameSettings.gear_amount("ring", 2, 1) == 6, "wave 1 gear: weapon +11 Power, helm +6 Health, rare ring +6 Power")
+	check(GameSettings.gear_amount("chest", 3, 11) == roundi(6 * 2 * 2.25 * pow(1.1, 10)), "gear grows with the wave and rarity")
 	game.rng.seed = 12345
 	game.hero_class = "knight"
 	game.class_changed.emit()
@@ -360,7 +360,7 @@ func _run() -> void:
 	var price: int = game.sell_price(game.inventory[0])
 	check(price > 0 and game.sell_from_bag(0) and game.coins == coins_before_sell + price, "selling from the bag gives coins (%d)" % price)
 	var drop: Dictionary = game.roll_gear_drop(10, true)
-	check(not drop.is_empty() and drop["item"]["rarity"] >= 1 and drop["item"]["wave"] == 10, "a boss always drops gear, at least Rare")
+	check(not drop.is_empty() and drop["item"]["rarity"] >= 2 and drop["item"]["wave"] == 10, "a boss always drops gear, at least Rare")
 	var saved_worn: Dictionary = game.equipped.duplicate(true)
 	var saved_bag: Array = game.inventory.duplicate(true)
 	var drops := 0
@@ -410,6 +410,24 @@ func _run() -> void:
 	broken.close()
 	game.load_game()
 	check(game.equipped["helm"].is_empty() and game.inventory == bag_before, "broken gear in a save is ignored")
+	# A save from before Uncommon and Mythical: its Rare (1), Epic (2) and
+	# Legendary (3) move up one, and "Commons and Rares" auto-sell stays that.
+	var old_save = JSON.parse_string(FileAccess.get_file_as_string(game.save_path))
+	old_save["version"] = 2
+	old_save["auto_sell_below"] = 2
+	old_save["inventory"] = [
+		{"type": "ring", "name": "Band", "rarity": 0, "wave": 1, "amount": 4, "attributes": []},
+		{"type": "ring", "name": "Band", "rarity": 1, "wave": 1, "amount": 4, "attributes": []},
+		{"type": "ring", "name": "Band", "rarity": 2, "wave": 1, "amount": 4, "attributes": []},
+		{"type": "ring", "name": "Band", "rarity": 3, "wave": 1, "amount": 4, "attributes": []}]
+	var old_file := FileAccess.open(game.save_path, FileAccess.WRITE)
+	old_file.store_string(JSON.stringify(old_save))
+	old_file.close()
+	game.load_game()
+	check(game.inventory.map(func(x): return x["rarity"]) == [0, 2, 3, 4] and game.auto_sell_below == 3, "an old save keeps its Rares, Epics and Legendaries")
+	game.save_game()
+	game.load_game()
+	check(game.inventory.map(func(x): return x["rarity"]) == [0, 2, 3, 4], "a new save doesn't move rarities again")
 	# Attributes: % bonuses, attack speed, crit, coins.
 	game.reset_progress()
 	game.has_chosen_class = true
@@ -424,8 +442,13 @@ func _run() -> void:
 		{"id": "attack_speed", "tier": 10, "value": 5.0}, {"id": "coin_pct", "tier": 10, "value": 10.0}]}
 	game.pick_up(cape)
 	check(is_equal_approx(game.hero_attack_time(), game.hero_class_data().attack_time / 1.05 / 0.9) and is_equal_approx(game.coin_multiplier(), 1.1), "attack speed and coin attributes work")
-	var rolled: Dictionary = game.make_item(20, 3)
-	check(rolled["rarity"] == 3 and rolled["attributes"].size() == 3 and rolled["attributes"].all(func(x): return x["tier"] >= 1 and x["tier"] <= 10), "a Legendary rolls 3 attributes with tiers from 1 to 10")
+	var rolled: Dictionary = game.make_item(20, 4)
+	check(rolled["rarity"] == 4 and rolled["attributes"].size() == 4 and rolled["attributes"].all(func(x): return x["tier"] >= 1 and x["tier"] <= 10), "a Legendary rolls 4 attributes with tiers from 1 to 10")
+	var mythical: Dictionary = game.make_item(20, 5)
+	check(GameSettings.GEAR_RARITIES[mythical["rarity"]]["name"] == "Mythical" and mythical["attributes"].size() == 5, "a Mythical rolls 5 attributes")
+	var names := GameSettings.GEAR_RARITIES.map(func(r): return r["name"])
+	var total_chance: float = GameSettings.GEAR_RARITIES.reduce(func(sum, r): return sum + r["chance"], 0.0)
+	check(names == ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythical"] and is_equal_approx(total_chance, 1.0), "six rarities, Common to Mythical, chances add up to 1")
 	check(GameSettings.attribute_value("power_pct", 4, 50) == 4.0 and GameSettings.attribute_value("health", 4, 1) == 10.0, "attribute values: 4/10 = +4% Power; flat ones grow with the wave")
 	check(ItemCell.describe(charm).contains("10/10") and ItemCell.describe(charm).contains("Critical chance"), "the tooltip lists attributes with their tiers")
 	# Comparing, equip best, sorting, selling, auto-sell.
