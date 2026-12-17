@@ -38,9 +38,7 @@ func _ready() -> void:
 func setup(display_name: String, colour: Color, new_max_health: int, new_power: int, new_attack_time: float) -> void:
 	name_label.text = display_name
 	body.color = colour
-	_hold_frame = -1
-	_pose_queue.clear()
-	modulate = Color.WHITE
+	_stand_up()
 	max_health = new_max_health
 	health = new_max_health
 	power = new_power
@@ -90,13 +88,30 @@ func set_attack_time(new_attack_time: float) -> void:
 
 func heal_full() -> void:
 	health = max_health
+	_stand_up() # a knocked-out hero gets back up for the next wave
 	_update_health_bar()
 
 
 ## Sets health directly (used when the hero wins a tie on 1 health).
 func set_health(value: int) -> void:
 	health = clampi(value, 0, max_health)
+	if is_alive():
+		_stand_up()
 	_update_health_bar()
+
+
+func is_knocked_out_look() -> bool:
+	return _hold_frame >= 0
+
+
+# Clears the knocked-out pose and faded look, back to idle.
+func _stand_up() -> void:
+	_hold_frame = -1
+	_pose_queue.clear()
+	_idle_time = 0.0
+	modulate = Color.WHITE
+	if not _frames.is_empty():
+		_show_frame(_frames["idle"][0])
 
 
 func is_alive() -> bool:

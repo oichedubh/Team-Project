@@ -126,6 +126,14 @@ func _run() -> void:
 	check(knocked_out.health == 0, "B-002: knocked-out hero stays on 0 health after buying Toughness")
 	battle.start_wave(game.wave)
 
+	# B-007: a knocked-out hero gets back up (pose and colour) at the next wave.
+	knocked_out.take_damage(knocked_out.health)
+	check(knocked_out.is_knocked_out_look(), "B-007: hero shows the knocked-out pose when beaten")
+	battle.start_wave(game.wave)
+	await wait_seconds(0.5)
+	check(knocked_out.is_alive() and not knocked_out.is_knocked_out_look() and knocked_out.modulate == Color.WHITE,
+		"B-007: hero stands back up at the next wave, not stuck looking knocked out")
+
 	# Losing to the wave 10 boss: farm wave 9, then try again.
 	battle.start_wave(10)
 	await wait_seconds(GameSettings.BOSS_TIME_LIMIT + 2)
