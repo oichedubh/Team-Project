@@ -176,6 +176,7 @@ Mike found the wave 10 boss fell in about 2 minutes (aim: 5) and the wave 20 bos
 Ciaran set the hero's base attack speed to 1 hit every 3 s and added the Default attack skill (100% damage, 90% speed, so a hit every 3.33 s). That cut the hero's normal damage per second to about a third, and a simulation put the wave 10 boss at about 35–40 minutes. To get back near the aim (wave 10 in about 5 minutes, wave 20 in about 20):
 - Class Power: Knight 9 → **33**, Ranger 5 → **18**, Alchemist 8 → **30** (about × 3.7, so hits are bigger but slower).
 - Power upgrade: +3 → **+11** a level (same × 3.7).
+- Gear Power (added later by the equipment system): base 1 → **3.7** and the flat "+Power" attribute 0.4 → **1.5** a tier, so gear keeps the same share of the hero's damage.
 - Monster damage growth 12% → **13%** a wave, because special powers ("× Power") got relatively stronger with the bigger Power numbers and made waves 20–30 too quick.
 - Cheer hit 10% → **3%** of Power, so clicking stays about half of normal damage, not more than it.
 - Simulated (bot buys the cheapest upgrade, uses powers, no clicking): wave 10 boss at about 6 / 5 / 5 minutes (Knight / Ranger / Alchemist), wave 20 at about 16 / 23 / 13, wave 30 at about 56 / 86 / 60. Paul and Mike: worth checking the Alchemist's wave 20 (a bit quick) in play.
