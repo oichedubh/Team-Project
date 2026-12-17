@@ -149,6 +149,14 @@ func set_health(value: int) -> void:
 	_update_health_bar()
 
 
+## Heals up to max health (regen, life steal). Does nothing once knocked out.
+func heal(amount: int) -> void:
+	if not is_alive() or amount <= 0:
+		return
+	health = mini(max_health, health + amount)
+	_update_health_bar()
+
+
 func is_knocked_out_look() -> bool:
 	return _hold_frame >= 0
 

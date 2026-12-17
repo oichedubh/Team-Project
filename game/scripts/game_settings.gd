@@ -187,17 +187,79 @@ const GEAR_RARITIES := [
 const SAVE_RARITY_V2 := [0, 2, 3, 4]
 const GEAR_DROP_CHANCE := 0.15 # per normal monster; bosses always drop
 const GEAR_BOSS_MIN_RARITY := 2 # boss drops are at least Rare
-# Extra attributes. Each rolls a tier from 1 to 10 (shown as "[4/10]");
-# its value is per_tier × tier, and "flat" ones also grow with the item's
-# wave like the main stat (× GEAR_GROWTH^(wave − 1)). "text" shows the value.
+# Extra attributes ("mods"). Each rolls a tier from 1 to 10 (shown as
+# "[4/10]"); its value is per_tier × tier, and "flat" ones also grow with the
+# item's wave like the main stat (× GEAR_GROWTH^(wave − 1)). "text" shows the
+# value; "help" explains it on the Character screen.
+# "chance" is how likely it is to be picked compared with the others (default
+# 1.0). "drops": false means it no longer drops, but items that already have
+# it keep working (the ones from before the full list of mods).
+# How the damage ones add up for one normal hit:
+#   hit = (Power × skill share + elemental) × (1 + Damage% + style Damage%
+#          + 0.5% per point of the class's main attribute)
+#   elemental = (Fire + Cold + Lightning) × (1 + Elemental damage%)
+# "Style" is the class's way of fighting (CLASS_STYLES): Knight melee,
+# Ranger ranged, Alchemist magic. The other styles' mods do nothing for it.
 const GEAR_ATTRIBUTES := {
-	"power": {"text": "+%s Power", "per_tier": 1.5, "flat": true}, # was 0.4 before balance pass 2
-	"health": {"text": "+%s Health", "per_tier": 2.5, "flat": true},
-	"power_pct": {"text": "+%s%% Power", "per_tier": 1.0, "flat": false},
-	"health_pct": {"text": "+%s%% Health", "per_tier": 1.5, "flat": false},
-	"attack_speed": {"text": "+%s%% Attack speed", "per_tier": 0.5, "flat": false},
-	"crit_chance": {"text": "+%s%% Critical chance", "per_tier": 0.5, "flat": false},
-	"coin_pct": {"text": "+%s%% Coins", "per_tier": 1.0, "flat": false},
+	# Offence
+	"damage": {"text": "+%s%% Damage", "per_tier": 1.5, "flat": false,
+		"help": "More damage from every hit and special power."},
+	"attack_speed": {"text": "+%s%% Attack speed", "per_tier": 0.5, "flat": false,
+		"help": "Attacks more often."},
+	"melee_damage": {"text": "+%s%% Melee damage", "per_tier": 2.5, "flat": false,
+		"help": "More damage while your hero fights in melee (Knight)."},
+	"ranged_damage": {"text": "+%s%% Ranged damage", "per_tier": 2.5, "flat": false,
+		"help": "More damage while your hero fights at range (Ranger)."},
+	"magic_damage": {"text": "+%s%% Magic damage", "per_tier": 2.5, "flat": false,
+		"help": "More damage while your hero fights with magic (Alchemist)."},
+	"elemental_damage": {"text": "+%s%% Elemental damage", "per_tier": 3.0, "flat": false,
+		"help": "More Fire, Cold and Lightning damage."},
+	"fire_damage": {"text": "Adds %s Fire damage", "per_tier": 1.2, "flat": true,
+		"help": "Added to each normal hit as Fire damage."},
+	"cold_damage": {"text": "Adds %s Cold damage", "per_tier": 1.2, "flat": true,
+		"help": "Added to each normal hit as Cold damage."},
+	"lightning_damage": {"text": "Adds %s Lightning damage", "per_tier": 1.2, "flat": true,
+		"help": "Added to each normal hit as Lightning damage."},
+	"damage_over_time": {"text": "+%s%% Damage over time", "per_tier": 2.0, "flat": false,
+		"help": "Each normal hit also deals this share of its damage again, spread over 3 s."},
+	"crit_chance": {"text": "+%s%% Critical chance", "per_tier": 0.5, "flat": false,
+		"help": "Chance for a hit to be critical."},
+	"crit_damage": {"text": "+%s%% Critical damage", "per_tier": 5.0, "flat": false,
+		"help": "Critical hits do more (normally 200% of a hit)."},
+	"accuracy": {"text": "+%s Accuracy", "per_tier": 5.0, "flat": false,
+		"help": "Monsters dodge fewer of your hits. 100 Accuracy means they never dodge."},
+	"life_steal": {"text": "+%s%% Life steal", "per_tier": 0.3, "flat": false,
+		"help": "Heals your hero by this share of the damage of each normal hit."},
+	# Defence
+	"health": {"text": "+%s Health", "per_tier": 2.5, "flat": true,
+		"help": "More Health."},
+	"hp_regen": {"text": "+%s Health per second", "per_tier": 0.2, "flat": true,
+		"help": "Heals your hero every second during fights."},
+	"evasion": {"text": "+%s Evasion", "per_tier": 0.6, "flat": true,
+		"help": "Added to Evasion from armour: a chance to dodge monster hits."},
+	"energy_shield": {"text": "+%s Energy shield", "per_tier": 1.2, "flat": true,
+		"help": "Added to Energy shield from armour: soaks up damage before Health."},
+	"thorns": {"text": "+%s Thorns", "per_tier": 0.5, "flat": true,
+		"help": "Each monster hit that lands deals this much damage back to the monster."},
+	# Main attributes (see MAIN_ATTRIBUTES)
+	"strength": {"text": "+%s Strength", "per_tier": 2.0, "flat": false,
+		"help": "Each point: +0.5% Health, and +0.5% damage for melee heroes (Knight)."},
+	"dexterity": {"text": "+%s Dexterity", "per_tier": 2.0, "flat": false,
+		"help": "Each point: +0.5% Evasion, and +0.5% damage for ranged heroes (Ranger)."},
+	"intelligence": {"text": "+%s Intelligence", "per_tier": 2.0, "flat": false,
+		"help": "Each point: +0.5% Energy shield, and +0.5% damage for magic heroes (Alchemist)."},
+	# Skills
+	"skill_level": {"text": "+%s Skill level", "per_tier": 0.0, "flat": false, "chance": 0.3,
+		"help": "Every special power you've unlocked works as if it were this many levels higher (+2 at tier 10)."},
+	# Old mods: no longer drop, but still work on items that have them.
+	"power": {"text": "+%s Power", "per_tier": 1.5, "flat": true, "drops": false,
+		"help": "More Power."}, # was 0.4 before balance pass 2
+	"power_pct": {"text": "+%s%% Power", "per_tier": 1.0, "flat": false, "drops": false,
+		"help": "More Power, as a share."},
+	"health_pct": {"text": "+%s%% Health", "per_tier": 1.5, "flat": false, "drops": false,
+		"help": "More Health, as a share."},
+	"coin_pct": {"text": "+%s%% Coins", "per_tier": 1.0, "flat": false, "drops": false,
+		"help": "More coins from monsters."},
 }
 const GEAR_MAX_TIER := 10
 
@@ -244,6 +306,32 @@ const SHIELD_RECHARGE_RATE := 0.2
 # A critical hit does this many times the normal damage. Crit chance is capped.
 const CRIT_MULTIPLIER := 2.0
 const MAX_CRIT_CHANCE := 0.5
+
+# --- How some mods work in a fight (see GEAR_ATTRIBUTES).
+# Each class fights in one style; the matching "... damage" mods and main
+# attribute boost it.
+const CLASS_STYLES := {"knight": "melee", "ranger": "ranged", "alchemist": "magic"}
+const STYLE_NAMES := {"melee": "Melee", "ranged": "Ranged", "magic": "Magic"}
+# Main attributes: which style each boosts and which defence it raises.
+# Each point gives MAIN_ATTRIBUTE_DAMAGE % damage (matching style only) and
+# MAIN_ATTRIBUTE_DEFENCE % of that defence.
+const MAIN_ATTRIBUTES := {
+	"strength": {"style": "melee", "defence": "health"},
+	"dexterity": {"style": "ranged", "defence": "evasion"},
+	"intelligence": {"style": "magic", "defence": "energy_shield"},
+}
+const MAIN_ATTRIBUTE_DAMAGE := 0.5 # % per point
+const MAIN_ATTRIBUTE_DEFENCE := 0.5 # % per point
+# Monsters dodge this share of the hero's normal hits ("Missed").
+# Accuracy cuts it: dodge = base × (1 − accuracy / 100), so 100 means never.
+const MONSTER_DODGE_CHANCE := 0.05
+const BOSS_DODGE_CHANCE := 0.10
+const DOT_DURATION := 3.0 # seconds a damage-over-time effect lasts
+const DOT_TICK := 0.5 # seconds between its ticks
+const MAX_LIFE_STEAL := 0.2 # at most 20% of a hit is healed
+# For comparing gear: healing (regen, life steal) counts as this many
+# seconds' worth of extra health.
+const EXPECTED_FIGHT_TIME := 10.0
 
 # --- Inventory bags. The hero has BAG_SLOTS places for bags; the first
 # comes with the game, the rest are bought with coins. Items that don't fit
@@ -404,10 +492,28 @@ static func format_number(value: float) -> String:
 ## The value of an attribute at a tier, for an item from this wave.
 static func attribute_value(id: String, tier: int, wave: int) -> float:
 	var info: Dictionary = GEAR_ATTRIBUTES[id]
+	if id == "skill_level":
+		return 2.0 if tier >= GEAR_MAX_TIER else 1.0
 	var value: float = info["per_tier"] * tier
 	if info["flat"]:
 		return maxf(1.0, roundf(value * pow(GEAR_GROWTH, wave - 1)))
 	return snappedf(value, 0.1)
+
+
+## The mods that can drop, and how likely each is (see GEAR_ATTRIBUTES).
+static func droppable_attributes() -> Dictionary:
+	var chances := {}
+	for id in GEAR_ATTRIBUTES:
+		var info: Dictionary = GEAR_ATTRIBUTES[id]
+		if info.get("drops", true):
+			chances[id] = info.get("chance", 1.0)
+	return chances
+
+
+## Chance a monster of this wave dodges a normal hit, with this much Accuracy.
+static func monster_dodge_chance(wave: int, accuracy: float) -> float:
+	var base := BOSS_DODGE_CHANCE if is_boss_wave(wave) else MONSTER_DODGE_CHANCE
+	return base * clampf(1.0 - accuracy / 100.0, 0.0, 1.0)
 
 
 static func bag_cost(bags_owned: int) -> int:

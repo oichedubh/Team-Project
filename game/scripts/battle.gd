@@ -19,6 +19,11 @@ var power_charge := {}
 var _rush_time_left := 0.0 # Hunter's Focus
 var _ward_time_left := 0.0 # Stone Ward
 var _last_cheer_time := -1.0
+# Damage over time on the enemy: [[damage per tick, ticks left], ...].
+var _dots: Array = []
+var _dot_clock := 0.0
+# Health regen not yet healed (it heals in whole points).
+var _regen_carry := 0.0
 # Goes up every time a new fight starts. A delayed step checks it, so a step
 # left over from an older fight (e.g. after "Try boss again") does nothing.
 var _fight_id := 0
@@ -64,6 +69,9 @@ func _process(delta: float) -> void:
 	# (design Clarification 16). This whole node stops while paused.
 	if _is_fighting():
 		_tick_powers(delta)
+	if _is_fighting():
+		_tick_regen(delta)
+		_tick_dots(delta)
 
 
 func _is_fighting() -> bool:
@@ -119,13 +127,13 @@ func _tick_powers(delta: float) -> void:
 
 func _fire_power(id: String) -> void:
 	var power: Dictionary = GameSettings.POWERS[id]
-	var amount := GameSettings.power_amount(id, Game.power_level(id))
+	var amount := GameSettings.power_amount(id, Game.power_effective_level(id))
 	if power["sound"] != "":
 		Sound.play(power["sound"])
 	_show_floating_text(power["name"] + "!", hero.position + Vector2(-40, -120), Color(0.75, 0.9, 1))
 	match power["kind"]:
 		"strike":
-			enemy.take_damage(roundi(Game.hero_power() * amount))
+			enemy.take_damage(roundi(Game.hero_power() * amount * Game.damage_multiplier()))
 		"rush":
 			_rush_time_left = amount
 			_set_rush(true)
@@ -191,17 +199,60 @@ func _start_next_fight() -> void:
 	boss_timer_label.visible = is_boss
 
 	hero.refill_shield() # the energy shield is full at the start of every fight
+	_dots.clear()
+	_dot_clock = 0.0
 	hero.start_fighting()
 	enemy.start_fighting()
 
 
 func _on_hero_attacked(damage: int) -> void:
 	Sound.play(Game.hero_class_data().hit_sound, true)
-	# Gear can give a chance of a critical hit for double damage.
+	# Monsters dodge a few hits (fewer with Accuracy).
+	if Game.rng.randf() < Game.miss_chance():
+		_show_floating_text("Missed", enemy.position + Vector2(10, -20), Color(0.8, 0.8, 0.8))
+		return
+	# Gear can give a chance of a critical hit (double damage + Critical damage).
 	if Game.crit_chance() > 0.0 and Game.rng.randf() < Game.crit_chance():
-		damage = roundi(damage * GameSettings.CRIT_MULTIPLIER)
+		damage = roundi(damage * Game.crit_multiplier())
 		_show_floating_text("Critical!", enemy.position + Vector2(10, -20), Color(1, 0.55, 0.3))
+	# Life steal heals by a share of the hit.
+	hero.heal(roundi(damage * Game.life_steal()))
+	# Damage over time: a share of the hit again, spread over a few seconds.
+	var dot_total := damage * Game.damage_over_time_share()
+	if dot_total > 0.0:
+		var ticks := roundi(GameSettings.DOT_DURATION / GameSettings.DOT_TICK)
+		_dots.append([maxi(1, roundi(dot_total / ticks)), ticks])
 	enemy.take_damage(damage)
+
+
+# Damage over time ticks every DOT_TICK seconds.
+func _tick_dots(delta: float) -> void:
+	if _dots.is_empty():
+		_dot_clock = 0.0
+		return
+	_dot_clock += delta
+	if _dot_clock < GameSettings.DOT_TICK:
+		return
+	_dot_clock -= GameSettings.DOT_TICK
+	var total := 0
+	for dot in _dots:
+		total += dot[0]
+		dot[1] -= 1
+	_dots = _dots.filter(func(dot: Array) -> bool: return dot[1] > 0)
+	enemy.take_damage(total)
+
+
+# Health regen heals a little every second during fights.
+func _tick_regen(delta: float) -> void:
+	var regen := Game.hp_regen()
+	if regen <= 0.0 or hero.health >= hero.max_health:
+		_regen_carry = 0.0
+		return
+	_regen_carry += regen * delta
+	if _regen_carry >= 1.0:
+		var whole := floori(_regen_carry)
+		_regen_carry -= whole
+		hero.heal(whole)
 
 
 func _on_enemy_attacked(damage: int) -> void:
@@ -225,6 +276,9 @@ func _on_enemy_attacked(damage: int) -> void:
 		enemy.take_damage(hero.power)
 		return
 	hero.take_damage(damage)
+	# Thorns hit back whenever a monster hit lands.
+	if hero.is_alive() and Game.thorns() > 0:
+		enemy.take_damage(Game.thorns())
 
 
 func _end_fight() -> void:

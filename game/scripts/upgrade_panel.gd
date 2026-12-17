@@ -37,6 +37,7 @@ func _ready() -> void:
 	Game.powers_changed.connect(_refresh)
 	Game.class_changed.connect(_refresh)
 	Game.wave_changed.connect(_refresh) # a new best wave can make a power available
+	Game.gear_changed.connect(_refresh) # Skill level on gear changes power levels
 	_refresh()
 
 
@@ -109,7 +110,10 @@ func _refresh_powers() -> void:
 			row["label"].text = "%s\n%s" % [power["name"], _power_effect(id, 1)]
 			button.text = "Unlock\n%s coins" % GameSettings.format_number(cost)
 		else:
-			row["label"].text = "%s (level %d)\n%s" % [power["name"], level, _power_effect(id, level)]
+			# Skill level from gear shows as "level 3+1".
+			var bonus := Game.skill_level_bonus()
+			var shown := ("%d+%d" % [level, bonus]) if bonus > 0 else str(level)
+			row["label"].text = "%s (level %s)\n%s" % [power["name"], shown, _power_effect(id, level + bonus)]
 			button.text = "Level up\n%s coins" % GameSettings.format_number(cost)
 		for connection in button.pressed.get_connections():
 			button.pressed.disconnect(connection["callable"])

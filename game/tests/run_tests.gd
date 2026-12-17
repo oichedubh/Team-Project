@@ -535,6 +535,84 @@ func _run() -> void:
 	game.coins = 0
 	battle.start_wave(1)
 
+	# Gear mods: the full list.
+	var wanted := ["damage", "attack_speed", "melee_damage", "ranged_damage", "magic_damage", "elemental_damage",
+		"fire_damage", "cold_damage", "lightning_damage", "damage_over_time", "crit_chance", "crit_damage",
+		"thorns", "health", "evasion", "energy_shield", "hp_regen", "life_steal", "strength", "dexterity",
+		"intelligence", "skill_level", "accuracy"]
+	var droppable := GameSettings.droppable_attributes()
+	check(wanted.size() == 23 and droppable.size() == 23 and wanted.all(func(id): return droppable.has(id)), "all 23 mods can drop, and only those")
+	var seen_mods := {}
+	for i in 300:
+		for attribute in game.make_item(10, 5)["attributes"]:
+			seen_mods[attribute["id"]] = true
+	check(seen_mods.size() == 23 and not seen_mods.has("power_pct"), "rolled items show all 23 mods and none of the old ones (saw %d)" % seen_mods.size())
+	var mod := func(id: String, value: float) -> Dictionary:
+		return {"id": id, "tier": 10, "value": value}
+	game._reset_gear()
+	game.hero_class = "knight"
+	var base_hit: int = game.hero_hit_damage()
+	game.pick_up({"type": "ring", "name": "Band", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [
+		mod.call("damage", 10.0), mod.call("melee_damage", 20.0), mod.call("ranged_damage", 25.0), mod.call("strength", 20.0)]})
+	check(is_equal_approx(game.damage_multiplier(), 1.4), "Knight: Damage 10% + Melee 20% + 20 Strength (10%) = +40%; Ranged does nothing")
+	check(game.hero_hit_damage() == roundi((base_hit + 1) * 1.4), "the damage mods multiply each hit (%d)" % game.hero_hit_damage())
+	game.hero_class = "ranger"
+	check(is_equal_approx(game.damage_multiplier(), 1.35), "Ranger: Damage 10% + Ranged 25% = +35%; Melee and Strength damage do nothing")
+	game.hero_class = "knight"
+	check(game.hero_max_health() == roundi((130 + 0) * 1.1), "20 Strength gives +10% Health")
+	game._reset_gear()
+	game.pick_up({"type": "amulet", "name": "Pendant", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [
+		mod.call("fire_damage", 5.0), mod.call("cold_damage", 5.0), mod.call("lightning_damage", 5.0), mod.call("elemental_damage", 20.0),
+		mod.call("crit_damage", 50.0)]})
+	check(is_equal_approx(game.elemental_damage(), 18.0) and game.hero_hit_damage() == base_hit + 1 + 18, "Fire, Cold and Lightning add to each hit, raised by Elemental damage (+18)")
+	check(is_equal_approx(game.crit_multiplier(), 2.5), "Critical damage +50% makes crits 250%")
+	check(ItemCell.describe(game.equipped["amulet"]).contains("Adds 5 Fire damage"), "the tooltip shows 'Adds 5 Fire damage'")
+	game._reset_gear()
+	game.pick_up({"type": "trinket", "name": "Idol", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [
+		mod.call("dexterity", 20.0), mod.call("intelligence", 20.0), mod.call("evasion", 10.0), mod.call("energy_shield", 20.0)]})
+	check(game.hero_evasion() == 11 and game.hero_energy_shield() == 22, "Evasion and Energy shield mods add up; Dexterity and Intelligence raise them by 10%")
+	game.set_wave(3)
+	check(is_equal_approx(game.miss_chance(), GameSettings.MONSTER_DODGE_CHANCE), "monsters dodge 5% of hits with no Accuracy")
+	game._reset_gear()
+	game.pick_up({"type": "trinket", "name": "Idol", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [mod.call("accuracy", 50.0)]})
+	check(is_equal_approx(game.miss_chance(), 0.025), "50 Accuracy halves misses")
+	game.set_wave(10)
+	check(is_equal_approx(game.miss_chance(), 0.05), "bosses dodge more (10%, halved to 5%)")
+	game.set_wave(1)
+	check(GameSettings.attribute_value("skill_level", 3, 20) == 1.0 and GameSettings.attribute_value("skill_level", 10, 1) == 2.0, "Skill level is +1 (+2 at tier 10)")
+	game._reset_gear()
+	game.pick_up({"type": "trinket", "name": "Idol", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [mod.call("skill_level", 1.0)]})
+	game.power_levels["mighty_swing"] = 2
+	check(game.power_effective_level("mighty_swing") == 3 and game.power_effective_level("stone_ward") == 0 and game.power_cost("mighty_swing") == GameSettings.power_cost("mighty_swing", 2), "Skill level raises unlocked powers only; costs go by the bought level")
+	game.power_levels["mighty_swing"] = 0
+	# In a fight: life steal, thorns, regen, damage over time.
+	game._reset_gear()
+	game.pick_up({"type": "trinket", "name": "Idol", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [
+		mod.call("accuracy", 100.0), mod.call("life_steal", 10.0), mod.call("thorns", 7.0), mod.call("hp_regen", 4.0), mod.call("damage_over_time", 30.0)]})
+	battle.start_wave(1)
+	var mod_hero: Fighter = battle.get_node("Hero")
+	var mod_enemy: Fighter = battle.get_node("Enemy")
+	mod_enemy.setup("Dummy", Color.GRAY, 1000000, 0, 100.0) # never hits back during the test
+	mod_hero.stop_fighting()
+	mod_enemy.stop_fighting()
+	mod_hero.set_health(50)
+	var enemy_hp := mod_enemy.health
+	battle._on_hero_attacked(100)
+	check(mod_hero.health == 60 and mod_enemy.health == enemy_hp - 100, "a hit of 100 with 10% Life steal heals 10")
+	mod_enemy.start_fighting() # damage over time only ticks during a fight
+	await wait_seconds(GameSettings.DOT_DURATION + 0.2)
+	mod_enemy.stop_fighting()
+	check(enemy_hp - 100 - mod_enemy.health == 30, "30%% Damage over time deals 30 more over %d s" % GameSettings.DOT_DURATION)
+	check(mod_hero.health > 60, "Health regen heals during the fight (%d)" % mod_hero.health)
+	var before_thorns := mod_enemy.health
+	battle._on_enemy_attacked(1)
+	check(mod_enemy.health == before_thorns - 7, "a monster hit that lands takes 7 Thorns back")
+	game._reset_gear()
+	game.reset_progress()
+	game.has_chosen_class = true
+	game.coins = 0
+	battle.start_wave(1)
+
 	# Hero levels and XP.
 	check(GameSettings.xp_to_next_level(1) == 20 and GameSettings.xp_to_next_level(2) == 22, "level 1 needs 20 XP, level 2 needs 22")
 	check(GameSettings.enemy_xp(3) == 3 and GameSettings.enemy_xp(10) == 100, "a monster gives its wave in XP, a boss 10 times that")
