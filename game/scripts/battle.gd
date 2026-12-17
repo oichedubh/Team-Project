@@ -232,6 +232,9 @@ func _on_enemy_beaten() -> void:
 	Sound.play("coin_clink")
 	_show_floating_text("+%s coins" % GameSettings.format_number(coins), enemy.position + Vector2(-20, 60), Color(1, 0.84, 0.3))
 	var was_boss := GameSettings.is_boss_wave(Game.wave)
+	if Game.add_xp(GameSettings.enemy_xp(Game.wave)) > 0:
+		Sound.play("upgrade_ding")
+		_show_floating_text("Level up! Level %d" % Game.hero_level(), hero.position + Vector2(-40, -150), Color(0.55, 1, 0.45))
 	_show_gear_drop(Game.roll_gear_drop(Game.wave, was_boss))
 	enemies_beaten_this_wave += 1
 	if not await _short_pause():

@@ -43,7 +43,7 @@ Speed hits the 0.3 s floor after 23 levels for the Brawler (1.0 s) and 13 levels
 | T-101 | Run the project headless | Loads with no errors or warnings in the output | ✓ |
 | T-102 | Open the game | 1280 × 720 window, landscape | ✓ |
 | T-103 | Resize the window, then go full screen | Everything scales evenly; nothing is cut off or stretched out of shape | ✓ |
-| T-104 | Look at the layout | Top bar (coins, wave, best wave, Class button), arena on the left, upgrade panel on the right | ✓ |
+| T-104 | Look at the layout | Top bar (coins, wave, best wave, class level and XP bar), side menu on the far left, arena, upgrade panel on the right | ✓ |
 | T-105 | Check `GameSettings` | Every number in the design is in this one script, and they match the design | ✓ |
 
 ## 2. Fighting

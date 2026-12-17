@@ -8,7 +8,7 @@ The game is built with [Godot](https://godotengine.org), a free game engine, usi
 2. Open Godot. In the Project Manager, click **Import**, pick this `game` folder (the one with `project.godot` in it), then **Import & Edit**.
 3. Press **F5** (or the ▶ Play button, top right) to run the game.
 
-On first launch, pick a class (Knight, Ranger or Alchemist). The hero then fights by themselves. Click the upgrade buttons to spend coins, click the enemy for a small "cheer" hit, press **Class** to switch class (it happens when the current wave ends), and press **Esc** to pause. Progress saves every 10 seconds and when you close the window. From wave 5 you can unlock special powers in the panel; their rings fill up until they fire. When you come back after closing the game, a pop-up gives you the coins your hero earned while you were away. Monsters sometimes drop gear (bosses always do). Press **Gear** to open the equipment screen: the hero's 15 slots, bags, and the inventory grid. Hover over an item to see its stats and attributes, click it to equip it, right-click for more options. Green and red arrows show whether an item beats what's worn. Buy more bags with coins in the empty bag slots.
+On first launch, pick a class (Knight, Ranger or Alchemist). The hero then fights by themselves. Click the upgrade buttons to spend coins, click the enemy for a small "cheer" hit, use the menu down the left side to open screens, and press **Esc** to pause. **Class** switches class (it happens when the current wave ends); **Character** shows your hero's stats, level, XP and skills; **Settings** opens the pause menu. Locked buttons (Missions, Blacksmith and so on) are coming later. Beating monsters gives XP, and each class levels up separately (levels don't change stats yet). Progress saves every 10 seconds and when you close the window. From wave 5 you can unlock special powers in the panel; their rings fill up until they fire. When you come back after closing the game, a pop-up gives you the coins your hero earned while you were away. Monsters sometimes drop gear (bosses always do). Press **Equipment** in the side menu to open the equipment screen (its green number is how many items are in the bag): the hero's 15 slots, bags, and the inventory grid. Hover over an item to see its stats and attributes, click it to equip it, right-click for more options. Green and red arrows show whether an item beats what's worn. Buy more bags with coins in the empty bag slots.
 
 ## Where things are
 
@@ -20,12 +20,14 @@ On first launch, pick a class (Knight, Ranger or Alchemist). The hero then fight
 | `scripts/class_picker.gd` | The "Choose your hero" screen. |
 | `scenes/fighter.tscn` + `scripts/fighter.gd` | One fighter (box, name, health bar, attack timer). Used for both the hero and the enemy. |
 | `scripts/battle.gd` | The arena: fights, waves, bosses, losing and dropping back, special power timers, cheer clicks, floating numbers. |
-| `scripts/hud.gd` | The top bar. |
+| `scripts/hud.gd` | The top bar (coins, waves, class level and XP bar). |
+| `scripts/side_menu.gd` | The menu down the left side. Its buttons are listed in `MENU_ITEMS` in `game_settings.gd`. |
+| `scripts/character_screen.gd` | The Character screen: stats and skills. |
 | `scripts/upgrade_panel.gd` | The upgrade buttons and special power slots with cooldown rings (made from the lists in `game_settings.gd`). |
 | `scripts/pause_menu.gd` | The Esc menu. |
 | `scripts/away_popup.gd` | The "While you were away" pop-up. |
-| `scripts/equipment_menu.gd` + `scripts/item_cell.gd` | The equipment and inventory screen (Gear button), and the item squares with their tooltips. Gear numbers are in `game_settings.gd`; equipping, drops, bags and selling are in `game_state.gd`. |
-| `scenes/main.tscn` | The screen layout: top bar, arena on the left, upgrade panel on the right, pause menu. |
+| `scripts/equipment_menu.gd` + `scripts/item_cell.gd` | The equipment and inventory screen (Equipment in the side menu), and the item squares with their tooltips. Gear numbers are in `game_settings.gd`; equipping, drops, bags and selling are in `game_state.gd`. |
+| `scenes/main.tscn` | The screen layout: top bar, side menu on the left, arena, upgrade panel on the right, pause menu. |
 | `scripts/sound.gd` | Sound effects and music. Loaded automatically as `Sound`, so any script can call `Sound.play("coin_clink")`. |
 | `ui/theme.tres` | The wooden button look, used by every button in the game. |
 | `assets/` | Steve's pictures and sounds. `docs/ASSETS.md` lists them all. |

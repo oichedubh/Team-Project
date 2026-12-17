@@ -1,5 +1,5 @@
 extends Control
-## The equipment and inventory screen, opened by the Gear button in the top bar.
+## The equipment and inventory screen, opened from the side menu (Equipment).
 ##   Left:   the hero's 15 gear slots (click one to take it off) and the
 ##           hero's stats.
 ##   Middle: the bag slots (each bag adds inventory space; click an empty
@@ -37,13 +37,13 @@ func _ready() -> void:
 	card.texture = PARCHMENT
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		card.set_patch_margin(side, 24)
-	card.position = Vector2(40, 30)
-	card.size = Vector2(1200, 670)
+	card.position = Vector2(112, 30) # right of the side menu
+	card.size = Vector2(1160, 670)
 	add_child(card)
 
 	var title := _ink_label("Equipment", 30)
 	title.position = Vector2(0, 10)
-	title.size = Vector2(1200, 44)
+	title.size = Vector2(1160, 44)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card.add_child(title)
 
@@ -54,7 +54,7 @@ func _ready() -> void:
 	_close_button.name = "CloseButton"
 	_close_button.text = "Close"
 	_close_button.add_theme_font_size_override("font_size", 22)
-	_close_button.position = Vector2(1010, 604)
+	_close_button.position = Vector2(978, 604)
 	_close_button.size = Vector2(166, 50)
 	_close_button.pressed.connect(close)
 	card.add_child(_close_button)
@@ -122,14 +122,14 @@ func _build_gear(card: Control) -> void:
 
 func _build_bags_and_actions(card: Control) -> void:
 	var heading := _ink_label("Bags", 22)
-	heading.position = Vector2(484, 60)
+	heading.position = Vector2(474, 60)
 	card.add_child(heading)
 	var grid := GridContainer.new()
 	grid.name = "BagGrid"
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
-	grid.position = Vector2(484, 94)
+	grid.position = Vector2(474, 94)
 	card.add_child(grid)
 	for index in GameSettings.BAG_SLOTS:
 		var cell := ItemCell.new(52)
@@ -141,7 +141,7 @@ func _build_bags_and_actions(card: Control) -> void:
 	var actions := VBoxContainer.new()
 	actions.name = "Actions"
 	actions.add_theme_constant_override("separation", 4)
-	actions.position = Vector2(604, 94)
+	actions.position = Vector2(594, 94)
 	card.add_child(actions)
 	_add_action(actions, "sort", "Sort\nBy slot, then rarity, then item level.", Game.sort_inventory)
 	_add_action(actions, "equip_best", "Equip best\nPuts on every item that makes your hero stronger.", func() -> void:
@@ -165,12 +165,12 @@ func _add_action(parent: Control, id: String, tooltip: String, action: Callable)
 func _build_inventory(card: Control) -> void:
 	_inventory_title.add_theme_color_override("font_color", INK)
 	_inventory_title.add_theme_font_size_override("font_size", 22)
-	_inventory_title.position = Vector2(672, 60)
+	_inventory_title.position = Vector2(656, 60)
 	card.add_child(_inventory_title)
 	var scroll := ScrollContainer.new()
 	scroll.name = "InventoryScroll"
-	scroll.position = Vector2(672, 94)
-	scroll.size = Vector2(504, 496)
+	scroll.position = Vector2(656, 94)
+	scroll.size = Vector2(488, 496)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	card.add_child(scroll)
 	_inventory_grid.name = "InventoryGrid"
@@ -180,13 +180,13 @@ func _build_inventory(card: Control) -> void:
 	scroll.add_child(_inventory_grid)
 
 	var auto_label := _ink_label("Auto-sell new drops:", 17)
-	auto_label.position = Vector2(484, 614)
+	auto_label.position = Vector2(474, 614)
 	card.add_child(auto_label)
 	_auto_sell.name = "AutoSell"
 	_auto_sell.add_item("Off", 0)
 	_auto_sell.add_item("Commons", 1)
 	_auto_sell.add_item("Commons and Rares", 2)
-	_auto_sell.position = Vector2(672, 604)
+	_auto_sell.position = Vector2(656, 604)
 	_auto_sell.size = Vector2(250, 50)
 	_auto_sell.tooltip_text = "Sell new drops of these rarities straight away (an item for an empty slot is still put on)."
 	_auto_sell.item_selected.connect(func(index: int) -> void: Game.set_auto_sell(index))

@@ -15,6 +15,8 @@ signal pending_class_changed
 signal powers_changed
 ## Gear was equipped, taken off, sold or picked up.
 signal gear_changed
+## The hero gained XP (and maybe a level).
+signal xp_changed
 
 var coins := 0
 var wave := 1
@@ -27,6 +29,9 @@ var pending_class := ""
 var upgrade_levels := {"power": 0, "toughness": 0, "speed": 0}
 ## Special power levels; 0 = locked. Each class's signature power has its own.
 var power_levels := {}
+## Each class's hero level and the XP gathered towards the next one:
+## class id -> {"level": 1, "xp": 0}.
+var class_progress := {}
 ## Coins waiting in the "While you were away" pop-up (0 = no pop-up).
 var offline_coins := 0
 ## True after losing to a boss: the hero repeats the wave below it.
@@ -66,6 +71,8 @@ func _ready() -> void:
 		_reset_power_levels()
 	if equipped.is_empty():
 		_reset_gear()
+	if class_progress.is_empty():
+		_reset_class_progress()
 	if load_game():
 		work_out_offline_coins()
 	_autosave_timer.wait_time = GameSettings.AUTOSAVE_EVERY
@@ -173,6 +180,45 @@ func apply_pending_class() -> bool:
 	pending_class_changed.emit()
 	class_changed.emit()
 	return true
+
+
+# --- Hero levels and XP ---
+
+func _reset_class_progress() -> void:
+	class_progress.clear()
+	for id in GameSettings.HERO_CLASS_FILES:
+		class_progress[id] = {"level": 1, "xp": 0}
+
+
+## The hero level of the current class (or any class, by id).
+func hero_level(id := "") -> int:
+	return class_progress[id if id != "" else hero_class]["level"]
+
+
+## XP gathered towards the next level.
+func hero_xp(id := "") -> int:
+	return class_progress[id if id != "" else hero_class]["xp"]
+
+
+## XP needed for the next level (0 at the top level).
+func hero_xp_needed(id := "") -> int:
+	var level := hero_level(id)
+	return 0 if level >= GameSettings.MAX_HERO_LEVEL else GameSettings.xp_to_next_level(level)
+
+
+## Gives the current class XP. Returns how many levels it went up.
+func add_xp(amount: int) -> int:
+	var progress: Dictionary = class_progress[hero_class]
+	var gained := 0
+	progress["xp"] += maxi(0, amount)
+	while progress["level"] < GameSettings.MAX_HERO_LEVEL and progress["xp"] >= GameSettings.xp_to_next_level(progress["level"]):
+		progress["xp"] -= GameSettings.xp_to_next_level(progress["level"])
+		progress["level"] += 1
+		gained += 1
+	if progress["level"] >= GameSettings.MAX_HERO_LEVEL:
+		progress["xp"] = 0
+	xp_changed.emit()
+	return gained
 
 
 # --- Special powers ---
@@ -575,6 +621,18 @@ func hero_attack_time() -> float:
 	return maxf(GameSettings.MIN_ATTACK_TIME, _speed_time() / (1.0 + gear_stat("attack_speed") / 100.0))
 
 
+## Average damage of one normal hit, counting critical hits.
+func average_hit() -> float:
+	# (Uses the attack skill's hit damage once skills are in the game.)
+	var hit: float = call("hero_hit_damage") if has_method("hero_hit_damage") else hero_power()
+	return hit * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
+
+
+## Damage per second from normal hits (not special powers or cheer clicks).
+func damage_per_second() -> float:
+	return average_hit() / hero_attack_time()
+
+
 # --- Saving and loading ---
 # The save is a small JSON text file. On Windows it's in
 # %APPDATA%\Godot\app_userdata\Gatewarden\save.json.
@@ -593,6 +651,7 @@ func save_game() -> void:
 		"has_chosen_class": has_chosen_class,
 		"upgrade_levels": upgrade_levels,
 		"power_levels": power_levels,
+		"class_progress": class_progress,
 		"coins_per_second": coins_per_second(),
 		"uncollected_coins": offline_coins, # pop-up closed without Collect
 		"farming": farming,
@@ -638,6 +697,16 @@ func load_game() -> bool:
 	if typeof(powers) == TYPE_DICTIONARY:
 		for id in power_levels:
 			power_levels[id] = maxi(0, int(powers.get(id, 0)))
+	# Hero levels (saves from before levels existed start every class at 1).
+	_reset_class_progress()
+	var saved_progress = data.get("class_progress", {})
+	if typeof(saved_progress) == TYPE_DICTIONARY:
+		for id in class_progress:
+			var entry = saved_progress.get(id, {})
+			if typeof(entry) == TYPE_DICTIONARY:
+				var level := clampi(int(entry.get("level", 1)), 1, GameSettings.MAX_HERO_LEVEL)
+				var xp_cap := maxi(0, GameSettings.xp_to_next_level(level) - 1) if level < GameSettings.MAX_HERO_LEVEL else 0
+				class_progress[id] = {"level": level, "xp": clampi(int(entry.get("xp", 0)), 0, xp_cap)}
 	_saved_coins_per_second = maxf(0.0, float(data.get("coins_per_second", 0.0)))
 	_saved_at = float(data.get("saved_at", Time.get_unix_time_from_system()))
 	_saved_uncollected = maxi(0, int(data.get("uncollected_coins", 0)))
@@ -687,6 +756,7 @@ func reset_progress() -> void:
 	for kind in upgrade_levels:
 		upgrade_levels[kind] = 0
 	_reset_power_levels()
+	_reset_class_progress()
 	offline_coins = 0
 	_play_time = 0.0
 	_recent_earnings.clear()
