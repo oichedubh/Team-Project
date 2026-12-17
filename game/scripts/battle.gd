@@ -54,6 +54,7 @@ func _setup_hero() -> void:
 	if hero_class.sprite_sheet:
 		hero.set_sprite_sheet(hero_class.sprite_sheet, GameSettings.HERO_FRAMES)
 	hero.set_health_bar_fill(HERO_BAR)
+	hero.set_max_shield(Game.hero_energy_shield(), true)
 
 
 func _process(delta: float) -> void:
@@ -189,6 +190,7 @@ func _start_next_fight() -> void:
 		wave_progress_label.text += "  (practising)"
 	boss_timer_label.visible = is_boss
 
+	hero.refill_shield() # the energy shield is full at the start of every fight
 	hero.start_fighting()
 	enemy.start_fighting()
 
@@ -207,11 +209,18 @@ func _on_enemy_attacked(damage: int) -> void:
 	if is_ward_up():
 		_show_floating_text("Blocked", hero.position + Vector2(20, 20), Color(0.75, 0.9, 1))
 		return
+	# Evasion (medium armour) can dodge the hit completely.
+	var evade := Game.evade_chance(damage)
+	if evade > 0.0 and Game.rng.randf() < evade:
+		_show_floating_text("Dodged", hero.position + Vector2(20, 20), Color(0.6, 1, 0.6))
+		return
+	# Armour cuts the hit (at least 1 gets through).
+	damage = maxi(1, roundi(damage * (1.0 - Game.armour_reduction(damage))))
 	# A tie: this hit would knock the hero out, but the hero's own hit is also
 	# due this very frame and would beat the enemy. The design says the hero
 	# wins and is left on 1 health.
 	var hero_hits_this_frame := hero.attack_timer.time_left <= get_process_delta_time()
-	if damage >= hero.health and hero_hits_this_frame and hero.power >= enemy.health:
+	if damage >= hero.health_and_shield() and hero_hits_this_frame and hero.power >= enemy.health:
 		hero.set_health(GameSettings.TIE_HERO_HEALTH)
 		enemy.take_damage(hero.power)
 		return
@@ -283,6 +292,7 @@ func _on_enemy_clicked() -> void:
 
 func _apply_hero_stats() -> void:
 	hero.set_stats(Game.hero_max_health(), Game.hero_hit_damage(), Game.hero_attack_time())
+	hero.set_max_shield(Game.hero_energy_shield())
 	hero.set_health(hero.health) # taking gear off can lower max health below current health
 	if is_rush_on():
 		_set_rush(true) # keep Hunter's Focus going after a Speed upgrade

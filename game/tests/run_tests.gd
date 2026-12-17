@@ -351,7 +351,7 @@ func _run() -> void:
 	game.pick_up(band)
 	game.pick_up(band.duplicate())
 	check(not game.equipped["ring1"].is_empty() and not game.equipped["ring2"].is_empty(), "rings fill both ring slots")
-	var helm := {"type": "helm", "name": "Helm", "rarity": 0, "wave": 1, "stat": "health", "amount": 6, "attributes": []}
+	var helm := {"type": "helm", "name": "Iron helm", "rarity": 0, "wave": 1, "stat": "health", "amount": 6, "attributes": [], "weight": "heavy", "defences": {"armour": 3}}
 	game.pick_up(helm)
 	check(game.hero_max_health() == 136, "a helm adds +6 Health (130 + 6)")
 	check(game.unequip("helm") and game.equipped["helm"].is_empty() and game.hero_max_health() == 130, "taking the helm off puts it in the bag")
@@ -456,6 +456,61 @@ func _run() -> void:
 	game.reset_progress()
 	game.has_chosen_class = true
 	game.coins = 0
+
+	# Armour weights: light, medium and heavy.
+	check(GameSettings.armour_defences("chest", "heavy", 0, 1) == {"armour": 6}, "a wave 1 common heavy chest gives +6 Armour")
+	check(GameSettings.armour_defences("chest", "medium", 0, 1) == {"armour": 4, "evasion": 4}, "a medium chest gives some Armour and Evasion")
+	check(GameSettings.armour_defences("chest", "light", 0, 1) == {"armour": 2, "energy_shield": 9}, "a light chest gives a little Armour and Energy shield")
+	var weights_seen := {}
+	var all_armour_ok := true
+	for i in 300:
+		var piece: Dictionary = game.make_item(5)
+		if GameSettings.is_armour(piece["type"]):
+			weights_seen[piece["weight"]] = true
+			all_armour_ok = all_armour_ok and piece["defences"] == GameSettings.armour_defences(piece["type"], piece["weight"], piece["rarity"], 5) \
+				and piece["name"] in GameSettings.ARMOUR_NAMES[piece["type"]][piece["weight"]]
+		elif piece.has("weight"):
+			all_armour_ok = false
+	check(weights_seen.size() == 3 and all_armour_ok, "armour drops as light, medium or heavy with matching defences and names; other gear has no weight")
+	check(is_equal_approx(GameSettings.armour_reduction(40, 4), 0.5) and GameSettings.armour_reduction(10000, 4) == GameSettings.MAX_ARMOUR_REDUCTION, "40 Armour halves a hit of 4; the cut is capped at 75%")
+	check(is_equal_approx(GameSettings.evade_chance(80, 4), 0.5) and GameSettings.evade_chance(20, 4) < GameSettings.evade_chance(20, 1), "Evasion gives a dodge chance, smaller against bigger hits")
+	var plate := {"type": "chest", "name": "Breastplate", "rarity": 0, "wave": 1, "stat": "health", "amount": 12, "attributes": [], "weight": "heavy", "defences": {"armour": 40}}
+	var robe := {"type": "helm", "name": "Hood", "rarity": 0, "wave": 1, "stat": "health", "amount": 6, "attributes": [], "weight": "light", "defences": {"armour": 1, "energy_shield": 25}}
+	game.pick_up(plate)
+	game.pick_up(robe)
+	check(game.hero_armour() == 41 and game.hero_energy_shield() == 25 and game.hero_evasion() == 0, "worn armour adds up Armour and Energy shield")
+	check(ItemCell.describe(plate).contains("Chest - Heavy") and ItemCell.describe(plate).contains("+40 Armour") and ItemCell.describe(robe).contains("+25 Energy shield"), "the tooltip shows the weight and defences")
+	battle.start_wave(1)
+	var shield_hero: Fighter = battle.get_node("Hero")
+	check(shield_hero.max_shield == 25 and shield_hero.shield == 25.0, "the hero starts each fight with a full energy shield")
+	var hp_before := shield_hero.health
+	battle._on_enemy_attacked(40) # 41 armour vs a hit of 40: cut by 41 / 441, so 36 gets through
+	check(shield_hero.shield == 0.0 and shield_hero.health == hp_before - 11, "armour cuts the hit, then the shield soaks up the first 25")
+	shield_hero.stop_fighting()
+	battle.get_node("Enemy").stop_fighting()
+	await wait_seconds(GameSettings.SHIELD_RECHARGE_DELAY + 1.0)
+	check(shield_hero.shield > 0.0 and shield_hero.shield < 25.0, "the shield starts refilling after %d s without a hit" % GameSettings.SHIELD_RECHARGE_DELAY)
+	game.save_game()
+	game.reset_progress()
+	game.load_game()
+	check(game.equipped["chest"]["weight"] == "heavy" and game.hero_armour() == 41 and game.hero_energy_shield() == 25, "armour weights and defences are saved and loaded")
+	var old_armour: Dictionary = game._clean_item({"type": "helm", "name": "Helm", "rarity": 1, "wave": 3, "amount": 9, "attributes": []})
+	check(old_armour["weight"] == "heavy" and old_armour["defences"] == GameSettings.armour_defences("helm", "heavy", 1, 3), "armour from older saves counts as heavy")
+	var dodger := {"type": "boots", "name": "Boots", "rarity": 0, "wave": 1, "stat": "health", "amount": 6, "attributes": [], "weight": "medium", "defences": {"armour": 1, "evasion": 1000}}
+	game.pick_up(dodger)
+	battle.start_wave(1)
+	var dodge_hp := shield_hero.health_and_shield()
+	for i in 20:
+		battle._on_enemy_attacked(4) # 42 Armour cuts each hit of 4 to 2
+	var lost := dodge_hp - shield_hero.health_and_shield()
+	check(game.evade_chance(4) == GameSettings.MAX_EVADE_CHANCE and lost > 0 and lost < 40, "with lots of Evasion some hits are dodged (lost %d of 40)" % lost)
+	var light_boots := dodger.duplicate(true)
+	light_boots["defences"] = {"armour": 1}
+	check(game.strength_ratio(light_boots, "boots") < 1.0, "losing Evasion counts as weaker when comparing gear")
+	game.reset_progress()
+	game.has_chosen_class = true
+	game.coins = 0
+	battle.start_wave(1)
 
 	# Hero levels and XP.
 	check(GameSettings.xp_to_next_level(1) == 20 and GameSettings.xp_to_next_level(2) == 22, "level 1 needs 20 XP, level 2 needs 22")
