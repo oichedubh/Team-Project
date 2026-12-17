@@ -52,7 +52,7 @@ func _run() -> void:
 	check(GameSettings.enemy_coins(1, 1.2) == 4, "Alchemist (+20%) gets 3.6, rounded to 4, from a wave 1 enemy")
 	check(GameSettings.is_boss_wave(10) and not GameSettings.is_boss_wave(9), "wave 10 is a boss, 9 is not")
 	check(GameSettings.enemy_health(10) == 1331, "wave 10 boss has 1,331 health")
-	check(GameSettings.enemy_damage(10) == 14, "wave 10 boss hits for 14")
+	check(GameSettings.enemy_damage(10) == 15, "wave 10 boss hits for 15")
 	check(GameSettings.enemy_coins(10) == 106, "wave 10 boss drops 106 coins")
 	check(GameSettings.upgrade_cost("power", 0) == 10 and GameSettings.upgrade_cost("power", 1) == 12, "power costs 10 then 12")
 	check(GameSettings.format_number(999999) == "999,999" and GameSettings.format_number(1234567) == "1.2M" and GameSettings.format_number(3.4e9) == "3.4B", "big numbers: 999,999 / 1.2M / 3.4B")
@@ -60,11 +60,16 @@ func _run() -> void:
 	check(GameSettings.enemy_type(10)["boss_name"] == "Goblin Chief" and GameSettings.enemy_type(11)["name"] == "Wolf" and GameSettings.enemy_type(41)["name"] == "Goblin", "enemy types change every 10 waves and repeat after 40")
 	check(GameSettings.enemy_tint(40) == Color.WHITE and GameSettings.enemy_tint(41) != Color.WHITE, "enemies are darker the second time round")
 	check(game.hero_class_data("ranger").sprite_sheet != null and game.hero_class_data("knight").hit_sound != null, "classes have their picture and hit sound")
-	check(game.hero_max_health() == 130 and game.hero_power() == 9, "Knight starts with 130 health and 9 power")
+	check(game.hero_max_health() == 130 and game.hero_power() == 33, "Knight starts with 130 health and 33 power")
 	var ranger: HeroClass = game.hero_class_data("ranger")
-	check(ranger.max_health == 90 and ranger.power == 5 and is_equal_approx(ranger.attack_time, 0.8), "Ranger's stats come from its data file (90 / 5 / 0.8 s)")
+	check(ranger.max_health == 90 and ranger.power == 18 and is_equal_approx(ranger.attack_time, 2.4), "Ranger's stats come from its data file (90 / 18 / 2.4 s)")
+	# Skills: every hero starts with Default attack (100% damage, 90% speed).
+	check(game.hero_skill() == "default_attack" and GameSettings.SKILLS["default_attack"]["name"] == "Default attack", "the hero starts with the Default attack skill")
+	check(game.hero_hit_damage() == 33, "Default attack hits for 100% of Power (33)")
+	check(is_equal_approx(game.hero_attack_time(), 3.0 / 0.9), "Default attack: 90% of 1 hit per 3 s = a hit every 3.33 s")
+	check(is_equal_approx(GameSettings.skill_attack_time(2.4, "default_attack"), 2.4 / 0.9), "Ranger's Default attack: every 2.67 s")
 	game.upgrade_levels["power"] = 10
-	check(game.hero_power() == 48, "Power level 10: (9 + 30) × 1.02^10 = 47.54, rounds to 48")
+	check(game.hero_power() == 174, "Power level 10: (33 + 110) × 1.02^10 = 174.31, rounds to 174")
 	game.upgrade_levels["power"] = 0
 
 	# --- First launch: the class picker shows and nothing fights until a class is picked ---
@@ -81,7 +86,7 @@ func _run() -> void:
 	check(not picker.visible and game.has_chosen_class and not enemy.attack_timer.is_stopped(), "picking the Knight closes the picker and starts the fight")
 	check(enemy.visible and enemy.sprite.visible and enemy.name_label.text == "Goblin", "a goblin picture appears for wave 1")
 
-	# Cheer hit: 10% of 9 power rounds to 1. A second click straight away is ignored.
+	# Cheer hit: 3% of 33 power rounds to 1. A second click straight away is ignored.
 	var before := enemy.health
 	enemy.clicked.emit()
 	enemy.clicked.emit()
@@ -103,16 +108,17 @@ func _run() -> void:
 
 	# Buying an upgrade.
 	game.coins = 100
-	check(game.try_buy_upgrade("power") and game.coins == 90 and game.hero_power() == 12, "buying Power costs 10 and adds 3")
-	check(battle.get_node("Hero").power == 12, "the hero in the arena gets the new power at once")
+	check(game.try_buy_upgrade("power") and game.coins == 90 and game.hero_power() == 45, "buying Power costs 10 and adds 11: (33 + 11) × 1.02 = 44.88, rounds to 45")
+	check(battle.get_node("Hero").power == 45, "the hero in the arena gets the new power at once")
 	game.coins = 5
 	check(not game.try_buy_upgrade("power") and game.coins == 5, "can't buy without enough coins")
 
-	# B-001: Speed stops at the 0.3 s floor. Knight level 23 = 0.307 s, level 24 hits the floor.
-	game.upgrade_levels["speed"] = 23
-	check(not game.is_upgrade_maxed("speed"), "B-001: Speed level 23 can still be bought")
-	game.coins = 1000000
-	check(game.try_buy_upgrade("speed") and is_equal_approx(game.hero_attack_time(), 0.3), "B-001: level 24 reaches 0.3 s")
+	# B-001: Speed stops at the 0.3 s floor. Knight 3 s × 0.95^44 = 0.315 s, level 45 hits the floor.
+	# Default attack then swings every 0.3 / 0.9 = 0.33 s.
+	game.upgrade_levels["speed"] = 44
+	check(not game.is_upgrade_maxed("speed"), "B-001: Speed level 44 can still be bought")
+	game.coins = 100000000000
+	check(game.try_buy_upgrade("speed") and is_equal_approx(game.hero_attack_time(), 0.3 / 0.9), "B-001: level 45 reaches the floor (Default attack every 0.33 s)")
 	var coins_now: int = game.coins
 	check(game.is_upgrade_maxed("speed") and not game.try_buy_upgrade("speed") and game.coins == coins_now, "B-001: Speed is maxed after that and costs nothing")
 	game.upgrade_levels["speed"] = 0
@@ -216,11 +222,11 @@ func _run() -> void:
 	check(game.try_buy_power("mighty_swing") and game.power_level("mighty_swing") == 1 and game.coins == 900, "unlocking Mighty Swing at wave 5 costs 100")
 	check(game.power_in_slot("signature") == "mighty_swing", "the Knight's signature slot holds Mighty Swing")
 
-	# Mighty Swing adds an extra 5 × 9 = 45 damage after 8 s of fighting.
+	# Mighty Swing adds an extra 5 × 33 = 165 damage after 8 s of fighting.
 	var lost_with := await _damage_over(8.2)
 	game.power_levels["mighty_swing"] = 0
 	var lost_without := await _damage_over(8.2)
-	check(lost_with - lost_without == 45, "Mighty Swing hits for 45 after 8 s (extra damage %d)" % (lost_with - lost_without))
+	check(lost_with - lost_without == 165, "Mighty Swing hits for 165 after 8 s (extra damage %d)" % (lost_with - lost_without))
 	game.power_levels["mighty_swing"] = 1
 	battle.start_wave(3)
 	await wait_seconds(4)
@@ -242,10 +248,10 @@ func _run() -> void:
 
 	# Hunter's Focus halves the attack time, down to 0.15 s at the least.
 	game.power_levels["hunters_focus"] = 1
-	game.upgrade_levels["speed"] = 30 # attack time at the 0.3 s floor
+	game.upgrade_levels["speed"] = 60 # Speed at the 0.3 s floor: Default attack every 0.33 s
 	game.upgrades_changed.emit()
 	battle._fire_power("hunters_focus")
-	check(is_equal_approx(battle.get_node("Hero").attack_time, 0.15), "Hunter's Focus halves 0.3 s to 0.15 s")
+	check(is_equal_approx(battle.get_node("Hero").attack_time, 0.3 / 0.9 / 2.0), "Hunter's Focus halves 0.33 s to 0.17 s")
 	game.upgrade_levels["speed"] = 0
 	game.upgrades_changed.emit()
 	battle.start_wave(3)

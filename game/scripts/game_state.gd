@@ -243,8 +243,21 @@ func _speed_time() -> float:
 	return hero_class_data().attack_time * pow(GameSettings.UPGRADES["speed"]["amount"], upgrade_levels["speed"])
 
 
+## The hero's attack skill. Only Default attack for now.
+func hero_skill() -> String:
+	return GameSettings.STARTING_SKILL
+
+
+## Seconds between the hero's hits: class attack time after Speed upgrades
+## (never below the 0.3 s floor), then slowed or sped up by the skill.
 func hero_attack_time() -> float:
-	return maxf(GameSettings.MIN_ATTACK_TIME, _speed_time())
+	return GameSettings.skill_attack_time(maxf(GameSettings.MIN_ATTACK_TIME, _speed_time()), hero_skill())
+
+
+## Damage of one normal hit: Power × the skill's damage share.
+## (Special powers and cheer hits still go by plain Power.)
+func hero_hit_damage() -> int:
+	return GameSettings.skill_damage(hero_power(), hero_skill())
 
 
 # --- Saving and loading ---

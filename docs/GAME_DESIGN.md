@@ -48,21 +48,33 @@ Layout, top to bottom:
 ### The hero and classes
 There is one hero at a time, but you choose their **class**. Each class has different starting stats and its own signature special power (it takes the first special power slot).
 
-| Class | Health | Power (damage per hit) | Attack time | Special | Signature power (wave 5, 100 coins) |
-|-------|--------|------------------------|-------------|---------|-------------------------------------|
-| **Knight** (tough, slow) | 130 | 9 | 1.0 s | none | **Mighty Swing**: every 8 s, a hit for 5 × Power. Each level +1 × Power |
-| **Ranger** (fast, fragile) | 90 | 5 | 0.8 s | none | **Hunter's Focus**: every 10 s, attack twice as fast for 3 s. Each level +0.5 s |
-| **Alchemist** (rich, clever) | 100 | 8 | 1.0 s | +20% coins | **Fire Flask**: every 6 s, a hit for 3 × Power. Each level +0.5 × Power |
+| Class | Health | Power (base damage) | Base attack time | Special | Signature power (wave 5, 100 coins) |
+|-------|--------|---------------------|------------------|---------|-------------------------------------|
+| **Knight** (tough, slow) | 130 | 33 | 3.0 s | none | **Mighty Swing**: every 8 s, a hit for 5 × Power. Each level +1 × Power |
+| **Ranger** (fast, fragile) | 90 | 18 | 2.4 s | none | **Hunter's Focus**: every 10 s, attack twice as fast for 3 s. Each level +0.5 s |
+| **Alchemist** (rich, clever) | 100 | 30 | 3.0 s | +20% coins | **Fire Flask**: every 6 s, a hit for 3 × Power. Each level +0.5 × Power |
 
 - The first time the game opens, show a class picker with the three heroes, their stats and their signature power.
 - **Switching class**: free, from the "Class" button, only between waves. Stat upgrades, coins and Stone Ward and Lucky Charm are kept. Each class's signature power is unlocked and levelled separately.
 - Upgrades build on the class's starting stats (formulas in "Stat upgrades" below). Speed multiplies the class's attack time.
 
+### Skills
+A **skill** is how the hero attacks. Its numbers are shares of the hero's base stats. Every hero starts with one skill:
+
+| Skill | Damage | Attack speed | Knight / Alchemist | Ranger |
+|-------|--------|--------------|--------------------|--------|
+| **Default attack** | 100% of Power | 90% of base speed | a hit every 3 / 0.9 = **3.33 s** | every 2.4 / 0.9 = **2.67 s** |
+
+- Base attack speed is 1 hit every 3 seconds (Ranger keeps its 0.8× "fast" time, 2.4 s).
+- Speed upgrades and the 0.3 s floor apply to the base time first; the skill then slows it to 90% (so the fastest Default attack is 0.33 s). Hunter's Focus halves the result.
+- Special powers ("× Power") and cheer hits use plain Power, not the skill's damage share.
+- More skills can be added later in `GameSettings.SKILLS`.
+
 ### Monsters (wave number = n, starting at 1)
 | Stat | Formula | Wave 1 | Wave 10 (boss) |
 |------|---------|--------|----------------|
 | Health | 30 × 1.18^(n−1) | 30 | 133.06 × 10 = **1,331** |
-| Damage per hit | 4 × 1.12^(n−1) | 4 | 11.09 × 1.25 = **14** |
+| Damage per hit | 4 × 1.13^(n−1) | 4 | 12.02 × 1.25 = **15** |
 | Attack time | 1.5 seconds | 1.5 s | 1.5 s |
 | Coins dropped | 3 × 1.15^(n−1) | 3 | 10.55 × 10 = **106** |
 
@@ -73,11 +85,11 @@ Cost of the next level = base cost × growth^(level). Starting level is 0.
 
 | Upgrade | Each level gives | Base cost | Growth |
 |---------|------------------|-----------|--------|
-| Power | +3 damage, then the total × 1.02 | 10 | 1.15 |
+| Power | +11 damage, then the total × 1.02 | 10 | 1.15 |
 | Toughness | +20 health, then the total × 1.02 | 10 | 1.15 |
 | Speed | attack time × 0.95 (never below 0.3 seconds) | 50 | 1.35 |
 
-As formulas: Power = (class Power + 3 × level) × 1.02^level, and Health = (class Health + 20 × level) × 1.02^level. The small 2% growth on top of the flat bonus lets the hero keep pace with monsters in later waves.
+As formulas: Power = (class Power + 11 × level) × 1.02^level, and Health = (class Health + 20 × level) × 1.02^level. The small 2% growth on top of the flat bonus lets the hero keep pace with monsters in later waves.
 
 ### Special powers
 Each fires automatically on its own timer during fights. Unlock by reaching the wave **and** paying the cost. Each can then be levelled up.
@@ -99,9 +111,9 @@ Show each power's cooldown as a ring filling up around its icon.
 ## 6. Levels and difficulty
 There are no hand-made levels: difficulty comes from the formulas above.
 - Monster health grows 18% and damage 12% per wave. Power and Toughness grow by a flat amount plus 2% per level, so the player must keep upgrading to keep up. This is what makes the boss walls appear.
-- Simulated check (a bot that always buys the cheapest upgrade, with signature powers and Stone Ward): Knight reaches the wave 10 boss win at about 5 minutes and wave 20 at about 18 minutes; Alchemist about the same; Ranger a little faster (about 4.5 and 15 minutes). Wave 30 takes over 90 minutes of active play, so it needs offline time. Without special powers, wave 20 takes about 35 minutes, so powers matter.
+- (Numbers in this paragraph are from before balance pass 2; see that section for the current simulation.) Simulated check (a bot that always buys the cheapest upgrade, with signature powers and Stone Ward): Knight reaches the wave 10 boss win at about 5 minutes and wave 20 at about 18 minutes; Alchemist about the same; Ranger a little faster (about 4.5 and 15 minutes). Wave 30 takes over 90 minutes of active play, so it needs offline time. Without special powers, wave 20 takes about 35 minutes, so powers matter.
 - Aim (to check in testing): wave 10 boss beatable after about 5 minutes of play; wave 20 after about 20 minutes; wave 30 needs some offline time.
-- If bosses are too hard, lower monster damage growth from 1.12 to 1.11 first; if too easy, raise it to 1.13.
+- If bosses are too hard, lower monster damage growth from 1.13 to 1.12 first; if too easy, raise it to 1.14. `tools/balance/sim.py` re-runs the pacing simulation.
 
 ## 7. Look and sound brief (for Steve)
 - **Mood**: storybook medieval fantasy. Warm and adventurous, more fairy tale than grim. Nothing gory: beaten monsters vanish in a puff of smoke and drop gold.
@@ -132,11 +144,11 @@ Suggested Godot scenes for Dave: `Main` (game flow and saving), `Battle` (fight 
 ## Clarifications (answers to Mike's test plan questions)
 These settle the gaps Mike found. Where this section and an earlier one disagree, this section wins.
 
-1. **Rounding**: see the rounding rule in section 5. Wave 10 boss: 1,331 health, 14 damage, 106 coins (after the balance pass below).
+1. **Rounding**: see the rounding rule in section 5. Wave 10 boss: 1,331 health, 15 damage, 106 coins (after balance pass 2 below).
 2. **Wave 10 margin**: boss damage is × 1.25 (was × 1.5). See section 6 for the simulated pacing after the balance pass.
 3. **Hunter's Focus and the speed floor**: the 0.3 s floor applies to Speed upgrades only. Hunter's Focus halves the attack time on top of that, so it can go down to 0.15 s, never lower.
 4. **Both knocked out on the same hit**: the hero wins. The monster counts as beaten and the hero is left on 1 health.
-5. **Cheer hit damage**: 10% of Power, rounded, at least 1 (a new Knight does 1). Lowered from 25% because of point 6.
+5. **Cheer hit damage**: 3% of Power, rounded, at least 1 (a new Knight does 1). Was 10% before balance pass 2 raised Power; 25% before that, because of point 6.
 6. **Click limit**: at most 5 cheer hits count per second (ignore clicks less than 0.2 s after the last counted one). At most that adds about half of the hero's normal damage early on, and much less later.
 7. **"Try boss again" mid-fight**: the current monster is dropped (no coins for it), the hero heals to full, and the boss wave starts with a fresh 30 s timer.
 8. **Buying Toughness mid-fight**: current health goes up by the same amount as maximum health.
@@ -159,6 +171,14 @@ Mike found the wave 10 boss fell in about 2 minutes (aim: 5) and the wave 20 bos
 - Monster coins base 5 → **3**.
 - Power and Toughness levels now also give **+2%** on top of the flat bonus (compounding).
 - Ranger 80 health / 6 Power / 0.6 s → **90 / 5 / 0.8 s**, because fast attacks made every Power level worth much more.
+
+## Balance pass 2 (Default attack skill)
+Ciaran set the hero's base attack speed to 1 hit every 3 s and added the Default attack skill (100% damage, 90% speed, so a hit every 3.33 s). That cut the hero's normal damage per second to about a third, and a simulation put the wave 10 boss at about 35–40 minutes. To get back near the aim (wave 10 in about 5 minutes, wave 20 in about 20):
+- Class Power: Knight 9 → **33**, Ranger 5 → **18**, Alchemist 8 → **30** (about × 3.7, so hits are bigger but slower).
+- Power upgrade: +3 → **+11** a level (same × 3.7).
+- Monster damage growth 12% → **13%** a wave, because special powers ("× Power") got relatively stronger with the bigger Power numbers and made waves 20–30 too quick.
+- Cheer hit 10% → **3%** of Power, so clicking stays about half of normal damage, not more than it.
+- Simulated (bot buys the cheapest upgrade, uses powers, no clicking): wave 10 boss at about 6 / 5 / 5 minutes (Knight / Ranger / Alchemist), wave 20 at about 16 / 23 / 13, wave 30 at about 56 / 86 / 60. Paul and Mike: worth checking the Alchemist's wave 20 (a bit quick) in play.
 
 ## Decided with Ciaran
 - Godot 4.8, PC window (landscape), one hero with a choice of classes.

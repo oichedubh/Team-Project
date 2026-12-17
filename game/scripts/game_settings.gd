@@ -20,11 +20,20 @@ const HERO_CLASS_FILES := {
 }
 const STARTING_CLASS := "knight"
 
+# --- Skills. A skill is how the hero attacks. Its numbers are shares of the
+# hero's base stats: "damage" 1.0 = 100% of Power, "speed" 0.9 = 90% of the
+# class's attack speed (so with a 3 s base it attacks every 3 / 0.9 = 3.33 s).
+# Every hero starts with Default attack; more skills can be added here later.
+const SKILLS := {
+	"default_attack": {"name": "Default attack", "damage": 1.0, "speed": 0.9},
+}
+const STARTING_SKILL := "default_attack"
+
 # --- Enemies (wave number n starts at 1). Value = base × growth^(n−1).
 const ENEMY_BASE_HEALTH := 30.0
 const ENEMY_HEALTH_GROWTH := 1.18 # Design tip: lower to 1.16 if bosses feel too hard.
 const ENEMY_BASE_DAMAGE := 4.0
-const ENEMY_DAMAGE_GROWTH := 1.12
+const ENEMY_DAMAGE_GROWTH := 1.13 # was 1.12; raised with the slower Default attack (skills pass)
 const ENEMY_ATTACK_TIME := 1.5
 const ENEMY_BASE_COINS := 3.0
 const ENEMY_COINS_GROWTH := 1.15
@@ -64,7 +73,7 @@ const PAUSE_BETWEEN_FIGHTS := 0.5 # seconds, so you can see who won
 # --- Stat upgrades. Cost of next level = base_cost × growth^level.
 # "amount" is what one level adds (for speed, what attack time is multiplied by).
 const UPGRADES := {
-	"power": {"name": "Power", "amount": 3, "base_cost": 10.0, "growth": 1.15,
+	"power": {"name": "Power", "amount": 11, "base_cost": 10.0, "growth": 1.15,
 		"icon": "res://assets/images/icons/icon_power.png"},
 	"toughness": {"name": "Toughness", "amount": 20, "base_cost": 10.0, "growth": 1.15,
 		"icon": "res://assets/images/icons/icon_toughness.png"},
@@ -80,7 +89,7 @@ const MIN_ATTACK_TIME_WITH_HUNTERS_FOCUS := 0.15 # Hunter's Focus may halve belo
 # --- Cheer hit: clicking the enemy does this share of the hero's Power
 # (rounded, at least 1). Clicks closer together than the gap are ignored,
 # so at most 5 count per second.
-const CHEER_POWER_FRACTION := 0.10
+const CHEER_POWER_FRACTION := 0.03 # was 0.10, before Power went up ~3.7x
 const CHEER_MIN_DAMAGE := 1
 const CHEER_MIN_GAP := 0.2 # seconds
 
@@ -167,6 +176,17 @@ static func enemy_tint(wave: int) -> Color:
 		tint *= ENEMY_TINT_PER_ROUND
 	tint.a = 1.0
 	return tint
+
+
+## Seconds between hits for a skill, from the class's base attack time.
+## A skill at 90% speed attacks less often: 3 s / 0.9 = 3.33 s.
+static func skill_attack_time(base_attack_time: float, skill_id: String) -> float:
+	return base_attack_time / SKILLS[skill_id]["speed"]
+
+
+## Damage of one hit with a skill (rounded once, at least 1).
+static func skill_damage(power: int, skill_id: String) -> int:
+	return maxi(1, roundi(power * SKILLS[skill_id]["damage"]))
 
 
 ## What a power does at a level (see POWERS above). 0 if not unlocked.
