@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/battle.gd" id="2_battle"]
@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/images/items/coin.png" id="9_coin"]
 [ext_resource type="Texture2D" path="res://assets/images/ui/panel_parchment.png" id="10_parchment"]
 [ext_resource type="Script" path="res://scripts/away_popup.gd" id="11_away"]
+[ext_resource type="Script" path="res://scripts/equipment_menu.gd" id="12_equipment"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -80,12 +81,20 @@ offset_right = 1256.0
 offset_bottom = 64.0
 text = "Class"
 
+[node name="GearButton" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 964.0
+offset_top = 16.0
+offset_right = 1084.0
+offset_bottom = 64.0
+text = "Gear"
+
 [node name="SwitchingLabel" type="Label" parent="HUD"]
 visible = false
 layout_mode = 0
 offset_left = 760.0
 offset_top = 16.0
-offset_right = 1084.0
+offset_right = 950.0
 offset_bottom = 64.0
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
 text = "Switching after this wave"
@@ -270,6 +279,12 @@ offset_right = 350.0
 offset_bottom = 232.0
 theme_override_font_sizes/font_size = 22
 text = "Collect"
+
+[node name="EquipmentMenu" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+script = ExtResource("12_equipment")
 
 [node name="PauseMenu" type="Control" parent="."]
 process_mode = 3

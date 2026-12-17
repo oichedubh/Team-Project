@@ -97,3 +97,11 @@ Tip: hits happen every second or so, so give the hit sounds a little random pitc
 
 ## Licences
 Everything is made by the scripts in `tools/` for this project. No third-party assets are used.
+
+## Gear and inventory icons
+
+Made by `python3 tools/art/make_item_icons.py` (it reuses `make_art.py`'s drawing helpers), all 64 × 64:
+
+- `items/gear_<type>.png` for main_weapon, offhand, helm, shoulder, chest, bracers, gloves, belt, pants, boots, cape, ring, amulet, trinket.
+- `items/bag.png`: an inventory bag.
+- `icons/inv_sort.png`, `icons/inv_equip_best.png`, `icons/inv_sell.png`: the inventory's quick buttons.
