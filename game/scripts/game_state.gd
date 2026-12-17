@@ -37,8 +37,12 @@ var sound_on := true
 ## What the hero wears: slot id -> item, for each slot in GameSettings.GEAR_SLOTS
 ## ({} = empty). An item is a small Dictionary, see make_item().
 var equipped := {}
-## Items carried but not worn, oldest first (at most GameSettings.GEAR_BAG_SIZE).
-var bag: Array = []
+## Items carried but not worn (at most inventory_size()).
+var inventory: Array = []
+## Bag slots: the size of the bag in each (0 = no bag there yet).
+var bags: Array = []
+## Auto-sell: new drops below this rarity are sold at once (0 = off).
+var auto_sell_below := 0
 ## Dice for gear drops. Tests give it a fixed seed so results repeat.
 var rng := RandomNumberGenerator.new()
 
@@ -97,7 +101,7 @@ func add_coins(amount: int) -> void:
 ## 1.0 plus every coin bonus. Bonuses add together (design Clarification 9):
 ## Alchemist +20% and Lucky Charm +50% make ×1.7.
 func coin_multiplier() -> float:
-	return 1.0 + hero_class_data().coin_bonus + GameSettings.power_amount("lucky_charm", power_level("lucky_charm"))
+	return 1.0 + hero_class_data().coin_bonus + GameSettings.power_amount("lucky_charm", power_level("lucky_charm")) + gear_stat("coin_pct") / 100.0
 
 
 ## Average coins earned per second over the last 60 s of play.
@@ -209,30 +213,80 @@ func try_buy_power(id: String) -> bool:
 	return true
 
 
-# --- Equipment ---
+# --- Equipment and inventory ---
 
 func _reset_gear() -> void:
 	equipped.clear()
 	for slot in GameSettings.GEAR_SLOTS:
 		equipped[slot] = {}
-	bag.clear()
+	inventory.clear()
+	bags.clear()
+	bags.resize(GameSettings.BAG_SLOTS)
+	bags.fill(0)
+	bags[0] = GameSettings.STARTING_BAG_SIZE
+	auto_sell_below = 0
 
 
-## All the "power" (or "health") that worn gear adds.
-func gear_total(stat: String) -> int:
+## How many items the inventory holds: the sizes of all bags added up.
+func inventory_size() -> int:
 	var total := 0
+	for size in bags:
+		total += size
+	return total
+
+
+func bags_owned() -> int:
+	return bags.size() - bags.count(0)
+
+
+## What the next bag costs (the first one is free and already owned).
+func next_bag_cost() -> int:
+	return GameSettings.bag_cost(bags_owned())
+
+
+## Buys a bag for an empty bag slot. Returns false if it can't.
+func try_buy_bag(index: int) -> bool:
+	var cost := next_bag_cost()
+	if index < 0 or index >= bags.size() or bags[index] > 0 or coins < cost:
+		return false
+	coins -= cost
+	bags[index] = GameSettings.BAG_SIZE
+	coins_changed.emit()
+	gear_changed.emit()
+	return true
+
+
+## The total of one stat from worn gear: "power", "health" (main stats and
+## attributes together), or an attribute id such as "crit_chance".
+func gear_stat(stat: String) -> float:
+	var total := 0.0
 	for slot in equipped:
 		var item: Dictionary = equipped[slot]
-		if not item.is_empty() and item["stat"] == stat:
+		if item.is_empty():
+			continue
+		if item["stat"] == stat:
 			total += item["amount"]
+		for attribute in item["attributes"]:
+			if attribute["id"] == stat:
+				total += attribute["value"]
 	return total
+
+
+## Whole-number version, for Power and Health.
+func gear_total(stat: String) -> int:
+	return roundi(gear_stat(stat))
+
+
+func crit_chance() -> float:
+	return minf(GameSettings.MAX_CRIT_CHANCE, gear_stat("crit_chance") / 100.0)
 
 
 ## A new random item from this wave. min_rarity 1 = at least Rare.
 ## An item is a Dictionary like
-##   {"type": "ring", "name": "Signet", "rarity": 1, "wave": 12, "stat": "power", "amount": 5}
-## Its amount is fixed when it drops, so retuning GameSettings later doesn't
-## change gear the player already has.
+##   {"type": "ring", "name": "Signet", "rarity": 1, "wave": 12, "stat": "power",
+##    "amount": 5, "attributes": [{"id": "crit_chance", "tier": 4, "value": 2.0}]}
+## Its numbers are fixed when it drops, so retuning GameSettings later
+## doesn't change gear the player already has.
 func make_item(wave: int, min_rarity := 0) -> Dictionary:
 	var types := GameSettings.GEAR_TYPES.keys()
 	var type: String = types[rng.randi_range(0, types.size() - 1)]
@@ -246,6 +300,13 @@ func make_item(wave: int, min_rarity := 0) -> Dictionary:
 		if roll < 0.0:
 			break
 	rarity = maxi(rarity, min_rarity)
+	# Pick different attributes at random, each with a tier from 1 to 10.
+	var attributes := []
+	var ids := GameSettings.GEAR_ATTRIBUTES.keys()
+	for i in GameSettings.GEAR_RARITIES[rarity]["attributes"]:
+		var id: String = ids.pop_at(rng.randi_range(0, ids.size() - 1))
+		var tier := rng.randi_range(1, GameSettings.GEAR_MAX_TIER)
+		attributes.append({"id": id, "tier": tier, "value": GameSettings.attribute_value(id, tier, wave)})
 	var names: Array = info["names"]
 	return {
 		"type": type,
@@ -254,6 +315,7 @@ func make_item(wave: int, min_rarity := 0) -> Dictionary:
 		"wave": wave,
 		"stat": info["stat"],
 		"amount": GameSettings.gear_amount(type, rarity, wave),
+		"attributes": attributes,
 	}
 
 
@@ -267,19 +329,20 @@ func roll_gear_drop(wave: int, is_boss: bool) -> Dictionary:
 	return pick_up(item)
 
 
-## Puts a new item on the hero if its slot is empty, else in the bag. With
-## a full bag it's sold at once.
+## Puts a new item on the hero if its slot is empty, else in the inventory.
+## It's sold at once if the inventory is full, or if auto-sell is set for
+## its rarity.
 func pick_up(item: Dictionary) -> Dictionary:
 	var slot := empty_slot_for(item["type"])
 	if slot != "":
 		equipped[slot] = item
 		gear_changed.emit()
 		return {"item": item, "result": "equipped"}
-	if bag.size() >= GameSettings.GEAR_BAG_SIZE:
+	if inventory.size() >= inventory_size() or item["rarity"] < auto_sell_below:
 		var coins := sell_price(item)
 		add_coins(coins)
 		return {"item": item, "result": "sold", "coins": coins}
-	bag.append(item)
+	inventory.append(item)
 	gear_changed.emit()
 	return {"item": item, "result": "bag"}
 
@@ -301,8 +364,26 @@ func empty_slot_for(type: String) -> String:
 	return ""
 
 
+## A rough measure of how strong the hero is: damage per second (counting
+## critical hits) × health. Used to compare gear with mixed attributes.
+func strength() -> float:
+	var hit := hero_power() * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
+	return hit / hero_attack_time() * hero_max_health()
+
+
+## How much stronger (above 1) or weaker (below 1) the hero would be
+## wearing this item in this slot. Nothing is changed.
+func strength_ratio(item: Dictionary, slot: String) -> float:
+	var before := strength()
+	var old: Dictionary = equipped[slot]
+	equipped[slot] = item
+	var after := strength()
+	equipped[slot] = old
+	return after / before if before > 0.0 else 1.0
+
+
 ## Where equipping this item would go: an empty slot if there is one,
-## otherwise the slot holding the weakest matching item.
+## otherwise the slot where it would make the hero strongest.
 func best_slot_for(item: Dictionary) -> String:
 	var slot := empty_slot_for(item["type"])
 	if slot != "":
@@ -310,49 +391,106 @@ func best_slot_for(item: Dictionary) -> String:
 	var slots := slots_for(item["type"])
 	slot = slots[0]
 	for other in slots:
-		if equipped[other]["amount"] < equipped[slot]["amount"]:
+		if strength_ratio(item, other) > strength_ratio(item, slot):
 			slot = other
 	return slot
 
 
-## Wears the item at this place in the bag. What was in its slot goes back
-## into the bag in its place.
+## True if wearing this item would make the hero stronger (an empty slot
+## always counts).
+func is_upgrade(item: Dictionary) -> bool:
+	var slot := best_slot_for(item)
+	return equipped[slot].is_empty() or strength_ratio(item, slot) > 1.0001
+
+
+## Wears the inventory item at this place. What was in its slot goes back
+## into the inventory in its place.
 func equip_from_bag(index: int) -> bool:
-	if index < 0 or index >= bag.size():
+	if index < 0 or index >= inventory.size():
 		return false
-	var item: Dictionary = bag[index]
+	var item: Dictionary = inventory[index]
 	var slot := best_slot_for(item)
 	var old: Dictionary = equipped[slot]
 	equipped[slot] = item
 	if old.is_empty():
-		bag.remove_at(index)
+		inventory.remove_at(index)
 	else:
-		bag[index] = old
+		inventory[index] = old
 	gear_changed.emit()
 	return true
 
 
-## Takes an item off and puts it in the bag (not if the bag is full).
+## Keeps equipping upgrades from the inventory until none are left.
+## Returns how many items were put on.
+func equip_best() -> int:
+	var count := 0
+	var changed := true
+	while changed:
+		changed = false
+		for index in inventory.size():
+			if is_upgrade(inventory[index]):
+				equip_from_bag(index)
+				count += 1
+				changed = true
+				break
+	return count
+
+
+## Takes an item off and puts it in the inventory (not if it's full).
 func unequip(slot: String) -> bool:
-	if not equipped.has(slot) or equipped[slot].is_empty() or bag.size() >= GameSettings.GEAR_BAG_SIZE:
+	if not equipped.has(slot) or equipped[slot].is_empty() or inventory.size() >= inventory_size():
 		return false
-	bag.append(equipped[slot])
+	inventory.append(equipped[slot])
 	equipped[slot] = {}
 	gear_changed.emit()
 	return true
 
 
 func sell_price(item: Dictionary) -> int:
-	return roundi(GameSettings.enemy_coins(item["wave"]) * GameSettings.GEAR_SELL_MULTIPLIER * (item["rarity"] + 1))
+	return GameSettings.sell_price(item)
 
 
 func sell_from_bag(index: int) -> bool:
-	if index < 0 or index >= bag.size():
+	if index < 0 or index >= inventory.size():
 		return false
-	add_coins(sell_price(bag[index]))
-	bag.remove_at(index)
+	add_coins(sell_price(inventory[index]))
+	inventory.remove_at(index)
 	gear_changed.emit()
 	return true
+
+
+## Sells every inventory item below this rarity (1 = all Commons).
+## Returns the coins earned.
+func sell_all_below(rarity: int) -> int:
+	var earned := 0
+	for index in range(inventory.size() - 1, -1, -1):
+		if inventory[index]["rarity"] < rarity:
+			earned += sell_price(inventory[index])
+			inventory.remove_at(index)
+	if earned > 0:
+		add_coins(earned)
+		gear_changed.emit()
+	return earned
+
+
+## Orders the inventory by slot (as in the equipment screen), then best
+## rarity, then newest wave.
+func sort_inventory() -> void:
+	var order := GameSettings.GEAR_TYPES.keys()
+	inventory.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["type"] != b["type"]:
+			return order.find(a["type"]) < order.find(b["type"])
+		if a["rarity"] != b["rarity"]:
+			return a["rarity"] > b["rarity"]
+		return a["wave"] > b["wave"])
+	gear_changed.emit()
+
+
+## Auto-sell: new drops below this rarity are sold at once (0 = off,
+## 1 = Commons, 2 = Commons and Rares).
+func set_auto_sell(below_rarity: int) -> void:
+	auto_sell_below = clampi(below_rarity, 0, GameSettings.GEAR_RARITIES.size() - 1)
+	gear_changed.emit()
 
 
 ## Checks an item read from the save file. Returns a clean copy, or {} if
@@ -363,6 +501,14 @@ func _clean_item(data) -> Dictionary:
 	var type := str(data.get("type", ""))
 	if not GameSettings.GEAR_TYPES.has(type):
 		return {}
+	var attributes := []
+	var saved_attributes = data.get("attributes", [])
+	if typeof(saved_attributes) == TYPE_ARRAY:
+		for entry in saved_attributes:
+			if typeof(entry) == TYPE_DICTIONARY and GameSettings.GEAR_ATTRIBUTES.has(str(entry.get("id", ""))):
+				attributes.append({"id": str(entry["id"]),
+					"tier": clampi(int(entry.get("tier", 1)), 1, GameSettings.GEAR_MAX_TIER),
+					"value": maxf(0.0, float(entry.get("value", 0.0)))})
 	return {
 		"type": type,
 		"name": str(data.get("name", GameSettings.GEAR_TYPES[type]["names"][0])),
@@ -370,6 +516,7 @@ func _clean_item(data) -> Dictionary:
 		"wave": maxi(1, int(data.get("wave", 1))),
 		"stat": GameSettings.GEAR_TYPES[type]["stat"],
 		"amount": maxi(1, int(data.get("amount", 1))),
+		"attributes": attributes,
 	}
 
 
@@ -407,21 +554,25 @@ func _grown_stat(base: int, kind: String) -> int:
 	return roundi((base + amount * level) * pow(GameSettings.UPGRADE_COMPOUND, level))
 
 
-# Gear adds its flat amount after upgrades, so it isn't multiplied by them.
+# Gear adds its flat amount after upgrades (so upgrades don't multiply it),
+# then gear's % bonuses multiply the total.
 func hero_max_health() -> int:
-	return _grown_stat(hero_class_data().max_health, "toughness") + gear_total("health")
+	var flat := _grown_stat(hero_class_data().max_health, "toughness") + gear_total("health")
+	return roundi(flat * (1.0 + gear_stat("health_pct") / 100.0))
 
 
 func hero_power() -> int:
-	return _grown_stat(hero_class_data().power, "power") + gear_total("power")
+	var flat := _grown_stat(hero_class_data().power, "power") + gear_total("power")
+	return roundi(flat * (1.0 + gear_stat("power_pct") / 100.0))
 
 
 func _speed_time() -> float:
 	return hero_class_data().attack_time * pow(GameSettings.UPGRADES["speed"]["amount"], upgrade_levels["speed"])
 
 
+## Gear's attack speed makes attacks come faster, down to the same floor.
 func hero_attack_time() -> float:
-	return maxf(GameSettings.MIN_ATTACK_TIME, _speed_time())
+	return maxf(GameSettings.MIN_ATTACK_TIME, _speed_time() / (1.0 + gear_stat("attack_speed") / 100.0))
 
 
 # --- Saving and loading ---
@@ -448,7 +599,9 @@ func save_game() -> void:
 		"boss_wave_to_retry": boss_wave_to_retry,
 		"sound_on": sound_on,
 		"equipped": equipped,
-		"bag": bag,
+		"inventory": inventory,
+		"bags": bags,
+		"auto_sell_below": auto_sell_below,
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
@@ -507,12 +660,19 @@ func load_game() -> bool:
 			var item := _clean_item(saved_gear.get(slot))
 			if not item.is_empty() and GameSettings.GEAR_SLOTS[slot]["type"] == item["type"]:
 				equipped[slot] = item
-	var saved_bag = data.get("bag", [])
-	if typeof(saved_bag) == TYPE_ARRAY:
-		for entry in saved_bag:
+	var saved_bags = data.get("bags", [])
+	if typeof(saved_bags) == TYPE_ARRAY:
+		for i in mini(saved_bags.size(), bags.size()):
+			bags[i] = clampi(int(saved_bags[i]), 0, maxi(GameSettings.STARTING_BAG_SIZE, GameSettings.BAG_SIZE))
+	if inventory_size() == 0:
+		bags[0] = GameSettings.STARTING_BAG_SIZE # never left with no bag at all
+	var saved_inventory = data.get("inventory", [])
+	if typeof(saved_inventory) == TYPE_ARRAY:
+		for entry in saved_inventory:
 			var item := _clean_item(entry)
-			if not item.is_empty() and bag.size() < GameSettings.GEAR_BAG_SIZE:
-				bag.append(item)
+			if not item.is_empty() and inventory.size() < inventory_size():
+				inventory.append(item)
+	auto_sell_below = clampi(int(data.get("auto_sell_below", 0)), 0, GameSettings.GEAR_RARITIES.size() - 1)
 	return true
 
 

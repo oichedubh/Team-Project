@@ -26,7 +26,7 @@ func _refresh() -> void:
 	wave_label.text = "Wave: %d" % Game.wave
 	best_label.text = "Best: %d" % Game.best_wave
 	# Show how many items are waiting in the bag.
-	gear_button.text = "Gear (%d)" % Game.bag.size() if not Game.bag.is_empty() else "Gear"
+	gear_button.text = "Gear (%d)" % Game.inventory.size() if not Game.inventory.is_empty() else "Gear"
 	switching_label.visible = Game.pending_class != ""
 	if switching_label.visible:
 		switching_label.text = "Switching to %s after this wave" % Game.hero_class_data(Game.pending_class).display_name

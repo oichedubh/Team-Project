@@ -195,6 +195,10 @@ func _start_next_fight() -> void:
 
 func _on_hero_attacked(damage: int) -> void:
 	Sound.play(Game.hero_class_data().hit_sound, true)
+	# Gear can give a chance of a critical hit for double damage.
+	if Game.crit_chance() > 0.0 and Game.rng.randf() < Game.crit_chance():
+		damage = roundi(damage * GameSettings.CRIT_MULTIPLIER)
+		_show_floating_text("Critical!", enemy.position + Vector2(10, -20), Color(1, 0.55, 0.3))
 	enemy.take_damage(damage)
 
 
