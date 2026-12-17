@@ -208,6 +208,32 @@ const BAG_COST_GROWTH := 3.0
 # An item sells for what a monster from its wave drops, × this × (rarity + 1).
 const GEAR_SELL_MULTIPLIER := 2.0
 
+# --- Hero levels. Each class has its own level, from 1 to MAX_HERO_LEVEL.
+# Beating a monster gives XP equal to its wave number (a boss gives
+# BOSS_XP_MULTIPLIER times that). Going from level L to L+1 needs
+# XP_BASE × XP_GROWTH^(L − 1) XP, rounded. Levels don't change stats yet:
+# they show on the character screen and are ready for class passives and
+# more attack slots later.
+const MAX_HERO_LEVEL := 100
+const XP_BASE := 20.0
+const XP_GROWTH := 1.12
+const BOSS_XP_MULTIPLIER := 10
+
+# --- Side menu, top to bottom. "screen" is what the button opens; "" means
+# it's not in the game yet and shows as locked ("coming soon").
+const MENU_ITEMS := [
+	{"id": "combat", "name": "Combat", "screen": "combat", "tip": "Back to the fight."},
+	{"id": "character", "name": "Character", "screen": "character", "tip": "Your hero's stats, level and skills."},
+	{"id": "equipment", "name": "Equipment", "screen": "equipment", "tip": "Worn gear, bags and inventory."},
+	{"id": "class", "name": "Class", "screen": "class", "tip": "Switch class (happens when the wave ends)."},
+	{"id": "mission", "name": "Missions", "screen": "", "tip": "Missions: coming soon."},
+	{"id": "blacksmith", "name": "Blacksmith", "screen": "", "tip": "Blacksmith: coming soon."},
+	{"id": "professions", "name": "Professions", "screen": "", "tip": "Professions: coming soon."},
+	{"id": "achievements", "name": "Achievements", "screen": "", "tip": "Achievements: coming soon."},
+	{"id": "glossary", "name": "Glossary", "screen": "", "tip": "Glossary: coming soon."},
+	{"id": "settings", "name": "Settings", "screen": "settings", "tip": "Sound and quit (pauses the game)."},
+]
+
 # --- Saving and offline earnings (Milestones 3 and 4) ---
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 2 # bump if the save format changes
@@ -260,6 +286,16 @@ static func enemy_tint(wave: int) -> Color:
 		tint *= ENEMY_TINT_PER_ROUND
 	tint.a = 1.0
 	return tint
+
+
+## XP needed to go from this level to the next.
+static func xp_to_next_level(level: int) -> int:
+	return roundi(XP_BASE * pow(XP_GROWTH, level - 1))
+
+
+## XP for beating one monster of this wave.
+static func enemy_xp(wave: int) -> int:
+	return wave * (BOSS_XP_MULTIPLIER if is_boss_wave(wave) else 1)
 
 
 ## Seconds between hits for a skill, from the class's base attack time.

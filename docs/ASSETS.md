@@ -105,3 +105,11 @@ Made by `python3 tools/art/make_item_icons.py` (it reuses `make_art.py`'s drawin
 - `items/gear_<type>.png` for main_weapon, offhand, helm, shoulder, chest, bracers, gloves, belt, pants, boots, cape, ring, amulet, trinket.
 - `items/bag.png`: an inventory bag.
 - `icons/inv_sort.png`, `icons/inv_equip_best.png`, `icons/inv_sell.png`: the inventory's quick buttons.
+
+## Side menu and skill icons
+
+Made by `python3 tools/art/make_menu_icons.py` (same helpers), all 64 × 64:
+
+- `icons/menu_<id>.png` for combat, character, equipment, class, mission, blacksmith, professions, achievements, glossary, settings.
+- `icons/menu_lock.png`: the padlock on locked menu buttons and skill slots.
+- `icons/skill_default_attack.png`: the Default attack slot on the Character screen.

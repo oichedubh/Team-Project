@@ -29,3 +29,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 	visible = paused
+
+
+## Opens the menu (the side menu's Settings button). Pauses the game.
+func open() -> void:
+	if Game.has_chosen_class:
+		_set_paused(true)

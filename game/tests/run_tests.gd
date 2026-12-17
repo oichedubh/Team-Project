@@ -381,12 +381,14 @@ func _run() -> void:
 	game.gear_changed.emit()
 	# The menu shows all 15 slots and the bag.
 	var menu: Control = main.get_node("EquipmentMenu")
-	main.get_node("HUD/GearButton").pressed.emit()
-	check(menu.visible and menu.get_node("Card/GearGrid").get_child_count() == 15, "the Gear button opens the menu with 15 slots")
+	var side_menu: Control = main.get_node("SideMenu")
+	side_menu.get_node("List/equipment").pressed.emit()
+	check(menu.visible and menu.get_node("Card/GearGrid").get_child_count() == 15, "the side menu's Equipment button opens the menu with 15 slots")
 	await process_frame
 	var grid: GridContainer = menu.get_node("Card/InventoryScroll/InventoryGrid")
 	check(grid.get_child_count() == game.inventory_size() and grid.get_child(0).item == game.inventory[0] and grid.get_child(2).item.is_empty(), "the inventory grid has a square per slot, with the 2 items first")
-	check(main.get_node("HUD/GearButton").text == "Gear (2)" and menu.get_node("Card/BagGrid").get_child_count() == 10, "the Gear button shows (2) and there are 10 bag slots")
+	check(side_menu._gear_badge.text == "2" and menu.get_node("Card/BagGrid").get_child_count() == 10, "the Equipment button shows 2 and there are 10 bag slots")
+	check(side_menu.get_node("List/equipment").button_pressed and not side_menu.get_node("List/combat").button_pressed, "the Equipment button is lit up while its screen is open")
 	menu.get_node("Card/GearGrid").get_child(0).get_child(0).pressed.emit() # take the main weapon off
 	check(game.equipped["main_weapon"].is_empty() and game.inventory.size() == 3, "clicking a worn item in the menu takes it off")
 	menu.get_node("Card/CloseButton").pressed.emit()
@@ -451,6 +453,40 @@ func _run() -> void:
 	game.reset_progress()
 	game.load_game()
 	check(game.inventory_size() == 30 and game.equipped["cape"]["name"] == "Cloak" and game.equipped["cape"]["attributes"].is_empty() and game.equipped["trinket"]["attributes"].size() == 3, "bags and attributes are saved and loaded")
+	game.reset_progress()
+	game.has_chosen_class = true
+	game.coins = 0
+
+	# Hero levels and XP.
+	check(GameSettings.xp_to_next_level(1) == 20 and GameSettings.xp_to_next_level(2) == 22, "level 1 needs 20 XP, level 2 needs 22")
+	check(GameSettings.enemy_xp(3) == 3 and GameSettings.enemy_xp(10) == 100, "a monster gives its wave in XP, a boss 10 times that")
+	check(game.hero_level() == 1 and game.hero_xp() == 0, "a new hero is level 1 with no XP")
+	check(game.add_xp(45) == 2 and game.hero_level() == 3 and game.hero_xp() == 3, "45 XP: level 1 -> 2 (20) -> 3 (22), 3 left over")
+	check(game.hero_level("ranger") == 1, "each class has its own level")
+	game.save_game()
+	game.reset_progress()
+	check(game.hero_level() == 1, "reset puts the level back to 1")
+	game.load_game()
+	check(game.hero_level() == 3 and game.hero_xp() == 3, "levels and XP are saved and loaded")
+	game.hero_class = "knight"
+	game.has_chosen_class = true
+
+	# Side menu and character screen.
+	var sidebar: Control = main.get_node("SideMenu")
+	var character: Control = main.get_node("CharacterScreen")
+	check(sidebar.get_node("List").get_child_count() == GameSettings.MENU_ITEMS.size() and sidebar.get_node("List/mission").disabled and not sidebar.get_node("List/character").disabled, "the side menu has every item; unfinished ones are locked")
+	sidebar.get_node("List/equipment").pressed.emit()
+	sidebar.get_node("List/character").pressed.emit()
+	check(character.visible and not menu.visible and sidebar.get_node("List/character").button_pressed, "Character opens its screen and closes Equipment")
+	check(character.get_node("Card/ClassTitle").text == "Knight  ·  Level 3", "the character screen shows class and level")
+	check(character.get_node("Card/Attacks").get_child_count() == 4 and character.get_node("Card/Powers").get_child_count() == 3, "4 attack slots (Default attack + 3 locked) and 3 power slots")
+	check(character.get_node("Card/StatsScroll/StatsList").get_child_count() > 10, "the stats list is filled in")
+	check(is_equal_approx(game.damage_per_second(), game.average_hit() / game.hero_attack_time()), "damage per second = average hit / seconds per attack")
+	sidebar.get_node("List/combat").pressed.emit()
+	check(not character.visible and not menu.visible and sidebar.get_node("List/combat").button_pressed, "Combat closes the screens")
+	var levels_before: int = game.hero_level()
+	game.add_xp(1000)
+	check(game.hero_level() > levels_before and main.get_node("HUD/LevelLabel").text == "Knight · Level %d" % game.hero_level(), "the top bar shows the new level")
 	game.reset_progress()
 	game.has_chosen_class = true
 	game.coins = 0
