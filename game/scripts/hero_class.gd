@@ -7,8 +7,8 @@ extends Resource
 @export var display_name := ""
 @export var tagline := "" ## Short description, e.g. "tough, slow".
 @export var max_health := 100
-@export var power := 10 ## Damage per hit.
-@export var attack_time := 1.0 ## Seconds between hits.
+@export var power := 30 ## Base damage. A hit does this × its skill's damage share.
+@export var attack_time := 3.0 ## Base seconds between hits, before the skill's speed share.
 @export var coin_bonus := 0.0 ## 0.2 means +20% coins.
 @export var colour := Color.WHITE
 @export var signature_power := "" ## Name shown on screen.

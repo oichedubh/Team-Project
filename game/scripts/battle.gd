@@ -50,7 +50,7 @@ func _ready() -> void:
 
 func _setup_hero() -> void:
 	var hero_class := Game.hero_class_data()
-	hero.setup(hero_class.display_name, hero_class.colour, Game.hero_max_health(), Game.hero_power(), Game.hero_attack_time())
+	hero.setup(hero_class.display_name, hero_class.colour, Game.hero_max_health(), Game.hero_hit_damage(), Game.hero_attack_time())
 	if hero_class.sprite_sheet:
 		hero.set_sprite_sheet(hero_class.sprite_sheet, GameSettings.HERO_FRAMES)
 	hero.set_health_bar_fill(HERO_BAR)
@@ -279,7 +279,7 @@ func _on_enemy_clicked() -> void:
 
 
 func _apply_hero_stats() -> void:
-	hero.set_stats(Game.hero_max_health(), Game.hero_power(), Game.hero_attack_time())
+	hero.set_stats(Game.hero_max_health(), Game.hero_hit_damage(), Game.hero_attack_time())
 	hero.set_health(hero.health) # taking gear off can lower max health below current health
 	if is_rush_on():
 		_set_rush(true) # keep Hunter's Focus going after a Speed upgrade
