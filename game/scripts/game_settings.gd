@@ -200,6 +200,47 @@ const GEAR_ATTRIBUTES := {
 	"coin_pct": {"text": "+%s%% Coins", "per_tier": 1.0, "flat": false},
 }
 const GEAR_MAX_TIER := 10
+
+# --- Armour weights. Each armour piece (the types in ARMOUR_TYPES) drops as
+# light, medium or heavy, and adds defences on top of its main stat:
+#   light:  a little Armour + Energy shield
+#   medium: some Armour + Evasion
+#   heavy:  lots of Armour
+# Each defence = DEFENCE_BASES[defence] × slot weight (from GEAR_TYPES) ×
+# the weight's share below × rarity multiplier × GEAR_GROWTH^(wave − 1).
+# A wave 1 common heavy chest gives +6 Armour.
+const ARMOUR_TYPES := ["helm", "shoulder", "chest", "bracers", "gloves", "pants", "boots"]
+const ARMOUR_WEIGHTS := {
+	"light": {"name": "Light", "armour": 0.3, "energy_shield": 1.0},
+	"medium": {"name": "Medium", "armour": 0.6, "evasion": 1.0},
+	"heavy": {"name": "Heavy", "armour": 1.0},
+}
+const DEFENCE_BASES := {"armour": 3.0, "evasion": 1.8, "energy_shield": 4.5}
+const DEFENCE_NAMES := {"armour": "Armour", "evasion": "Evasion", "energy_shield": "Energy shield"}
+# Item names for each armour type and weight (replace GEAR_TYPES names).
+const ARMOUR_NAMES := {
+	"helm": {"light": ["Hood", "Circlet"], "medium": ["Leather cap", "Hide hood"], "heavy": ["Iron helm", "Great helm"]},
+	"shoulder": {"light": ["Mantle", "Silk shawl"], "medium": ["Leather spaulders", "Hide mantle"], "heavy": ["Pauldrons", "Plate shoulders"]},
+	"chest": {"light": ["Robe", "Cloth robes"], "medium": ["Tunic", "Leather jerkin"], "heavy": ["Breastplate", "Mail shirt"]},
+	"bracers": {"light": ["Wraps", "Silk cuffs"], "medium": ["Leather bracers", "Hide wristguards"], "heavy": ["Iron vambraces", "Steel bracers"]},
+	"gloves": {"light": ["Gloves", "Silk gloves"], "medium": ["Grips", "Leather gloves"], "heavy": ["Gauntlets", "Iron gauntlets"]},
+	"pants": {"light": ["Trousers", "Cloth leggings"], "medium": ["Leather leggings", "Hide trousers"], "heavy": ["Greaves", "Plate legs"]},
+	"boots": {"light": ["Shoes", "Slippers"], "medium": ["Boots", "Leather boots"], "heavy": ["Sabatons", "Iron boots"]},
+}
+# How defences work in a fight. "hit" is the monster's hit before armour.
+#   Armour: each hit is cut by armour / (armour + ARMOUR_SCALE × hit),
+#           at most MAX_ARMOUR_REDUCTION. Big hits (bosses) are cut less.
+#   Evasion: chance to dodge a hit completely =
+#           evasion / (evasion + EVASION_SCALE × hit), at most MAX_EVADE_CHANCE.
+#   Energy shield: soaks up damage before health. It's full at the start of
+#           every fight and, after SHIELD_RECHARGE_DELAY seconds without being
+#           hit, refills by SHIELD_RECHARGE_RATE of its size each second.
+const ARMOUR_SCALE := 10.0
+const MAX_ARMOUR_REDUCTION := 0.75
+const EVASION_SCALE := 20.0
+const MAX_EVADE_CHANCE := 0.5
+const SHIELD_RECHARGE_DELAY := 2.0
+const SHIELD_RECHARGE_RATE := 0.2
 # A critical hit does this many times the normal damage. Crit chance is capped.
 const CRIT_MULTIPLIER := 2.0
 const MAX_CRIT_CHANCE := 0.5
@@ -379,6 +420,36 @@ static func gear_amount(type: String, rarity: int, wave: int) -> int:
 	var base := GEAR_POWER_BASE if info["stat"] == "power" else GEAR_HEALTH_BASE
 	var value: float = base * info["weight"] * GEAR_RARITIES[rarity]["multiplier"] * pow(GEAR_GROWTH, wave - 1)
 	return maxi(1, roundi(value))
+
+
+static func is_armour(type: String) -> bool:
+	return type in ARMOUR_TYPES
+
+
+## The defences an armour piece of this weight gives, e.g. {"armour": 2, "energy_shield": 9}.
+static func armour_defences(type: String, weight: String, rarity: int, wave: int) -> Dictionary:
+	var defences := {}
+	var shares: Dictionary = ARMOUR_WEIGHTS[weight]
+	for defence in DEFENCE_BASES:
+		if shares.has(defence):
+			var value: float = DEFENCE_BASES[defence] * GEAR_TYPES[type]["weight"] * shares[defence] \
+				* GEAR_RARITIES[rarity]["multiplier"] * pow(GEAR_GROWTH, wave - 1)
+			defences[defence] = maxi(1, roundi(value))
+	return defences
+
+
+## Share of a monster's hit that armour takes away (0 to MAX_ARMOUR_REDUCTION).
+static func armour_reduction(armour: float, hit: float) -> float:
+	if armour <= 0.0:
+		return 0.0
+	return minf(MAX_ARMOUR_REDUCTION, armour / (armour + ARMOUR_SCALE * maxf(1.0, hit)))
+
+
+## Chance to dodge a monster's hit completely (0 to MAX_EVADE_CHANCE).
+static func evade_chance(evasion: float, hit: float) -> float:
+	if evasion <= 0.0:
+		return 0.0
+	return minf(MAX_EVADE_CHANCE, evasion / (evasion + EVASION_SCALE * maxf(1.0, hit)))
 
 
 static func gear_icon(type: String) -> String:

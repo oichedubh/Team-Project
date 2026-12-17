@@ -248,10 +248,12 @@ func _refresh_inventory() -> void:
 
 
 func _refresh_stats() -> void:
-	_stats.text = "Your hero\nPower: %s     Health: %s\nAttacks every %.2f s     Critical chance: %s%%\nCoin bonus: +%d%%\n\nGear adds +%s Power and +%s Health, plus its attributes. Hover over an item to see them." % [
+	_stats.text = "Your hero\nPower: %s     Health: %s\nAttacks every %.2f s     Critical chance: %s%%\nCoin bonus: +%d%%\nArmour: %s     Evasion: %s     Energy shield: %s\n\nGear adds +%s Power and +%s Health, plus its attributes. Hover over an item to see them." % [
 		GameSettings.format_number(Game.hero_power()), GameSettings.format_number(Game.hero_max_health()),
 		Game.hero_attack_time(), ("%.1f" % (Game.crit_chance() * 100)).trim_suffix(".0"),
 		roundi((Game.coin_multiplier() - 1.0) * 100),
+		GameSettings.format_number(Game.hero_armour()), GameSettings.format_number(Game.hero_evasion()),
+		GameSettings.format_number(Game.hero_energy_shield()),
 		GameSettings.format_number(Game.gear_total("power")), GameSettings.format_number(Game.gear_total("health"))]
 
 

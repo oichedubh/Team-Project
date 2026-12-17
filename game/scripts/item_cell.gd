@@ -119,13 +119,21 @@ static func describe(the_item: Dictionary, the_hint := "") -> String:
 	var rarity: Dictionary = GameSettings.GEAR_RARITIES[the_item["rarity"]]
 	var colour: String = rarity["colour"].to_html(false)
 	var stat_colour := "ffb8a0" if the_item["stat"] == "power" else "8fd8ff"
+	var kind := "%s %s" % [rarity["name"], GameSettings.gear_type_name(the_item["type"])]
+	if the_item.has("weight"):
+		kind += " - %s" % GameSettings.ARMOUR_WEIGHTS[the_item["weight"]]["name"]
 	var lines := [
 		"[center][font_size=24][color=#%s]%s[/color][/font_size]" % [colour, the_item["name"]],
-		"%s %s" % [rarity["name"], GameSettings.gear_type_name(the_item["type"])],
+		kind,
 		"Item level %d" % the_item["wave"],
 		"",
 		"[color=#%s]+%s %s[/color]" % [stat_colour, GameSettings.format_number(the_item["amount"]), the_item["stat"].capitalize()],
 	]
+	# Armour's defences, in the order Armour, Evasion, Energy shield.
+	var defences: Dictionary = the_item.get("defences", {})
+	for defence in GameSettings.DEFENCE_BASES:
+		if defences.has(defence):
+			lines.append("[color=#8fd8ff]+%s %s[/color]" % [GameSettings.format_number(defences[defence]), GameSettings.DEFENCE_NAMES[defence]])
 	if not the_item["attributes"].is_empty():
 		lines.append("")
 		lines.append("[color=#7fc8ff][lb]Attributes[rb][/color][/center]")

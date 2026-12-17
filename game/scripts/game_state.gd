@@ -303,7 +303,8 @@ func try_buy_bag(index: int) -> bool:
 
 
 ## The total of one stat from worn gear: "power", "health" (main stats and
-## attributes together), or an attribute id such as "crit_chance".
+## attributes together), an attribute id such as "crit_chance", or an armour
+## defence ("armour", "evasion", "energy_shield").
 func gear_stat(stat: String) -> float:
 	var total := 0.0
 	for slot in equipped:
@@ -312,6 +313,7 @@ func gear_stat(stat: String) -> float:
 			continue
 		if item["stat"] == stat:
 			total += item["amount"]
+		total += item.get("defences", {}).get(stat, 0)
 		for attribute in item["attributes"]:
 			if attribute["id"] == stat:
 				total += attribute["value"]
@@ -331,6 +333,8 @@ func crit_chance() -> float:
 ## An item is a Dictionary like
 ##   {"type": "ring", "name": "Signet", "rarity": 1, "wave": 12, "stat": "power",
 ##    "amount": 5, "attributes": [{"id": "crit_chance", "tier": 4, "value": 2.0}]}
+## Armour pieces also have a "weight" ("light", "medium" or "heavy") and
+## "defences", e.g. {"armour": 3, "energy_shield": 14}.
 ## Its numbers are fixed when it drops, so retuning GameSettings later
 ## doesn't change gear the player already has.
 func make_item(wave: int, min_rarity := 0) -> Dictionary:
@@ -354,15 +358,23 @@ func make_item(wave: int, min_rarity := 0) -> Dictionary:
 		var tier := rng.randi_range(1, GameSettings.GEAR_MAX_TIER)
 		attributes.append({"id": id, "tier": tier, "value": GameSettings.attribute_value(id, tier, wave)})
 	var names: Array = info["names"]
-	return {
+	var item := {
 		"type": type,
-		"name": names[rng.randi_range(0, names.size() - 1)],
 		"rarity": rarity,
 		"wave": wave,
 		"stat": info["stat"],
 		"amount": GameSettings.gear_amount(type, rarity, wave),
 		"attributes": attributes,
 	}
+	# Armour also rolls a weight (light, medium or heavy) with its defences.
+	if GameSettings.is_armour(type):
+		var weights := GameSettings.ARMOUR_WEIGHTS.keys()
+		var weight: String = weights[rng.randi_range(0, weights.size() - 1)]
+		item["weight"] = weight
+		item["defences"] = GameSettings.armour_defences(type, weight, rarity, wave)
+		names = GameSettings.ARMOUR_NAMES[type][weight]
+	item["name"] = names[rng.randi_range(0, names.size() - 1)]
+	return item
 
 
 ## Called when a monster is beaten. Maybe drops an item (bosses always do).
@@ -411,10 +423,44 @@ func empty_slot_for(type: String) -> String:
 
 
 ## A rough measure of how strong the hero is: damage per second (counting
-## critical hits) × health. Used to compare gear with mixed attributes.
+## critical hits) × effective health. Used to compare gear with mixed attributes.
 func strength() -> float:
 	var hit := hero_hit_damage() * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
-	return hit / hero_attack_time() * hero_max_health()
+	return hit / hero_attack_time() * effective_health()
+
+
+## Health plus energy shield, stretched by how much armour and evasion cut
+## the current wave's monster hits. Roughly "how much raw damage it takes to
+## knock the hero out".
+func effective_health(hit := 0.0) -> float:
+	if hit <= 0.0:
+		hit = GameSettings.enemy_damage(wave)
+	var kept := (1.0 - armour_reduction(hit)) * (1.0 - evade_chance(hit))
+	return (hero_max_health() + hero_energy_shield()) / maxf(0.01, kept)
+
+
+# --- Defences from armour ---
+
+func hero_armour() -> int:
+	return gear_total("armour")
+
+
+func hero_evasion() -> int:
+	return gear_total("evasion")
+
+
+func hero_energy_shield() -> int:
+	return gear_total("energy_shield")
+
+
+## Share of a monster's hit that armour takes away. With no hit given, for
+## the current wave's monsters.
+func armour_reduction(hit := 0.0) -> float:
+	return GameSettings.armour_reduction(hero_armour(), hit if hit > 0.0 else GameSettings.enemy_damage(wave))
+
+
+func evade_chance(hit := 0.0) -> float:
+	return GameSettings.evade_chance(hero_evasion(), hit if hit > 0.0 else GameSettings.enemy_damage(wave))
 
 
 ## How much stronger (above 1) or weaker (below 1) the hero would be
@@ -559,7 +605,7 @@ func _clean_item(data, old_rarities := false) -> Dictionary:
 	var rarity := maxi(0, int(data.get("rarity", 0)))
 	if old_rarities:
 		rarity = GameSettings.SAVE_RARITY_V2[mini(rarity, GameSettings.SAVE_RARITY_V2.size() - 1)]
-	return {
+	var item := {
 		"type": type,
 		"name": str(data.get("name", GameSettings.GEAR_TYPES[type]["names"][0])),
 		"rarity": mini(rarity, GameSettings.GEAR_RARITIES.size() - 1),
@@ -568,6 +614,19 @@ func _clean_item(data, old_rarities := false) -> Dictionary:
 		"amount": maxi(1, int(data.get("amount", 1))),
 		"attributes": attributes,
 	}
+	if GameSettings.is_armour(type):
+		# Armour from saves made before weights existed counts as heavy.
+		var weight := str(data.get("weight", "heavy"))
+		if not GameSettings.ARMOUR_WEIGHTS.has(weight):
+			weight = "heavy"
+		item["weight"] = weight
+		var defences := GameSettings.armour_defences(type, weight, item["rarity"], item["wave"])
+		var saved_defences = data.get("defences")
+		if typeof(saved_defences) == TYPE_DICTIONARY:
+			for defence in defences:
+				defences[defence] = maxi(1, int(saved_defences.get(defence, defences[defence])))
+		item["defences"] = defences
+	return item
 
 
 # --- Upgrades ---

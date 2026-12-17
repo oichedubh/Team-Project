@@ -216,6 +216,21 @@ func _refresh_stats() -> void:
 	_add_section("Offensive attributes (gear)", OFFENCE)
 	for id in OFFENSIVE:
 		_add_attribute(id)
+	_add_section("Armour (gear)", DEFENCE)
+	var hit := GameSettings.enemy_damage(Game.wave)
+	_add_stat("Armour", GameSettings.format_number(Game.hero_armour()),
+		"From all armour, most from heavy. Cuts each monster hit.", Game.hero_armour() <= 0)
+	_add_stat("  Damage cut (this wave)", _percent(Game.armour_reduction() * 100.0),
+		"How much armour cuts a hit of %d from this wave's monsters (at most %d%%).\nBigger hits, like bosses', are cut less." % [hit, roundi(GameSettings.MAX_ARMOUR_REDUCTION * 100)],
+		Game.hero_armour() <= 0)
+	_add_stat("Evasion", GameSettings.format_number(Game.hero_evasion()),
+		"From medium armour. Gives a chance to dodge hits completely.", Game.hero_evasion() <= 0)
+	_add_stat("  Dodge chance (this wave)", _percent(Game.evade_chance() * 100.0),
+		"Chance to dodge a hit of %d from this wave's monsters (at most %d%%)." % [hit, roundi(GameSettings.MAX_EVADE_CHANCE * 100)],
+		Game.hero_evasion() <= 0)
+	_add_stat("Energy shield", GameSettings.format_number(Game.hero_energy_shield()),
+		"From light armour. Soaks up damage before health. Full at the start of each fight;\nrefills after %d s without being hit." % roundi(GameSettings.SHIELD_RECHARGE_DELAY),
+		Game.hero_energy_shield() <= 0)
 	_add_section("Defensive attributes (gear)", DEFENCE)
 	for id in DEFENSIVE:
 		_add_attribute(id)
