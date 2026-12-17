@@ -115,9 +115,66 @@ const POWERS := {
 ## The three slots in the panel. "signature" means the current class's own power.
 const POWER_SLOTS := ["signature", "stone_ward", "lucky_charm"]
 
+# --- Equipment (gear). Monsters sometimes drop an item; the hero wears one
+# item per slot. Each item adds Power or Health, worked out when it drops:
+#   amount = base × weight × rarity multiplier × growth^(wave − 1), rounded
+# so gear from later waves is better. The 15 slots, in the order the
+# equipment menu shows them. "type" says which items fit: both ring slots
+# take "ring" items; every other slot takes its own type.
+const GEAR_SLOTS := {
+	"main_weapon": {"name": "Main weapon", "type": "main_weapon"},
+	"offhand": {"name": "Offhand", "type": "offhand"},
+	"helm": {"name": "Helm", "type": "helm"},
+	"shoulder": {"name": "Shoulder", "type": "shoulder"},
+	"chest": {"name": "Chest", "type": "chest"},
+	"bracers": {"name": "Bracers", "type": "bracers"},
+	"gloves": {"name": "Gloves", "type": "gloves"},
+	"belt": {"name": "Belt", "type": "belt"},
+	"pants": {"name": "Pants", "type": "pants"},
+	"boots": {"name": "Boots", "type": "boots"},
+	"cape": {"name": "Cape", "type": "cape"},
+	"ring1": {"name": "Ring 1", "type": "ring"},
+	"ring2": {"name": "Ring 2", "type": "ring"},
+	"amulet": {"name": "Amulet", "type": "amulet"},
+	"trinket": {"name": "Trinket", "type": "trinket"},
+}
+# What each type of item gives. Weapons, gloves and jewellery add Power;
+# armour adds Health. "weight" makes some slots matter more (main weapon,
+# chest). "names" are picked at random for a dropped item.
+const GEAR_TYPES := {
+	"main_weapon": {"stat": "power", "weight": 3.0, "names": ["Sword", "Axe", "Bow", "Staff", "Mace"]},
+	"offhand": {"stat": "power", "weight": 1.5, "names": ["Shield", "Dagger", "Tome", "Lantern"]},
+	"helm": {"stat": "health", "weight": 1.0, "names": ["Helm", "Hood", "Cap"]},
+	"shoulder": {"stat": "health", "weight": 1.0, "names": ["Pauldrons", "Mantle", "Spaulders"]},
+	"chest": {"stat": "health", "weight": 2.0, "names": ["Breastplate", "Tunic", "Robe", "Mail shirt"]},
+	"bracers": {"stat": "health", "weight": 1.0, "names": ["Bracers", "Wristguards"]},
+	"gloves": {"stat": "power", "weight": 1.0, "names": ["Gauntlets", "Gloves", "Grips"]},
+	"belt": {"stat": "health", "weight": 1.0, "names": ["Belt", "Sash", "Girdle"]},
+	"pants": {"stat": "health", "weight": 1.5, "names": ["Leggings", "Trousers", "Greaves"]},
+	"boots": {"stat": "health", "weight": 1.0, "names": ["Boots", "Sabatons", "Shoes"]},
+	"cape": {"stat": "health", "weight": 1.0, "names": ["Cape", "Cloak"]},
+	"ring": {"stat": "power", "weight": 1.0, "names": ["Ring", "Band", "Signet"]},
+	"amulet": {"stat": "power", "weight": 1.0, "names": ["Amulet", "Pendant", "Necklace"]},
+	"trinket": {"stat": "power", "weight": 1.0, "names": ["Charm", "Idol", "Lucky stone"]},
+}
+const GEAR_POWER_BASE := 1.0 # a wave 1 common ring gives +1 Power
+const GEAR_HEALTH_BASE := 6.0 # a wave 1 common helm gives +6 Health
+const GEAR_GROWTH := 1.1 # per wave
+# Rarities, from most to least common. "chance" values add up to 1.
+const GEAR_RARITIES := [
+	{"name": "Common", "multiplier": 1.0, "chance": 0.70, "colour": Color(0.85, 0.85, 0.85)},
+	{"name": "Rare", "multiplier": 1.5, "chance": 0.25, "colour": Color(0.45, 0.7, 1.0)},
+	{"name": "Epic", "multiplier": 2.25, "chance": 0.05, "colour": Color(0.8, 0.5, 1.0)},
+]
+const GEAR_DROP_CHANCE := 0.15 # per normal monster; bosses always drop
+const GEAR_BOSS_MIN_RARITY := 1 # boss drops are at least Rare
+const GEAR_BAG_SIZE := 20 # items that don't fit are sold at once
+# An item sells for what a monster from its wave drops, × this × (rarity + 1).
+const GEAR_SELL_MULTIPLIER := 2.0
+
 # --- Saving and offline earnings (Milestones 3 and 4) ---
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 1 # bump if the save format changes
+const SAVE_VERSION := 2 # bump if the save format changes
 const AUTOSAVE_EVERY := 10.0 # seconds
 const OFFLINE_CAP_HOURS := 8.0
 const OFFLINE_RATE := 0.5
@@ -210,3 +267,11 @@ static func format_number(value: float) -> String:
 		scaled /= 1000.0
 		unit += 1
 	return sign + "%.1f%s" % [scaled, suffixes[unit]]
+
+
+## How much Power or Health an item of this type, rarity and wave gives.
+static func gear_amount(type: String, rarity: int, wave: int) -> int:
+	var info: Dictionary = GEAR_TYPES[type]
+	var base := GEAR_POWER_BASE if info["stat"] == "power" else GEAR_HEALTH_BASE
+	var value: float = base * info["weight"] * GEAR_RARITIES[rarity]["multiplier"] * pow(GEAR_GROWTH, wave - 1)
+	return maxi(1, roundi(value))

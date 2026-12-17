@@ -13,6 +13,8 @@ signal class_changed
 signal pending_class_changed
 ## A special power was unlocked or levelled up.
 signal powers_changed
+## Gear was equipped, taken off, sold or picked up.
+signal gear_changed
 
 var coins := 0
 var wave := 1
@@ -32,6 +34,13 @@ var farming := false
 ## The boss wave to go back to when "Try boss again" is clicked.
 var boss_wave_to_retry := 0
 var sound_on := true
+## What the hero wears: slot id -> item, for each slot in GameSettings.GEAR_SLOTS
+## ({} = empty). An item is a small Dictionary, see make_item().
+var equipped := {}
+## Items carried but not worn, oldest first (at most GameSettings.GEAR_BAG_SIZE).
+var bag: Array = []
+## Dice for gear drops. Tests give it a fixed seed so results repeat.
+var rng := RandomNumberGenerator.new()
 
 ## Where progress is saved. Tests point this somewhere else.
 var save_path := GameSettings.SAVE_PATH
@@ -48,8 +57,11 @@ var _saved_uncollected := 0
 
 
 func _ready() -> void:
+	rng.randomize()
 	if power_levels.is_empty():
 		_reset_power_levels()
+	if equipped.is_empty():
+		_reset_gear()
 	if load_game():
 		work_out_offline_coins()
 	_autosave_timer.wait_time = GameSettings.AUTOSAVE_EVERY
@@ -197,6 +209,170 @@ func try_buy_power(id: String) -> bool:
 	return true
 
 
+# --- Equipment ---
+
+func _reset_gear() -> void:
+	equipped.clear()
+	for slot in GameSettings.GEAR_SLOTS:
+		equipped[slot] = {}
+	bag.clear()
+
+
+## All the "power" (or "health") that worn gear adds.
+func gear_total(stat: String) -> int:
+	var total := 0
+	for slot in equipped:
+		var item: Dictionary = equipped[slot]
+		if not item.is_empty() and item["stat"] == stat:
+			total += item["amount"]
+	return total
+
+
+## A new random item from this wave. min_rarity 1 = at least Rare.
+## An item is a Dictionary like
+##   {"type": "ring", "name": "Signet", "rarity": 1, "wave": 12, "stat": "power", "amount": 5}
+## Its amount is fixed when it drops, so retuning GameSettings later doesn't
+## change gear the player already has.
+func make_item(wave: int, min_rarity := 0) -> Dictionary:
+	var types := GameSettings.GEAR_TYPES.keys()
+	var type: String = types[rng.randi_range(0, types.size() - 1)]
+	var info: Dictionary = GameSettings.GEAR_TYPES[type]
+	# Roll a rarity: walk the list until the roll falls inside one's chance.
+	var roll := rng.randf()
+	var rarity := 0
+	for i in GameSettings.GEAR_RARITIES.size():
+		roll -= GameSettings.GEAR_RARITIES[i]["chance"]
+		rarity = i
+		if roll < 0.0:
+			break
+	rarity = maxi(rarity, min_rarity)
+	var names: Array = info["names"]
+	return {
+		"type": type,
+		"name": names[rng.randi_range(0, names.size() - 1)],
+		"rarity": rarity,
+		"wave": wave,
+		"stat": info["stat"],
+		"amount": GameSettings.gear_amount(type, rarity, wave),
+	}
+
+
+## Called when a monster is beaten. Maybe drops an item (bosses always do).
+## Returns what happened, for the floating text: {} for no drop, otherwise
+## {"item": item, "result": "equipped" / "bag" / "sold", "coins": coins if sold}.
+func roll_gear_drop(wave: int, is_boss: bool) -> Dictionary:
+	if not is_boss and rng.randf() >= GameSettings.GEAR_DROP_CHANCE:
+		return {}
+	var item := make_item(wave, GameSettings.GEAR_BOSS_MIN_RARITY if is_boss else 0)
+	return pick_up(item)
+
+
+## Puts a new item on the hero if its slot is empty, else in the bag. With
+## a full bag it's sold at once.
+func pick_up(item: Dictionary) -> Dictionary:
+	var slot := empty_slot_for(item["type"])
+	if slot != "":
+		equipped[slot] = item
+		gear_changed.emit()
+		return {"item": item, "result": "equipped"}
+	if bag.size() >= GameSettings.GEAR_BAG_SIZE:
+		var coins := sell_price(item)
+		add_coins(coins)
+		return {"item": item, "result": "sold", "coins": coins}
+	bag.append(item)
+	gear_changed.emit()
+	return {"item": item, "result": "bag"}
+
+
+## The slots an item type fits (two for rings, one for everything else).
+func slots_for(type: String) -> Array:
+	var slots := []
+	for slot in GameSettings.GEAR_SLOTS:
+		if GameSettings.GEAR_SLOTS[slot]["type"] == type:
+			slots.append(slot)
+	return slots
+
+
+## The first empty slot this type fits, or "" if they're all full.
+func empty_slot_for(type: String) -> String:
+	for slot in slots_for(type):
+		if equipped[slot].is_empty():
+			return slot
+	return ""
+
+
+## Where equipping this item would go: an empty slot if there is one,
+## otherwise the slot holding the weakest matching item.
+func best_slot_for(item: Dictionary) -> String:
+	var slot := empty_slot_for(item["type"])
+	if slot != "":
+		return slot
+	var slots := slots_for(item["type"])
+	slot = slots[0]
+	for other in slots:
+		if equipped[other]["amount"] < equipped[slot]["amount"]:
+			slot = other
+	return slot
+
+
+## Wears the item at this place in the bag. What was in its slot goes back
+## into the bag in its place.
+func equip_from_bag(index: int) -> bool:
+	if index < 0 or index >= bag.size():
+		return false
+	var item: Dictionary = bag[index]
+	var slot := best_slot_for(item)
+	var old: Dictionary = equipped[slot]
+	equipped[slot] = item
+	if old.is_empty():
+		bag.remove_at(index)
+	else:
+		bag[index] = old
+	gear_changed.emit()
+	return true
+
+
+## Takes an item off and puts it in the bag (not if the bag is full).
+func unequip(slot: String) -> bool:
+	if not equipped.has(slot) or equipped[slot].is_empty() or bag.size() >= GameSettings.GEAR_BAG_SIZE:
+		return false
+	bag.append(equipped[slot])
+	equipped[slot] = {}
+	gear_changed.emit()
+	return true
+
+
+func sell_price(item: Dictionary) -> int:
+	return roundi(GameSettings.enemy_coins(item["wave"]) * GameSettings.GEAR_SELL_MULTIPLIER * (item["rarity"] + 1))
+
+
+func sell_from_bag(index: int) -> bool:
+	if index < 0 or index >= bag.size():
+		return false
+	add_coins(sell_price(bag[index]))
+	bag.remove_at(index)
+	gear_changed.emit()
+	return true
+
+
+## Checks an item read from the save file. Returns a clean copy, or {} if
+## it's broken or doesn't fit (so a hand-edited save can't crash the game).
+func _clean_item(data) -> Dictionary:
+	if typeof(data) != TYPE_DICTIONARY:
+		return {}
+	var type := str(data.get("type", ""))
+	if not GameSettings.GEAR_TYPES.has(type):
+		return {}
+	return {
+		"type": type,
+		"name": str(data.get("name", GameSettings.GEAR_TYPES[type]["names"][0])),
+		"rarity": clampi(int(data.get("rarity", 0)), 0, GameSettings.GEAR_RARITIES.size() - 1),
+		"wave": maxi(1, int(data.get("wave", 1))),
+		"stat": GameSettings.GEAR_TYPES[type]["stat"],
+		"amount": maxi(1, int(data.get("amount", 1))),
+	}
+
+
 # --- Upgrades ---
 
 func upgrade_cost(kind: String) -> int:
@@ -231,12 +407,13 @@ func _grown_stat(base: int, kind: String) -> int:
 	return roundi((base + amount * level) * pow(GameSettings.UPGRADE_COMPOUND, level))
 
 
+# Gear adds its flat amount after upgrades, so it isn't multiplied by them.
 func hero_max_health() -> int:
-	return _grown_stat(hero_class_data().max_health, "toughness")
+	return _grown_stat(hero_class_data().max_health, "toughness") + gear_total("health")
 
 
 func hero_power() -> int:
-	return _grown_stat(hero_class_data().power, "power")
+	return _grown_stat(hero_class_data().power, "power") + gear_total("power")
 
 
 func _speed_time() -> float:
@@ -270,6 +447,8 @@ func save_game() -> void:
 		"farming": farming,
 		"boss_wave_to_retry": boss_wave_to_retry,
 		"sound_on": sound_on,
+		"equipped": equipped,
+		"bag": bag,
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
@@ -320,6 +499,20 @@ func load_game() -> bool:
 	if farming and wave >= boss_wave_to_retry:
 		wave = maxi(1, boss_wave_to_retry - 1)
 	sound_on = bool(data.get("sound_on", true))
+	# Gear (saves from before equipment existed have none).
+	_reset_gear()
+	var saved_gear = data.get("equipped", {})
+	if typeof(saved_gear) == TYPE_DICTIONARY:
+		for slot in equipped:
+			var item := _clean_item(saved_gear.get(slot))
+			if not item.is_empty() and GameSettings.GEAR_SLOTS[slot]["type"] == item["type"]:
+				equipped[slot] = item
+	var saved_bag = data.get("bag", [])
+	if typeof(saved_bag) == TYPE_ARRAY:
+		for entry in saved_bag:
+			var item := _clean_item(entry)
+			if not item.is_empty() and bag.size() < GameSettings.GEAR_BAG_SIZE:
+				bag.append(item)
 	return true
 
 
@@ -342,3 +535,4 @@ func reset_progress() -> void:
 	farming = false
 	boss_wave_to_retry = 0
 	sound_on = true
+	_reset_gear()

@@ -93,15 +93,20 @@ func _run() -> void:
 	enemy.set_health(hero.power)
 	hero.attack_timer.start(0.001)
 	var coins_before: int = game.coins
+	var gear_health_before: int = game.gear_total("health")
 	enemy.attacked.emit(10)
-	check(hero.health == 1 and not enemy.is_alive() and game.coins > coins_before, "a tie goes to the hero, left on 1 health")
+	# (If the beaten goblin drops armour, its health is added on top.)
+	check(hero.health == 1 + game.gear_total("health") - gear_health_before and not enemy.is_alive() and game.coins > coins_before, "a tie goes to the hero, left on 1 health")
 	battle.start_wave(1) # fresh start for the next checks
 
 	await wait_seconds(30)
 	check(game.wave > 1, "after 30 s the hero has reached wave %d" % game.wave)
 	check(game.coins > 0, "coins earned: %d" % game.coins)
 
-	# Buying an upgrade.
+	# Buying an upgrade. (Take off any gear the fights dropped, so the
+	# numbers are just class + upgrades.)
+	game._reset_gear()
+	game.gear_changed.emit()
 	game.coins = 100
 	check(game.try_buy_upgrade("power") and game.coins == 90 and game.hero_power() == 12, "buying Power costs 10 and adds 3")
 	check(battle.get_node("Hero").power == 12, "the hero in the arena gets the new power at once")
@@ -174,6 +179,7 @@ func _run() -> void:
 	check(game.hero_class == "knight" and game.pending_class == "alchemist", "picking Alchemist mid-wave waits")
 	check(main.get_node("HUD/SwitchingLabel").visible, "top bar says 'Switching to Alchemist after this wave'")
 	battle.start_wave(4) # what happens when a wave ends
+	game._reset_gear() # gear dropped while fighting would change the numbers
 	check(game.hero_class == "alchemist" and battle.get_node("Hero").name_label.text == "Alchemist", "the switch happens when the next wave starts")
 	check(game.upgrade_levels["toughness"] == 2 and game.hero_max_health() == roundi((100 + 40) * pow(1.02, 2)), "upgrades are kept after switching")
 	await wait_seconds(8)
@@ -208,6 +214,7 @@ func _run() -> void:
 	game.hero_class = "knight"
 	game.class_changed.emit()
 	game.upgrade_levels = {"power": 0, "toughness": 0, "speed": 0}
+	game._reset_gear()
 	game.upgrades_changed.emit()
 	game.best_wave = 4
 	game.coins = 1000
@@ -310,6 +317,84 @@ func _run() -> void:
 	game.has_chosen_class = true
 	game.coins = 0
 	check(game.coins_per_second() == 0.0, "nothing earned yet means 0 coins per second")
+
+	# --- Equipment ---
+	check(GameSettings.GEAR_SLOTS.size() == 15, "there are 15 gear slots")
+	check(GameSettings.gear_amount("main_weapon", 0, 1) == 3 and GameSettings.gear_amount("helm", 0, 1) == 6 and GameSettings.gear_amount("ring", 1, 1) == 2, "wave 1 gear: weapon +3 Power, helm +6 Health, rare ring +2 Power")
+	check(GameSettings.gear_amount("chest", 2, 11) == roundi(6 * 2 * 2.25 * pow(1.1, 10)), "gear grows with the wave and rarity")
+	game.rng.seed = 12345
+	game.hero_class = "knight"
+	game.class_changed.emit()
+	game.upgrade_levels = {"power": 0, "toughness": 0, "speed": 0}
+	game.upgrades_changed.emit()
+	var sword := {"type": "main_weapon", "name": "Sword", "rarity": 0, "wave": 1, "stat": "power", "amount": 3}
+	check(game.pick_up(sword)["result"] == "equipped" and game.equipped["main_weapon"] == sword, "a drop goes straight on when its slot is empty")
+	check(game.hero_power() == 12 and battle.get_node("Hero").power == 12, "the weapon's +3 Power reaches the hero in the arena (9 + 3)")
+	var better := {"type": "main_weapon", "name": "Axe", "rarity": 1, "wave": 5, "stat": "power", "amount": 7}
+	check(game.pick_up(better)["result"] == "bag" and game.bag.size() == 1, "a second weapon goes in the bag")
+	check(game.equip_from_bag(0) and game.equipped["main_weapon"]["name"] == "Axe" and game.bag[0]["name"] == "Sword" and game.hero_power() == 16, "equipping from the bag swaps the old weapon into the bag")
+	var band := {"type": "ring", "name": "Band", "rarity": 0, "wave": 1, "stat": "power", "amount": 1}
+	game.pick_up(band)
+	game.pick_up(band.duplicate())
+	check(not game.equipped["ring1"].is_empty() and not game.equipped["ring2"].is_empty(), "rings fill both ring slots")
+	var helm := {"type": "helm", "name": "Helm", "rarity": 0, "wave": 1, "stat": "health", "amount": 6}
+	game.pick_up(helm)
+	check(game.hero_max_health() == 136, "a helm adds +6 Health (130 + 6)")
+	check(game.unequip("helm") and game.equipped["helm"].is_empty() and game.hero_max_health() == 130, "taking the helm off puts it in the bag")
+	check(battle.get_node("Hero").health <= battle.get_node("Hero").max_health, "taking gear off never leaves health above max")
+	var coins_before_sell: int = game.coins
+	var price: int = game.sell_price(game.bag[0])
+	check(price > 0 and game.sell_from_bag(0) and game.coins == coins_before_sell + price, "selling from the bag gives coins (%d)" % price)
+	var drop: Dictionary = game.roll_gear_drop(10, true)
+	check(not drop.is_empty() and drop["item"]["rarity"] >= 1 and drop["item"]["wave"] == 10, "a boss always drops gear, at least Rare")
+	var saved_worn: Dictionary = game.equipped.duplicate(true)
+	var saved_bag: Array = game.bag.duplicate(true)
+	var drops := 0
+	for i in 1000:
+		if not game.roll_gear_drop(1, false).is_empty():
+			drops += 1
+	check(drops > 100 and drops < 200, "about 15%% of monsters drop gear (%d of 1,000)" % drops)
+	game.equipped = saved_worn
+	game.bag = saved_bag
+	game.gear_changed.emit()
+	while game.bag.size() < GameSettings.GEAR_BAG_SIZE:
+		game.bag.append(sword.duplicate())
+	coins_before_sell = game.coins
+	var full_drop: Dictionary = game.pick_up(better.duplicate())
+	check(full_drop["result"] == "sold" and game.coins > coins_before_sell and game.bag.size() == GameSettings.GEAR_BAG_SIZE, "with a full bag, a drop is sold at once")
+	check(not game.unequip("main_weapon"), "can't take gear off into a full bag")
+	game.bag.resize(2)
+	game.gear_changed.emit()
+	# The menu shows all 15 slots and the bag.
+	var menu: Control = main.get_node("EquipmentMenu")
+	main.get_node("HUD/GearButton").pressed.emit()
+	check(menu.visible and menu.get_node("Card/SlotGrid").get_child_count() == 15, "the Gear button opens the menu with 15 slots")
+	await process_frame
+	check(menu.get_node("Card/BagScroll/BagList").get_child_count() == 2 and main.get_node("HUD/GearButton").text == "Gear (2)", "the menu lists the 2 bag items and the button shows (2)")
+	menu.get_node("Card/SlotGrid").get_child(0).pressed.emit() # take the main weapon off
+	check(game.equipped["main_weapon"].is_empty() and game.bag.size() == 3, "clicking a worn item in the menu takes it off")
+	menu.get_node("Card/CloseButton").pressed.emit()
+	check(not menu.visible, "Close hides the menu")
+	# Saving and loading gear, and ignoring broken gear in the save.
+	var worn_before: Dictionary = game.equipped.duplicate(true)
+	var bag_before: Array = game.bag.duplicate(true)
+	game.save_game()
+	game.reset_progress()
+	check(game.bag.is_empty() and game.equipped["ring1"].is_empty(), "reset clears gear")
+	game.load_game()
+	check(game.equipped == worn_before and game.bag == bag_before, "worn gear and the bag are saved and loaded")
+	var raw = JSON.parse_string(FileAccess.get_file_as_string(game.save_path))
+	raw["equipped"]["helm"] = {"type": "ring", "amount": 99} # a ring can't go on your head
+	raw["bag"].append("not an item")
+	raw["bag"].append({"type": "made_up"})
+	var broken := FileAccess.open(game.save_path, FileAccess.WRITE)
+	broken.store_string(JSON.stringify(raw))
+	broken.close()
+	game.load_game()
+	check(game.equipped["helm"].is_empty() and game.bag == bag_before, "broken gear in a save is ignored")
+	game.reset_progress()
+	game.has_chosen_class = true
+	game.coins = 0
 
 	# Esc pauses and unpauses.
 	var esc := InputEventAction.new()

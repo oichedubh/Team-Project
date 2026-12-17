@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/battle.gd" id="2_battle"]
@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/images/items/coin.png" id="9_coin"]
 [ext_resource type="Texture2D" path="res://assets/images/ui/panel_parchment.png" id="10_parchment"]
 [ext_resource type="Script" path="res://scripts/away_popup.gd" id="11_away"]
+[ext_resource type="Script" path="res://scripts/equipment_menu.gd" id="12_equipment"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -80,12 +81,20 @@ offset_right = 1256.0
 offset_bottom = 64.0
 text = "Class"
 
+[node name="GearButton" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 964.0
+offset_top = 16.0
+offset_right = 1084.0
+offset_bottom = 64.0
+text = "Gear"
+
 [node name="SwitchingLabel" type="Label" parent="HUD"]
 visible = false
 layout_mode = 0
 offset_left = 760.0
 offset_top = 16.0
-offset_right = 1084.0
+offset_right = 950.0
 offset_bottom = 64.0
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
 text = "Switching after this wave"
@@ -270,6 +279,93 @@ offset_right = 350.0
 offset_bottom = 232.0
 theme_override_font_sizes/font_size = 22
 text = "Collect"
+
+[node name="EquipmentMenu" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+script = ExtResource("12_equipment")
+
+[node name="Dim" type="ColorRect" parent="EquipmentMenu"]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0, 0, 0, 0.6)
+
+[node name="Card" type="NinePatchRect" parent="EquipmentMenu"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 40.0
+offset_right = 1200.0
+offset_bottom = 690.0
+texture = ExtResource("10_parchment")
+patch_margin_left = 24
+patch_margin_top = 24
+patch_margin_right = 24
+patch_margin_bottom = 24
+
+[node name="Title" type="Label" parent="EquipmentMenu/Card"]
+layout_mode = 0
+offset_top = 18.0
+offset_right = 1120.0
+offset_bottom = 62.0
+theme_override_colors/font_color = Color(0.17, 0.14, 0.25, 1)
+theme_override_font_sizes/font_size = 32
+text = "Equipment"
+horizontal_alignment = 1
+
+[node name="Summary" type="Label" parent="EquipmentMenu/Card"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 64.0
+offset_right = 1090.0
+offset_bottom = 94.0
+theme_override_colors/font_color = Color(0.17, 0.14, 0.25, 1)
+theme_override_font_sizes/font_size = 17
+text = "Your gear adds +0 Power and +0 Health."
+horizontal_alignment = 1
+
+[node name="SlotGrid" type="GridContainer" parent="EquipmentMenu/Card"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 104.0
+offset_right = 646.0
+offset_bottom = 556.0
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="BagTitle" type="Label" parent="EquipmentMenu/Card"]
+layout_mode = 0
+offset_left = 670.0
+offset_top = 100.0
+offset_right = 1090.0
+offset_bottom = 132.0
+theme_override_colors/font_color = Color(0.17, 0.14, 0.25, 1)
+theme_override_font_sizes/font_size = 22
+text = "Bag"
+
+[node name="BagScroll" type="ScrollContainer" parent="EquipmentMenu/Card"]
+layout_mode = 0
+offset_left = 670.0
+offset_top = 136.0
+offset_right = 1094.0
+offset_bottom = 556.0
+horizontal_scroll_mode = 0
+
+[node name="BagList" type="VBoxContainer" parent="EquipmentMenu/Card/BagScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="CloseButton" type="Button" parent="EquipmentMenu/Card"]
+layout_mode = 0
+offset_left = 470.0
+offset_top = 574.0
+offset_right = 650.0
+offset_bottom = 626.0
+theme_override_font_sizes/font_size = 22
+text = "Close"
 
 [node name="PauseMenu" type="Control" parent="."]
 process_mode = 3

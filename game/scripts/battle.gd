@@ -35,6 +35,7 @@ func _ready() -> void:
 	boss_timer.timeout.connect(_on_hero_lost)
 	try_boss_button.pressed.connect(_on_try_boss_pressed)
 	Game.upgrades_changed.connect(_apply_hero_stats)
+	Game.gear_changed.connect(_apply_hero_stats)
 	Game.class_changed.connect(_setup_hero)
 
 	_setup_hero()
@@ -227,6 +228,7 @@ func _on_enemy_beaten() -> void:
 	Sound.play("coin_clink")
 	_show_floating_text("+%s coins" % GameSettings.format_number(coins), enemy.position + Vector2(-20, 60), Color(1, 0.84, 0.3))
 	var was_boss := GameSettings.is_boss_wave(Game.wave)
+	_show_gear_drop(Game.roll_gear_drop(Game.wave, was_boss))
 	enemies_beaten_this_wave += 1
 	if not await _short_pause():
 		return
@@ -274,6 +276,7 @@ func _on_enemy_clicked() -> void:
 
 func _apply_hero_stats() -> void:
 	hero.set_stats(Game.hero_max_health(), Game.hero_power(), Game.hero_attack_time())
+	hero.set_health(hero.health) # taking gear off can lower max health below current health
 	if is_rush_on():
 		_set_rush(true) # keep Hunter's Focus going after a Speed upgrade
 
@@ -285,6 +288,18 @@ func _short_pause() -> bool:
 	# false = this timer stops while the game is paused.
 	await get_tree().create_timer(GameSettings.PAUSE_BETWEEN_FIGHTS, false).timeout
 	return id == _fight_id
+
+
+## Floating text for a gear drop (see Game.roll_gear_drop).
+func _show_gear_drop(drop: Dictionary) -> void:
+	if drop.is_empty():
+		return
+	var item: Dictionary = drop["item"]
+	var rarity: Dictionary = GameSettings.GEAR_RARITIES[item["rarity"]]
+	var text := "%s %s!" % [rarity["name"], item["name"]]
+	if drop["result"] == "sold":
+		text += " Bag full: sold for %s" % GameSettings.format_number(drop["coins"])
+	_show_floating_text(text, enemy.position + Vector2(-80, 0), rarity["colour"])
 
 
 func _show_damage_number(amount: int, target: Fighter) -> void:
