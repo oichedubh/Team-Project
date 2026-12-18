@@ -660,6 +660,20 @@ func _run() -> void:
 	await process_frame
 	check(not paused, "Esc again resumes")
 
+	# Music: the game plays the village tune; switching crossfades to the menu waltz.
+	var sound: Node = root.get_node("Sound")
+	check(sound._music_track == "village" and sound._music.playing, "the fight plays the village music")
+	sound.play_music("menu")
+	check(sound._music.stream == sound.MUSIC_TRACKS["menu"]["stream"] and sound._music_old.playing, "menu music starts while the village music fades out")
+	await wait_seconds(sound.MUSIC_FADE_TIME + 0.2)
+	check(not sound._music_old.playing and is_equal_approx(sound._music.volume_db, sound.MUSIC_TRACKS["menu"]["volume_db"]), "after the crossfade only the menu music plays, at full volume")
+	var menu_player: AudioStreamPlayer = sound._music
+	sound.play_music("menu")
+	check(sound._music == menu_player and sound._music.playing, "asking for the same track again doesn't restart it")
+	sound.play_music("village", 0.0)
+	check(sound._music_track == "village" and not sound._music_old.playing, "a zero fade switches at once")
+	check(sound._music.bus == "Music" and sound._music_old.bus == "Music", "music plays on the Music bus, so the Music volume slider controls it")
+
 	# --- Start menu: 9 game boxes, box 1 is this game, the rest locked ---
 	check(main.get_node("PauseMenu/Box/MainMenuButton") != null, "the pause menu has a Main menu button")
 	check(game.in_game, "the game counts as being played while the arena is on screen")
@@ -667,6 +681,7 @@ func _run() -> void:
 	root.add_child(start_menu)
 	await process_frame
 	var boxes: Array = start_menu.get_node("Grid").get_children()
+	check(sound._music_track == "menu", "the start menu plays the menu music")
 	check(boxes.size() == 9 and start_menu.get_node("Grid").columns == 3, "the start menu shows 9 boxes in a 3 by 3 grid")
 	check(not boxes[0].disabled and boxes[0].tooltip_text == "Play Gatewarden", "box 1 is Gatewarden and can be clicked")
 	check(boxes.slice(1).all(func(b: Button) -> bool: return b.disabled), "boxes 2 to 9 are locked")
@@ -697,6 +712,7 @@ func _run() -> void:
 	var title_screen: Control = load("res://scenes/title_screen.tscn").instantiate()
 	root.add_child(title_screen)
 	await process_frame
+	check(sound._music_track == "menu", "the title screen plays the menu music")
 	var continue_button: Button = title_screen.get_node("Card/Buttons/ContinueButton")
 	check(continue_button.visible and continue_button.text.contains("wave 7"), "Continue shows, with the saved wave")
 	title_screen._open_slots(false)

@@ -11,6 +11,7 @@ const LOCK_ICON := preload("res://assets/images/icons/menu_lock.png")
 
 
 func _ready() -> void:
+	Sound.play_music("menu")
 	Game.in_game = false
 	add_to_group("pad_screen")
 	title.text = GameSettings.START_MENU_TITLE
