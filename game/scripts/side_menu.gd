@@ -7,6 +7,8 @@ extends ColorRect
 
 const LOCK := preload("res://assets/images/icons/menu_lock.png")
 const BUTTON_SIZE := Vector2(96, 62)
+## The screens LB / RB (or Q / E) step through, in order down the menu.
+const CYCLE := ["combat", "character", "equipment"]
 
 @onready var equipment_menu: Control = $"../EquipmentMenu"
 @onready var character_screen: Control = $"../CharacterScreen"
@@ -49,7 +51,6 @@ func _make_button(entry: Dictionary) -> Button:
 	button.name = entry["id"]
 	button.tooltip_text = entry["tip"]
 	button.custom_minimum_size = BUTTON_SIZE
-	button.focus_mode = Control.FOCUS_NONE
 	button.toggle_mode = true
 	var locked: bool = entry["screen"] == ""
 	var icon := TextureRect.new()
@@ -111,6 +112,23 @@ func open_screen(screen: String) -> void:
 		"class": class_picker.open(false)
 		"settings": pause_menu.open()
 	_refresh()
+
+
+# LB / RB on a controller (Q / E on the keyboard) step to the previous or
+# next screen. Not while the pause menu, class picker or a pop-up is open.
+func _unhandled_input(event: InputEvent) -> void:
+	var step := 0
+	if event.is_action_pressed("menu_next"):
+		step = 1
+	elif event.is_action_pressed("menu_prev"):
+		step = -1
+	if step == 0 or get_tree().paused:
+		return
+	if Pad.active_screen() not in [null, equipment_menu, character_screen]:
+		return
+	var index := CYCLE.find(current_screen())
+	open_screen(CYCLE[wrapi(index + step, 0, CYCLE.size())])
+	get_viewport().set_input_as_handled()
 
 
 ## The screen on show now (for lighting up its button).

@@ -28,6 +28,7 @@ var _popup_target: Array = []
 
 func _ready() -> void:
 	hide()
+	add_to_group("pad_screen") # controller focus stays on this screen (controller.gd)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.6)
 	dim.size = Vector2(1280, 720)
@@ -79,6 +80,11 @@ func open() -> void:
 func close() -> void:
 	_popup.hide()
 	hide()
+
+
+## The controller's B button.
+func pad_back() -> void:
+	close()
 
 
 func _refresh_if_open() -> void:
@@ -172,6 +178,7 @@ func _build_inventory(card: Control) -> void:
 	scroll.position = Vector2(656, 94)
 	scroll.size = Vector2(488, 496)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true # scrolls to the item a controller moves onto
 	card.add_child(scroll)
 	_inventory_grid.name = "InventoryGrid"
 	_inventory_grid.columns = 8
@@ -276,7 +283,7 @@ func _on_bag_pressed(index: int) -> void:
 		Sound.play("coin_clink")
 
 
-## Right-click menu next to the mouse.
+## Right-click menu next to the mouse (or next to the item, with a controller's Y).
 func _open_popup(kind: String, index: int) -> void:
 	_popup.clear()
 	_popup_target = [kind, index]
@@ -289,7 +296,7 @@ func _open_popup(kind: String, index: int) -> void:
 		_popup.add_item("Equip best", 3)
 		_popup.add_item("Sell all Commons", 4)
 	_popup.add_item("Cancel", 9)
-	_popup.position = Vector2i(get_global_mouse_position())
+	_popup.position = Vector2i(Pad.popup_position(get_global_mouse_position()))
 	_popup.reset_size()
 	_popup.popup()
 

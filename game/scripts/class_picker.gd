@@ -12,6 +12,7 @@ var _first_time := false
 
 func _ready() -> void:
 	hide()
+	add_to_group("pad_screen") # controller focus stays on this screen (controller.gd)
 	cancel_button.pressed.connect(close)
 	if not Game.has_chosen_class:
 		open(true)
@@ -27,6 +28,12 @@ func open(first_time: bool) -> void:
 
 func close() -> void:
 	hide()
+
+
+## The controller's B button: like Cancel (not on first launch).
+func pad_back() -> void:
+	if not _first_time:
+		close()
 
 
 func _build_cards() -> void:

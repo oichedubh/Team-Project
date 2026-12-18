@@ -17,7 +17,7 @@ You are the newest warden of a small village gate at the edge of a dark forest. 
 6. Close the game, come back later, collect "while you were away" coins.
 
 ## 3. Controls
-Mouse only, in a PC window.
+Mouse, in a PC window, or a controller (gamepad). Both work at any time; using one hides the other's highlights.
 
 | Input | What it does |
 |-------|--------------|
@@ -26,6 +26,21 @@ Mouse only, in a PC window.
 | Click "Class" | Open the class screen to switch class (only between waves) |
 | Click "Try boss again" | Appears after losing to a boss; sends the hero back to the boss wave |
 | Esc | Pause menu (resume, sound on/off, quit) |
+
+**Controller** (Xbox names; other pads use the same positions). Using any controller button shows a white frame round one button on screen.
+
+| Button | What it does |
+|--------|--------------|
+| D-pad or left stick | Move the frame to the next button in that direction (holds repeat). It stays on the screen at the front |
+| A | Press the framed button (buy, equip, choose...) |
+| B | Back: close the Character or Equipment screen, the class screen (not on first launch), a pop-up menu, or the pause menu |
+| X | Cheer hit on the monster (same limits as clicking). Only when no screen is open over the fight |
+| Y | On an inventory item or bag: its options (like right-click) |
+| LB / RB | Switch between the Combat, Character and Equipment screens |
+| Right stick | Scroll long lists (the inventory, the character stats) |
+| Start | Pause menu, which also lists these buttons |
+
+Leaving the frame on a button for a moment shows its tooltip. The keyboard can do the same: arrow keys move, Enter or Space presses, C cheers, Q / E switch screens.
 
 ## 4. Rules
 - **No game over.** Losing a fight just moves the hero back one wave. This is an idle game: progress always goes up.
