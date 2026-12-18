@@ -13,6 +13,9 @@ extends RefCounted
 ## lock delay runs out or the player drops it. Full rows then wait in
 ## `full_rows` while the screen flashes them, and clear_full_rows() removes them.
 
+## The kind number for grey rubble squares, which push up from the bottom.
+const RUBBLE := 7
+
 ## What happened after a stone settled, for the game screen to react to.
 enum Result { LOCKED, CLEARED, TOPPED_OUT }
 
@@ -51,6 +54,9 @@ var level := 1
 var alive := true
 var full_rows: Array[int] = [] # rows waiting to be cleared
 var moves_while_landed := 0 # lock delay resets used on this stone
+var stones_settled := 0 # this run
+var stones_until_rubble := 0 # settled stones left before the next rubble row
+var rubble_rose := false # true just after a rubble row pushed up (for the sound)
 
 var rng := RandomNumberGenerator.new()
 var _bag: Array[int] = []
@@ -76,6 +82,9 @@ func reset() -> void:
 	level = 1
 	alive = true
 	full_rows.clear()
+	stones_settled = 0
+	stones_until_rubble = GameSettings.runestack_rubble_every(1)
+	rubble_rose = false
 	_fill_next()
 	spawn()
 
@@ -189,6 +198,9 @@ func hold() -> bool:
 func lock() -> Result:
 	for p in piece_squares():
 		grid[p.y][p.x] = kind
+	stones_settled += 1
+	stones_until_rubble -= 1
+	rubble_rose = false
 	full_rows.clear()
 	for y in rows:
 		if not grid[y].has(-1):
@@ -199,7 +211,7 @@ func lock() -> Result:
 	if piece_squares().all(func(p: Vector2i) -> bool: return p.y < GameSettings.RUNESTACK_HIDDEN_ROWS):
 		alive = false
 		return Result.TOPPED_OUT
-	if not spawn():
+	if not _rubble_if_due() or not spawn():
 		return Result.TOPPED_OUT
 	return Result.LOCKED
 
@@ -210,15 +222,37 @@ func clear_full_rows() -> int:
 	var count := full_rows.size()
 	if count == 0:
 		return 0
+	var rubble_cleared := 0
+	for y in full_rows:
+		if grid[y].has(RUBBLE):
+			rubble_cleared += 1
 	for y in full_rows:
 		grid.remove_at(y)
 		grid.insert(0, _empty_row())
 	full_rows.clear()
-	score += GameSettings.runestack_line_points(count) * level
+	score += (GameSettings.runestack_line_points(count) + rubble_cleared * GameSettings.RUNESTACK_RUBBLE_POINTS) * level
 	lines += count
 	level = 1 + lines / GameSettings.RUNESTACK_LINES_PER_LEVEL
-	spawn()
+	if _rubble_if_due():
+		spawn()
 	return count
+
+
+## Pushes everything up one row and adds a row of rubble at the bottom with
+## one gap in a random column. Returns false (and ends the run) if there were
+## stones in the very top row, which would be pushed out of the well.
+func add_rubble_row() -> bool:
+	if grid[0].any(func(k: int) -> bool: return k >= 0):
+		alive = false
+		return false
+	grid.remove_at(0)
+	var row := []
+	row.resize(columns)
+	row.fill(RUBBLE)
+	row[rng.randi_range(0, columns - 1)] = -1
+	grid.append(row)
+	rubble_rose = true
+	return true
 
 
 ## Seconds the stone takes to fall one row at the current level.
@@ -227,6 +261,15 @@ func fall_time() -> float:
 
 
 # --- Helpers ---
+
+# Adds a rubble row if enough stones have settled since the last one.
+# Returns false if that ended the run.
+func _rubble_if_due() -> bool:
+	if stones_until_rubble > 0:
+		return true
+	stones_until_rubble = GameSettings.runestack_rubble_every(level)
+	return add_rubble_row()
+
 
 func _try_move(by: Vector2i) -> bool:
 	if not fits(cells, position + by):

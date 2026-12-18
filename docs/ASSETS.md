@@ -138,7 +138,7 @@ Made by `python3 tools/art/make_runestack_art.py`:
 
 - `ui/runestack_box.png` (608 × 360): Runestack's picture on box 4 of the start menu, runestones stacked in a torch-lit stone well with a row glowing as it clears.
 
-The well and stones themselves are drawn in code by `game/scripts/runestack_board.gd`, in the same colours and with the same seven made-up runes (amber, rose quartz, jade, lapis, copper, amethyst, moonstone).
+The well and stones themselves are drawn in code by `game/scripts/runestack_board.gd`, in the same colours and with the same seven made-up runes (amber, rose quartz, jade, lapis, copper, amethyst, moonstone), plus grey cracked rubble squares.
 
 Made by `python3 tools/sound/make_runestack_sounds.py` (all synthesised, no samples):
 
@@ -146,6 +146,7 @@ Made by `python3 tools/sound/make_runestack_sounds.py` (all synthesised, no samp
 - `sounds/runestack_land.wav`: a soft stone clack when a stone settles.
 - `sounds/runestack_clear.wav`: a bright chime when rows clear.
 - `sounds/runestack_four.wav`: a bigger rising chime for four rows at once.
+- `sounds/runestack_rubble.wav`: a low grinding rumble when a rubble row pushes up.
 - `sounds/music_runestack_loop.ogg`: Runestack's music, an original cheerful puzzle tune in A minor (marimba lead, harp arpeggios, bass and light drums, 132 BPM, 16 bars, about 29 s, loops).
 
 Runestack also reuses Gatewarden's `upgrade_ding` (buttons and level up), `hit_thwack` (game over) and `away_fanfare` (new best score).

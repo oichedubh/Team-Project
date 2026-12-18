@@ -13,10 +13,11 @@ const EDGE := Color("2b2340")
 const GLOW := Color(1, 0.95, 0.75)
 
 ## Each stone's colour, by kind (the order of RunestackRules.SHAPES):
-## amber, rose quartz, jade, lapis, copper, amethyst, moonstone.
+## amber, rose quartz, jade, lapis, copper, amethyst, moonstone, then grey rubble.
 const COLOURS := [
 	Color("e8a33c"), Color("d4607e"), Color("3fae7f"), Color("4d6ed6"),
 	Color("c0612f"), Color("9560cc"), Color("b8c4d0"),
+	Color("5f5c66"), # rubble (RunestackRules.RUBBLE): dull grey, no gem
 ]
 
 ## A rune carved on each kind of stone: strokes from point to point, on a
@@ -29,6 +30,8 @@ const RUNES := [
 	[[Vector2(0.5, 0.15), Vector2(0.5, 0.85)], [Vector2(0.25, 0.4), Vector2(0.5, 0.15)], [Vector2(0.75, 0.4), Vector2(0.5, 0.15)]],
 	[[Vector2(0.5, 0.15), Vector2(0.8, 0.5)], [Vector2(0.8, 0.5), Vector2(0.5, 0.85)], [Vector2(0.5, 0.85), Vector2(0.2, 0.5)], [Vector2(0.2, 0.5), Vector2(0.5, 0.15)]],
 	[[Vector2(0.35, 0.15), Vector2(0.35, 0.85)], [Vector2(0.65, 0.15), Vector2(0.65, 0.85)], [Vector2(0.35, 0.5), Vector2(0.65, 0.5)]],
+	# Rubble: not a rune, just cracks.
+	[[Vector2(0.1, 0.3), Vector2(0.45, 0.5)], [Vector2(0.45, 0.5), Vector2(0.35, 0.9)], [Vector2(0.45, 0.5), Vector2(0.9, 0.4)]],
 ]
 
 var rules: RunestackRules

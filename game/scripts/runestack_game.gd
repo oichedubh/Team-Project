@@ -20,6 +20,7 @@ const SOUND_TURN := preload("res://assets/sounds/runestack_turn.wav")
 const SOUND_LAND := preload("res://assets/sounds/runestack_land.wav")
 const SOUND_CLEAR := preload("res://assets/sounds/runestack_clear.wav")
 const SOUND_FOUR := preload("res://assets/sounds/runestack_four.wav")
+const SOUND_RUBBLE := preload("res://assets/sounds/runestack_rubble.wav")
 const BACKGROUND := Color("0e0f1c")
 const PANEL := Color(0.12, 0.13, 0.2, 0.96)
 const GOLD := Color(1, 0.84, 0.3)
@@ -57,6 +58,7 @@ var score_label: Label
 var best_label: Label
 var level_label: Label
 var lines_label: Label
+var rubble_label: Label
 var ready_box: Control
 var pause_box: Control
 var over_box: Control
@@ -187,7 +189,14 @@ func _settle(result: RunestackRules.Result) -> void:
 			board.flash = 0.0
 		RunestackRules.Result.TOPPED_OUT:
 			_game_over()
+	_rubble_sound()
 	_refresh()
+
+
+func _rubble_sound() -> void:
+	if rules.rubble_rose:
+		rules.rubble_rose = false
+		Sound.play(SOUND_RUBBLE)
 
 
 func _finish_clear() -> void:
@@ -196,6 +205,7 @@ func _finish_clear() -> void:
 	board.flash = 0.0
 	if rules.level > level_before:
 		Sound.play("upgrade_ding")
+	_rubble_sound()
 	if not rules.alive:
 		_game_over()
 	_refresh()
@@ -275,6 +285,7 @@ func _update_labels() -> void:
 	best_label.text = str(maxi(best, rules.score))
 	level_label.text = str(rules.level)
 	lines_label.text = str(rules.lines)
+	rubble_label.text = str(rules.stones_until_rubble)
 
 
 # --- Input ---
@@ -424,7 +435,7 @@ func _build_screen() -> void:
 	next_box = PREVIEW_SCRIPT.new()
 	next_box.custom_minimum_size = Vector2(200, PREVIEW_SCRIPT.SLOT_HEIGHT * (1 + 0.8 * (GameSettings.RUNESTACK_PREVIEW - 1)))
 	add_child(_side_panel("Next", next_box, Vector2(right_x, well_top - 12), 260))
-	var stats := _panel(Vector2(right_x, well_top + 312), 260)
+	var stats := _panel(Vector2(right_x, well_top + 230), 260)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 20)
@@ -434,9 +445,10 @@ func _build_screen() -> void:
 	best_label = _stat(grid, "Best", GOLD)
 	level_label = _stat(grid, "Level", Color.WHITE)
 	lines_label = _stat(grid, "Rows", Color.WHITE)
+	rubble_label = _stat(grid, "Rubble in", Color("b0acb8"))
 	add_child(stats)
 
-	ready_box = _make_popup("Ready?", "Press any game key to start.\nFill a whole row with stones to clear it. Don't let the stones reach the top!", [])
+	ready_box = _make_popup("Ready?", "Press any game key to start.\nFill a whole row with stones to clear it. Rubble pushes up from below every few stones. Don't let the stones reach the top!", [])
 	pause_box = _make_popup("Paused", "", [["Resume", _resume], ["Restart", _restart], ["All games", _to_all_games]])
 	over_box = _make_popup("The well is full", "", [["Play again", _restart], ["All games", _to_all_games]])
 	over_score = over_box.get_node("%Text")

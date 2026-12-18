@@ -80,7 +80,7 @@ func with_stone(kind: int) -> RunestackRules:
 func _rules_checks() -> void:
 	var rules := RunestackRules.new(10, 22)
 	check(rules.alive and rules.score == 0 and rules.level == 1 and rules.held == -1, "a new run starts at level 1 with no score and nothing held")
-	check(rules.next.size() == GameSettings.RUNESTACK_PREVIEW, "the Next box shows 3 stones")
+	check(rules.next.size() == GameSettings.RUNESTACK_PREVIEW, "the Next box shows 2 stones")
 	check(RunestackRules.SHAPES.all(func(s: Dictionary) -> bool: return s["cells"].size() == 4), "every stone is made of 4 squares")
 
 	# The bag: every 7 stones in a row hold one of each kind.
@@ -161,12 +161,12 @@ func _rules_checks() -> void:
 	check(rules.grid.all(func(row: Array) -> bool: return not row.has(6)), "all four rows are gone")
 
 	# Levels and speed.
-	rules.lines = 9
+	rules.lines = GameSettings.RUNESTACK_LINES_PER_LEVEL - 1
 	fill_row(rules, 21, [0])
 	rules.grid[21][0] = 0
 	rules.full_rows.assign([21])
 	rules.clear_full_rows()
-	check(rules.lines == 10 and rules.level == 2, "every 10 rows is a new level")
+	check(rules.lines == GameSettings.RUNESTACK_LINES_PER_LEVEL and rules.level == 2, "every 8 rows is a new level")
 	check(rules.fall_time() < GameSettings.RUNESTACK_START_FALL, "stones fall faster at level 2")
 	rules.level = 1
 	rules.score = 0
@@ -185,6 +185,35 @@ func _rules_checks() -> void:
 	rules.hard_drop()
 	var now: int = rules.kind
 	check(rules.hold() and rules.kind == 3 and rules.held == now, "Hold on the next stone swaps the held one back in")
+
+	# Rubble: every 10 stones at level 1, a grey row with one gap pushes up.
+	rules = with_stone(1)
+	check(rules.stones_until_rubble == 10, "the first rubble row comes after 10 stones")
+	for i in 9:
+		rules.spawn(1)
+		rules.hard_drop()
+		for row: Array in rules.grid:
+			row.fill(-1)
+	check(rules.grid[21].count(RunestackRules.RUBBLE) == 0, "no rubble before the 10th stone")
+	rules.spawn(1)
+	rules.hard_drop()
+	check(rules.grid[21].count(RunestackRules.RUBBLE) == 9 and rules.grid[21].count(-1) == 1, "the 10th stone brings a rubble row with one gap")
+	check(rules.grid[20][4] == 1 and rules.grid[19][4] == 1, "the stones above are pushed up a row")
+	check(rules.stones_until_rubble == 10 and rules.rubble_rose, "the countdown starts again")
+	check(GameSettings.runestack_rubble_every(3) == 8 and GameSettings.runestack_rubble_every(50) == GameSettings.RUNESTACK_RUBBLE_MIN, "rubble comes more often at higher levels, down to every 4 stones")
+	# Clearing a rubble row scores a bonus.
+	var gap: int = rules.grid[21].find(-1)
+	for row: Array in rules.grid.slice(0, 21):
+		row.fill(-1)
+	rules.grid[21][gap] = 6
+	rules.full_rows.assign([21])
+	rules.score = 0
+	rules.clear_full_rows()
+	check(rules.score == 100 + GameSettings.RUNESTACK_RUBBLE_POINTS, "clearing a rubble row scores 50 extra")
+	# Rubble pushing stones out of the top ends the run.
+	rules = with_stone(1)
+	rules.grid[0][0] = 6
+	check(not rules.add_rubble_row() and not rules.alive, "rubble pushing stones out of the top ends the run")
 
 	# Topping out: no room for a new stone ends the run.
 	rules = with_stone(1)
@@ -226,7 +255,7 @@ func _screen_checks() -> void:
 	var y0: int = game.rules.position.y
 	await wait_seconds(1.0)
 	var fell: int = game.rules.position.y - y0
-	check(fell >= 1 and fell <= 2, "stones fall about one row every 0.8 s at level 1 (fell %d)" % fell)
+	check(fell >= 1 and fell <= 2, "stones fall about one row every 0.55 s at level 1 (fell %d)" % fell)
 	await press(KEY_DOWN, false)
 	y0 = game.rules.position.y
 	await wait_seconds(0.3)
