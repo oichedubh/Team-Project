@@ -123,3 +123,11 @@ Made by `python3 tools/art/make_snake_art.py`:
 - `ui/snake_box.png` (608 × 360): Snake's picture on box 2 of the start menu, a green snake and an apple on a chequered lawn.
 
 The board itself (lawn, snake, apple) is drawn in code by `game/scripts/snake_board.gd`, in the same colours. Snake reuses Gatewarden's sounds: `coin_clink` (apple), `hit_thwack` (crash), `upgrade_ding` (buttons and new best), `away_fanfare` (filling the board), and the `village` music loop.
+
+## Game 3: Brick Smash
+
+Made by `python3 tools/art/make_bricks_art.py`:
+
+- `ui/bricks_box.png` (608 × 360): Brick Smash's picture on box 3 of the start menu, rows of coloured bricks with a gap knocked out, the ball and the gold paddle.
+
+The play area itself (walls, bricks, paddle, ball, shattering pieces) is drawn in code by `game/scripts/bricks_board.gd`, in the same colours. Brick Smash reuses Gatewarden's sounds: `hit_thwack` (brick breaks), `sword_clang` (tough brick cracks), `arrow_thwip` (paddle), `smoke_poof` (ball lost), `away_fanfare` (level cleared), `upgrade_ding` (buttons and new best), and the `village` music loop.

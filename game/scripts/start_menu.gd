@@ -1,6 +1,6 @@
 extends Control
 ## The start menu: a 3 by 3 grid of game boxes. Box 1 opens Gatewarden, box 2
-## opens Snake, and the others are locked ("Coming soon"). The boxes are made in code from
+## opens Snake, box 3 opens Brick Smash, and the others are locked ("Coming soon"). The boxes are made in code from
 ## GameSettings.START_MENU_GAMES, so a new game only needs a line there.
 
 const BOX_SIZE := Vector2(304, 180)

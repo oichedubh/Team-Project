@@ -8,8 +8,8 @@ class_name GameSettings
 # pictures and sounds below and in data/classes/).
 const GAME_TITLE := "Gatewarden"
 
-# --- Start menu: a 3 by 3 grid of game boxes. Box 1 is Gatewarden and box 2
-# is Snake; the rest are locked until more games are made. Add a game by
+# --- Start menu: a 3 by 3 grid of game boxes. Box 1 is Gatewarden, box 2
+# is Snake and box 3 is Brick Smash; the rest are locked until more games are made. Add a game by
 # adding a line here.
 const START_MENU_TITLE := "Choose a game"
 const START_MENU_BOXES := 9
@@ -17,6 +17,7 @@ const START_MENU_COLUMNS := 3
 const START_MENU_GAMES := [
 	{"name": GAME_TITLE, "scene": "res://scenes/title_screen.tscn", "picture": "res://assets/images/background/gate_background.png"},
 	{"name": "Snake", "scene": "res://scenes/snake.tscn", "picture": "res://assets/images/ui/snake_box.png"},
+	{"name": "Brick Smash", "scene": "res://scenes/bricks.tscn", "picture": "res://assets/images/ui/bricks_box.png"},
 ]
 const START_MENU_SCENE := "res://scenes/start_menu.tscn"
 # This game's own title screen (Continue / New game, Load game, Settings) and
@@ -40,6 +41,72 @@ const SNAKE_BEST_KEY := "snake_best" # where the best score is kept in settings.
 ## Seconds per square for a snake that has eaten this many apples.
 static func snake_step_time(apples: int) -> float:
 	return maxf(SNAKE_MIN_STEP, SNAKE_START_STEP - apples * SNAKE_STEP_SPEEDUP)
+
+
+# --- Game 3: Brick Smash (docs/BRICKS_DESIGN.md). Bounce the ball off your
+# paddle to break every brick; don't let it fall past you. Sizes are pixels.
+const BRICKS_FIELD := Vector2(960, 600) # the play area inside the walls
+const BRICKS_COLUMNS := 12
+const BRICKS_SIZE := Vector2(72, 26) # one brick
+const BRICKS_GAP := 6.0 # space between bricks
+const BRICKS_TOP := 56.0 # space above the top row of bricks
+const BRICKS_PADDLE_SIZE := Vector2(130, 18)
+const BRICKS_PADDLE_Y := 556.0 # top edge of the paddle
+const BRICKS_PADDLE_SPEED := 760.0 # pixels a second with keys, d-pad or stick
+const BRICKS_BALL_RADIUS := 9.0
+const BRICKS_BALL_SPEED := 420.0 # pixels a second at the start of level 1...
+const BRICKS_PADDLE_SPEEDUP := 6.0 # ...plus this for each paddle hit...
+const BRICKS_LEVEL_SPEEDUP := 40.0 # ...plus this for each level after the first...
+const BRICKS_MAX_BALL_SPEED := 760.0 # ...but never more than this
+const BRICKS_MAX_BOUNCE_ANGLE := 60.0 # degrees from straight up, off the paddle's very edge
+const BRICKS_LAUNCH_ANGLE := 20.0 # degrees from straight up when the ball leaves the paddle
+const BRICKS_LIVES := 3
+const BRICKS_ROW_POINTS := 10 # a brick in the bottom row is worth this; each row up adds this again
+const BRICKS_TOUGH_HITS := 2 # hits a tough brick ("2" in a layout) takes
+const BRICKS_LEVEL_BONUS := 100 # times the level number, for clearing it
+const BRICKS_BEST_KEY := "bricks_best" # where the best score is kept in settings.cfg
+## The levels, top row first, one character per column: "1" is a normal
+## brick, "2" a tough one, "." a gap. After the last level they repeat, faster.
+const BRICKS_LEVELS := [
+	{"name": "Warm-up", "rows": [
+		"111111111111",
+		"111111111111",
+		"111111111111",
+		"111111111111",
+		"111111111111",
+	]},
+	{"name": "Stripes", "rows": [
+		"222222222222",
+		"111111111111",
+		"............",
+		"222222222222",
+		"111111111111",
+		"111111111111",
+	]},
+	{"name": "Diamond", "rows": [
+		".....11.....",
+		"....1221....",
+		"...122221...",
+		"..12222221..",
+		"...122221...",
+		"....1221....",
+		".....11.....",
+	]},
+	{"name": "Castle", "rows": [
+		"2.2.2..2.2.2",
+		"222222222222",
+		"211111111112",
+		"21..1111..12",
+		"211111111112",
+		"222222222222",
+	]},
+]
+
+
+## Ball speed at the start of a level (1 is the first), before paddle hits.
+static func bricks_ball_speed(level: int, paddle_hits := 0) -> float:
+	var speed := BRICKS_BALL_SPEED + (level - 1) * BRICKS_LEVEL_SPEEDUP + paddle_hits * BRICKS_PADDLE_SPEEDUP
+	return minf(BRICKS_MAX_BALL_SPEED, speed)
 
 
 # --- Window ---
