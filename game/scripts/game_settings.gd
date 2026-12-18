@@ -8,19 +8,39 @@ class_name GameSettings
 # pictures and sounds below and in data/classes/).
 const GAME_TITLE := "Gatewarden"
 
-# --- Start menu: a 3 by 3 grid of game boxes. Box 1 is this game; the rest
-# are locked until more games are made. Add a game by adding a line here.
+# --- Start menu: a 3 by 3 grid of game boxes. Box 1 is Gatewarden and box 2
+# is Snake; the rest are locked until more games are made. Add a game by
+# adding a line here.
 const START_MENU_TITLE := "Choose a game"
 const START_MENU_BOXES := 9
 const START_MENU_COLUMNS := 3
 const START_MENU_GAMES := [
 	{"name": GAME_TITLE, "scene": "res://scenes/title_screen.tscn", "picture": "res://assets/images/background/gate_background.png"},
+	{"name": "Snake", "scene": "res://scenes/snake.tscn", "picture": "res://assets/images/ui/snake_box.png"},
 ]
 const START_MENU_SCENE := "res://scenes/start_menu.tscn"
 # This game's own title screen (Continue / New game, Load game, Settings) and
 # the game itself.
 const TITLE_SCREEN_SCENE := "res://scenes/title_screen.tscn"
 const GAME_SCENE := "res://scenes/main.tscn"
+
+# --- Game 2: Snake (docs/SNAKE_DESIGN.md). Eat apples to grow; hitting a
+# wall or your own tail ends the run. The snake speeds up with each apple.
+const SNAKE_COLUMNS := 30
+const SNAKE_ROWS := 18
+const SNAKE_CELL := 34 # pixels per square on a 1280 x 720 window
+const SNAKE_START_LENGTH := 3
+const SNAKE_START_STEP := 0.15 # seconds per square at the start (about 6.7 squares a second)
+const SNAKE_STEP_SPEEDUP := 0.003 # each apple takes this off the time per square...
+const SNAKE_MIN_STEP := 0.06 # ...down to this (about 16.7 squares a second)
+const SNAKE_TURN_BUFFER := 2 # quick turns remembered ahead, so fast U-turns aren't lost
+const SNAKE_BEST_KEY := "snake_best" # where the best score is kept in settings.cfg
+
+
+## Seconds per square for a snake that has eaten this many apples.
+static func snake_step_time(apples: int) -> float:
+	return maxf(SNAKE_MIN_STEP, SNAKE_START_STEP - apples * SNAKE_STEP_SPEEDUP)
+
 
 # --- Window ---
 const WINDOW_SIZE := Vector2i(1280, 720)

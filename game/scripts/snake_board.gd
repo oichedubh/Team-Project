@@ -1,0 +1,101 @@
+extends Control
+## Draws the Snake board: a chequered lawn, the snake and the apple. It only
+## draws; the rules live in SnakeRules and the timing in snake_game.gd.
+
+const GRASS_LIGHT := Color("8ccb5e")
+const GRASS_DARK := Color("7ab850")
+const EDGE := Color("2b2340")
+const SNAKE := Color("3e9e4a")
+const SNAKE_LIGHT := Color("6cc46a")
+const SNAKE_CRASHED := Color("d9483b")
+const APPLE := Color("d9483b")
+const APPLE_LIGHT := Color("f07a6a")
+const LEAF := Color("3e8e4a")
+const STEM := Color("64402a")
+
+var rules: SnakeRules
+## True after the snake crashes: its head turns red.
+var crashed := false
+
+var _cell := float(GameSettings.SNAKE_CELL)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _draw() -> void:
+	if rules == null:
+		return
+	var board := Rect2(Vector2.ZERO, Vector2(rules.columns, rules.rows) * _cell)
+	draw_rect(board.grow(6), EDGE)
+	draw_rect(board, GRASS_LIGHT)
+	for y in rules.rows:
+		for x in rules.columns:
+			if (x + y) % 2 == 1:
+				draw_rect(_square(Vector2i(x, y)), GRASS_DARK)
+	_draw_apple()
+	_draw_snake()
+
+
+func _square(at: Vector2i, inset := 0.0) -> Rect2:
+	return Rect2(Vector2(at) * _cell, Vector2(_cell, _cell)).grow(-inset)
+
+
+func _draw_apple() -> void:
+	if rules.apple.x < 0:
+		return
+	var centre := (Vector2(rules.apple) + Vector2(0.5, 0.55)) * _cell
+	var r := _cell * 0.36
+	draw_circle(centre, r + 2.5, EDGE)
+	draw_circle(centre, r, APPLE)
+	draw_circle(centre - Vector2(r, r) * 0.35, r * 0.3, APPLE_LIGHT)
+	draw_line(centre + Vector2(0, -r), centre + Vector2(2, -r - 6), STEM, 3.0)
+	draw_circle(centre + Vector2(6, -r - 5), 3.5, LEAF)
+
+
+func _draw_snake() -> void:
+	var body := rules.body
+	# Dark outline first, then the bridges between squares, then the squares,
+	# so the snake reads as one long shape.
+	for i in body.size():
+		_rounded(_square(body[i], 2.0), EDGE)
+		if i > 0:
+			_rounded(_bridge(body[i - 1], body[i], 2.0), EDGE)
+	for i in range(1, body.size()):
+		_rounded(_bridge(body[i - 1], body[i], 5.0), SNAKE)
+	for i in range(body.size() - 1, -1, -1):
+		var colour := SNAKE_LIGHT if i % 2 == 0 else SNAKE
+		if i == 0 and crashed:
+			colour = SNAKE_CRASHED
+		_rounded(_square(body[i], 5.0), colour)
+	_draw_eyes()
+
+
+# A rectangle covering two neighbouring squares, to join them.
+func _bridge(a: Vector2i, b: Vector2i, inset: float) -> Rect2:
+	return _square(a, inset).merge(_square(b, inset))
+
+
+func _rounded(rect: Rect2, colour: Color) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = colour
+	style.set_corner_radius_all(int(_cell * 0.3))
+	style.anti_aliasing = true
+	draw_style_box(style, rect)
+
+
+func _draw_eyes() -> void:
+	var facing := Vector2(rules.direction)
+	var side := Vector2(-facing.y, facing.x)
+	var centre := (Vector2(rules.head()) + Vector2(0.5, 0.5)) * _cell
+	for s in [-1.0, 1.0]:
+		var eye: Vector2 = centre + facing * _cell * 0.16 + side * s * _cell * 0.2
+		draw_circle(eye, _cell * 0.14, Color.WHITE)
+		if crashed:
+			# Little crosses for a dazed look.
+			var d := _cell * 0.07
+			draw_line(eye - Vector2(d, d), eye + Vector2(d, d), EDGE, 2.0)
+			draw_line(eye + Vector2(-d, d), eye + Vector2(d, -d), EDGE, 2.0)
+		else:
+			draw_circle(eye + facing * _cell * 0.05, _cell * 0.07, EDGE)
