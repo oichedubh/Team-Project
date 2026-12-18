@@ -130,7 +130,7 @@ Made by `python3 tools/art/make_bricks_art.py`:
 
 - `ui/bricks_box.png` (608 × 360): Brick Smash's picture on box 3 of the start menu, rows of coloured bricks with a gap knocked out, the ball and the gold paddle.
 
-The play area itself (walls, bricks, paddle, ball, shattering pieces) is drawn in code by `game/scripts/bricks_board.gd`, in the same colours. Brick Smash reuses Gatewarden's sounds: `hit_thwack` (brick breaks), `sword_clang` (tough brick cracks), `arrow_thwip` (paddle), `smoke_poof` (ball lost), `away_fanfare` (level cleared), `upgrade_ding` (buttons and new best), and the `village` music loop.
+The play area itself (walls, bricks, paddle, ball, shattering pieces) is drawn in code by `game/scripts/bricks_board.gd`, in the same colours. Brick Smash reuses Gatewarden's sounds: `hit_thwack` (brick breaks), `sword_clang` (tough brick cracks), `arrow_thwip` (paddle), `smoke_poof` (ball lost), `away_fanfare` (level cleared), `stone_ward_shimmer` (catching a power-up), `coin_clink` (catching an extra ball), `upgrade_ding` (buttons and new best), and the `village` music loop. The power-up capsules are drawn in code too.
 
 ## Game 4: Runestack
 

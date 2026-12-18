@@ -17,11 +17,15 @@ const BALL := Color("ffffff")
 const HINT := Color(1, 1, 1, 0.85)
 const SHATTER_TIME := 0.3 # seconds a broken brick takes to fade away
 const FLASH_TIME := 0.6 # seconds the paddle flashes red after losing a ball
+const POWER_COLOURS := {"wide": Color("6fcf6a"), "multi": Color("4fb3e8"), "slow": Color("a98bf0"), "catch": Color("f08a3c"), "life": Color("e5534b")}
+const NOTE_TIME := 1.2 # seconds a power's name floats up after catching it
 
 var rules: BricksRules
 ## Broken bricks fading out: {"rect", "colour", "time"}.
 var _shattering: Array[Dictionary] = []
 var _flash := 0.0
+## Power names floating up from the paddle: {"text", "colour", "time"}.
+var _notes: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -34,22 +38,31 @@ func add_broken(bricks: Array[Dictionary]) -> void:
 		_shattering.append({"rect": brick["rect"], "colour": brick_colour(brick), "time": SHATTER_TIME})
 
 
+## Called by the game when the paddle catches capsules, to name the powers.
+func add_caught(kinds: Array[String]) -> void:
+	for kind in kinds:
+		# Several at once stack upwards so they don't overlap.
+		_notes.append({"text": GameSettings.BRICKS_POWERS[kind]["name"] + "!", "colour": POWER_COLOURS[kind], "time": NOTE_TIME, "x": rules.paddle_x, "row": _notes.size()})
+
+
 func flash_paddle() -> void:
 	_flash = FLASH_TIME
 
 
 func clear_effects() -> void:
 	_shattering.clear()
+	_notes.clear()
 	_flash = 0.0
 
 
 func _process(delta: float) -> void:
-	if _shattering.is_empty() and _flash <= 0.0:
+	if _shattering.is_empty() and _notes.is_empty() and _flash <= 0.0:
 		return
 	_flash = maxf(0.0, _flash - delta)
-	for piece in _shattering:
+	for piece in _shattering + _notes:
 		piece["time"] -= delta
 	_shattering = _shattering.filter(func(piece: Dictionary) -> bool: return piece["time"] > 0.0)
+	_notes = _notes.filter(func(note: Dictionary) -> bool: return note["time"] > 0.0)
 	queue_redraw()
 
 
@@ -73,14 +86,55 @@ func _draw() -> void:
 		_draw_brick(brick)
 	for piece in _shattering:
 		_draw_shatter(piece)
+	for drop in rules.drops:
+		_draw_capsule(drop)
 	_draw_paddle()
-	_draw_ball()
+	_draw_balls()
+	_draw_power_timers()
+	for note in _notes:
+		var rise: float = (1.0 - note["time"] / NOTE_TIME) * 50.0
+		var colour: Color = note["colour"]
+		colour.a = minf(1.0, note["time"] / NOTE_TIME * 2.0)
+		_centred_text(note["text"], Vector2(note["x"] as float, GameSettings.BRICKS_PADDLE_Y - 30 - rise - note["row"] * 30.0), 24, colour)
 	if rules.ball_on_paddle and not rules.over:
-		var font := get_theme_default_font()
 		var text := "Space, Up or click to launch  (A on a controller)"
-		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string_outline(font, Vector2((area.size.x - width) / 2.0, 470), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, EDGE)
-		draw_string(font, Vector2((area.size.x - width) / 2.0, 470), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, HINT)
+		if rules.has_power("catch") and rules.paddle_hits > 0:
+			text = "Caught! Launch it again"
+		_centred_text(text, Vector2(area.size.x / 2.0, 470), 22, HINT)
+
+
+func _centred_text(text: String, at: Vector2, font_size: int, colour: Color) -> void:
+	var font := get_theme_default_font()
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var outline := EDGE
+	outline.a = colour.a
+	draw_string_outline(font, at - Vector2(width / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, outline)
+	draw_string(font, at - Vector2(width / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
+
+
+## A falling capsule: a rounded pill in the power's colour with its letter.
+func _draw_capsule(drop: Dictionary) -> void:
+	var kind: String = drop["kind"]
+	var rect := BricksRules.drop_rect(drop["pos"])
+	var colour: Color = POWER_COLOURS[kind]
+	_rounded(rect.grow(2.5), EDGE, 12)
+	_rounded(rect, colour, 10)
+	_rounded(Rect2(rect.position + Vector2(8, 3), Vector2(rect.size.x - 16, 4)), colour.lightened(0.45), 2)
+	_centred_text(GameSettings.BRICKS_POWERS[kind]["letter"], rect.get_center() + Vector2(0, 7), 18, Color.WHITE)
+
+
+## Timed powers that are on, with seconds left, in the top-left corner.
+func _draw_power_timers() -> void:
+	var x := 14.0
+	var font := get_theme_default_font()
+	for kind in rules.power_time:
+		var text := "%s  %d" % [GameSettings.BRICKS_POWERS[kind]["name"], ceili(rules.power_time[kind])]
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 24
+		var rect := Rect2(x, 12, width, 28)
+		_rounded(rect, Color(POWER_COLOURS[kind], 0.25), 8)
+		_rounded_outline(rect, POWER_COLOURS[kind], 8, 2.0)
+		draw_string(font, rect.position + Vector2(12, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+		x += width + 10
 
 
 func _draw_brick(brick: Dictionary) -> void:
@@ -123,15 +177,21 @@ func _draw_paddle() -> void:
 	var colour := PADDLE.lerp(Color("e5534b"), _flash / FLASH_TIME) if _flash > 0.0 else PADDLE
 	_rounded(rect.grow(3), EDGE, 11)
 	_rounded(rect, colour, 9)
+	if rules.has_power("catch"):
+		# Orange sticky pads on top while Catch is on.
+		draw_rect(Rect2(rect.position + Vector2(6, -2), Vector2(rect.size.x - 12, 4)), POWER_COLOURS["catch"])
 	_rounded(Rect2(rect.position + Vector2(10, 3), Vector2(rect.size.x - 20, 4)), PADDLE_LIGHT if _flash <= 0.0 else colour.lightened(0.3), 2)
 
 
-func _draw_ball() -> void:
+func _draw_balls() -> void:
 	if rules.over or rules.bricks.is_empty():
 		return
-	draw_circle(rules.ball, rules.radius + 2.5, EDGE)
-	draw_circle(rules.ball, rules.radius, BALL)
-	draw_circle(rules.ball - Vector2(3, 3), rules.radius * 0.35, Color("dfe6ff"))
+	var colour := Color("e2d6ff") if rules.has_power("slow") else BALL
+	for b in rules.balls:
+		var pos: Vector2 = b["pos"]
+		draw_circle(pos, rules.radius + 2.5, EDGE)
+		draw_circle(pos, rules.radius, colour)
+		draw_circle(pos - Vector2(3, 3), rules.radius * 0.35, Color("dfe6ff"))
 
 
 func _rounded(rect: Rect2, colour: Color, corner: int) -> void:

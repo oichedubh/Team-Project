@@ -1,5 +1,6 @@
 extends Control
 ## Game 3, Brick Smash (docs/BRICKS_DESIGN.md). Reached from box 3 on the start menu.
+## Broken bricks sometimes drop power-up capsules to catch with the paddle.
 ##
 ## Move the paddle with the arrow keys, A and D, the d-pad, the left stick or
 ## the mouse. Space, Up, Enter, A on a controller or a click launches the
@@ -89,6 +90,7 @@ func _process(delta: float) -> void:
 	rules.move_paddle(_paddle_direction(), delta)
 	var events := rules.step(delta)
 	board.add_broken(rules.just_broken)
+	board.add_caught(rules.just_caught)
 	_react(events)
 	board.queue_redraw()
 
@@ -103,6 +105,10 @@ func _react(events: Array[BricksRules.Event]) -> void:
 		Sound.play("sword_clang", true)
 	elif events.has(BricksRules.Event.PADDLE):
 		Sound.play("arrow_thwip", true)
+	if events.has(BricksRules.Event.CAUGHT_BALL):
+		Sound.play("arrow_thwip", true)
+	for kind in rules.just_caught:
+		Sound.play("coin_clink" if kind == "life" else "stone_ward_shimmer")
 	if events.has(BricksRules.Event.BALL_LOST):
 		Sound.play("smoke_poof")
 		board.flash_paddle()
