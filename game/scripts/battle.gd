@@ -30,6 +30,7 @@ var _fight_id := 0
 
 
 func _ready() -> void:
+	Game.in_game = true
 	Sound.play_music("village")
 	hero.attacked.connect(_on_hero_attacked)
 	enemy.attacked.connect(_on_enemy_attacked)

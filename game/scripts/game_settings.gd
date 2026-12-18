@@ -8,6 +8,20 @@ class_name GameSettings
 # pictures and sounds below and in data/classes/).
 const GAME_TITLE := "Gatewarden"
 
+# --- Start menu: a 3 by 3 grid of game boxes. Box 1 is this game; the rest
+# are locked until more games are made. Add a game by adding a line here.
+const START_MENU_TITLE := "Choose a game"
+const START_MENU_BOXES := 9
+const START_MENU_COLUMNS := 3
+const START_MENU_GAMES := [
+	{"name": GAME_TITLE, "scene": "res://scenes/title_screen.tscn", "picture": "res://assets/images/background/gate_background.png"},
+]
+const START_MENU_SCENE := "res://scenes/start_menu.tscn"
+# This game's own title screen (Continue / New game, Load game, Settings) and
+# the game itself.
+const TITLE_SCREEN_SCENE := "res://scenes/title_screen.tscn"
+const GAME_SCENE := "res://scenes/main.tscn"
+
 # --- Window ---
 const WINDOW_SIZE := Vector2i(1280, 720)
 
@@ -373,6 +387,12 @@ const MENU_ITEMS := [
 
 # --- Saving and offline earnings (Milestones 3 and 4) ---
 const SAVE_PATH := "user://save.json"
+# Save slots for New game / Load game. Slot 1 uses SAVE_PATH (so saves from
+# before slots existed carry on); slot 2 is save_2.json and so on.
+const SAVE_SLOTS := 3
+## Settings that belong to the player, not to one save (scripts/prefs.gd):
+## last slot played, volumes, screen size, full screen, key bindings.
+const SETTINGS_PATH := "user://settings.cfg"
 const SAVE_VERSION := 3 # bump if the save format changes (3: Uncommon and Mythical rarities)
 const AUTOSAVE_EVERY := 10.0 # seconds
 const OFFLINE_CAP_HOURS := 8.0

@@ -39,10 +39,14 @@ var _music_tween: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_make_buses()
 	for i in PLAYER_COUNT:
 		var player := AudioStreamPlayer.new()
+		player.bus = "Effects"
 		add_child(player)
 		_players.append(player)
+	_music.bus = "Music"
+	_music_old.bus = "Music"
 	add_child(_music)
 	add_child(_music_old)
 	# Each screen picks its music with play_music() when it opens.
@@ -77,7 +81,6 @@ func play_music(track: String, fade := MUSIC_FADE_TIME) -> void:
 	var fading := _music
 	_music = _music_old
 	_music_old = fading
-	_music.bus = _music_old.bus # same bus, so the music volume setting applies
 	var info: Dictionary = MUSIC_TRACKS[track]
 	_music.stream = info["stream"]
 	_music.volume_db = SILENT_DB if fade > 0.0 else info["volume_db"]
@@ -92,6 +95,30 @@ func play_music(track: String, fade := MUSIC_FADE_TIME) -> void:
 		_music_tween.tween_property(_music_old, "volume_db", SILENT_DB, fade) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		_music_tween.chain().tween_callback(_music_old.stop)
+
+
+## Makes the Music, Effects and Voice buses (volume channels that feed into
+## Master) and sets their volumes from Settings. Voice has no sounds yet; it's
+## ready for spoken lines. Play a voice line with play_voice().
+func _make_buses() -> void:
+	for id in Prefs.VOLUMES:
+		var bus_name: String = Prefs.VOLUMES[id]["bus"]
+		if AudioServer.get_bus_index(bus_name) < 0:
+			AudioServer.add_bus()
+			var index := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(index, bus_name)
+			AudioServer.set_bus_send(index, "Master")
+		Prefs.apply_volume(id)
+
+
+## Plays a spoken line on the Voice bus, so the Voices slider controls it.
+func play_voice(stream: AudioStream) -> void:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.bus = "Voice"
+	player.finished.connect(player.queue_free)
+	add_child(player)
+	player.play()
 
 
 ## Sound on/off from the pause menu: mutes everything.
