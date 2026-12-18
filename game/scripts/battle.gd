@@ -344,6 +344,14 @@ func _on_enemy_clicked() -> void:
 	enemy.take_damage(maxi(GameSettings.CHEER_MIN_DAMAGE, cheer))
 
 
+# X on a controller (C on the keyboard) does a cheer hit, like clicking the
+# monster. Only when no other screen is in front of the fight.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("cheer") and Pad.active_screen() == null:
+		_on_enemy_clicked()
+		get_viewport().set_input_as_handled()
+
+
 func _apply_hero_stats() -> void:
 	hero.set_stats(Game.hero_max_health(), Game.hero_hit_damage(), Game.hero_attack_time())
 	hero.set_max_shield(Game.hero_energy_shield())

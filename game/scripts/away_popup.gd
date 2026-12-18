@@ -8,6 +8,7 @@ extends Control
 
 func _ready() -> void:
 	hide()
+	add_to_group("pad_screen") # controller focus stays on this pop-up (controller.gd)
 	collect_button.pressed.connect(_on_collect)
 	if Game.offline_coins > 0 and Game.has_chosen_class:
 		open()

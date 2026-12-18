@@ -27,7 +27,7 @@ func _init(cell_size := 56) -> void:
 	custom_minimum_size = Vector2(cell_size, cell_size)
 	expand_icon = true
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL # so a controller can move onto it (see controller.gd)
 	_badge.add_theme_font_size_override("font_size", 14)
 	_badge.add_theme_color_override("font_color", Color(0.55, 1, 0.45))
 	_badge.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.15))

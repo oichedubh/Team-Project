@@ -57,6 +57,7 @@ var _class_button := Button.new()
 
 func _ready() -> void:
 	hide()
+	add_to_group("pad_screen") # controller focus stays on this screen (controller.gd)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.6)
 	dim.size = Vector2(1280, 720)
@@ -88,6 +89,11 @@ func open() -> void:
 
 func close() -> void:
 	hide()
+
+
+## The controller's B button.
+func pad_back() -> void:
+	close()
 
 
 func _refresh_if_open() -> void:
