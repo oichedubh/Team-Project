@@ -734,7 +734,7 @@ func _run() -> void:
 	check(prefs.event_name(prefs.binding("pause", "keyboard")) == "Escape", "Reset puts Pause back on Escape")
 	var settings_panel: Node = load("res://scripts/settings_panel.gd").open_on(root)
 	await process_frame
-	check(settings_panel._tabs.get_tab_count() == 3 and settings_panel._controls_list.get_child_count() == 3 * (1 + prefs.REBINDABLE_ACTIONS.size()), "Settings has Audio, Display and Controls tabs, with a row per action")
+	check(settings_panel._tabs.get_tab_count() == 3 and settings_panel._controls_list.get_child_count() == 3 * (1 + prefs.rebindable_actions().size()), "Settings has Audio, Display and Controls tabs, with a row per action")
 	settings_panel.close()
 	DirAccess.remove_absolute(prefs.path)
 	prefs.path = GameSettings.SETTINGS_PATH

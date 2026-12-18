@@ -14,8 +14,13 @@ const VOLUMES := {
 ## Window sizes offered in Settings. The game is drawn at 1280×720 and scaled.
 const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 ## Actions that can be rebound in Settings > Controls, in the order shown.
+## Actions missing from the project's Input Map are left out of the list.
 const REBINDABLE_ACTIONS := {
 	"pause": "Pause menu",
+	"cheer": "Cheer (hit the enemy)",
+	"item_options": "Item options",
+	"menu_prev": "Previous menu",
+	"menu_next": "Next menu",
 	"ui_accept": "Confirm / press",
 	"ui_cancel": "Back",
 	"ui_up": "Move up",
@@ -33,7 +38,7 @@ var _default_events := {}
 
 
 func _ready() -> void:
-	for action in REBINDABLE_ACTIONS:
+	for action in rebindable_actions():
 		_default_events[action] = InputMap.action_get_events(action)
 	load_settings()
 
@@ -174,8 +179,13 @@ func reset_keybinds() -> void:
 			InputMap.action_add_event(action, event)
 
 
+## The rebindable actions this build actually has.
+func rebindable_actions() -> Array:
+	return REBINDABLE_ACTIONS.keys().filter(InputMap.has_action)
+
+
 func _apply_keybinds() -> void:
-	for action in REBINDABLE_ACTIONS:
+	for action in rebindable_actions():
 		for kind in ["keyboard", "controller"]:
 			var key := "%s/%s" % [action, kind]
 			if not _config.has_section_key("keybinds", key):

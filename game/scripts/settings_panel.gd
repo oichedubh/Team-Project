@@ -68,6 +68,7 @@ func _ready() -> void:
 
 
 func close() -> void:
+	_set_pad_enabled(true)
 	closed.emit()
 	queue_free()
 
@@ -178,7 +179,7 @@ func _fill_controls() -> void:
 	for heading in ["Action", "Keyboard", "Controller"]:
 		var label := _add_label(_controls_list, heading)
 		label.add_theme_color_override("font_color", Color(1, 0.84, 0.3))
-	for action in Prefs.REBINDABLE_ACTIONS:
+	for action in Prefs.rebindable_actions():
 		var name_label := _add_label(_controls_list, Prefs.REBINDABLE_ACTIONS[action])
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for kind in ["keyboard", "controller"]:
@@ -196,6 +197,7 @@ func _start_listening(button: Button, action: String, kind: String) -> void:
 	_listening_action = action
 	_listening_kind = kind
 	button.text = "Press a key…" if kind == "keyboard" else "Press a button…"
+	_set_pad_enabled(false)
 
 
 # Catches the next key or controller button while a binding button waits.
@@ -206,6 +208,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		_listening_button.text = Prefs.event_name(Prefs.binding(_listening_action, _listening_kind))
 		_listening_button = null
+		_set_pad_enabled(true)
 		return
 	if event is InputEventJoypadMotion and absf(event.axis_value) < 0.6:
 		return # ignore a stick that's only drifting
@@ -222,6 +225,15 @@ func _input(event: InputEvent) -> void:
 	_listening_button.text = Prefs.event_name(new_event)
 	_listening_button = null
 	get_viewport().set_input_as_handled()
+	_set_pad_enabled.call_deferred(true) # after this press, so it doesn't also move focus
+
+
+# The controller support (Pad autoload, if this build has it) moves focus with
+# arrows and the d-pad; it's paused while waiting for a new binding.
+func _set_pad_enabled(on: bool) -> void:
+	var pad := get_node_or_null("/root/Pad")
+	if pad and "enabled" in pad:
+		pad.enabled = on
 
 
 # --- Helpers ---
