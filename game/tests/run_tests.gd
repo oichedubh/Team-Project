@@ -685,6 +685,7 @@ func _run() -> void:
 	check(boxes.size() == 9 and start_menu.get_node("Grid").columns == 3, "the start menu shows 9 boxes in a 3 by 3 grid")
 	check(not boxes[0].disabled and boxes[0].tooltip_text == "Play Gatewarden", "box 1 is Gatewarden and can be clicked")
 	check(not boxes[1].disabled and boxes[1].tooltip_text == "Play Snake", "box 2 is Snake and can be clicked")
+	check(not boxes[2].disabled and boxes[2].tooltip_text == "Play Brick Smash", "box 3 is Brick Smash and can be clicked")
 	check(not boxes[3].disabled and boxes[3].tooltip_text == "Play Runestack", "box 4 is Runestack and can be clicked")
 	check(boxes.slice(4).all(func(b: Button) -> bool: return b.disabled), "boxes 5 to 9 are locked")
 	check(not game.in_game, "on the start menu the game isn't being played (no play time or autosaves)")
