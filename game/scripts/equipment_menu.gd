@@ -185,7 +185,8 @@ func _build_inventory(card: Control) -> void:
 	_auto_sell.name = "AutoSell"
 	_auto_sell.add_item("Off", 0)
 	_auto_sell.add_item("Commons", 1)
-	_auto_sell.add_item("Commons and Rares", 2)
+	_auto_sell.add_item("Up to Uncommons", 2)
+	_auto_sell.add_item("Up to Rares", 3)
 	_auto_sell.position = Vector2(656, 604)
 	_auto_sell.size = Vector2(250, 50)
 	_auto_sell.tooltip_text = "Sell new drops of these rarities straight away (an item for an empty slot is still put on)."
