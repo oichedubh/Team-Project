@@ -166,8 +166,8 @@ func _start_menu_checks() -> void:
 	await process_frame
 	var grid: GridContainer = menu.get_node("Grid")
 	var box_2: Button = grid.get_child(1)
-	var box_4: Button = grid.get_child(3)
+	var box_5: Button = grid.get_child(4)
 	check(not box_2.disabled and box_2.tooltip_text == "Play Snake", "box 2 on the start menu is Snake, and unlocked")
-	check(box_4.disabled, "box 4 is still locked")
+	check(box_5.disabled, "box 5 is still locked")
 	menu.queue_free()
 	await process_frame

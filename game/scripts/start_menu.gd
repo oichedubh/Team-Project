@@ -1,7 +1,8 @@
 extends Control
 ## The start menu: a 3 by 3 grid of game boxes. Box 1 opens Gatewarden, box 2
-## opens Snake, box 3 opens Brick Smash, and the others are locked ("Coming soon"). The boxes are made in code from
-## GameSettings.START_MENU_GAMES, so a new game only needs a line there.
+## opens Snake, box 3 opens Brick Smash, box 4 opens Runestack, and the others are locked ("Coming soon").
+## The boxes are made in code from GameSettings.START_MENU_GAMES, so a new game
+## only needs a line there.
 
 const BOX_SIZE := Vector2(304, 180)
 const LOCK_ICON := preload("res://assets/images/icons/menu_lock.png")
@@ -16,13 +17,25 @@ func _ready() -> void:
 	add_to_group("pad_screen")
 	title.text = GameSettings.START_MENU_TITLE
 	grid.columns = GameSettings.START_MENU_COLUMNS
-	for i in GameSettings.START_MENU_BOXES:
-		if i < GameSettings.START_MENU_GAMES.size():
-			grid.add_child(_make_game_box(i + 1, GameSettings.START_MENU_GAMES[i]))
+	var games := games_by_box()
+	for number in range(1, GameSettings.START_MENU_BOXES + 1):
+		if games.has(number):
+			grid.add_child(_make_game_box(number, games[number]))
 		else:
-			grid.add_child(_make_locked_box(i + 1))
+			grid.add_child(_make_locked_box(number))
 	# So Enter (or a gamepad) can start the first game straight away.
 	grid.get_child(0).grab_focus.call_deferred()
+
+
+## Which game goes in which box, by box number (1 is the top-left). A game
+## goes in the box after the one before it, unless it names a box ("box": 4).
+static func games_by_box() -> Dictionary:
+	var games := {}
+	var number := 0
+	for game: Dictionary in GameSettings.START_MENU_GAMES:
+		number = int(game.get("box", number + 1))
+		games[number] = game
+	return games
 
 
 ## Controller support: what gets focus first.
