@@ -29,9 +29,12 @@ const GAME_SCENE := "res://scenes/main.tscn"
 
 # --- Game 2: Snake (docs/SNAKE_DESIGN.md). Eat apples to grow; hitting a
 # wall or your own tail ends the run. The snake speeds up with each apple.
+# With SNAKE_WRAP_WALLS on, going off one edge brings the snake back in on the
+# opposite edge, so only your own tail can end the run.
 const SNAKE_COLUMNS := 30
 const SNAKE_ROWS := 18
 const SNAKE_CELL := 34 # pixels per square on a 1280 x 720 window
+const SNAKE_WRAP_WALLS := true
 const SNAKE_START_LENGTH := 3
 const SNAKE_START_STEP := 0.15 # seconds per square at the start (about 6.7 squares a second)
 const SNAKE_STEP_SPEEDUP := 0.003 # each apple takes this off the time per square...

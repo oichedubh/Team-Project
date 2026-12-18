@@ -79,12 +79,25 @@ func _rules_checks() -> void:
 
 	rules.reset()
 	rules.apple = Vector2i(0, 0)
+	rules.wrap_walls = true
+	for i in 20:
+		rules.step()
+	check(rules.alive and rules.head() == Vector2i(0, 9), "with wrapping walls, going off the right edge comes back in on the left")
+	rules.turn(Vector2i.UP)
+	for i in 10:
+		rules.step()
+	check(rules.alive and rules.head() == Vector2i(0, 17), "going off the top edge comes back in at the bottom")
+	check(GameSettings.SNAKE_WRAP_WALLS, "walls wrap round by default")
+
+	rules.reset()
+	rules.wrap_walls = false
+	rules.apple = Vector2i(0, 0)
 	var result := SnakeRules.Result.MOVED
 	var steps := 0
 	while result == SnakeRules.Result.MOVED and steps < 100:
 		result = rules.step()
 		steps += 1
-	check(result == SnakeRules.Result.CRASHED and steps == 20 and not rules.alive, "driving right from square 10 hits the wall on step 20")
+	check(result == SnakeRules.Result.CRASHED and steps == 20 and not rules.alive, "with solid walls, driving right from square 10 hits the wall on step 20")
 
 	# A loop: a 5-long snake turning down, left, up runs into its own body.
 	rules.reset()
@@ -142,10 +155,12 @@ func _screen_checks() -> void:
 	await press(KEY_ESCAPE)
 	check(game.state == game.State.PLAYING and not game.pause_box.visible, "Esc again carries on")
 
-	# Score 2 and then crash into the bottom wall.
+	# Score 2, then run down into your own body.
 	game.rules.apples_eaten = 2
-	await wait_seconds(4.0)
-	check(game.state == game.State.OVER and game.board.crashed, "hitting the wall ends the run")
+	game.rules.body.assign([Vector2i(5, 5), Vector2i(6, 5), Vector2i(6, 6), Vector2i(5, 6), Vector2i(4, 6)])
+	game.rules.direction = Vector2i.DOWN
+	await wait_seconds(1.0)
+	check(game.state == game.State.OVER and game.board.crashed, "running into your own body ends the run")
 	check(game.over_box.visible, "the game over box shows after a short pause")
 	check(game.best == 2 and int(root.get_node("Prefs").get_value(GameSettings.SNAKE_BEST_KEY, 0)) == 2, "a new best score is saved")
 	check(game.over_note.text == "New best score!", "the game over box says it's a new best")

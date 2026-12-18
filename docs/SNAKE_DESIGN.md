@@ -7,7 +7,8 @@ snake round a garden, eat apples to grow, and don't crash.
 
 - The board is 30 × 18 squares. The snake starts 3 squares long on the left side, facing right, and waits for your first direction press.
 - The snake moves one square at a time. Each apple adds 1 to your score and 1 square to the snake, and a new apple appears on a random empty square.
-- Hitting a wall or any part of your own body ends the run. Moving into the square your tail is just leaving is safe.
+- The edges wrap round: going off one side brings the snake back in on the opposite side (the bright edge round the board shows this). Running into any part of your own body ends the run. Moving into the square your tail is just leaving is safe.
+- Solid walls are still in the code: set `SNAKE_WRAP_WALLS` to `false` in `game_settings.gd` to bring them back.
 - Filling the whole board ends the run as a win.
 - It starts at about 6.7 squares a second (0.15 s a square). Each apple takes 0.003 s off, down to 0.06 s a square (about 16.7 a second) after 30 apples.
 - Your best score is saved and shown in the top bar.
@@ -35,6 +36,5 @@ Every number is in `game/scripts/game_settings.gd` under "Game 2: Snake".
 
 ## Ideas for later
 
-- Wrap-around walls as an option.
 - Golden apples worth more that vanish after a few seconds.
 - Obstacles or garden levels.

@@ -19,6 +19,9 @@ var apple := Vector2i(-1, -1)
 var apples_eaten := 0
 var alive := true
 var rng := RandomNumberGenerator.new()
+## True: going off one edge brings the snake back in on the opposite edge.
+## False: the edges are walls that end the run.
+var wrap_walls := GameSettings.SNAKE_WRAP_WALLS
 # Turns pressed but not used yet, oldest first. Lets a quick "up then left"
 # both count even if they land between two steps.
 var _turns: Array[Vector2i] = []
@@ -77,6 +80,8 @@ func step() -> Result:
 	if not _turns.is_empty():
 		direction = _turns.pop_front()
 	var next := head() + direction
+	if wrap_walls:
+		next = Vector2i(posmod(next.x, columns), posmod(next.y, rows))
 	var eating := next == apple
 	if not _on_board(next) or _hits_body(next, eating):
 		alive = false

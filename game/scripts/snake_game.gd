@@ -2,7 +2,8 @@ extends Control
 ## Game 2, Snake (docs/SNAKE_DESIGN.md). Reached from box 2 on the start menu.
 ##
 ## Steer with the arrow keys, WASD, the d-pad or the left stick. Eat apples to
-## grow and score; hitting a wall or your own body ends the run. Esc (or
+## grow and score; running into your own body ends the run. Going off one edge
+## brings you back in on the other side (GameSettings.SNAKE_WRAP_WALLS). Esc (or
 ## Start on a controller) pauses. The best score is kept in settings.cfg.
 ##
 ## The screen is built in code: a top bar, the board (snake_board.gd) and
@@ -231,7 +232,7 @@ func _build_screen() -> void:
 	board.size = board_size
 	add_child(board)
 
-	ready_box = _make_popup("Ready?", "Press a direction to start.\nEat the apples to grow, and don't hit the walls or your own tail.", [])
+	ready_box = _make_popup("Ready?", "Press a direction to start.\nEat the apples to grow. Go off one edge to come back on the other side, but don't hit your own tail." if rules.wrap_walls else "Press a direction to start.\nEat the apples to grow, and don't hit the walls or your own tail.", [])
 	pause_box = _make_popup("Paused", "", [["Resume", _resume], ["Restart", _restart], ["All games", _to_all_games]])
 	over_box = _make_popup("Game over", "", [["Play again", _restart], ["All games", _to_all_games]])
 	over_score = over_box.get_node("%Text")
