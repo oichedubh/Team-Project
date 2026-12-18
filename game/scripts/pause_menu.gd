@@ -4,19 +4,21 @@ extends Control
 
 @onready var resume_button: Button = $Box/ResumeButton
 @onready var sound_toggle: CheckButton = $Box/SoundToggle
+@onready var settings_button: Button = $Box/SettingsButton
+@onready var main_menu_button: Button = $Box/MainMenuButton
 @onready var quit_button: Button = $Box/QuitButton
 
 
 func _ready() -> void:
 	hide()
 	resume_button.pressed.connect(_set_paused.bind(false))
+	settings_button.pressed.connect(func() -> void: SettingsPanel.open_on(self))
+	main_menu_button.pressed.connect(_go_to_start_menu)
 	quit_button.pressed.connect(func() -> void:
 		Game.save_game()
 		get_tree().quit())
 	sound_toggle.button_pressed = Game.sound_on
-	sound_toggle.toggled.connect(func(on: bool) -> void:
-		Game.sound_on = on
-		Sound.set_enabled(on))
+	sound_toggle.toggled.connect(Game.set_sound)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -35,3 +37,11 @@ func _set_paused(paused: bool) -> void:
 func open() -> void:
 	if Game.has_chosen_class:
 		_set_paused(true)
+
+
+## Saves, then goes back to this game's title screen.
+func _go_to_start_menu() -> void:
+	Game.save_game()
+	Game.in_game = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(GameSettings.TITLE_SCREEN_SCENE)
