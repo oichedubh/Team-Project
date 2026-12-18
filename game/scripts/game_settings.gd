@@ -117,26 +117,36 @@ const RUNESTACK_COLUMNS := 10
 const RUNESTACK_ROWS := 20 # visible rows
 const RUNESTACK_HIDDEN_ROWS := 2 # rows above the well where new stones appear
 const RUNESTACK_CELL := 30 # pixels per square on a 1280 x 720 window
-const RUNESTACK_PREVIEW := 3 # stones shown in the "Next" box
-const RUNESTACK_START_FALL := 0.8 # seconds per row at level 1...
-const RUNESTACK_FALL_SPEEDUP := 0.85 # ...times this for each level after...
-const RUNESTACK_MIN_FALL := 0.05 # ...but never quicker than this
+const RUNESTACK_PREVIEW := 2 # stones shown in the "Next" box
+const RUNESTACK_START_FALL := 0.55 # seconds per row at level 1...
+const RUNESTACK_FALL_SPEEDUP := 0.8 # ...times this for each level after...
+const RUNESTACK_MIN_FALL := 0.03 # ...but never quicker than this
 const RUNESTACK_SOFT_DROP := 0.035 # seconds per row while Down is held
-const RUNESTACK_LINES_PER_LEVEL := 10
+const RUNESTACK_LINES_PER_LEVEL := 8
 const RUNESTACK_LINE_POINTS := [0, 100, 300, 600, 1000] # for 0 to 4 rows at once, times the level
 const RUNESTACK_SOFT_DROP_POINTS := 1 # per row
 const RUNESTACK_HARD_DROP_POINTS := 2 # per row
-const RUNESTACK_LOCK_DELAY := 0.5 # seconds a landed stone waits before it settles
-const RUNESTACK_LOCK_RESETS := 15 # moves or turns that restart that wait, per stone
+const RUNESTACK_LOCK_DELAY := 0.4 # seconds a landed stone waits before it settles
+const RUNESTACK_LOCK_RESETS := 8 # moves or turns that restart that wait, per stone
 const RUNESTACK_SHIFT_DELAY := 0.17 # seconds Left/Right is held before it repeats...
 const RUNESTACK_SHIFT_REPEAT := 0.05 # ...then one square every this many seconds
 const RUNESTACK_CLEAR_FLASH := 0.3 # seconds full rows glow before they go
+# Rubble: every so many settled stones, a row of grey rubble with one gap
+# pushes up from the bottom of the well. It comes more often at higher levels.
+const RUNESTACK_RUBBLE_START := 10 # stones between rubble rows at level 1...
+const RUNESTACK_RUBBLE_MIN := 4 # ...one fewer each level, down to this
+const RUNESTACK_RUBBLE_POINTS := 50 # extra per rubble row cleared, times the level
 const RUNESTACK_BEST_KEY := "runestack_best" # where the best score is kept in settings.cfg
 
 
 ## Seconds per row for a falling stone at this level.
 static func runestack_fall_time(level: int) -> float:
 	return maxf(RUNESTACK_MIN_FALL, RUNESTACK_START_FALL * pow(RUNESTACK_FALL_SPEEDUP, level - 1))
+
+
+## Settled stones between rubble rows at this level.
+static func runestack_rubble_every(level: int) -> int:
+	return maxi(RUNESTACK_RUBBLE_MIN, RUNESTACK_RUBBLE_START - (level - 1))
 
 
 ## Points for clearing this many rows with one stone (before the level bonus).

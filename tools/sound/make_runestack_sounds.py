@@ -8,6 +8,7 @@ Effects (16-bit mono WAV):
   runestack_land.wav  - a soft stone "clack" when a stone settles
   runestack_clear.wav - a bright chime when rows clear
   runestack_four.wav  - a bigger rising chime for four rows at once
+  runestack_rubble.wav - a low grinding rumble when rubble pushes up
 
 Music (OGG, loops): music_runestack_loop.ogg - a busy, cheerful puzzle tune
 in A minor, 4/4 at 132 beats per minute, 16 bars (about 29 s). A marimba-like
@@ -115,6 +116,16 @@ def runestack_four():
         out[s:s + len(b)] += b
     low = bell(note(45), total, 0.8) * 0.6
     return out + low
+
+
+def runestack_rubble():
+    d = 0.45
+    n = int(SR * d)
+    t = t_of(d)
+    rumble = lowpass(rng.normal(0, 1, n), 300) * 4
+    grind = lowpass(highpass(rng.normal(0, 1, n), 400), 1500) * (0.5 + 0.5 * np.sin(2 * np.pi * 23 * t))
+    thud = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t * 6) + 40) / SR)
+    return (rumble + 0.4 * grind + 0.8 * thud) * env(n, 0.02, 0.15)
 
 
 # ------------------------------------------------------------------ music
@@ -235,7 +246,9 @@ def main():
     save(runestack_land(), "runestack_land.wav", 0.75)
     save(runestack_clear(), "runestack_clear.wav", 0.8)
     save(runestack_four(), "runestack_four.wav", 0.85)
-    make_music()
+    save(runestack_rubble(), "runestack_rubble.wav", 0.8)
+    if "--effects-only" not in sys.argv:
+        make_music()
 
 
 if __name__ == "__main__":
