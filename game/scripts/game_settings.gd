@@ -8,15 +8,17 @@ class_name GameSettings
 # pictures and sounds below and in data/classes/).
 const GAME_TITLE := "Gatewarden"
 
-# --- Start menu: a 3 by 3 grid of game boxes. Box 1 is Gatewarden and box 2
-# is Snake; the rest are locked until more games are made. Add a game by
-# adding a line here.
+# --- Start menu: a 3 by 3 grid of game boxes. Box 1 is Gatewarden, box 2 is
+# Snake and box 4 is Runestack; the rest are locked until more games are made.
+# Add a game by adding a line here. A game goes in the box after the one
+# before it, unless its line says which box ("box": 4).
 const START_MENU_TITLE := "Choose a game"
 const START_MENU_BOXES := 9
 const START_MENU_COLUMNS := 3
 const START_MENU_GAMES := [
 	{"name": GAME_TITLE, "scene": "res://scenes/title_screen.tscn", "picture": "res://assets/images/background/gate_background.png"},
 	{"name": "Snake", "scene": "res://scenes/snake.tscn", "picture": "res://assets/images/ui/snake_box.png"},
+	{"name": "Runestack", "box": 4, "scene": "res://scenes/runestack.tscn", "picture": "res://assets/images/ui/runestack_box.png"},
 ]
 const START_MENU_SCENE := "res://scenes/start_menu.tscn"
 # This game's own title screen (Continue / New game, Load game, Settings) and
@@ -40,6 +42,39 @@ const SNAKE_BEST_KEY := "snake_best" # where the best score is kept in settings.
 ## Seconds per square for a snake that has eaten this many apples.
 static func snake_step_time(apples: int) -> float:
 	return maxf(SNAKE_MIN_STEP, SNAKE_START_STEP - apples * SNAKE_STEP_SPEEDUP)
+
+
+# --- Game 4: Runestack (docs/RUNESTACK_DESIGN.md). Carved runestones fall
+# into a well; fill a whole row to clear it. Stones fall faster each level.
+const RUNESTACK_COLUMNS := 10
+const RUNESTACK_ROWS := 20 # visible rows
+const RUNESTACK_HIDDEN_ROWS := 2 # rows above the well where new stones appear
+const RUNESTACK_CELL := 30 # pixels per square on a 1280 x 720 window
+const RUNESTACK_PREVIEW := 3 # stones shown in the "Next" box
+const RUNESTACK_START_FALL := 0.8 # seconds per row at level 1...
+const RUNESTACK_FALL_SPEEDUP := 0.85 # ...times this for each level after...
+const RUNESTACK_MIN_FALL := 0.05 # ...but never quicker than this
+const RUNESTACK_SOFT_DROP := 0.035 # seconds per row while Down is held
+const RUNESTACK_LINES_PER_LEVEL := 10
+const RUNESTACK_LINE_POINTS := [0, 100, 300, 600, 1000] # for 0 to 4 rows at once, times the level
+const RUNESTACK_SOFT_DROP_POINTS := 1 # per row
+const RUNESTACK_HARD_DROP_POINTS := 2 # per row
+const RUNESTACK_LOCK_DELAY := 0.5 # seconds a landed stone waits before it settles
+const RUNESTACK_LOCK_RESETS := 15 # moves or turns that restart that wait, per stone
+const RUNESTACK_SHIFT_DELAY := 0.17 # seconds Left/Right is held before it repeats...
+const RUNESTACK_SHIFT_REPEAT := 0.05 # ...then one square every this many seconds
+const RUNESTACK_CLEAR_FLASH := 0.3 # seconds full rows glow before they go
+const RUNESTACK_BEST_KEY := "runestack_best" # where the best score is kept in settings.cfg
+
+
+## Seconds per row for a falling stone at this level.
+static func runestack_fall_time(level: int) -> float:
+	return maxf(RUNESTACK_MIN_FALL, RUNESTACK_START_FALL * pow(RUNESTACK_FALL_SPEEDUP, level - 1))
+
+
+## Points for clearing this many rows with one stone (before the level bonus).
+static func runestack_line_points(count: int) -> int:
+	return RUNESTACK_LINE_POINTS[clampi(count, 0, RUNESTACK_LINE_POINTS.size() - 1)]
 
 
 # --- Window ---

@@ -123,3 +123,21 @@ Made by `python3 tools/art/make_snake_art.py`:
 - `ui/snake_box.png` (608 × 360): Snake's picture on box 2 of the start menu, a green snake and an apple on a chequered lawn.
 
 The board itself (lawn, snake, apple) is drawn in code by `game/scripts/snake_board.gd`, in the same colours. Snake reuses Gatewarden's sounds: `coin_clink` (apple), `hit_thwack` (crash), `upgrade_ding` (buttons and new best), `away_fanfare` (filling the board), and the `village` music loop.
+
+## Game 4: Runestack
+
+Made by `python3 tools/art/make_runestack_art.py`:
+
+- `ui/runestack_box.png` (608 × 360): Runestack's picture on box 4 of the start menu, runestones stacked in a torch-lit stone well with a row glowing as it clears.
+
+The well and stones themselves are drawn in code by `game/scripts/runestack_board.gd`, in the same colours and with the same seven made-up runes (amber, rose quartz, jade, lapis, copper, amethyst, moonstone).
+
+Made by `python3 tools/sound/make_runestack_sounds.py` (all synthesised, no samples):
+
+- `sounds/runestack_turn.wav`: a short wooden tick when a stone turns (also Hold).
+- `sounds/runestack_land.wav`: a soft stone clack when a stone settles.
+- `sounds/runestack_clear.wav`: a bright chime when rows clear.
+- `sounds/runestack_four.wav`: a bigger rising chime for four rows at once.
+- `sounds/music_runestack_loop.ogg`: Runestack's music, an original cheerful puzzle tune in A minor (marimba lead, harp arpeggios, bass and light drums, 132 BPM, 16 bars, about 29 s, loops).
+
+Runestack also reuses Gatewarden's `upgrade_ding` (buttons and level up), `hit_thwack` (game over) and `away_fanfare` (new best score).
