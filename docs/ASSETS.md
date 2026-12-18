@@ -115,3 +115,11 @@ Made by `python3 tools/art/make_menu_icons.py` (same helpers), all 64 × 64:
 - `icons/menu_<id>.png` for combat, character, equipment, class, mission, blacksmith, professions, achievements, glossary, settings.
 - `icons/menu_lock.png`: the padlock on locked menu buttons and skill slots.
 - `icons/skill_default_attack.png`: the Default attack slot on the Character screen.
+
+## Game 2: Snake
+
+Made by `python3 tools/art/make_snake_art.py`:
+
+- `ui/snake_box.png` (608 × 360): Snake's picture on box 2 of the start menu, a green snake and an apple on a chequered lawn.
+
+The board itself (lawn, snake, apple) is drawn in code by `game/scripts/snake_board.gd`, in the same colours. Snake reuses Gatewarden's sounds: `coin_clink` (apple), `hit_thwack` (crash), `upgrade_ding` (buttons and new best), `away_fanfare` (filling the board), and the `village` music loop.

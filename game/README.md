@@ -18,6 +18,7 @@ The game opens on a **start menu** of 9 game boxes: box 1 is Gatewarden, the oth
 | `scripts/game_state.gd` | The player's progress (coins, wave, best wave, class, upgrade levels) and saving/loading it. Loaded automatically as `Game`, so any script can use it. |
 | `data/classes/*.tres` + `scripts/hero_class.gd` | One data file per hero class with its starting stats. Open one in Godot to edit it in the Inspector. |
 | `scenes/start_menu.tscn` + `scripts/start_menu.gd` | The start menu: 9 game boxes, made from `START_MENU_GAMES` in `game_settings.gd`. This is the scene the game opens on. |
+| `scenes/snake.tscn` + `scripts/snake_game.gd` | Game 2, Snake (box 2 on the start menu): the screen, timing, pause and game over boxes. Rules are in `scripts/snake_rules.gd`, drawing in `scripts/snake_board.gd`, numbers in `game_settings.gd`. Design: `docs/SNAKE_DESIGN.md`. |
 | `scenes/title_screen.tscn` + `scripts/title_screen.gd` | Gatewarden's title screen: Continue, New game, Load game (save slots), Settings, All games. |
 | `scripts/settings_panel.gd` + `scripts/prefs.gd` | The Settings window (Audio, Display, Controls) and the player settings behind it, saved in `user://settings.cfg` and loaded automatically as `Prefs`. |
 | `scripts/class_picker.gd` | The "Choose your hero" screen. |
@@ -51,5 +52,11 @@ godot --headless --path game --fixed-fps 60 -s res://tests/run_tests.gd
 ```
 
 "Headless" means without a window. It plays the game at top speed and prints `PASS` or `FAIL` for each rule.
+
+Snake has its own checks (rules, key presses and its start menu box):
+
+```
+godot --headless --path game --fixed-fps 60 -s res://tests/snake_tests.gd
+```
 
 Files ending in `.uid` and `.import` are made by Godot. Commit them, but don't edit them. The `.godot/` folder is a cache and is ignored by git.
