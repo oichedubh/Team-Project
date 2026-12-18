@@ -18,7 +18,8 @@ The game opens on a **start menu** of 9 game boxes: box 1 is Gatewarden, box 2 i
 | `scripts/game_state.gd` | The player's progress (coins, wave, best wave, class, upgrade levels) and saving/loading it. Loaded automatically as `Game`, so any script can use it. |
 | `data/classes/*.tres` + `scripts/hero_class.gd` | One data file per hero class with its starting stats. Open one in Godot to edit it in the Inspector. |
 | `scenes/start_menu.tscn` + `scripts/start_menu.gd` | The start menu: 9 game boxes, made from `START_MENU_GAMES` in `game_settings.gd`. This is the scene the game opens on. |
-| `scenes/snake.tscn` + `scripts/snake_game.gd` | Game 2, Snake (box 2 on the start menu): the screen, timing, pause and game over boxes. Rules are in `scripts/snake_rules.gd`, drawing in `scripts/snake_board.gd`, numbers in `game_settings.gd`. Design: `docs/SNAKE_DESIGN.md`. |
+| `scenes/snake_menu.tscn` + `scripts/snake_menu.gd` | Game 2, Snake's own menu (box 2 on the start menu): Normal game, Level select, Maze, Options, Back. The choice is passed on in `scripts/snake_mode.gd`, which also keeps Snake's options and level progress. |
+| `scenes/snake.tscn` + `scripts/snake_game.gd` | Snake's game screen: timing, pause, game over and level complete boxes. Rules are in `scripts/snake_rules.gd`, drawing in `scripts/snake_board.gd`, levels and the maze in `scripts/snake_levels.gd`, numbers in `game_settings.gd`. Design: `docs/SNAKE_DESIGN.md`. |
 | `scenes/bricks.tscn` + `scripts/bricks_game.gd` | Game 3, Brick Smash (box 3 on the start menu): the screen, controls, pause, level cleared and game over boxes. Rules and ball physics are in `scripts/bricks_rules.gd`, drawing in `scripts/bricks_board.gd`, numbers and level layouts in `game_settings.gd`. Design: `docs/BRICKS_DESIGN.md`. |
 | `scenes/runestack.tscn` + `scripts/runestack_game.gd` | Game 4, Runestack (box 4 on the start menu), a falling-block puzzle: the screen, timing, controls, pause and game over boxes. Rules are in `scripts/runestack_rules.gd`, drawing in `scripts/runestack_board.gd` and `scripts/runestack_preview.gd`, numbers in `game_settings.gd`. Design: `docs/RUNESTACK_DESIGN.md`. |
 | `scenes/title_screen.tscn` + `scripts/title_screen.gd` | Gatewarden's title screen: Continue, New game, Load game (save slots), Settings, All games. |
@@ -55,7 +56,7 @@ godot --headless --path game --fixed-fps 60 -s res://tests/run_tests.gd
 
 "Headless" means without a window. It plays the game at top speed and prints `PASS` or `FAIL` for each rule.
 
-Snake has its own checks (rules, key presses and its start menu box):
+Snake has its own checks (rules, bonus fruit, levels, key presses, its menu and its start menu box):
 
 ```
 godot --headless --path game --fixed-fps 60 -s res://tests/snake_tests.gd
