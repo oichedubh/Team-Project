@@ -660,6 +660,87 @@ func _run() -> void:
 	await process_frame
 	check(not paused, "Esc again resumes")
 
+	# --- Start menu: 9 game boxes, box 1 is this game, the rest locked ---
+	check(main.get_node("PauseMenu/Box/MainMenuButton") != null, "the pause menu has a Main menu button")
+	check(game.in_game, "the game counts as being played while the arena is on screen")
+	var start_menu: Control = load("res://scenes/start_menu.tscn").instantiate()
+	root.add_child(start_menu)
+	await process_frame
+	var boxes: Array = start_menu.get_node("Grid").get_children()
+	check(boxes.size() == 9 and start_menu.get_node("Grid").columns == 3, "the start menu shows 9 boxes in a 3 by 3 grid")
+	check(not boxes[0].disabled and boxes[0].tooltip_text == "Play Gatewarden", "box 1 is Gatewarden and can be clicked")
+	check(boxes.slice(1).all(func(b: Button) -> bool: return b.disabled), "boxes 2 to 9 are locked")
+	check(not game.in_game, "on the start menu the game isn't being played (no play time or autosaves)")
+	var play_time_before: float = game._play_time
+	await wait_seconds(1)
+	check(game._play_time == play_time_before, "play time doesn't go up on the start menu")
+	start_menu.queue_free()
+	game.in_game = true
+
+	# --- Gatewarden title screen: save slots, Continue, New game, Load game ---
+	game.slot_file_start = "user://test_slot"
+	var prefs: Node = root.get_node("Prefs")
+	prefs.path = "user://test_settings.cfg"
+	DirAccess.remove_absolute(prefs.path)
+	prefs.load_settings()
+	for slot in [1, 2, 3]:
+		DirAccess.remove_absolute(game.slot_path(slot))
+	game.new_game(2)
+	check(game.save_slot == 2 and game.save_path == "user://test_slot_2.json" and not game.has_chosen_class, "New game in slot 2 starts fresh there")
+	game.has_chosen_class = true
+	game.set_wave(7)
+	game.save_game()
+	check(game.slot_summary(2).get("wave") == 7 and game.slot_summary(2).get("class") == "Knight", "slot 2's summary shows Knight, wave 7")
+	check(game.slot_summary(3).is_empty(), "slot 3 is empty")
+	check(not game.load_slot(3) and game.wave == 1, "loading an empty slot gives a fresh game")
+	check(game.load_slot(2) and game.wave == 7 and game.has_chosen_class, "Load game brings slot 2 back")
+	var title_screen: Control = load("res://scenes/title_screen.tscn").instantiate()
+	root.add_child(title_screen)
+	await process_frame
+	var continue_button: Button = title_screen.get_node("Card/Buttons/ContinueButton")
+	check(continue_button.visible and continue_button.text.contains("wave 7"), "Continue shows, with the saved wave")
+	title_screen._open_slots(false)
+	var slot_buttons: Array = title_screen.popup_box.get_children().filter(func(c: Node) -> bool: return c is Button)
+	check(slot_buttons.size() == 4 and slot_buttons[0].disabled and not slot_buttons[1].disabled and slot_buttons[2].disabled, "Load game: empty slots 1 and 3 can't be picked, slot 2 can")
+	title_screen._on_new_game_slot(2, game.slot_summary(2))
+	check(title_screen.popup_box.get_child(0).text == "Erase slot 2?", "New game on a used slot asks before erasing it")
+	game.new_game(2)
+	title_screen._close_popup()
+	check(not continue_button.visible, "after erasing, there's nothing to Continue")
+	title_screen.queue_free()
+	for slot in [1, 2, 3]:
+		DirAccess.remove_absolute(game.slot_path(slot))
+
+	# --- Settings: volumes, window size, key bindings ---
+	prefs.set_volume("music", 40)
+	check(prefs.volume("music") == 40 and is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.4)), "Music volume 40% turns the Music bus down")
+	prefs.set_volume("voice", 0)
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Voice")), "Voices at 0% mutes the Voice bus")
+	check(AudioServer.get_bus_index("Effects") >= 0, "there is an Effects bus for sound effects")
+	prefs.set_resolution(Vector2i(1920, 1080))
+	check(prefs.resolution() == Vector2i(1920, 1080), "window size 1920 × 1080 is remembered")
+	check(prefs.event_name(prefs.binding("pause", "keyboard")) == "Escape", "Pause is Escape by default")
+	var p_key := InputEventKey.new()
+	p_key.physical_keycode = KEY_P
+	prefs.rebind("pause", "keyboard", p_key)
+	check(prefs.event_name(prefs.binding("pause", "keyboard")) == "P" and InputMap.action_get_events("pause").size() >= 1, "Pause can be rebound to P")
+	prefs.load_settings()
+	check(prefs.event_name(prefs.binding("pause", "keyboard")) == "P", "the new key is saved and loads again")
+	var start_button := InputEventJoypadButton.new()
+	start_button.button_index = JOY_BUTTON_START
+	prefs.rebind("pause", "controller", start_button)
+	check(prefs.event_name(prefs.binding("pause", "controller")) == "Start", "Pause can be put on the controller's Start button")
+	prefs.reset_keybinds()
+	check(prefs.event_name(prefs.binding("pause", "keyboard")) == "Escape", "Reset puts Pause back on Escape")
+	var settings_panel: Node = load("res://scripts/settings_panel.gd").open_on(root)
+	await process_frame
+	check(settings_panel._tabs.get_tab_count() == 3 and settings_panel._controls_list.get_child_count() == 3 * (1 + prefs.REBINDABLE_ACTIONS.size()), "Settings has Audio, Display and Controls tabs, with a row per action")
+	settings_panel.close()
+	DirAccess.remove_absolute(prefs.path)
+	prefs.path = GameSettings.SETTINGS_PATH
+	prefs.load_settings()
+	game.save_path = "user://test_save.json"
+
 	DirAccess.remove_absolute(game.save_path)
 	print("\n%s: %d failed" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures else 0)

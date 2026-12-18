@@ -29,12 +29,15 @@ var _music := AudioStreamPlayer.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_make_buses()
 	for i in PLAYER_COUNT:
 		var player := AudioStreamPlayer.new()
+		player.bus = "Effects"
 		add_child(player)
 		_players.append(player)
 	_music.stream = MUSIC # set to loop in its Import settings
 	_music.volume_db = MUSIC_VOLUME_DB
+	_music.bus = "Music"
 	add_child(_music)
 	_music.play()
 	set_enabled(Game.sound_on)
@@ -51,6 +54,30 @@ func play(effect: Variant, vary_pitch := false) -> void:
 	_next_player = (_next_player + 1) % _players.size()
 	player.stream = stream
 	player.pitch_scale = randf_range(0.9, 1.1) if vary_pitch else 1.0
+	player.play()
+
+
+## Makes the Music, Effects and Voice buses (volume channels that feed into
+## Master) and sets their volumes from Settings. Voice has no sounds yet; it's
+## ready for spoken lines. Play a voice line with play_voice().
+func _make_buses() -> void:
+	for id in Prefs.VOLUMES:
+		var bus_name: String = Prefs.VOLUMES[id]["bus"]
+		if AudioServer.get_bus_index(bus_name) < 0:
+			AudioServer.add_bus()
+			var index := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(index, bus_name)
+			AudioServer.set_bus_send(index, "Master")
+		Prefs.apply_volume(id)
+
+
+## Plays a spoken line on the Voice bus, so the Voices slider controls it.
+func play_voice(stream: AudioStream) -> void:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.bus = "Voice"
+	player.finished.connect(player.queue_free)
+	add_child(player)
 	player.play()
 
 

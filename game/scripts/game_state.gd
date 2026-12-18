@@ -51,8 +51,15 @@ var auto_sell_below := 0
 ## Dice for gear drops. Tests give it a fixed seed so results repeat.
 var rng := RandomNumberGenerator.new()
 
+## True while the game itself is on screen (not the start menu). Play time
+## and autosaves only happen then, so sitting on the start menu doesn't wipe
+## out the "coins per second" used for the away pop-up.
+var in_game := false
+
 ## Where progress is saved. Tests point this somewhere else.
 var save_path := GameSettings.SAVE_PATH
+## Which save slot is in use (1 to GameSettings.SAVE_SLOTS).
+var save_slot := 1
 
 var _autosave_timer := Timer.new()
 # For "coins per second": seconds played this session, and recent earnings
@@ -67,6 +74,7 @@ var _saved_uncollected := 0
 
 func _ready() -> void:
 	rng.randomize()
+	_load_settings()
 	if power_levels.is_empty():
 		_reset_power_levels()
 	if equipped.is_empty():
@@ -75,15 +83,18 @@ func _ready() -> void:
 		_reset_class_progress()
 	if load_game():
 		work_out_offline_coins()
+	_apply_settings_sound()
 	_autosave_timer.wait_time = GameSettings.AUTOSAVE_EVERY
-	_autosave_timer.timeout.connect(save_game)
+	_autosave_timer.timeout.connect(func() -> void:
+		if in_game:
+			save_game())
 	add_child(_autosave_timer)
 	_autosave_timer.start()
 
 
 # Godot sends this when the window's close button is pressed.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and in_game:
 		save_game()
 
 
@@ -95,7 +106,7 @@ func set_wave(new_wave: int) -> void:
 
 func _process(delta: float) -> void:
 	# Only count time actually spent playing (not paused, class chosen).
-	if has_chosen_class and not get_tree().paused:
+	if in_game and has_chosen_class and not get_tree().paused:
 		_play_time += delta
 
 
@@ -933,7 +944,83 @@ func load_game() -> bool:
 	return true
 
 
-## Back to a brand-new game (used by tests; could become a "New game" button).
+# --- Save slots and player settings (title screen) ---
+
+## Slot 1 is save.json, slot 2 save_2.json... Tests change the start of the name.
+var slot_file_start := GameSettings.SAVE_PATH.trim_suffix(".json")
+
+
+func slot_path(slot: int) -> String:
+	return slot_file_start + (".json" if slot == 1 else "_%d.json" % slot)
+
+
+## What a slot holds, for the Load game list: {} if it's empty, otherwise
+## {"class": "Knight", "wave": 12, "best_wave": 15, "coins": 340, "saved_at": unix time}.
+func slot_summary(slot: int) -> Dictionary:
+	var path := save_path if slot == save_slot else slot_path(slot)
+	if not FileAccess.file_exists(path):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY:
+		return {}
+	var class_id := str(data.get("hero_class", GameSettings.STARTING_CLASS))
+	if not GameSettings.HERO_CLASS_FILES.has(class_id):
+		class_id = GameSettings.STARTING_CLASS
+	return {
+		"class": hero_class_data(class_id).display_name if bool(data.get("has_chosen_class", false)) else "No class yet",
+		"wave": int(data.get("wave", 1)),
+		"best_wave": int(data.get("best_wave", 1)),
+		"coins": int(data.get("coins", 0)),
+		"saved_at": float(data.get("saved_at", 0)),
+	}
+
+
+## Switches to a slot and loads it (Load game). Returns false if it's empty.
+func load_slot(slot: int) -> bool:
+	_use_slot(slot)
+	reset_progress()
+	var loaded := load_game()
+	if loaded:
+		work_out_offline_coins()
+	_apply_settings_sound()
+	Sound.set_enabled(sound_on)
+	return loaded
+
+
+## Starts a brand-new game in a slot, wiping whatever was there (New game).
+func new_game(slot: int) -> void:
+	_use_slot(slot)
+	reset_progress()
+	_apply_settings_sound()
+	Sound.set_enabled(sound_on)
+	DirAccess.remove_absolute(save_path)
+
+
+## Sound on/off (pause menu): mutes everything. A player setting, kept in
+## Prefs, so loading or starting a game doesn't flip it.
+func set_sound(on: bool) -> void:
+	sound_on = on
+	Sound.set_enabled(on)
+	Prefs.set_value("sound_on", on)
+
+
+func _use_slot(slot: int) -> void:
+	save_slot = clampi(slot, 1, GameSettings.SAVE_SLOTS)
+	save_path = slot_path(save_slot)
+	Prefs.set_value("last_slot", save_slot)
+
+
+# Start-up: open the slot played last time.
+func _load_settings() -> void:
+	save_slot = clampi(int(Prefs.get_value("last_slot", 1)), 1, GameSettings.SAVE_SLOTS)
+	save_path = slot_path(save_slot)
+
+
+func _apply_settings_sound() -> void:
+	sound_on = bool(Prefs.get_value("sound_on", sound_on))
+
+
+## Back to a brand-new game (New game, and tests).
 func reset_progress() -> void:
 	coins = 0
 	wave = 1
