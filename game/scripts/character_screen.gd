@@ -22,13 +22,25 @@ const CARD_POSITION := Vector2(112, 30)
 const CARD_SIZE := Vector2(1160, 670)
 
 # What the stats list shows from gear, by attribute id (see GEAR_ATTRIBUTES).
-const OFFENSIVE := ["power", "power_pct", "attack_speed", "crit_chance"]
-const DEFENSIVE := ["health", "health_pct"]
-const OTHER := ["coin_pct"]
+# Old mods that no longer drop are only shown when worn gear has them.
+const OFFENSIVE := ["damage", "melee_damage", "ranged_damage", "magic_damage", "attack_speed",
+	"crit_chance", "crit_damage", "accuracy", "elemental_damage", "fire_damage", "cold_damage",
+	"lightning_damage", "damage_over_time", "life_steal", "power", "power_pct"]
+# (Evasion and Energy shield mods are counted in the Armour section above.)
+const DEFENSIVE := ["health", "health_pct", "hp_regen", "thorns"]
+const MAIN := ["strength", "dexterity", "intelligence"]
+const OTHER := ["skill_level", "coin_pct"]
 const ATTRIBUTE_NAMES := {
-	"power": "Power", "power_pct": "Power bonus", "attack_speed": "Attack speed",
-	"crit_chance": "Critical chance", "health": "Health", "health_pct": "Health bonus",
-	"coin_pct": "Coin bonus",
+	"damage": "Damage", "melee_damage": "Melee damage", "ranged_damage": "Ranged damage",
+	"magic_damage": "Magic damage", "attack_speed": "Attack speed", "crit_chance": "Critical chance",
+	"crit_damage": "Critical damage", "accuracy": "Accuracy", "elemental_damage": "Elemental damage",
+	"fire_damage": "Fire damage", "cold_damage": "Cold damage", "lightning_damage": "Lightning damage",
+	"damage_over_time": "Damage over time", "life_steal": "Life steal",
+	"power": "Power", "power_pct": "Power bonus",
+	"health": "Health", "health_pct": "Health bonus", "hp_regen": "Health regen",
+	"evasion": "Evasion", "energy_shield": "Energy shield", "thorns": "Thorns",
+	"strength": "Strength", "dexterity": "Dexterity", "intelligence": "Intelligence",
+	"skill_level": "Skill level", "coin_pct": "Coin bonus",
 }
 
 var _stats_list := VBoxContainer.new()
@@ -211,13 +223,35 @@ func _refresh_stats() -> void:
 	_add_stat("Power", GameSettings.format_number(Game.hero_power()), "Class Power + Power upgrades + gear.")
 	_add_stat("Health", GameSettings.format_number(Game.hero_max_health()), "Class Health + Toughness upgrades + gear.")
 	_add_stat("Critical chance", _percent(Game.crit_chance() * 100.0), "Chance for a hit to be critical (at most %d%%)." % roundi(GameSettings.MAX_CRIT_CHANCE * 100))
-	_add_stat("Critical damage", _percent(GameSettings.CRIT_MULTIPLIER * 100.0), "A critical hit does this much of a normal hit.")
+	_add_stat("Critical damage", _percent(Game.crit_multiplier() * 100.0), "A critical hit does this much of a normal hit.")
+	_add_stat("Miss chance (this wave)", _percent(Game.miss_chance() * 100.0),
+		"Share of your hits this wave's monsters dodge (bosses dodge more).\nAccuracy on gear lowers it.")
 	_add_stat("Coin bonus", "+" + _percent((Game.coin_multiplier() - 1.0) * 100.0), "From your class, Lucky Charm and gear, added together.")
 	_add_section("Offensive attributes (gear)", OFFENCE)
+	_add_stat("Fighting style", GameSettings.STYLE_NAMES[Game.hero_style()],
+		"Your class's way of fighting. Only the matching \"... damage\" mods and main attribute boost it.")
 	for id in OFFENSIVE:
 		_add_attribute(id)
+	_add_section("Armour (gear)", DEFENCE)
+	var hit := GameSettings.enemy_damage(Game.wave)
+	_add_stat("Armour", GameSettings.format_number(Game.hero_armour()),
+		"From all armour, most from heavy. Cuts each monster hit.", Game.hero_armour() <= 0)
+	_add_stat("  Damage cut (this wave)", _percent(Game.armour_reduction() * 100.0),
+		"How much armour cuts a hit of %d from this wave's monsters (at most %d%%).\nBigger hits, like bosses', are cut less." % [hit, roundi(GameSettings.MAX_ARMOUR_REDUCTION * 100)],
+		Game.hero_armour() <= 0)
+	_add_stat("Evasion", GameSettings.format_number(Game.hero_evasion()),
+		"From medium armour and Evasion mods, raised by Dexterity.\nGives a chance to dodge hits completely.", Game.hero_evasion() <= 0)
+	_add_stat("  Dodge chance (this wave)", _percent(Game.evade_chance() * 100.0),
+		"Chance to dodge a hit of %d from this wave's monsters (at most %d%%)." % [hit, roundi(GameSettings.MAX_EVADE_CHANCE * 100)],
+		Game.hero_evasion() <= 0)
+	_add_stat("Energy shield", GameSettings.format_number(Game.hero_energy_shield()),
+		"From light armour and Energy shield mods, raised by Intelligence.\nSoaks up damage before health. Full at the start of each fight;\nrefills after %d s without being hit." % roundi(GameSettings.SHIELD_RECHARGE_DELAY),
+		Game.hero_energy_shield() <= 0)
 	_add_section("Defensive attributes (gear)", DEFENCE)
 	for id in DEFENSIVE:
+		_add_attribute(id)
+	_add_section("Main attributes (gear)", INK)
+	for id in MAIN:
 		_add_attribute(id)
 	_add_section("Other attributes (gear)", INK)
 	for id in OTHER:
@@ -264,8 +298,10 @@ func _refresh_skills() -> void:
 		var cell := ItemCell.new(76)
 		cell.icon = load(power["icon"])
 		cell.set_border(GameSettings.GEAR_RARITIES[2]["colour"])
-		cell.set_badge(str(level_now))
-		cell.plain_tooltip = "[center][font_size=22]%s[/font_size]\nLevel %d[/center]" % [power["name"], level_now]
+		var bonus := Game.skill_level_bonus()
+		cell.set_badge(str(level_now + bonus))
+		var from_gear := "\n(%d bought + %d from Skill level on gear)" % [level_now, bonus] if bonus > 0 else ""
+		cell.plain_tooltip = "[center][font_size=22]%s[/font_size]\nLevel %d%s[/center]" % [power["name"], level_now + bonus, from_gear]
 		cell.tooltip_text = " "
 		_power_row.add_child(cell)
 
@@ -306,8 +342,18 @@ func _add_section(text: String, colour: Color) -> void:
 ## One gear attribute: its total from worn gear.
 func _add_attribute(id: String) -> void:
 	var value := Game.gear_stat(id)
-	var shown := GameSettings.attribute_text(id, value).get_slice(" ", 0) # "+4.5% Attack speed" -> "+4.5%"
-	_add_stat(ATTRIBUTE_NAMES.get(id, id), shown, "Added up from everything your hero wears.", value <= 0.0)
+	var info: Dictionary = GameSettings.GEAR_ATTRIBUTES[id]
+	if value <= 0.0 and not info.get("drops", true):
+		return # an old mod nobody's wearing
+	var shown := GameSettings.attribute_text(id, value).replace("Adds ", "+").get_slice(" ", 0) # "+4.5% Attack speed" -> "+4.5%"
+	var tip := "%s\nAdded up from everything your hero wears." % info.get("help", "")
+	var faded := value <= 0.0
+	# Mods for another class's fighting style do nothing for this one.
+	for style in GameSettings.STYLE_NAMES:
+		if id == style + "_damage" and style != Game.hero_style():
+			tip += "\nYour class doesn't fight this way, so it does nothing now."
+			faded = true
+	_add_stat(ATTRIBUTE_NAMES.get(id, id), shown, tip, faded)
 
 
 func _locked_cell(tip: String) -> ItemCell:

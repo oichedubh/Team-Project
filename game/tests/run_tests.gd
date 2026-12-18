@@ -351,7 +351,7 @@ func _run() -> void:
 	game.pick_up(band)
 	game.pick_up(band.duplicate())
 	check(not game.equipped["ring1"].is_empty() and not game.equipped["ring2"].is_empty(), "rings fill both ring slots")
-	var helm := {"type": "helm", "name": "Helm", "rarity": 0, "wave": 1, "stat": "health", "amount": 6, "attributes": []}
+	var helm := {"type": "helm", "name": "Iron helm", "rarity": 0, "wave": 1, "stat": "health", "amount": 6, "attributes": [], "weight": "heavy", "defences": {"armour": 3}}
 	game.pick_up(helm)
 	check(game.hero_max_health() == 136, "a helm adds +6 Health (130 + 6)")
 	check(game.unequip("helm") and game.equipped["helm"].is_empty() and game.hero_max_health() == 130, "taking the helm off puts it in the bag")
@@ -479,6 +479,139 @@ func _run() -> void:
 	game.reset_progress()
 	game.has_chosen_class = true
 	game.coins = 0
+
+	# Armour weights: light, medium and heavy.
+	check(GameSettings.armour_defences("chest", "heavy", 0, 1) == {"armour": 6}, "a wave 1 common heavy chest gives +6 Armour")
+	check(GameSettings.armour_defences("chest", "medium", 0, 1) == {"armour": 4, "evasion": 4}, "a medium chest gives some Armour and Evasion")
+	check(GameSettings.armour_defences("chest", "light", 0, 1) == {"armour": 2, "energy_shield": 9}, "a light chest gives a little Armour and Energy shield")
+	var weights_seen := {}
+	var all_armour_ok := true
+	for i in 300:
+		var piece: Dictionary = game.make_item(5)
+		if GameSettings.is_armour(piece["type"]):
+			weights_seen[piece["weight"]] = true
+			all_armour_ok = all_armour_ok and piece["defences"] == GameSettings.armour_defences(piece["type"], piece["weight"], piece["rarity"], 5) \
+				and piece["name"] in GameSettings.ARMOUR_NAMES[piece["type"]][piece["weight"]]
+		elif piece.has("weight"):
+			all_armour_ok = false
+	check(weights_seen.size() == 3 and all_armour_ok, "armour drops as light, medium or heavy with matching defences and names; other gear has no weight")
+	check(is_equal_approx(GameSettings.armour_reduction(40, 4), 0.5) and GameSettings.armour_reduction(10000, 4) == GameSettings.MAX_ARMOUR_REDUCTION, "40 Armour halves a hit of 4; the cut is capped at 75%")
+	check(is_equal_approx(GameSettings.evade_chance(80, 4), 0.5) and GameSettings.evade_chance(20, 4) < GameSettings.evade_chance(20, 1), "Evasion gives a dodge chance, smaller against bigger hits")
+	var plate := {"type": "chest", "name": "Breastplate", "rarity": 0, "wave": 1, "stat": "health", "amount": 12, "attributes": [], "weight": "heavy", "defences": {"armour": 40}}
+	var robe := {"type": "helm", "name": "Hood", "rarity": 0, "wave": 1, "stat": "health", "amount": 6, "attributes": [], "weight": "light", "defences": {"armour": 1, "energy_shield": 25}}
+	game.pick_up(plate)
+	game.pick_up(robe)
+	check(game.hero_armour() == 41 and game.hero_energy_shield() == 25 and game.hero_evasion() == 0, "worn armour adds up Armour and Energy shield")
+	check(ItemCell.describe(plate).contains("Chest - Heavy") and ItemCell.describe(plate).contains("+40 Armour") and ItemCell.describe(robe).contains("+25 Energy shield"), "the tooltip shows the weight and defences")
+	battle.start_wave(1)
+	var shield_hero: Fighter = battle.get_node("Hero")
+	check(shield_hero.max_shield == 25 and shield_hero.shield == 25.0, "the hero starts each fight with a full energy shield")
+	var hp_before := shield_hero.health
+	battle._on_enemy_attacked(40) # 41 armour vs a hit of 40: cut by 41 / 441, so 36 gets through
+	check(shield_hero.shield == 0.0 and shield_hero.health == hp_before - 11, "armour cuts the hit, then the shield soaks up the first 25")
+	shield_hero.stop_fighting()
+	battle.get_node("Enemy").stop_fighting()
+	await wait_seconds(GameSettings.SHIELD_RECHARGE_DELAY + 1.0)
+	check(shield_hero.shield > 0.0 and shield_hero.shield < 25.0, "the shield starts refilling after %d s without a hit" % GameSettings.SHIELD_RECHARGE_DELAY)
+	game.save_game()
+	game.reset_progress()
+	game.load_game()
+	check(game.equipped["chest"]["weight"] == "heavy" and game.hero_armour() == 41 and game.hero_energy_shield() == 25, "armour weights and defences are saved and loaded")
+	var old_armour: Dictionary = game._clean_item({"type": "helm", "name": "Helm", "rarity": 1, "wave": 3, "amount": 9, "attributes": []})
+	check(old_armour["weight"] == "heavy" and old_armour["defences"] == GameSettings.armour_defences("helm", "heavy", 1, 3), "armour from older saves counts as heavy")
+	var dodger := {"type": "boots", "name": "Boots", "rarity": 0, "wave": 1, "stat": "health", "amount": 6, "attributes": [], "weight": "medium", "defences": {"armour": 1, "evasion": 1000}}
+	game.pick_up(dodger)
+	battle.start_wave(1)
+	var dodge_hp := shield_hero.health_and_shield()
+	for i in 20:
+		battle._on_enemy_attacked(4) # 42 Armour cuts each hit of 4 to 2
+	var lost := dodge_hp - shield_hero.health_and_shield()
+	check(game.evade_chance(4) == GameSettings.MAX_EVADE_CHANCE and lost > 0 and lost < 40, "with lots of Evasion some hits are dodged (lost %d of 40)" % lost)
+	var light_boots := dodger.duplicate(true)
+	light_boots["defences"] = {"armour": 1}
+	check(game.strength_ratio(light_boots, "boots") < 1.0, "losing Evasion counts as weaker when comparing gear")
+	game.reset_progress()
+	game.has_chosen_class = true
+	game.coins = 0
+	battle.start_wave(1)
+
+	# Gear mods: the full list.
+	var wanted := ["damage", "attack_speed", "melee_damage", "ranged_damage", "magic_damage", "elemental_damage",
+		"fire_damage", "cold_damage", "lightning_damage", "damage_over_time", "crit_chance", "crit_damage",
+		"thorns", "health", "evasion", "energy_shield", "hp_regen", "life_steal", "strength", "dexterity",
+		"intelligence", "skill_level", "accuracy"]
+	var droppable := GameSettings.droppable_attributes()
+	check(wanted.size() == 23 and droppable.size() == 23 and wanted.all(func(id): return droppable.has(id)), "all 23 mods can drop, and only those")
+	var seen_mods := {}
+	for i in 300:
+		for attribute in game.make_item(10, 5)["attributes"]:
+			seen_mods[attribute["id"]] = true
+	check(seen_mods.size() == 23 and not seen_mods.has("power_pct"), "rolled items show all 23 mods and none of the old ones (saw %d)" % seen_mods.size())
+	var mod := func(id: String, value: float) -> Dictionary:
+		return {"id": id, "tier": 10, "value": value}
+	game._reset_gear()
+	game.hero_class = "knight"
+	var base_hit: int = game.hero_hit_damage()
+	game.pick_up({"type": "ring", "name": "Band", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [
+		mod.call("damage", 10.0), mod.call("melee_damage", 20.0), mod.call("ranged_damage", 25.0), mod.call("strength", 20.0)]})
+	check(is_equal_approx(game.damage_multiplier(), 1.4), "Knight: Damage 10% + Melee 20% + 20 Strength (10%) = +40%; Ranged does nothing")
+	check(game.hero_hit_damage() == roundi((base_hit + 1) * 1.4), "the damage mods multiply each hit (%d)" % game.hero_hit_damage())
+	game.hero_class = "ranger"
+	check(is_equal_approx(game.damage_multiplier(), 1.35), "Ranger: Damage 10% + Ranged 25% = +35%; Melee and Strength damage do nothing")
+	game.hero_class = "knight"
+	check(game.hero_max_health() == roundi((130 + 0) * 1.1), "20 Strength gives +10% Health")
+	game._reset_gear()
+	game.pick_up({"type": "amulet", "name": "Pendant", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [
+		mod.call("fire_damage", 5.0), mod.call("cold_damage", 5.0), mod.call("lightning_damage", 5.0), mod.call("elemental_damage", 20.0),
+		mod.call("crit_damage", 50.0)]})
+	check(is_equal_approx(game.elemental_damage(), 18.0) and game.hero_hit_damage() == base_hit + 1 + 18, "Fire, Cold and Lightning add to each hit, raised by Elemental damage (+18)")
+	check(is_equal_approx(game.crit_multiplier(), 2.5), "Critical damage +50% makes crits 250%")
+	check(ItemCell.describe(game.equipped["amulet"]).contains("Adds 5 Fire damage"), "the tooltip shows 'Adds 5 Fire damage'")
+	game._reset_gear()
+	game.pick_up({"type": "trinket", "name": "Idol", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [
+		mod.call("dexterity", 20.0), mod.call("intelligence", 20.0), mod.call("evasion", 10.0), mod.call("energy_shield", 20.0)]})
+	check(game.hero_evasion() == 11 and game.hero_energy_shield() == 22, "Evasion and Energy shield mods add up; Dexterity and Intelligence raise them by 10%")
+	game.set_wave(3)
+	check(is_equal_approx(game.miss_chance(), GameSettings.MONSTER_DODGE_CHANCE), "monsters dodge 5% of hits with no Accuracy")
+	game._reset_gear()
+	game.pick_up({"type": "trinket", "name": "Idol", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [mod.call("accuracy", 50.0)]})
+	check(is_equal_approx(game.miss_chance(), 0.025), "50 Accuracy halves misses")
+	game.set_wave(10)
+	check(is_equal_approx(game.miss_chance(), 0.05), "bosses dodge more (10%, halved to 5%)")
+	game.set_wave(1)
+	check(GameSettings.attribute_value("skill_level", 3, 20) == 1.0 and GameSettings.attribute_value("skill_level", 10, 1) == 2.0, "Skill level is +1 (+2 at tier 10)")
+	game._reset_gear()
+	game.pick_up({"type": "trinket", "name": "Idol", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [mod.call("skill_level", 1.0)]})
+	game.power_levels["mighty_swing"] = 2
+	check(game.power_effective_level("mighty_swing") == 3 and game.power_effective_level("stone_ward") == 0 and game.power_cost("mighty_swing") == GameSettings.power_cost("mighty_swing", 2), "Skill level raises unlocked powers only; costs go by the bought level")
+	game.power_levels["mighty_swing"] = 0
+	# In a fight: life steal, thorns, regen, damage over time.
+	game._reset_gear()
+	game.pick_up({"type": "trinket", "name": "Idol", "rarity": 5, "wave": 1, "stat": "power", "amount": 1, "attributes": [
+		mod.call("accuracy", 100.0), mod.call("life_steal", 10.0), mod.call("thorns", 7.0), mod.call("hp_regen", 4.0), mod.call("damage_over_time", 30.0)]})
+	battle.start_wave(1)
+	var mod_hero: Fighter = battle.get_node("Hero")
+	var mod_enemy: Fighter = battle.get_node("Enemy")
+	mod_enemy.setup("Dummy", Color.GRAY, 1000000, 0, 100.0) # never hits back during the test
+	mod_hero.stop_fighting()
+	mod_enemy.stop_fighting()
+	mod_hero.set_health(50)
+	var enemy_hp := mod_enemy.health
+	battle._on_hero_attacked(100)
+	check(mod_hero.health == 60 and mod_enemy.health == enemy_hp - 100, "a hit of 100 with 10% Life steal heals 10")
+	mod_enemy.start_fighting() # damage over time only ticks during a fight
+	await wait_seconds(GameSettings.DOT_DURATION + 0.2)
+	mod_enemy.stop_fighting()
+	check(enemy_hp - 100 - mod_enemy.health == 30, "30%% Damage over time deals 30 more over %d s" % GameSettings.DOT_DURATION)
+	check(mod_hero.health > 60, "Health regen heals during the fight (%d)" % mod_hero.health)
+	var before_thorns := mod_enemy.health
+	battle._on_enemy_attacked(1)
+	check(mod_enemy.health == before_thorns - 7, "a monster hit that lands takes 7 Thorns back")
+	game._reset_gear()
+	game.reset_progress()
+	game.has_chosen_class = true
+	game.coins = 0
+	battle.start_wave(1)
 
 	# Hero levels and XP.
 	check(GameSettings.xp_to_next_level(1) == 20 and GameSettings.xp_to_next_level(2) == 22, "level 1 needs 20 XP, level 2 needs 22")

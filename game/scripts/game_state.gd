@@ -108,7 +108,7 @@ func add_coins(amount: int) -> void:
 ## 1.0 plus every coin bonus. Bonuses add together (design Clarification 9):
 ## Alchemist +20% and Lucky Charm +50% make ×1.7.
 func coin_multiplier() -> float:
-	return 1.0 + hero_class_data().coin_bonus + GameSettings.power_amount("lucky_charm", power_level("lucky_charm")) + gear_stat("coin_pct") / 100.0
+	return 1.0 + hero_class_data().coin_bonus + GameSettings.power_amount("lucky_charm", power_effective_level("lucky_charm")) + gear_stat("coin_pct") / 100.0
 
 
 ## Average coins earned per second over the last 60 s of play.
@@ -303,7 +303,8 @@ func try_buy_bag(index: int) -> bool:
 
 
 ## The total of one stat from worn gear: "power", "health" (main stats and
-## attributes together), or an attribute id such as "crit_chance".
+## attributes together), an attribute id such as "crit_chance", or an armour
+## defence ("armour", "evasion", "energy_shield").
 func gear_stat(stat: String) -> float:
 	var total := 0.0
 	for slot in equipped:
@@ -312,6 +313,7 @@ func gear_stat(stat: String) -> float:
 			continue
 		if item["stat"] == stat:
 			total += item["amount"]
+		total += item.get("defences", {}).get(stat, 0)
 		for attribute in item["attributes"]:
 			if attribute["id"] == stat:
 				total += attribute["value"]
@@ -327,10 +329,95 @@ func crit_chance() -> float:
 	return minf(GameSettings.MAX_CRIT_CHANCE, gear_stat("crit_chance") / 100.0)
 
 
+## How many times a normal hit a critical hit does: 2.0 + Critical damage.
+func crit_multiplier() -> float:
+	return GameSettings.CRIT_MULTIPLIER + gear_stat("crit_damage") / 100.0
+
+
+# --- Mods from gear (see GEAR_ATTRIBUTES in game_settings.gd) ---
+
+## How the current class fights: "melee", "ranged" or "magic".
+func hero_style() -> String:
+	return GameSettings.CLASS_STYLES.get(hero_class, "melee")
+
+
+## Strength, Dexterity or Intelligence, from gear.
+func main_attribute(id: String) -> int:
+	return roundi(gear_stat(id))
+
+
+## The main attribute that boosts this class's damage (Strength for Knights).
+func style_attribute() -> String:
+	for id in GameSettings.MAIN_ATTRIBUTES:
+		if GameSettings.MAIN_ATTRIBUTES[id]["style"] == hero_style():
+			return id
+	return ""
+
+
+## % bonus from a main attribute to the defence it raises (Strength -> Health).
+func _main_attribute_bonus(defence: String) -> float:
+	for id in GameSettings.MAIN_ATTRIBUTES:
+		if GameSettings.MAIN_ATTRIBUTES[id]["defence"] == defence:
+			return main_attribute(id) * GameSettings.MAIN_ATTRIBUTE_DEFENCE
+	return 0.0
+
+
+## Everything that multiplies the hero's damage, e.g. 1.25 for +25%:
+## Damage, the class style's Damage, and its main attribute.
+func damage_multiplier() -> float:
+	var percent := gear_stat("damage") + gear_stat(hero_style() + "_damage")
+	var attribute := style_attribute()
+	if attribute != "":
+		percent += main_attribute(attribute) * GameSettings.MAIN_ATTRIBUTE_DAMAGE
+	return 1.0 + percent / 100.0
+
+
+## Fire + Cold + Lightning added to each normal hit, after Elemental damage.
+func elemental_damage() -> float:
+	var flat := gear_stat("fire_damage") + gear_stat("cold_damage") + gear_stat("lightning_damage")
+	return flat * (1.0 + gear_stat("elemental_damage") / 100.0)
+
+
+## Chance this wave's monsters dodge a normal hit, after Accuracy.
+func miss_chance() -> float:
+	return GameSettings.monster_dodge_chance(wave, gear_stat("accuracy"))
+
+
+## Share of each normal hit dealt again over time.
+func damage_over_time_share() -> float:
+	return gear_stat("damage_over_time") / 100.0
+
+
+func life_steal() -> float:
+	return minf(GameSettings.MAX_LIFE_STEAL, gear_stat("life_steal") / 100.0)
+
+
+func hp_regen() -> float:
+	return gear_stat("hp_regen")
+
+
+func thorns() -> int:
+	return gear_total("thorns")
+
+
+## Extra special power levels from gear (Skill level).
+func skill_level_bonus() -> int:
+	return roundi(gear_stat("skill_level"))
+
+
+## The level a power works at: what was bought, plus Skill level from gear
+## (only once it's unlocked). Costs still go by the bought level.
+func power_effective_level(id: String) -> int:
+	var level := power_level(id)
+	return level + skill_level_bonus() if level > 0 else 0
+
+
 ## A new random item from this wave. min_rarity 2 = at least Rare.
 ## An item is a Dictionary like
 ##   {"type": "ring", "name": "Signet", "rarity": 1, "wave": 12, "stat": "power",
 ##    "amount": 5, "attributes": [{"id": "crit_chance", "tier": 4, "value": 2.0}]}
+## Armour pieces also have a "weight" ("light", "medium" or "heavy") and
+## "defences", e.g. {"armour": 3, "energy_shield": 14}.
 ## Its numbers are fixed when it drops, so retuning GameSettings later
 ## doesn't change gear the player already has.
 func make_item(wave: int, min_rarity := 0) -> Dictionary:
@@ -347,22 +434,46 @@ func make_item(wave: int, min_rarity := 0) -> Dictionary:
 			break
 	rarity = maxi(rarity, min_rarity)
 	# Pick different attributes at random, each with a tier from 1 to 10.
+	# Some mods (like Skill level) are picked less often than others.
 	var attributes := []
-	var ids := GameSettings.GEAR_ATTRIBUTES.keys()
+	var chances := GameSettings.droppable_attributes()
 	for i in GameSettings.GEAR_RARITIES[rarity]["attributes"]:
-		var id: String = ids.pop_at(rng.randi_range(0, ids.size() - 1))
+		var id := _pick_weighted(chances)
+		chances.erase(id)
 		var tier := rng.randi_range(1, GameSettings.GEAR_MAX_TIER)
 		attributes.append({"id": id, "tier": tier, "value": GameSettings.attribute_value(id, tier, wave)})
 	var names: Array = info["names"]
-	return {
+	var item := {
 		"type": type,
-		"name": names[rng.randi_range(0, names.size() - 1)],
 		"rarity": rarity,
 		"wave": wave,
 		"stat": info["stat"],
 		"amount": GameSettings.gear_amount(type, rarity, wave),
 		"attributes": attributes,
 	}
+	# Armour also rolls a weight (light, medium or heavy) with its defences.
+	if GameSettings.is_armour(type):
+		var weights := GameSettings.ARMOUR_WEIGHTS.keys()
+		var weight: String = weights[rng.randi_range(0, weights.size() - 1)]
+		item["weight"] = weight
+		item["defences"] = GameSettings.armour_defences(type, weight, rarity, wave)
+		names = GameSettings.ARMOUR_NAMES[type][weight]
+	item["name"] = names[rng.randi_range(0, names.size() - 1)]
+	return item
+
+
+## Picks a key at random, each as likely as its value. {"a": 1.0, "b": 0.5}
+## picks "a" twice as often as "b".
+func _pick_weighted(chances: Dictionary) -> String:
+	var total := 0.0
+	for id in chances:
+		total += chances[id]
+	var roll := rng.randf() * total
+	for id in chances:
+		roll -= chances[id]
+		if roll < 0.0:
+			return id
+	return chances.keys().back()
 
 
 ## Called when a monster is beaten. Maybe drops an item (bosses always do).
@@ -411,10 +522,51 @@ func empty_slot_for(type: String) -> String:
 
 
 ## A rough measure of how strong the hero is: damage per second (counting
-## critical hits) × health. Used to compare gear with mixed attributes.
+## critical hits) × effective health. Used to compare gear with mixed attributes.
 func strength() -> float:
-	var hit := hero_hit_damage() * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
-	return hit / hero_attack_time() * hero_max_health()
+	# Thorns count as extra damage each time a monster hit lands.
+	var hit := GameSettings.enemy_damage(wave)
+	var thorns_per_second := thorns() * (1.0 - evade_chance(hit)) / GameSettings.ENEMY_ATTACK_TIME
+	# Healing during a fight (regen and life steal) counts as extra health
+	# over a typical fight's length.
+	var healing := (hp_regen() + damage_per_second() * life_steal()) * GameSettings.EXPECTED_FIGHT_TIME
+	var kept := (1.0 - armour_reduction(hit)) * (1.0 - evade_chance(hit))
+	return (damage_per_second() + thorns_per_second) * (effective_health() + healing / maxf(0.01, kept))
+
+
+## Health plus energy shield, stretched by how much armour and evasion cut
+## the current wave's monster hits. Roughly "how much raw damage it takes to
+## knock the hero out".
+func effective_health(hit := 0.0) -> float:
+	if hit <= 0.0:
+		hit = GameSettings.enemy_damage(wave)
+	var kept := (1.0 - armour_reduction(hit)) * (1.0 - evade_chance(hit))
+	return (hero_max_health() + hero_energy_shield()) / maxf(0.01, kept)
+
+
+# --- Defences from armour ---
+
+func hero_armour() -> int:
+	return gear_total("armour")
+
+
+# Dexterity and Intelligence raise these by a share (Strength raises Health).
+func hero_evasion() -> int:
+	return roundi(gear_stat("evasion") * (1.0 + _main_attribute_bonus("evasion") / 100.0))
+
+
+func hero_energy_shield() -> int:
+	return roundi(gear_stat("energy_shield") * (1.0 + _main_attribute_bonus("energy_shield") / 100.0))
+
+
+## Share of a monster's hit that armour takes away. With no hit given, for
+## the current wave's monsters.
+func armour_reduction(hit := 0.0) -> float:
+	return GameSettings.armour_reduction(hero_armour(), hit if hit > 0.0 else GameSettings.enemy_damage(wave))
+
+
+func evade_chance(hit := 0.0) -> float:
+	return GameSettings.evade_chance(hero_evasion(), hit if hit > 0.0 else GameSettings.enemy_damage(wave))
 
 
 ## How much stronger (above 1) or weaker (below 1) the hero would be
@@ -559,7 +711,7 @@ func _clean_item(data, old_rarities := false) -> Dictionary:
 	var rarity := maxi(0, int(data.get("rarity", 0)))
 	if old_rarities:
 		rarity = GameSettings.SAVE_RARITY_V2[mini(rarity, GameSettings.SAVE_RARITY_V2.size() - 1)]
-	return {
+	var item := {
 		"type": type,
 		"name": str(data.get("name", GameSettings.GEAR_TYPES[type]["names"][0])),
 		"rarity": mini(rarity, GameSettings.GEAR_RARITIES.size() - 1),
@@ -568,6 +720,19 @@ func _clean_item(data, old_rarities := false) -> Dictionary:
 		"amount": maxi(1, int(data.get("amount", 1))),
 		"attributes": attributes,
 	}
+	if GameSettings.is_armour(type):
+		# Armour from saves made before weights existed counts as heavy.
+		var weight := str(data.get("weight", "heavy"))
+		if not GameSettings.ARMOUR_WEIGHTS.has(weight):
+			weight = "heavy"
+		item["weight"] = weight
+		var defences := GameSettings.armour_defences(type, weight, item["rarity"], item["wave"])
+		var saved_defences = data.get("defences")
+		if typeof(saved_defences) == TYPE_DICTIONARY:
+			for defence in defences:
+				defences[defence] = maxi(1, int(saved_defences.get(defence, defences[defence])))
+		item["defences"] = defences
+	return item
 
 
 # --- Upgrades ---
@@ -608,7 +773,7 @@ func _grown_stat(base: int, kind: String) -> int:
 # then gear's % bonuses multiply the total.
 func hero_max_health() -> int:
 	var flat := _grown_stat(hero_class_data().max_health, "toughness") + gear_total("health")
-	return roundi(flat * (1.0 + gear_stat("health_pct") / 100.0))
+	return roundi(flat * (1.0 + (gear_stat("health_pct") + _main_attribute_bonus("health")) / 100.0))
 
 
 func hero_power() -> int:
@@ -633,15 +798,18 @@ func hero_attack_time() -> float:
 	return GameSettings.skill_attack_time(time, hero_skill())
 
 
-## Damage of one normal hit: Power × the skill's damage share.
-## (Special powers and cheer hits still go by plain Power.)
+## Damage of one normal hit: (Power × the skill's damage share + Fire, Cold
+## and Lightning) × damage mods. (Cheer hits still go by plain Power.)
 func hero_hit_damage() -> int:
-	return GameSettings.skill_damage(hero_power(), hero_skill())
+	var base := GameSettings.skill_damage(hero_power(), hero_skill()) + elemental_damage()
+	return maxi(1, roundi(base * damage_multiplier()))
 
 
-## Average damage of one normal hit, counting critical hits.
+## Average damage of one normal hit, counting misses, critical hits and
+## damage over time.
 func average_hit() -> float:
-	return hero_hit_damage() * (1.0 + crit_chance() * (GameSettings.CRIT_MULTIPLIER - 1.0))
+	return hero_hit_damage() * (1.0 - miss_chance()) * (1.0 + crit_chance() * (crit_multiplier() - 1.0)) \
+		* (1.0 + damage_over_time_share())
 
 
 ## Damage per second from normal hits (not special powers or cheer clicks).
