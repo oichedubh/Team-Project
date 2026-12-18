@@ -14,6 +14,20 @@ like a game of tennis against a wall of bricks, and break them all.
 - The ball starts at 420 pixels a second, gets 6 faster with each paddle hit (reset when you lose a ball), and each level starts 40 faster. It never goes past 760.
 - Your best score is saved and shown in the top bar.
 
+## Power-ups
+
+Each broken brick has a 15% chance to drop a capsule (at most 3 falling at once). Capsules fall at 170 pixels a second. Catch one with the paddle to use it and score 50; miss it and it's gone. Catching the same kind again restarts its time. Losing a ball switches every power off and clears falling capsules.
+
+| Capsule | Colour | Power | How long |
+|---------|--------|-------|----------|
+| **W** | green | **Wide paddle**: the paddle is 1.6 times as wide | 15 s |
+| **M** | blue | **Three balls**: two more balls fly off from the first. You only lose a life when the last ball falls | until they're lost |
+| **S** | purple | **Slow ball**: balls move at 60% speed | 10 s |
+| **C** | orange | **Catch**: the ball sticks to the paddle where it lands; launch it again to aim from that spot (only with one ball in play) | 15 s |
+| **+** | red | **Extra ball**: one more life, up to 5 | at once |
+
+Wide paddle and Three balls drop most often, then Slow ball and Catch; Extra ball is the rarest (weights 3, 3, 2, 2, 1). Timed powers show in the top-left corner of the play area with their seconds left, and each power's name floats up from the paddle when it's caught.
+
 ## Levels
 
 1. **Warm-up**: 5 full rows.
@@ -45,6 +59,6 @@ Every number and the level layouts are in `game/scripts/game_settings.gd` under 
 
 ## Ideas for later
 
-- Power-ups that drop from bricks: a wider paddle, a sticky paddle, extra balls.
+- More power-ups: a laser paddle, a fireball that smashes through bricks, or bad ones like a shrinking paddle.
 - Bricks that can't be broken, to make trickier layouts.
 - A level picker once you've reached a level.

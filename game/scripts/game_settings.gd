@@ -67,6 +67,24 @@ const BRICKS_ROW_POINTS := 10 # a brick in the bottom row is worth this; each ro
 const BRICKS_TOUGH_HITS := 2 # hits a tough brick ("2" in a layout) takes
 const BRICKS_LEVEL_BONUS := 100 # times the level number, for clearing it
 const BRICKS_BEST_KEY := "bricks_best" # where the best score is kept in settings.cfg
+# Power-ups: a broken brick sometimes drops a capsule. Catch it with the
+# paddle to use it. Each kind has a weight: bigger means it drops more often.
+const BRICKS_POWER_CHANCE := 0.15 # chance a broken brick drops a capsule
+const BRICKS_POWER_MAX_FALLING := 3 # capsules falling at once, at most
+const BRICKS_POWER_FALL_SPEED := 170.0 # pixels a second
+const BRICKS_POWER_SIZE := Vector2(46, 20)
+const BRICKS_POWER_POINTS := 50 # for catching any capsule
+const BRICKS_POWERS := {
+	"wide": {"name": "Wide paddle", "letter": "W", "weight": 3, "seconds": 15.0},
+	"multi": {"name": "Three balls", "letter": "M", "weight": 3, "seconds": 0.0},
+	"slow": {"name": "Slow ball", "letter": "S", "weight": 2, "seconds": 10.0},
+	"catch": {"name": "Catch", "letter": "C", "weight": 2, "seconds": 15.0},
+	"life": {"name": "Extra ball", "letter": "+", "weight": 1, "seconds": 0.0},
+}
+const BRICKS_WIDE_SCALE := 1.6 # how much wider "Wide paddle" makes the paddle
+const BRICKS_SLOW_SCALE := 0.6 # how fast the ball goes during "Slow ball"
+const BRICKS_MULTI_SPREAD := 25.0 # degrees either side for the two extra balls
+const BRICKS_MAX_LIVES := 5 # "Extra ball" can't take you past this
 ## The levels, top row first, one character per column: "1" is a normal
 ## brick, "2" a tough one, "." a gap. After the last level they repeat, faster.
 const BRICKS_LEVELS := [

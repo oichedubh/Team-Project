@@ -75,6 +75,7 @@ func _run() -> void:
 
 	_level_checks()
 	_rules_checks()
+	_power_checks()
 	await _screen_checks()
 	await _start_menu_checks()
 
@@ -110,6 +111,7 @@ func _level_checks() -> void:
 
 func _rules_checks() -> void:
 	var rules := BricksRules.new()
+	rules.power_chance = 0.0 # no capsules here; _power_checks tests them
 	check(rules.ball_on_paddle and is_equal_approx(rules.ball.x, rules.paddle_x), "the ball starts sitting on the paddle")
 	check(rules.step(FRAME).is_empty(), "the ball doesn't move until it's launched")
 	rules.move_paddle(-1.0, 0.5)
@@ -226,6 +228,129 @@ func _rules_checks() -> void:
 	check(broken >= 30, "two minutes of play breaks plenty of bricks (%d)" % broken)
 
 
+# --- Power-ups ---
+
+# A rules object with one brick right above the first ball, which is flying up at it.
+func _ball_under_brick(rules: BricksRules) -> Dictionary:
+	rules.new_game()
+	var brick: Dictionary = rules.bricks[rules.bricks.size() - 1]
+	rules.bricks.assign([brick, rules.bricks[0]])
+	rules.ball_on_paddle = false
+	rules.ball = Vector2((brick["rect"] as Rect2).get_center().x, (brick["rect"] as Rect2).end.y + 30)
+	rules.velocity = Vector2(0, -400)
+	return brick
+
+
+func _power_checks() -> void:
+	var rules := BricksRules.new()
+	rules.power_chance = 1.0
+	var brick := _ball_under_brick(rules)
+	var seen := run_until(rules, [BricksRules.Event.BRICK_BROKEN], 1.0)
+	check(seen.has(BricksRules.Event.POWER_DROPPED) and rules.drops.size() == 1, "a broken brick can drop a capsule")
+	check(rules.drops[0]["pos"] == (brick["rect"] as Rect2).get_center(), "the capsule starts where the brick was")
+	rules.power_chance = 0.0
+	var y: float = rules.drops[0]["pos"].y
+	rules.step(0.5)
+	check(is_equal_approx(rules.drops[0]["pos"].y - y, GameSettings.BRICKS_POWER_FALL_SPEED * 0.5), "capsules fall at 170 pixels a second")
+
+	# Missed capsules vanish; caught ones count.
+	rules.paddle_x = 60
+	rules.drops[0]["pos"].x = 800
+	rules.ball = Vector2(500, 100)
+	rules.velocity = Vector2(0, 0.001)
+	run_until(rules, [BricksRules.Event.POWER_CAUGHT], 4.0)
+	check(rules.drops.is_empty() and rules.power_time.is_empty(), "a capsule the paddle misses falls away with no effect")
+	var score := rules.score
+	rules.drops.append({"pos": Vector2(rules.paddle_x, 300), "kind": "wide"})
+	seen = run_until(rules, [BricksRules.Event.POWER_CAUGHT], 3.0)
+	check(seen.has(BricksRules.Event.POWER_CAUGHT) and rules.just_caught == ["wide"], "the paddle catches a capsule that lands on it")
+	check(rules.score - score == GameSettings.BRICKS_POWER_POINTS, "catching a capsule scores 50")
+
+	# Wide paddle.
+	check(is_equal_approx(rules.paddle_size.x, GameSettings.BRICKS_PADDLE_SIZE.x * GameSettings.BRICKS_WIDE_SCALE) and rules.has_power("wide"), "Wide paddle makes the paddle 1.6 times as wide")
+	check(rules.paddle_rect().position.x >= 0.0, "the wider paddle stays inside the walls")
+	rules.step(GameSettings.BRICKS_POWERS["wide"]["seconds"] + 0.1)
+	check(is_equal_approx(rules.paddle_size.x, GameSettings.BRICKS_PADDLE_SIZE.x) and not rules.has_power("wide"), "Wide paddle wears off after 15 seconds")
+
+	# Slow ball.
+	_ball_under_brick(rules)
+	rules.power_chance = 0.0
+	rules.ball = Vector2(500, 300)
+	rules.velocity = Vector2(0, -400)
+	rules.apply_power("slow")
+	rules.step(0.5)
+	check(is_equal_approx(rules.ball.y, 300 - 400 * 0.5 * GameSettings.BRICKS_SLOW_SCALE), "Slow ball moves the ball at 60% speed")
+	rules.power_time.clear()
+	rules.step(0.1)
+	check(is_equal_approx(rules.ball.y, 300 - 400 * 0.5 * GameSettings.BRICKS_SLOW_SCALE - 40), "and full speed again once it wears off")
+
+	# Three balls.
+	_ball_under_brick(rules)
+	rules.power_chance = 0.0
+	rules.ball = Vector2(500, 300)
+	rules.apply_power("multi")
+	check(rules.balls.size() == 3, "Three balls adds two more balls")
+	check(rules.balls.all(func(b: Dictionary) -> bool: return b["vel"].y < 0.0) and rules.balls[1]["vel"] != rules.balls[2]["vel"], "the new balls fly upwards, at different angles")
+	# Two fall out of the bottom: no ball is lost while one is still in play.
+	for i in [1, 2]:
+		rules.balls[i]["pos"] = Vector2(100 * i, GameSettings.BRICKS_PADDLE_Y + 30)
+		rules.balls[i]["vel"] = Vector2(0, 400)
+	rules.paddle_x = 800
+	seen = run_until(rules, [BricksRules.Event.BALL_LOST], 0.5)
+	check(rules.balls.size() == 1 and rules.lives == 3 and not seen.has(BricksRules.Event.BALL_LOST), "losing extra balls doesn't cost a life while one is left")
+	rules.apply_power("multi")
+	rules.balls[0]["pos"] = Vector2(100, GameSettings.BRICKS_PADDLE_Y + 30)
+	rules.balls[0]["vel"] = Vector2(0, 400)
+	rules.step(0.3)
+	check(rules.balls.size() == 2 and not rules.ball_on_paddle and rules.lives == 3, "if the first ball falls, the others play on")
+
+	# Catch.
+	_ball_under_brick(rules)
+	rules.power_chance = 0.0
+	rules.apply_power("catch")
+	rules.paddle_x = 400
+	rules.ball = Vector2(430, GameSettings.BRICKS_PADDLE_Y - 40)
+	rules.velocity = Vector2(0, 300)
+	seen = run_until(rules, [BricksRules.Event.CAUGHT_BALL], 1.0)
+	check(seen.has(BricksRules.Event.CAUGHT_BALL) and rules.ball_on_paddle, "Catch holds the ball on the paddle")
+	rules.move_paddle(1.0, 0.1)
+	check(is_equal_approx(rules.ball.x - rules.paddle_x, 30.0), "the caught ball moves with the paddle, where it landed")
+	rules.launch()
+	check(rules.velocity.x > 0.0 and rules.velocity.y < 0.0, "launching a caught ball aims it by where it sat")
+	rules.ball = Vector2(rules.paddle_x, GameSettings.BRICKS_PADDLE_Y - 40)
+	rules.velocity = Vector2(0, 300)
+	run_until(rules, [BricksRules.Event.CAUGHT_BALL], 1.0)
+	rules.step(GameSettings.BRICKS_POWERS["catch"]["seconds"])
+	check(not rules.has_power("catch") and not rules.ball_on_paddle, "when Catch wears off, a held ball launches by itself")
+
+	# Extra ball.
+	rules.new_game()
+	rules.apply_power("life")
+	check(rules.lives == 4, "Extra ball gives one more ball")
+	for i in 5:
+		rules.apply_power("life")
+	check(rules.lives == GameSettings.BRICKS_MAX_LIVES, "but never more than 5")
+
+	# Losing a ball clears powers and capsules.
+	rules.new_game()
+	rules.apply_power("wide")
+	rules.apply_power("multi")
+	rules.drops.append({"pos": Vector2(800, 100), "kind": "slow"})
+	rules.paddle_x = 800
+	for b in rules.balls:
+		b["pos"] = Vector2(100, GameSettings.BRICKS_PADDLE_Y + 30)
+		b["vel"] = Vector2(0, 400)
+	seen = run_until(rules, [BricksRules.Event.BALL_LOST], 1.0)
+	check(seen.has(BricksRules.Event.BALL_LOST) and rules.lives == 2, "losing every ball costs one life")
+	check(rules.power_time.is_empty() and rules.drops.is_empty() and rules.balls.size() == 1 and is_equal_approx(rules.paddle_size.x, GameSettings.BRICKS_PADDLE_SIZE.x), "a lost ball clears powers and capsules")
+
+	# Over many drops, every kind turns up.
+	var kinds := {}
+	for i in 300:
+		kinds[rules.pick_power()] = true
+	check(kinds.size() == GameSettings.BRICKS_POWERS.size(), "all 5 kinds of power-up can drop")
+
+
 # --- The real screen, played with key presses ---
 
 func _screen_checks() -> void:
@@ -233,6 +358,7 @@ func _screen_checks() -> void:
 	var game: Control = load("res://scenes/bricks.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
+	game.rules.power_chance = 0.0
 	check(game.state == game.State.PLAYING and game.rules.ball_on_paddle, "the game opens with the ball waiting on the paddle")
 	check(not pad.enabled, "the controller menu frame is off while playing")
 	check(game.level_label.text == "Level 1: Warm-up" and game.lives_label.text == "Balls  3", "the top bar shows the level and balls left")
