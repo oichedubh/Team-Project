@@ -6,6 +6,7 @@ Kept up to date by Steve (`steve-art-sound`). Every asset here is **original**: 
 python3 tools/art/make_art.py
 python3 tools/sound/make_sounds.py
 python3 tools/sound/make_music.py
+python3 tools/sound/make_menu_music.py
 ```
 
 All files live inside the Godot project, so in Godot they are under `res://assets/...`.
@@ -92,6 +93,7 @@ All effects are 16-bit mono WAV at 44.1 kHz. Music is OGG Vorbis.
 | `stone_ward_shimmer.wav` | 1.0 s | Stone Ward goes up |
 | `away_fanfare.wav` | 2.2 s | "While you were away" pop-up opens |
 | `music_village_loop.ogg` | 16 s | Background music: lute, drone and hand drum, 120 bpm. In the Import tab tick **Loop** and click Reimport. Play at about −8 dB so effects stand out. |
+| `music_menu_loop.ogg` | 69 s | Menu music (start menu and title screen): an original, gentle fantasy waltz. Flute melody over harp and soft strings with hall reverb, D minor turning to F major, 3/4 at 84 bpm, stereo. Loop is ticked in its Import settings. `Sound.play_music("menu")` plays it at −14 dB (it's mixed louder than the village loop). |
 
 Tip: hits happen every second or so, so give the hit sounds a little random pitch (`pitch_scale` between 0.9 and 1.1) so they don't sound repetitive.
 

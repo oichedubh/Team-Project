@@ -660,6 +660,19 @@ func _run() -> void:
 	await process_frame
 	check(not paused, "Esc again resumes")
 
+	# Music: the game plays the village tune; switching crossfades to the menu waltz.
+	var sound: Node = root.get_node("Sound")
+	check(sound._music_track == "village" and sound._music.playing, "the fight plays the village music")
+	sound.play_music("menu")
+	check(sound._music.stream == sound.MUSIC_TRACKS["menu"]["stream"] and sound._music_old.playing, "menu music starts while the village music fades out")
+	await wait_seconds(sound.MUSIC_FADE_TIME + 0.2)
+	check(not sound._music_old.playing and is_equal_approx(sound._music.volume_db, sound.MUSIC_TRACKS["menu"]["volume_db"]), "after the crossfade only the menu music plays, at full volume")
+	var menu_player: AudioStreamPlayer = sound._music
+	sound.play_music("menu")
+	check(sound._music == menu_player and sound._music.playing, "asking for the same track again doesn't restart it")
+	sound.play_music("village", 0.0)
+	check(sound._music_track == "village" and not sound._music_old.playing, "a zero fade switches at once")
+
 	DirAccess.remove_absolute(game.save_path)
 	print("\n%s: %d failed" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures else 0)

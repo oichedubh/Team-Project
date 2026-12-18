@@ -18,13 +18,23 @@ const EFFECTS := {
 	"stone_ward_shimmer": preload("res://assets/sounds/stone_ward_shimmer.wav"),
 	"away_fanfare": preload("res://assets/sounds/away_fanfare.wav"),
 }
-const MUSIC := preload("res://assets/sounds/music_village_loop.ogg")
-const MUSIC_VOLUME_DB := -8.0 # quieter than effects so they stand out
+## Music tracks, by name, for play_music(). Each is set to loop in its
+## Import settings. "volume_db" evens out how loud they sound, and keeps
+## music quieter than effects so they stand out.
+const MUSIC_TRACKS := {
+	"village": {"stream": preload("res://assets/sounds/music_village_loop.ogg"), "volume_db": -8.0},
+	"menu": {"stream": preload("res://assets/sounds/music_menu_loop.ogg"), "volume_db": -14.0},
+}
+const MUSIC_FADE_TIME := 1.2 # seconds to crossfade from one track to the next
+const SILENT_DB := -60.0
 const PLAYER_COUNT := 8 # how many effects can overlap
 
 var _players: Array[AudioStreamPlayer] = []
 var _next_player := 0
-var _music := AudioStreamPlayer.new()
+var _music := AudioStreamPlayer.new() # the track playing now
+var _music_old := AudioStreamPlayer.new() # the last track, while it fades out
+var _music_track := ""
+var _music_tween: Tween
 
 
 func _ready() -> void:
@@ -33,10 +43,9 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
-	_music.stream = MUSIC # set to loop in its Import settings
-	_music.volume_db = MUSIC_VOLUME_DB
 	add_child(_music)
-	_music.play()
+	add_child(_music_old)
+	# Each screen picks its music with play_music() when it opens.
 	set_enabled(Game.sound_on)
 
 
@@ -54,6 +63,37 @@ func play(effect: Variant, vary_pitch := false) -> void:
 	player.play()
 
 
+## Starts a music track by name (see MUSIC_TRACKS), crossfading from
+## whatever is playing. Asking for the track that's already on does nothing,
+## so it carries on smoothly between screens that share it (e.g. the menus).
+func play_music(track: String, fade := MUSIC_FADE_TIME) -> void:
+	if track == _music_track and _music.playing:
+		return
+	_music_track = track
+	if _music_tween:
+		_music_tween.kill()
+	_music_old.stop()
+	# Swap players: the one playing now becomes the one fading out.
+	var fading := _music
+	_music = _music_old
+	_music_old = fading
+	_music.bus = _music_old.bus # same bus, so the music volume setting applies
+	var info: Dictionary = MUSIC_TRACKS[track]
+	_music.stream = info["stream"]
+	_music.volume_db = SILENT_DB if fade > 0.0 else info["volume_db"]
+	_music.play()
+	if fade <= 0.0:
+		_music_old.stop()
+		return
+	_music_tween = create_tween().set_parallel()
+	_music_tween.tween_property(_music, "volume_db", info["volume_db"], fade) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _music_old.playing:
+		_music_tween.tween_property(_music_old, "volume_db", SILENT_DB, fade) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_music_tween.chain().tween_callback(_music_old.stop)
+
+
 ## Sound on/off from the pause menu: mutes everything.
 func set_enabled(on: bool) -> void:
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), not on)
@@ -62,5 +102,6 @@ func set_enabled(on: bool) -> void:
 # Stop everything when the game closes, so Godot can tidy up the sounds.
 func _exit_tree() -> void:
 	_music.stop()
+	_music_old.stop()
 	for player in _players:
 		player.stop()
