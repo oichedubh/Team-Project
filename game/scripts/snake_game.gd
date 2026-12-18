@@ -1,17 +1,20 @@
 extends Control
-## Game 2, Snake (docs/SNAKE_DESIGN.md). Reached from box 2 on the start menu.
+## Game 2, Snake (docs/SNAKE_DESIGN.md). Reached from the Snake menu
+## (snake_menu.gd), which sets SnakeMode to a normal game, a level or the maze.
 ##
 ## Steer with the arrow keys, WASD, the d-pad or the left stick. Eat apples to
-## grow and score; running into your own body ends the run. Going off one edge
-## brings you back in on the other side (GameSettings.SNAKE_WRAP_WALLS). Esc (or
-## Start on a controller) pauses. The best score is kept in settings.cfg.
+## grow and score; running into a wall or your own body ends the run. Going off
+## one edge brings you back in on the other side (unless walls are solid in
+## Options). Now and then a golden pear appears for a few seconds, worth 3.
+## Esc (or Start on a controller) pauses. Best scores are kept in settings.cfg.
 ##
 ## The screen is built in code: a top bar, the board (snake_board.gd) and
-## three pop-ups (ready, paused, game over). The rules are in snake_rules.gd.
+## four pop-ups (ready, paused, game over, level complete). The rules are in snake_rules.gd.
 
-enum State { READY, PLAYING, PAUSED, OVER }
+enum State { READY, PLAYING, PAUSED, OVER, CLEARED }
 
 const BOARD_SCRIPT := preload("res://scripts/snake_board.gd")
+const SNAKE_MENU_SCENE := "res://scenes/snake_menu.tscn"
 const BACKGROUND := Color("1e3320")
 const GOLD := Color(1, 0.84, 0.3)
 const CRASH_PAUSE := 0.8 # seconds to see the crash before the game over box
@@ -35,6 +38,8 @@ var pause_box: Control
 var over_box: Control
 var over_score: Label
 var over_note: Label
+var clear_box: Control
+var title_label: Label
 
 var _step_timer := 0.0
 var _crash_timer := 0.0
@@ -43,7 +48,12 @@ var _crash_timer := 0.0
 func _ready() -> void:
 	Game.in_game = false
 	Sound.play_music("village")
-	best = int(Prefs.get_value(GameSettings.SNAKE_BEST_KEY, 0))
+	rules.use_layout(SnakeMode.layout())
+	rules.wrap_walls = SnakeMode.wrap_walls()
+	rules.speed_scale *= GameSettings.SNAKE_SPEEDS[SnakeMode.speed()]
+	rules.bonus_enabled = SnakeMode.bonus_fruit()
+	var key := SnakeMode.best_key()
+	best = int(Prefs.get_value(key, 0)) if key != "" else 0
 	_build_screen()
 	_restart()
 
@@ -73,9 +83,10 @@ func _set_state(new_state: State) -> void:
 	ready_box.visible = state == State.READY
 	pause_box.visible = state == State.PAUSED
 	over_box.visible = state == State.OVER and _crash_timer <= 0.0
+	clear_box.visible = state == State.CLEARED
 	# While steering, the controller's menu frame is switched off so the d-pad
 	# only moves the snake. The pop-ups with buttons switch it back on.
-	Pad.enabled = state == State.PAUSED or state == State.OVER
+	Pad.enabled = state == State.PAUSED or state == State.OVER or state == State.CLEARED
 	if state == State.PAUSED:
 		pause_box.get_node("%Resume").grab_focus.call_deferred()
 
@@ -88,6 +99,9 @@ func _process(delta: float) -> void:
 		return
 	if state != State.PLAYING:
 		return
+	if rules.has_bonus():
+		rules.advance(delta)
+		board.queue_redraw() # the bonus fruit's ring runs down
 	_step_timer += delta
 	while state == State.PLAYING and _step_timer >= rules.step_time():
 		_step_timer -= rules.step_time()
@@ -100,6 +114,12 @@ func _do_step() -> void:
 		SnakeRules.Result.ATE:
 			Sound.play("coin_clink", true)
 			_update_labels()
+		SnakeRules.Result.ATE_BONUS:
+			Sound.play("stone_ward_shimmer")
+			_update_labels()
+		SnakeRules.Result.CLEARED:
+			Sound.play("away_fanfare")
+			_level_cleared()
 		SnakeRules.Result.FILLED_BOARD:
 			Sound.play("away_fanfare")
 			_game_over()
@@ -111,10 +131,11 @@ func _do_step() -> void:
 
 
 func _game_over() -> void:
-	if rules.apples_eaten > best:
-		best = rules.apples_eaten
+	var key := SnakeMode.best_key()
+	if key != "" and rules.score > best:
+		best = rules.score
 		new_best = true
-		Prefs.set_value(GameSettings.SNAKE_BEST_KEY, best)
+		Prefs.set_value(key, best)
 	_update_labels()
 	_crash_timer = CRASH_PAUSE
 	_set_state(State.OVER)
@@ -122,11 +143,16 @@ func _game_over() -> void:
 
 func _show_game_over() -> void:
 	_crash_timer = 0.0
-	over_score.text = "Score %d   ·   Length %d" % [rules.apples_eaten, rules.length()]
+	if rules.goal > 0:
+		over_score.text = "Score %d of %d   ·   Length %d" % [rules.score, rules.goal, rules.length()]
+	else:
+		over_score.text = "Score %d   ·   Length %d" % [rules.score, rules.length()]
 	if rules.apple.x < 0:
 		over_note.text = "You filled the whole garden!"
 	elif new_best:
 		over_note.text = "New best score!"
+	elif rules.goal > 0:
+		over_note.text = "%d more to clear the level" % (rules.goal - rules.score)
 	else:
 		over_note.text = "Best: %d" % best
 	if new_best:
@@ -135,9 +161,33 @@ func _show_game_over() -> void:
 	over_box.get_node("%PlayAgain").grab_focus.call_deferred()
 
 
+## A level's goal is reached: open the next level and show the box.
+func _level_cleared() -> void:
+	SnakeMode.unlock_after(SnakeMode.level)
+	_update_labels()
+	var next_button: Button = clear_box.get_node("%NextLevel")
+	next_button.visible = SnakeMode.has_next_level()
+	var text: Label = clear_box.get_node("%Text")
+	if SnakeMode.has_next_level():
+		text.text = "Level %d is open." % (SnakeMode.level + 1)
+	else:
+		text.text = "You've cleared every level!"
+	_set_state(State.CLEARED)
+	(next_button if next_button.visible else clear_box.get_node("%PlayAgain")).grab_focus.call_deferred()
+
+
+func _next_level() -> void:
+	SnakeMode.level += 1
+	get_tree().reload_current_scene()
+
+
 func _update_labels() -> void:
-	score_label.text = "Score  %d" % rules.apples_eaten
-	best_label.text = "Best  %d" % maxi(best, rules.apples_eaten)
+	if rules.goal > 0:
+		score_label.text = "Score  %d / %d" % [rules.score, rules.goal]
+		best_label.hide()
+	else:
+		score_label.text = "Score  %d" % rules.score
+		best_label.text = "Best  %d" % maxi(best, rules.score)
 
 
 # --- Input ---
@@ -182,8 +232,8 @@ func _direction_of(event: InputEvent) -> Vector2i:
 func pad_back() -> void:
 	if state == State.PAUSED:
 		_resume()
-	elif state == State.OVER:
-		_to_all_games()
+	elif state == State.OVER or state == State.CLEARED:
+		_to_snake_menu()
 
 
 func _resume() -> void:
@@ -191,9 +241,9 @@ func _resume() -> void:
 	_set_state(State.PLAYING if started else State.READY)
 
 
-func _to_all_games() -> void:
+func _to_snake_menu() -> void:
 	Pad.enabled = true
-	get_tree().change_scene_to_file(GameSettings.START_MENU_SCENE)
+	get_tree().change_scene_to_file(SNAKE_MENU_SCENE)
 
 
 # --- Building the screen ---
@@ -214,8 +264,8 @@ func _build_screen() -> void:
 	bar.size = Vector2(board_size.x, 48)
 	bar.add_theme_constant_override("separation", 28)
 	add_child(bar)
-	var title := _label("Snake", 34, GOLD)
-	bar.add_child(title)
+	title_label = _label(SnakeMode.title(), 34, GOLD)
+	bar.add_child(title_label)
 	var hint := _label("Arrows, WASD or d-pad to steer   ·   Esc or Start to pause", 16, Color(0.8, 0.85, 0.75))
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -232,17 +282,30 @@ func _build_screen() -> void:
 	board.size = board_size
 	add_child(board)
 
-	ready_box = _make_popup("Ready?", "Press a direction to start.\nEat the apples to grow. Go off one edge to come back on the other side, but don't hit your own tail." if rules.wrap_walls else "Press a direction to start.\nEat the apples to grow, and don't hit the walls or your own tail.", [])
-	pause_box = _make_popup("Paused", "", [["Resume", _resume], ["Restart", _restart], ["All games", _to_all_games]])
-	over_box = _make_popup("Game over", "", [["Play again", _restart], ["All games", _to_all_games]])
+	ready_box = _make_popup(SnakeMode.title() if SnakeMode.mode != "normal" else "Ready?", _ready_text(), [])
+	pause_box = _make_popup("Paused", "", [["Resume", _resume], ["Restart", _restart], ["Snake menu", _to_snake_menu]])
+	over_box = _make_popup("Game over", "", [["Play again", _restart], ["Snake menu", _to_snake_menu]])
+	clear_box = _make_popup("Level complete!", "", [["Next level", _next_level], ["Play again", _restart], ["Snake menu", _to_snake_menu]])
 	over_score = over_box.get_node("%Text")
 	over_note = _label("", 24, GOLD)
 	over_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var over_column: Node = over_score.get_parent()
 	over_column.add_child(over_note)
 	over_column.move_child(over_note, over_score.get_index() + 1)
-	for box in [ready_box, pause_box, over_box]:
+	for box in [ready_box, pause_box, over_box, clear_box]:
 		add_child(box)
+
+
+func _ready_text() -> String:
+	var lines: Array[String] = ["Press a direction to start."]
+	if rules.goal > 0:
+		lines.append("Score %d points to clear this level." % rules.goal)
+	lines.append("Eat apples to grow. Golden pears are worth %d, but only for a few seconds." % GameSettings.SNAKE_BONUS_POINTS if rules.bonus_enabled else "Eat apples to grow.")
+	if rules.wrap_walls:
+		lines.append("Go off an open edge to come back on the other side. Don't hit stone walls or your own tail.")
+	else:
+		lines.append("Don't hit the walls or your own tail.")
+	return "\n".join(lines)
 
 
 ## A dimmed screen with a card in the middle: a heading, some text and buttons.
@@ -270,7 +333,7 @@ func _make_popup(heading: String, text: String, buttons: Array) -> Control:
 	style.set_corner_radius_all(12)
 	style.set_content_margin_all(28)
 	card.add_theme_stylebox_override("panel", style)
-	card.custom_minimum_size = Vector2(440, 0)
+	card.custom_minimum_size = Vector2(520, 0)
 	centre.add_child(card)
 
 	var column := VBoxContainer.new()
@@ -286,7 +349,7 @@ func _make_popup(heading: String, text: String, buttons: Array) -> Control:
 	body.unique_name_in_owner = true
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size = Vector2(380, 0)
+	body.custom_minimum_size = Vector2(460, 0)
 	column.add_child(body)
 	body.owner = popup
 

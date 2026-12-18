@@ -13,6 +13,12 @@ const APPLE := Color("d9483b")
 const APPLE_LIGHT := Color("f07a6a")
 const LEAF := Color("3e8e4a")
 const STEM := Color("64402a")
+const STONE := Color("a3a19a")
+const STONE_LIGHT := Color("c9c6bd")
+const STONE_DARK := Color("75736d")
+const PEAR := Color("ffc93c")
+const PEAR_LIGHT := Color("ffe79a")
+const BONUS_RING := Color(1, 0.95, 0.6)
 
 var rules: SnakeRules
 ## True after the snake crashes: its head turns red.
@@ -35,7 +41,9 @@ func _draw() -> void:
 		for x in rules.columns:
 			if (x + y) % 2 == 1:
 				draw_rect(_square(Vector2i(x, y)), GRASS_DARK)
+	_draw_walls()
 	_draw_apple()
+	_draw_bonus()
 	_draw_snake()
 
 
@@ -53,6 +61,37 @@ func _draw_apple() -> void:
 	draw_circle(centre - Vector2(r, r) * 0.35, r * 0.3, APPLE_LIGHT)
 	draw_line(centre + Vector2(0, -r), centre + Vector2(2, -r - 6), STEM, 3.0)
 	draw_circle(centre + Vector2(6, -r - 5), 3.5, LEAF)
+
+
+# Stone blocks for the walls of levels and the maze.
+func _draw_walls() -> void:
+	for square: Vector2i in rules.walls:
+		var rect := _square(square)
+		draw_rect(rect, STONE_DARK)
+		draw_rect(rect.grow(-2), STONE)
+		draw_rect(Rect2(rect.position + Vector2(4, 4), Vector2(_cell * 0.45, _cell * 0.25)), STONE_LIGHT)
+		draw_rect(rect, EDGE, false, 1.5)
+
+
+# The bonus fruit: a golden pear with a ring round it that runs down as its
+# time does. It blinks in its last 2 seconds.
+func _draw_bonus() -> void:
+	if not rules.has_bonus():
+		return
+	var left := rules.bonus_time_left
+	if left < 2.0 and fmod(left, 0.3) < 0.12:
+		return
+	var centre := (Vector2(rules.bonus) + Vector2(0.5, 0.55)) * _cell
+	var r := _cell * 0.3
+	var share := clampf(left / GameSettings.SNAKE_BONUS_TIME, 0.0, 1.0)
+	draw_arc(centre - Vector2(0, _cell * 0.05), _cell * 0.5, -PI / 2, -PI / 2 + TAU * share, 32, BONUS_RING, 3.0, true)
+	# Pear: a big round bottom and a smaller top.
+	draw_circle(centre + Vector2(0, r * 0.3), r + 2.5, EDGE)
+	draw_circle(centre - Vector2(0, r * 0.45), r * 0.68 + 2.5, EDGE)
+	draw_circle(centre + Vector2(0, r * 0.3), r, PEAR)
+	draw_circle(centre - Vector2(0, r * 0.45), r * 0.68, PEAR)
+	draw_circle(centre + Vector2(-r * 0.35, 0), r * 0.25, PEAR_LIGHT)
+	draw_line(centre - Vector2(0, r * 1.1), centre - Vector2(-2, r * 1.6), STEM, 3.0)
 
 
 func _draw_snake() -> void:
