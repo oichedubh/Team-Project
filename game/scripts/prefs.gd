@@ -64,6 +64,13 @@ func set_value(key: String, value: Variant) -> void:
 	save()
 
 
+## Sets several values with a single write to the file.
+func set_values(values: Dictionary) -> void:
+	for key: String in values:
+		_config.set_value("player", key, values[key])
+	save()
+
+
 # --- Volume ---
 
 func volume(id: String) -> int:

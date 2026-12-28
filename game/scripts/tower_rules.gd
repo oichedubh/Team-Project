@@ -5,13 +5,17 @@ extends RefCounted
 ## tower_game.gd calls step() every frame; tower_board.gd draws what's here.
 ## All the numbers are in game_settings.gd under "Game 5: The Tower".
 
-enum Event { SHOT, HIT, KILLED, TOWER_HIT, WAVE_STARTED, BOSS_ARRIVED, WAVE_SURVIVED, FREE_UPGRADE, GAME_OVER }
+enum Event { SHOT, HIT, KILLED, TOWER_HIT, WAVE_STARTED, BOSS_ARRIVED, WAVE_SURVIVED, FREE_UPGRADE, SECOND_WIND, GAME_OVER }
 
 const MAX_STEP := 1.0 / 30.0 # longer steps are cut up, so fast speeds stay accurate
 
 ## Workshop levels (permanent) and levels bought this run, by upgrade id.
 var workshop := {}
 var bought := {}
+## Lab levels (permanent), and this run's equipped cards with their levels.
+var labs := {}
+var cards := {}
+var second_wind_used := false
 
 var wave := 1
 var wave_time := 0.0 # seconds into this wave
@@ -55,7 +59,8 @@ func new_run() -> void:
 	for id in GameSettings.TOWER_UPGRADES:
 		bought[id] = 0
 	health = value("health")
-	cash = GameSettings.TOWER_START_CASH
+	second_wind_used = false
+	cash = GameSettings.TOWER_START_CASH + GameSettings.TOWER_LABS["start_cash"]["step"] * int(labs.get("start_cash", 0))
 	coins_earned = 0.0
 	kills = 0
 	over = false
@@ -74,8 +79,28 @@ func level(id: String) -> int:
 	return int(workshop.get(id, 0)) + int(bought.get(id, 0))
 
 
+## What an upgrade is worth now, with Lab research and cards.
 func value(id: String) -> float:
-	return GameSettings.tower_value(id, level(id))
+	return value_at(id, level(id))
+
+
+func value_at(id: String, at_level: int) -> float:
+	var amount := GameSettings.tower_value(id, at_level)
+	if labs.has(id):
+		amount *= 1.0 + GameSettings.TOWER_LABS[id]["step"] * labs[id]
+	for card: String in cards:
+		var info: Dictionary = GameSettings.TOWER_CARDS[card]
+		if info["changes"] == id:
+			if info["how"] == "times":
+				amount *= GameSettings.tower_card_value(card, cards[card])
+			else:
+				amount += GameSettings.tower_card_value(card, cards[card])
+	return amount
+
+
+## The value of a special card, or 0 when it isn't equipped.
+func card_value(card: String) -> float:
+	return GameSettings.tower_card_value(card, cards[card]) if cards.has(card) else 0.0
 
 
 func is_maxed(id: String) -> bool:
@@ -132,6 +157,9 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	_step_wave(delta, events)
 	_step_enemies(delta, events)
 	_step_spits(delta, events)
+	if health <= 0.0 and cards.has("second_wind") and not second_wind_used:
+		_second_wind()
+		events.append(Event.SECOND_WIND)
 	if health <= 0.0:
 		health = 0.0
 		over = true
@@ -140,6 +168,71 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	health = minf(value("health"), health + value("regen") * delta)
 	_step_shooting(delta, events)
 	_step_bolts(delta, events)
+
+
+func _second_wind() -> void:
+	second_wind_used = true
+	health = value("health") * card_value("second_wind")
+	spits.clear()
+	for enemy in enemies:
+		var away: Vector2 = enemy["pos"] - centre()
+		enemy["pos"] += away.normalized() * GameSettings.TOWER_SECOND_WIND_PUSH
+
+
+# --- Saving a run in progress ---
+
+const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
+
+
+## Everything needed to carry this run on later. Bolts in the air are left
+## out; the tower just shoots again.
+func save_run() -> Dictionary:
+	var saved := {"bought": bought.duplicate(), "cards": cards.duplicate(), "enemies": enemies.duplicate(true), "spits": spits.duplicate(true), "to_spawn": Array(_to_spawn)}
+	for key: String in _SAVED:
+		saved[key] = get(key)
+	for enemy: Dictionary in saved["enemies"]:
+		enemy["incoming"] = 0.0
+	return saved
+
+
+## Whether a save has everything load_run() needs.
+static func is_good_save(saved: Dictionary) -> bool:
+	for key: String in _SAVED:
+		if not (saved.get(key) is float or saved.get(key) is int or saved.get(key) is bool):
+			return false
+	for key in ["bought", "cards"]:
+		if not saved.get(key) is Dictionary:
+			return false
+	for key in ["enemies", "spits", "to_spawn"]:
+		if not saved.get(key) is Array:
+			return false
+	for id in saved["cards"]:
+		if not GameSettings.TOWER_CARDS.has(id):
+			return false
+	for kind in saved["to_spawn"]:
+		if not GameSettings.TOWER_ENEMIES.has(kind):
+			return false
+	for enemy in saved["enemies"]:
+		if not enemy is Dictionary or not GameSettings.TOWER_ENEMIES.has(enemy.get("kind")) \
+				or not enemy.has_all(["pos", "health", "max_health", "damage", "speed", "size", "stop", "cash", "hit_timer", "incoming", "flash"]):
+			return false
+	for spit in saved["spits"]:
+		if not spit is Dictionary or not spit.has_all(["pos", "damage"]):
+			return false
+	return saved["health"] > 0.0 and saved["wave"] >= 1
+
+
+## Carries on a run from save_run().
+func load_run(saved: Dictionary) -> void:
+	new_run()
+	for id in bought:
+		bought[id] = int(saved["bought"].get(id, 0))
+	cards = saved["cards"].duplicate()
+	for key: String in _SAVED:
+		set(key, saved[key])
+	enemies.assign(saved["enemies"].duplicate(true))
+	spits.assign(saved["spits"].duplicate(true))
+	_to_spawn.assign(saved["to_spawn"])
 
 
 # --- Waves ---
@@ -233,7 +326,10 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 		var stop := maxf(enemy["stop"], GameSettings.TOWER_RADIUS + enemy["size"])
 		var distance := to_tower.length()
 		if distance > stop + 0.01:
-			enemy["pos"] += to_tower / distance * minf(enemy["speed"] * delta, distance - stop)
+			var pace: float = enemy["speed"]
+			if cards.has("cold_ring") and _distance(enemy) <= value("range"):
+				pace *= 1.0 - card_value("cold_ring")
+			enemy["pos"] += to_tower / distance * minf(pace * delta, distance - stop)
 			continue
 		if enemy["hit_timer"] > 0.0:
 			continue

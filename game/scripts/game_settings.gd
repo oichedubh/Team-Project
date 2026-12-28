@@ -211,10 +211,58 @@ const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.0
 const TOWER_MULTISHOT := 3 # targets hit by a multishot
 const TOWER_KNOCKBACK := 45.0 # pixels, divided by the enemy's mass
 const TOWER_INTEREST_LIMIT := 40.0 # most cash one wave's interest can pay, times the wave number
-const TOWER_SPEEDS := [1.0, 1.5, 2.0, 3.0] # game speeds, changed with - and +
-const TOWER_BEST_KEY := "tower_best_wave" # these three are kept in settings.cfg
+const TOWER_SPEEDS := [1.0, 1.5, 2.0, 3.0, 4.0, 5.0] # game speeds, changed with - and +
+const TOWER_AUTOSAVE := 10.0 # seconds between saves of a run in progress
+const TOWER_BEST_KEY := "tower_best_wave" # these are all kept in settings.cfg
 const TOWER_COINS_KEY := "tower_coins"
 const TOWER_WORKSHOP_KEY := "tower_workshop"
+const TOWER_LAB_KEY := "tower_lab"
+const TOWER_CARDS_KEY := "tower_cards"
+const TOWER_RUN_KEY := "tower_run"
+# The Lab: research costs coins and takes real time, even with the game closed.
+# Each level adds "step": a share on top of the upgrade with the same id (0.02 is
+# +2%), except start_cash (dollars) and lab_speed (research is that much
+# faster). Coins and time both grow with each level.
+const TOWER_LAB_TIME := 300.0 # seconds for a first level
+const TOWER_LAB_TIME_GROWTH := 1.2
+const TOWER_LAB_TIME_MAX := 86400.0 # never more than a day
+const TOWER_LAB_COIN_GROWTH := 1.25
+const TOWER_LAB_SLOTS := [0, 200, 2000] # coins for each research slot; the first is free
+const TOWER_LABS := {
+	"damage": {"name": "Damage", "step": 0.02, "max": 30, "coins": 30, "tip": "More damage from every bolt."},
+	"attack_speed": {"name": "Attack speed", "step": 0.01, "max": 30, "coins": 40, "tip": "Shots come faster."},
+	"health": {"name": "Health", "step": 0.02, "max": 30, "coins": 30, "tip": "The tower can take more damage."},
+	"regen": {"name": "Health regen", "step": 0.02, "max": 30, "coins": 30, "tip": "The tower repairs itself faster."},
+	"cash_bonus": {"name": "Cash", "step": 0.02, "max": 30, "coins": 40, "tip": "Enemies drop more cash."},
+	"coin_bonus": {"name": "Coins", "step": 0.02, "max": 30, "coins": 50, "tip": "You earn more coins."},
+	"start_cash": {"name": "Starting cash", "step": 20.0, "max": 30, "coins": 25, "tip": "Every run starts with more cash."},
+	"lab_speed": {"name": "Lab speed", "step": 0.05, "max": 20, "coins": 60, "tip": "New research finishes sooner."},
+}
+# Cards: every Overlord you beat drops one. Copies of the same card level it
+# up. Equipped cards work for a whole run. "changes" is the upgrade a card
+# affects: "times" cards multiply it and "plus" cards add to it. The value is
+# base + step for each level after the first.
+const TOWER_CARD_SLOTS := [0, 0, 150, 1000, 5000] # coins for each card slot; the first two are free
+const TOWER_CARD_COPIES := [1, 3, 6, 10, 15] # copies needed for levels 1 to 5
+const TOWER_CARD_SPARE_COINS := 25 # paid for a copy of a card that's at its top level
+const TOWER_CARD_RARITIES := {
+	"common": {"name": "Common", "weight": 70.0, "colour": Color("7fb2ff")},
+	"rare": {"name": "Rare", "weight": 24.0, "colour": Color("c07bff")},
+	"epic": {"name": "Epic", "weight": 6.0, "colour": Color("ffb03b")},
+}
+const TOWER_CARDS := {
+	"keen_edge": {"name": "Keen edge", "rarity": "common", "changes": "damage", "how": "times", "base": 1.2, "step": 0.1, "tip": "Multiplies Damage."},
+	"thick_walls": {"name": "Thick walls", "rarity": "common", "changes": "health", "how": "times", "base": 1.2, "step": 0.1, "tip": "Multiplies Health."},
+	"fresh_mortar": {"name": "Fresh mortar", "rarity": "common", "changes": "regen", "how": "times", "base": 1.3, "step": 0.15, "tip": "Multiplies Health regen."},
+	"quick_hands": {"name": "Quick hands", "rarity": "common", "changes": "attack_speed", "how": "times", "base": 1.1, "step": 0.05, "tip": "Multiplies Attack speed."},
+	"deep_pockets": {"name": "Deep pockets", "rarity": "common", "changes": "cash_bonus", "how": "times", "base": 1.2, "step": 0.1, "tip": "Multiplies the cash enemies drop."},
+	"spyglass": {"name": "Spyglass", "rarity": "rare", "changes": "range", "how": "times", "base": 1.1, "step": 0.04, "tip": "Multiplies Range."},
+	"weak_spots": {"name": "Weak spots", "rarity": "rare", "changes": "crit_chance", "how": "plus", "base": 0.05, "step": 0.03, "tip": "Adds to Critical chance."},
+	"treasure_map": {"name": "Treasure map", "rarity": "rare", "changes": "coin_bonus", "how": "times", "base": 1.15, "step": 0.05, "tip": "Multiplies the coins you earn."},
+	"second_wind": {"name": "Second wind", "rarity": "epic", "changes": "", "how": "share", "base": 0.3, "step": 0.1, "tip": "Once a run, when the tower would fall, it pushes everything back and recovers this share of its health."},
+	"cold_ring": {"name": "Cold ring", "rarity": "epic", "changes": "", "how": "share", "base": 0.12, "step": 0.04, "tip": "Enemies inside the tower's range move this much slower."},
+}
+const TOWER_SECOND_WIND_PUSH := 120.0 # pixels
 # Enemies. health, damage, speed and cash multiply the wave's numbers. "chance"
 # is the share of each wave's enemies, in percent, as [wave, value] points;
 # Drifters are whatever is left over. "mass" is how hard it is to push back.
@@ -268,10 +316,9 @@ static func tower_coin_cost(id: String, bought: int) -> int:
 	return ceili(TOWER_UPGRADES[id]["coins"] * pow(TOWER_UPGRADES[id]["growth"], bought))
 
 
-## "15", "1.08/s", "5%", "x1.20" or "$9".
-static func tower_value_text(id: String, level: int) -> String:
-	var value := tower_value(id, level)
-	match TOWER_UPGRADES[id]["format"]:
+## Writes a value the way an upgrade shows it: "15", "1.08/s", "5%", "×1.20" or "$9".
+static func tower_format(value: float, format: String) -> String:
+	match format:
 		"per_second":
 			return ("%.2f/s" % value) if value < 100.0 else format_number(value) + "/s"
 		"percent":
@@ -281,6 +328,50 @@ static func tower_value_text(id: String, level: int) -> String:
 		"cash":
 			return "$" + format_number(value)
 	return format_number(value)
+
+
+static func tower_value_text(id: String, level: int) -> String:
+	return tower_format(tower_value(id, level), TOWER_UPGRADES[id]["format"])
+
+
+## Coins for the next level of some research.
+static func tower_lab_cost(id: String, level: int) -> int:
+	return ceili(TOWER_LABS[id]["coins"] * pow(TOWER_LAB_COIN_GROWTH, level))
+
+
+## Seconds the next level takes, with this many levels of Lab speed.
+static func tower_lab_time(level: int, lab_speed: int) -> float:
+	var time := minf(TOWER_LAB_TIME_MAX, TOWER_LAB_TIME * pow(TOWER_LAB_TIME_GROWTH, level))
+	return time / (1.0 + TOWER_LABS["lab_speed"]["step"] * lab_speed)
+
+
+static func tower_lab_text(id: String, level: int) -> String:
+	var amount: float = TOWER_LABS[id]["step"] * level
+	return "+$%d" % roundi(amount) if id == "start_cash" else "+%d%%" % roundi(amount * 100.0)
+
+
+## Card level from the number of copies found; 0 means not found yet.
+static func tower_card_level(copies: int) -> int:
+	return TOWER_CARD_COPIES.filter(func(needed: int) -> bool: return copies >= needed).size()
+
+
+static func tower_card_value(id: String, level: int) -> float:
+	return TOWER_CARDS[id]["base"] + TOWER_CARDS[id]["step"] * (level - 1)
+
+
+static func tower_card_text(id: String, level: int) -> String:
+	var value := tower_card_value(id, level)
+	if TOWER_CARDS[id]["how"] == "times":
+		return "×%.2f" % value
+	return "%s%d%%" % ["+" if TOWER_CARDS[id]["how"] == "plus" else "", roundi(value * 100.0)]
+
+
+## "4:05", "1h 20m" or "23h 59m".
+static func tower_time_text(seconds: float) -> String:
+	var whole := ceili(maxf(0.0, seconds))
+	if whole < 3600:
+		return "%d:%02d" % [whole / 60, whole % 60]
+	return "%dh %02dm" % [whole / 3600, whole % 3600 / 60]
 
 
 ## Reads a [wave, value] list. Between two points it follows a straight line,

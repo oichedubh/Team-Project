@@ -15,7 +15,7 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 | Money | Comes from | Buys | After the run |
 |-------|-----------|------|---------------|
 | **Cash** ($) | beating enemies, surviving waves, interest | upgrades for this run | gone |
-| **Coins** | sometimes from enemies, always from Overlords and survived waves | permanent upgrades in the **Workshop** | kept |
+| **Coins** | sometimes from enemies, always from Overlords and survived waves | permanent upgrades in the **Workshop**, research in the **Lab**, more card slots | kept |
 
 Workshop levels are where every later run starts. They don't make cash prices go up.
 
@@ -56,23 +56,56 @@ After wave 250 health and hits keep growing along the same curve, and the rest s
 
 Hover over an upgrade (or stop on it with a controller) to see what it does and its next value.
 
+## The Lab
+
+Research costs coins and takes real time. It carries on during runs and while the game is closed, and its bonus is permanent. You can start research at any time, even in the middle of a run.
+
+- 8 kinds: Damage, Health, Health regen, Cash and Coins (+2% a level), Attack speed (+1%), Starting cash (+$20) and Lab speed (research 5% faster). Each has 30 levels, except Lab speed with 20.
+- The first level takes 5 minutes. Each level takes 20% longer than the last, up to a day, and costs 25% more coins.
+- One piece of research runs at a time. A second slot costs 200 coins and a third 2,000.
+
+The Lab goes by the computer's clock, so moving the clock forward finishes research early. That's fine for a game you play by yourself.
+
+## Cards
+
+Every Overlord you beat drops one random card. Copies of the same card level it up: levels 2 to 5 need 3, 6, 10 and 15 copies in total. Spare copies after that pay 25 coins.
+
+Equip cards in the Workshop; they work for the whole run and can't be changed until it ends. You start with 2 slots. More cost 150, 1,000 and 5,000 coins, up to 5.
+
+| Card | Rarity | What it does | Level 1 | Level 5 |
+|------|--------|--------------|---------|---------|
+| **Keen edge** | common | Damage | ×1.20 | ×1.60 |
+| **Thick walls** | common | Health | ×1.20 | ×1.60 |
+| **Fresh mortar** | common | Health regen | ×1.30 | ×1.90 |
+| **Quick hands** | common | Attack speed | ×1.10 | ×1.30 |
+| **Deep pockets** | common | cash from enemies | ×1.20 | ×1.60 |
+| **Spyglass** | rare | Range | ×1.10 | ×1.26 |
+| **Weak spots** | rare | Critical chance | +5% | +17% |
+| **Treasure map** | rare | coins earned | ×1.15 | ×1.35 |
+| **Second wind** | epic | once a run, stops the tower falling, pushes enemies back and recovers some health | 30% | 70% |
+| **Cold ring** | epic | enemies in range move slower | 12% | 28% |
+
+A drop is common 70% of the time, rare 24% and epic 6%.
+
 ## Controls
 
 | Action | Keyboard / mouse | Controller |
 |--------|------------------|------------|
-| Buy an upgrade | click it, or 1 to 6 | d-pad or stick, then A |
+| Buy, research or equip | click it, or 1 to 9 and 0 | d-pad or stick, then A |
 | Change tab | click it, or Q / E | LB / RB |
-| Game speed (×1, ×1.5, ×2, ×3) | the - and + buttons or keys | X |
+| Game speed (×1, ×1.5, ×2, ×3, ×4, ×5) | the - and + buttons or keys | X |
 | Pause / carry on | Esc | Start (B also works) |
 
 ## Screens
 
-- **Workshop** (the game opens here): spend coins, then Start run.
+- **Workshop** (the game opens here): spend coins, research, equip cards, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one.
 - **Playing**: the field on the left, upgrades on the right.
-- **Paused**: Resume, Give up (back to the Workshop, coins kept), All games.
+- **Paused**: Resume, Workshop (the run is saved), Give up (ends the run, coins kept), All games (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or All games.
 
-Coins, Workshop levels and the best wave are saved in `settings.cfg`. A run itself isn't saved: leaving ends it, but its coins are kept.
+## Saving
+
+Everything is saved in `settings.cfg`, including one run in progress: its wave, enemies, health, cash, upgrades and cards. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Workshop and Lab upgrades you get while a run is saved also help that run.
 
 ## Tuning
 
@@ -82,15 +115,14 @@ All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower"
 godot --headless --path game -s res://tests/tower_balance.gd
 ```
 
-Three practice games with the current numbers: the first runs fall at the Overlords on waves 10 and 20, wave 30 comes around run 5 or 6, wave 100 around run 13 or 14 and wave 250 around runs 18 to 20. The Overlord waves are the walls it gets stuck at, as intended. To make that climb work with Ciaran's enemy numbers, Damage, Health and Health regen now gain an extra 1.5% a level instead of 3%.
+Three practice games with the current numbers: the first runs fall at the Overlords on waves 10 and 20, wave 30 comes around run 3 to 6, wave 100 around run 9 to 13 and wave 250 around run 12 to 16. The Overlord waves are the walls it gets stuck at, as intended. The practice player researches in the Lab and equips the cards it finds. Before those were added, wave 250 took 18 to 20 runs.
 
-A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about 50 minutes at ×3.
+A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about half an hour at ×5.
 
 ## Ideas for later
 
 - More enemy kinds, such as ones that shield others or heal by attacking.
 - A wave information screen showing the current enemy numbers.
-- Saving a run in progress, now that good runs are long.
 - Coins for time away, like Gatewarden.
 - Tougher tiers with better coin rewards, unlocked by reaching a wave.
 - Buying several levels at once.
