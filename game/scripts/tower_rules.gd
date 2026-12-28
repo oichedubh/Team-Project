@@ -160,18 +160,13 @@ static func is_boss_wave(number: int) -> bool:
 	return number % GameSettings.TOWER_BOSS_EVERY == 0
 
 
-## A random enemy kind that can appear on this wave, by weight.
+## A random enemy kind for this wave, by its share of the wave.
 func _pick_kind(number: int) -> String:
-	var total := 0.0
+	var roll := _rng.randf() * 100.0
 	for kind in GameSettings.TOWER_ENEMIES:
-		if number >= GameSettings.TOWER_ENEMIES[kind]["from"]:
-			total += GameSettings.TOWER_ENEMIES[kind]["weight"]
-	var roll := _rng.randf() * total
-	for kind in GameSettings.TOWER_ENEMIES:
-		if number >= GameSettings.TOWER_ENEMIES[kind]["from"]:
-			roll -= GameSettings.TOWER_ENEMIES[kind]["weight"]
-			if roll < 0.0:
-				return kind
+		roll -= GameSettings.tower_enemy_chance(kind, number)
+		if roll < 0.0:
+			return kind
 	return "drifter"
 
 
@@ -218,7 +213,7 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 	var enemy := {
 		"kind": kind, "pos": at, "health": full, "max_health": full,
 		"damage": GameSettings.tower_enemy_damage(wave) * float(info["damage"]),
-		"speed": float(info["speed"]), "size": float(info["size"]), "stop": float(info["stop"]),
+		"speed": GameSettings.tower_enemy_speed(kind, wave), "size": float(info["size"]), "stop": float(info["stop"]),
 		"cash": float(info["cash"]) * (1.0 + GameSettings.TOWER_CASH_GROWTH * (wave - 1)),
 		"hit_timer": 0.0, "incoming": 0.0, "flash": 0.0,
 	}
@@ -337,6 +332,6 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		var dealt := minf(bolt["damage"], target["health"])
 		_damage_enemy(target, bolt["damage"], bolt["critical"], events)
 		health = minf(value("health"), health + dealt * value("life_steal"))
-		if target["health"] > 0.0 and target["kind"] != "boss" and _rng.randf() < value("knockback"):
+		if target["health"] > 0.0 and _rng.randf() < value("knockback"):
 			var away: Vector2 = target["pos"] - centre()
-			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK
+			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK / GameSettings.TOWER_ENEMIES[target["kind"]]["mass"]

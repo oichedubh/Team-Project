@@ -135,6 +135,27 @@ func _wave_checks() -> void:
 	rules._begin_wave(10)
 	events = run_for(rules, 0.1)
 	check(events.has(TowerRules.Event.BOSS_ARRIVED) and rules.enemies.any(func(e: Dictionary) -> bool: return e["kind"] == "boss"), "the boss leads wave 10")
+	# Ciaran's targets: wave, then Drifter health, damage and speed, Dart speed,
+	# chances of Drifter, Dart, Brute and Spitter, and enemies in the wave.
+	for row in [[50, 477.46, 81.33, 1.03, 2.16, 82, 8, 7, 3, 17], [114, 6190.0, 543.8, 1.08, 2.63, 74, 10, 10, 6, 22],
+			[226, 84290.0, 3360.0, 1.17, 3.2, 69, 11, 13, 7, 26], [250, 142350.0, 4610.0, 1.21, 3.31, 67, 12, 14, 7, 28]]:
+		var number: int = row[0]
+		var unit := GameSettings.TOWER_SPEED_UNIT
+		var got := [GameSettings.tower_enemy_health(number), GameSettings.tower_enemy_damage(number),
+			GameSettings.tower_enemy_speed("drifter", number) / unit, GameSettings.tower_enemy_speed("dart", number) / unit,
+			GameSettings.tower_enemy_chance("drifter", number), GameSettings.tower_enemy_chance("dart", number),
+			GameSettings.tower_enemy_chance("brute", number), GameSettings.tower_enemy_chance("spitter", number),
+			GameSettings.tower_wave_enemies(number)]
+		var matches := true
+		for i in got.size():
+			matches = matches and is_equal_approx(got[i], row[i + 1])
+		check(matches, "wave %d matches its balance targets" % number)
+	var rising := true
+	for number in range(1, 400):
+		rising = rising and GameSettings.tower_enemy_health(number + 1) > GameSettings.tower_enemy_health(number) \
+			and GameSettings.tower_enemy_damage(number + 1) > GameSettings.tower_enemy_damage(number)
+	check(rising, "health and damage rise every wave, past 250 too")
+	check(GameSettings.tower_wave_enemies(1000) == 28 and is_equal_approx(GameSettings.tower_enemy_chance("drifter", 1000), 67), "the mix and number of enemies stay put after wave 250")
 	var early := {}
 	for i in 300:
 		early[rules._pick_kind(1)] = true
@@ -220,6 +241,14 @@ func _fight_checks() -> void:
 	pushed["health"] = 1e6
 	run_for(rules, 0.2)
 	check(pushed["pos"].distance_to(middle) > 100, "knockback pushes an enemy away")
+	rules = quiet_rules()
+	rules.bought["knockback"] = 100
+	var heavy := rules.spawn("boss", middle + Vector2(100, 0))
+	heavy["speed"] = 0.0
+	heavy["health"] = 1e6
+	run_for(rules, 0.2)
+	var push: float = heavy["pos"].distance_to(middle) - 100
+	check(push > 0.0 and push < 10.0, "an Overlord is so heavy it barely moves (%.1f)" % push)
 
 	rules = quiet_rules()
 	rules.health = 5

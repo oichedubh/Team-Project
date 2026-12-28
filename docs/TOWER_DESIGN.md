@@ -4,10 +4,10 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 
 ## A run
 
-- Enemies arrive for 20 seconds, then there's a 4-second breather, then the next wave starts whether or not the field is clear.
+- Enemies arrive for 26 seconds, then there's a 9-second breather, then the next wave starts whether or not the field is clear.
 - The tower shoots the nearest enemy inside the dashed ring (its range). It won't waste shots on an enemy that bolts in the air will already finish off.
 - Enemies that reach the tower hit it once a second. The run ends when its health reaches 0.
-- Each wave has more enemies (up to 45). Their health grows 13% a wave and their hits 11%.
+- Each wave has more and tougher enemies: see the wave table below.
 - Every 10th wave is led by an **Overlord**, the boss.
 
 ## Two kinds of money
@@ -21,13 +21,32 @@ Workshop levels are where every later run starts. They don't make cash prices go
 
 ## Enemies
 
-| Enemy | Looks like | From wave | What it does |
-|-------|-----------|-----------|--------------|
-| **Drifter** | orange square | 1 | the ordinary one |
-| **Dart** | yellow arrowhead | 3 | fast but weak |
-| **Brute** | purple hexagon | 6 | slow, 4 times the health, hits hard |
-| **Spitter** | green triangle | 12 | stops at a distance and shoots |
-| **Overlord** | big red star | every 10th | 16 times the health, can't be pushed back, drops 10 coins |
+All kinds hit equally hard. Speed 1 is 46 pixels a second.
+
+| Enemy | Looks like | From wave | Health | Speed | Mass | What it does |
+|-------|-----------|-----------|--------|-------|------|--------------|
+| **Drifter** | orange square | 1 | ×1 | ×1 | 1.05 | the ordinary one |
+| **Dart** | yellow arrowhead | 3 | ×1 | its own, about ×2 to ×2.7 | 1.05 | fast |
+| **Brute** | purple hexagon | 6 | ×5 | ×0.6 | 5.1 | slow and tough |
+| **Spitter** | green triangle | 12 | ×1 | ×1.2 | 1.05 | stops at a distance and shoots |
+| **Overlord** | big red star | every 10th | ×20 | ×0.4 | 13 | the boss, drops 10 coins |
+
+Mass is how hard an enemy is to push: knockback moves it 45 pixels divided by its mass.
+
+### Wave table
+
+Waves 50, 114, 226 and 250 are Ciaran's balance targets (28 Dec). The game fills in the waves between them smoothly.
+
+| Wave | Health | Hit | Drifter speed | Dart speed | Drifter / Dart / Brute / Spitter | Enemies |
+|------|--------|-----|---------------|------------|----------------------------------|---------|
+| 1 | 2 | 1 | 1.00 | 2.00 | 100 / 0 / 0 / 0% | 8 |
+| 10 | 22 | 8 | 1.01 | 2.03 | 98 / 1 / 1 / 0% | 10 |
+| 50 | 477 | 81 | 1.03 | 2.16 | 82 / 8 / 7 / 3% | 17 |
+| 114 | 6,190 | 544 | 1.08 | 2.63 | 74 / 10 / 10 / 6% | 22 |
+| 226 | 84,290 | 3,360 | 1.17 | 3.20 | 69 / 11 / 13 / 7% | 26 |
+| 250 | 142,350 | 4,610 | 1.21 | 3.31 | 67 / 12 / 14 / 7% | 28 |
+
+After wave 250 health and hits keep growing along the same curve, and the rest stays as it is.
 
 ## Upgrades
 
@@ -57,16 +76,21 @@ Coins, Workshop levels and the best wave are saved in `settings.cfg`. A run itse
 
 ## Tuning
 
-All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower". To see how a change affects difficulty, run the practice player, which plays 15 runs in a row and prints how far each got:
+All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower". To see how a change affects difficulty, run the practice player, which plays 20 runs in a row and prints how far each got:
 
 ```
 godot --headless --path game -s res://tests/tower_balance.gd
 ```
 
-With the current numbers it reaches wave 10 to 20 in its first few runs (4 to 8 minutes each at ×1), wave 30 around run 5 or 6 and wave 60 around run 15. The Overlord waves are the walls it gets stuck at, as intended.
+Three practice games with the current numbers: the first runs fall at the Overlords on waves 10 and 20, wave 30 comes around run 5 or 6, wave 100 around run 13 or 14 and wave 250 around runs 18 to 20. The Overlord waves are the walls it gets stuck at, as intended. To make that climb work with Ciaran's enemy numbers, Damage, Health and Health regen now gain an extra 1.5% a level instead of 3%.
+
+A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about 50 minutes at ×3.
 
 ## Ideas for later
 
+- More enemy kinds, such as ones that shield others or heal by attacking.
+- A wave information screen showing the current enemy numbers.
+- Saving a run in progress, now that good runs are long.
 - Coins for time away, like Gatewarden.
 - Tougher tiers with better coin rewards, unlocked by reaching a wave.
 - Buying several levels at once.
