@@ -150,3 +150,20 @@ Made by `python3 tools/sound/make_runestack_sounds.py` (all synthesised, no samp
 - `sounds/music_runestack_loop.ogg`: Runestack's music, an original cheerful puzzle tune in A minor (marimba lead, harp arpeggios, bass and light drums, 132 BPM, 16 bars, about 29 s, loops).
 
 Runestack also reuses Gatewarden's `upgrade_ding` (buttons and level up), `hit_thwack` (game over) and `away_fanfare` (new best score).
+
+## Game 5: The Tower
+
+Made by `python3 tools/art/make_tower_art.py`:
+
+- `ui/tower_box.png` (608 × 360): The Tower's picture on box 5 of the start menu, the glowing eight-sided tower in its range ring with shapes closing in.
+
+The play area (tower, enemies, bolts, bursts) is drawn in code by `game/scripts/tower_board.gd`, in the same colours.
+
+Made by `python3 tools/sound/make_tower_sounds.py` (all synthesised, no samples):
+
+- `sounds/tower_shot.wav`: a soft, short zap when the tower shoots.
+- `sounds/tower_pop.wav`: a bubbly pop when an enemy bursts.
+- `sounds/tower_hurt.wav`: a low thud when the tower is hit.
+- `sounds/music_tower_loop.ogg`: The Tower's music, an original calm space tune in D minor (warm chords, pulsing bass, sparse bells, 100 BPM, 16 bars, about 38 s, loops).
+
+The Tower also reuses Gatewarden's `upgrade_ding` (buttons and upgrades), `boss_war_horn` (an Overlord arrives), `smoke_poof` (the tower falls) and `away_fanfare` (new best wave).

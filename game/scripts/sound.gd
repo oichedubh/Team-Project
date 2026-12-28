@@ -17,6 +17,9 @@ const EFFECTS := {
 	"fire_flask": preload("res://assets/sounds/fire_flask.wav"),
 	"stone_ward_shimmer": preload("res://assets/sounds/stone_ward_shimmer.wav"),
 	"away_fanfare": preload("res://assets/sounds/away_fanfare.wav"),
+	"tower_shot": preload("res://assets/sounds/tower_shot.wav"),
+	"tower_pop": preload("res://assets/sounds/tower_pop.wav"),
+	"tower_hurt": preload("res://assets/sounds/tower_hurt.wav"),
 }
 ## Music tracks, by name, for play_music(). Each is set to loop in its
 ## Import settings. "volume_db" evens out how loud they sound, and keeps
@@ -25,6 +28,7 @@ const MUSIC_TRACKS := {
 	"village": {"stream": preload("res://assets/sounds/music_village_loop.ogg"), "volume_db": -8.0},
 	"menu": {"stream": preload("res://assets/sounds/music_menu_loop.ogg"), "volume_db": -14.0},
 	"runestack": {"stream": preload("res://assets/sounds/music_runestack_loop.ogg"), "volume_db": -12.0},
+	"tower": {"stream": preload("res://assets/sounds/music_tower_loop.ogg"), "volume_db": -12.0},
 }
 const MUSIC_FADE_TIME := 1.2 # seconds to crossfade from one track to the next
 const SILENT_DB := -60.0

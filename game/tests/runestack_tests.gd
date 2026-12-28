@@ -331,6 +331,6 @@ func _start_menu_checks() -> void:
 	var box_4: Button = grid.get_child(3)
 	check(grid.get_child_count() == 9, "the start menu still has 9 boxes")
 	check(not box_4.disabled and box_4.tooltip_text == "Play Runestack", "box 4 on the start menu is Runestack, and unlocked")
-	check(range(4, 9).all(func(i: int) -> bool: return grid.get_child(i).disabled), "boxes 5 to 9 are still locked")
+	check(range(5, 9).all(func(i: int) -> bool: return grid.get_child(i).disabled), "boxes 6 to 9 are still locked")
 	menu.queue_free()
 	await process_frame
