@@ -9,7 +9,7 @@ class_name GameSettings
 const GAME_TITLE := "Gatewarden"
 
 # --- Start menu: a 3 by 3 grid of game boxes. Box 1 is Gatewarden, box 2 is
-# Snake, box 3 is Brick Smash and box 4 is Runestack; the rest are locked until more games are made.
+# Snake, box 3 is Brick Smash, box 4 is Runestack and box 5 is The Tower; the rest are locked until more games are made.
 # Add a game by adding a line here. A game goes in the box after the one
 # before it, unless its line says which box ("box": 4).
 const START_MENU_TITLE := "Choose a game"
@@ -20,6 +20,7 @@ const START_MENU_GAMES := [
 	{"name": "Snake", "scene": "res://scenes/snake_menu.tscn", "picture": "res://assets/images/ui/snake_box.png"},
 	{"name": "Brick Smash", "scene": "res://scenes/bricks.tscn", "picture": "res://assets/images/ui/bricks_box.png"},
 	{"name": "Runestack", "box": 4, "scene": "res://scenes/runestack.tscn", "picture": "res://assets/images/ui/runestack_box.png"},
+	{"name": "The Tower", "box": 5, "scene": "res://scenes/tower.tscn", "picture": "res://assets/images/ui/tower_box.png"},
 ]
 const START_MENU_SCENE := "res://scenes/start_menu.tscn"
 # This game's own title screen (Continue / New game, Load game, Settings) and
@@ -181,6 +182,113 @@ static func runestack_rubble_every(level: int) -> int:
 ## Points for clearing this many rows with one stone (before the level bonus).
 static func runestack_line_points(count: int) -> int:
 	return RUNESTACK_LINE_POINTS[clampi(count, 0, RUNESTACK_LINE_POINTS.size() - 1)]
+
+
+# --- Game 5: The Tower (docs/TOWER_DESIGN.md). A tower in the middle of the
+# screen shoots by itself while waves of shapes close in from every side.
+# Cash buys upgrades for this run; coins buy permanent ones in the Workshop.
+const TOWER_FIELD := Vector2(760, 592) # the play area, with the tower in the middle
+const TOWER_RADIUS := 24.0
+const TOWER_BOLT_SPEED := 620.0 # pixels a second
+const TOWER_BOLT_LIMIT := 60 # most bolts in the air at once
+const TOWER_START_CASH := 25.0
+const TOWER_WAVE_TIME := 20.0 # seconds of enemies arriving...
+const TOWER_BREAK_TIME := 4.0 # ...then a breather before the next wave
+const TOWER_BOSS_EVERY := 10 # a boss leads every 10th wave
+const TOWER_WAVE_ENEMIES := 7 # enemies in wave 1 is this plus one wave's extra
+const TOWER_WAVE_EXTRA := 0.9 # more enemies each wave...
+const TOWER_WAVE_ENEMIES_MAX := 45 # ...up to this
+const TOWER_ENEMY_LIMIT := 120 # most enemies on screen at once
+const TOWER_ENEMY_HEALTH := 9.0 # a Drifter's health on wave 1...
+const TOWER_ENEMY_HEALTH_GROWTH := 1.13 # ...times this each wave
+const TOWER_ENEMY_DAMAGE := 2.0 # health one hit takes off on wave 1...
+const TOWER_ENEMY_DAMAGE_GROWTH := 1.11
+const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
+const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
+const TOWER_MULTISHOT := 3 # targets hit by a multishot
+const TOWER_KNOCKBACK := 45.0 # pixels
+const TOWER_INTEREST_LIMIT := 40.0 # most cash one wave's interest can pay, times the wave number
+const TOWER_SPEEDS := [1.0, 1.5, 2.0, 3.0] # game speeds, changed with - and +
+const TOWER_BEST_KEY := "tower_best_wave" # these three are kept in settings.cfg
+const TOWER_COINS_KEY := "tower_coins"
+const TOWER_WORKSHOP_KEY := "tower_workshop"
+# Enemies. health, damage and cash multiply the wave's numbers. "from" is the
+# first wave it can appear on and "weight" how common it is. "stop" is how far
+# from the tower it stops to shoot (0 means it comes right up). coin_chance is the chance
+# of a permanent coin; "coins" is how many.
+const TOWER_ENEMIES := {
+	"drifter": {"name": "Drifter", "from": 1, "weight": 10.0, "health": 1.0, "damage": 1.0, "speed": 46.0, "size": 10.0, "cash": 2.0, "coin_chance": 0.15, "coins": 1, "stop": 0.0},
+	"dart": {"name": "Dart", "from": 3, "weight": 4.0, "health": 0.55, "damage": 0.8, "speed": 100.0, "size": 9.0, "cash": 2.0, "coin_chance": 0.2, "coins": 1, "stop": 0.0},
+	"brute": {"name": "Brute", "from": 6, "weight": 2.5, "health": 4.0, "damage": 2.5, "speed": 30.0, "size": 16.0, "cash": 6.0, "coin_chance": 0.5, "coins": 1, "stop": 0.0},
+	"spitter": {"name": "Spitter", "from": 12, "weight": 2.5, "health": 1.2, "damage": 0.7, "speed": 42.0, "size": 11.0, "cash": 4.0, "coin_chance": 0.3, "coins": 1, "stop": 120.0},
+	"boss": {"name": "Overlord", "from": 0, "weight": 0.0, "health": 16.0, "damage": 5.0, "speed": 22.0, "size": 30.0, "cash": 40.0, "coin_chance": 1.0, "coins": 10, "stop": 0.0},
+}
+const TOWER_TABS := {"attack": "Attack", "defence": "Defence", "utility": "Utility"}
+# Upgrades, 6 to a tab. Value = (base + step x level) x boost^level. "cost" is
+# cash in a run and "coins" is the Workshop price; both grow by "growth" with
+# each level bought. "format" is how the value is written (tower_value_text).
+const TOWER_UPGRADES := {
+	"damage": {"tab": "attack", "name": "Damage", "base": 5.0, "step": 2.0, "boost": 1.03, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "number", "tip": "Health each bolt takes off an enemy."},
+	"attack_speed": {"tab": "attack", "name": "Attack speed", "base": 1.0, "step": 0.08, "max": 75, "cost": 12.0, "coins": 8.0, "growth": 1.14, "format": "per_second", "tip": "Shots fired each second."},
+	"crit_chance": {"tab": "attack", "name": "Critical chance", "base": 0.05, "step": 0.01, "max": 65, "cost": 15.0, "coins": 8.0, "growth": 1.13, "format": "percent", "tip": "Chance for a shot to be critical and hit much harder."},
+	"crit_factor": {"tab": "attack", "name": "Critical factor", "base": 1.5, "step": 0.1, "max": 100, "cost": 12.0, "coins": 8.0, "growth": 1.12, "format": "times", "tip": "How much harder a critical shot hits."},
+	"range": {"tab": "attack", "name": "Range", "base": 140.0, "step": 4.0, "max": 35, "cost": 12.0, "coins": 10.0, "growth": 1.16, "format": "number", "tip": "How far the tower can shoot. It's the ring round the tower."},
+	"multishot": {"tab": "attack", "name": "Multishot", "base": 0.0, "step": 0.02, "max": 40, "cost": 30.0, "coins": 20.0, "growth": 1.17, "format": "percent", "tip": "Chance to shoot at 3 enemies at once."},
+	"health": {"tab": "defence", "name": "Health", "base": 30.0, "step": 10.0, "boost": 1.03, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
+	"regen": {"tab": "defence", "name": "Health regen", "base": 0.2, "step": 0.3, "boost": 1.03, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
+	"defence": {"tab": "defence", "name": "Defence", "base": 0.0, "step": 0.01, "max": 60, "cost": 15.0, "coins": 10.0, "growth": 1.14, "format": "percent", "tip": "Share of every hit that the tower ignores."},
+	"thorns": {"tab": "defence", "name": "Thorns", "base": 0.0, "step": 0.01, "max": 40, "cost": 20.0, "coins": 10.0, "growth": 1.14, "format": "percent", "tip": "An enemy that touches the tower loses this share of its full health with each hit it lands."},
+	"life_steal": {"tab": "defence", "name": "Life steal", "base": 0.0, "step": 0.002, "max": 50, "cost": 25.0, "coins": 12.0, "growth": 1.15, "format": "percent", "tip": "Share of the damage you deal that repairs the tower."},
+	"knockback": {"tab": "defence", "name": "Knockback", "base": 0.0, "step": 0.01, "max": 40, "cost": 20.0, "coins": 12.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy back. Overlords don't budge."},
+	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.04, "max": 100, "cost": 15.0, "coins": 10.0, "growth": 1.14, "format": "times", "tip": "Multiplies the cash enemies drop."},
+	"wave_cash": {"tab": "utility", "name": "Cash per wave", "base": 5.0, "step": 4.0, "max": 100, "cost": 12.0, "coins": 8.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave."},
+	"interest": {"tab": "utility", "name": "Interest", "base": 0.0, "step": 0.01, "max": 20, "cost": 25.0, "coins": 20.0, "growth": 1.2, "format": "percent", "tip": "Extra cash after each wave, as a share of the cash you've saved up. There's a limit that rises each wave."},
+	"coin_bonus": {"tab": "utility", "name": "Coin bonus", "base": 1.0, "step": 0.05, "max": 60, "cost": 30.0, "coins": 15.0, "growth": 1.17, "format": "times", "tip": "Multiplies the coins you earn. Coins are kept after the run."},
+	"wave_coins": {"tab": "utility", "name": "Coins per wave", "base": 1.0, "step": 1.0, "max": 30, "cost": 40.0, "coins": 20.0, "growth": 1.22, "format": "number", "tip": "Coins paid each time you survive a wave."},
+	"free_upgrade": {"tab": "utility", "name": "Free upgrade", "base": 0.0, "step": 0.02, "max": 40, "cost": 30.0, "coins": 15.0, "growth": 1.17, "format": "percent", "tip": "Chance after each wave of a random upgrade for nothing."},
+}
+
+
+static func tower_value(id: String, level: int) -> float:
+	var info: Dictionary = TOWER_UPGRADES[id]
+	return (info["base"] + info["step"] * level) * pow(info.get("boost", 1.0), level)
+
+
+## Cash for the next level, after buying this many in the run.
+static func tower_cash_cost(id: String, bought: int) -> int:
+	return ceili(TOWER_UPGRADES[id]["cost"] * pow(TOWER_UPGRADES[id]["growth"], bought))
+
+
+## Coins for the next Workshop level, after buying this many there.
+static func tower_coin_cost(id: String, bought: int) -> int:
+	return ceili(TOWER_UPGRADES[id]["coins"] * pow(TOWER_UPGRADES[id]["growth"], bought))
+
+
+## "15", "1.08/s", "5%", "x1.20" or "$9".
+static func tower_value_text(id: String, level: int) -> String:
+	var value := tower_value(id, level)
+	match TOWER_UPGRADES[id]["format"]:
+		"per_second":
+			return ("%.2f/s" % value) if value < 100.0 else format_number(value) + "/s"
+		"percent":
+			return ("%.1f" % (value * 100.0)).trim_suffix(".0") + "%"
+		"times":
+			return "×%.2f" % value
+		"cash":
+			return "$" + format_number(value)
+	return format_number(value)
+
+
+static func tower_wave_enemies(wave: int) -> int:
+	return mini(TOWER_WAVE_ENEMIES_MAX, TOWER_WAVE_ENEMIES + roundi(TOWER_WAVE_EXTRA * wave))
+
+
+static func tower_enemy_health(wave: int) -> float:
+	return TOWER_ENEMY_HEALTH * pow(TOWER_ENEMY_HEALTH_GROWTH, wave - 1)
+
+
+static func tower_enemy_damage(wave: int) -> float:
+	return TOWER_ENEMY_DAMAGE * pow(TOWER_ENEMY_DAMAGE_GROWTH, wave - 1)
 
 
 # --- Window ---

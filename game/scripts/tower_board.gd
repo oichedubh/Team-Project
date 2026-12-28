@@ -1,0 +1,185 @@
+extends Control
+## Draws The Tower's play area: the tower, its range ring, enemies, bolts and
+## little effects (pieces flying off, floating cash). It only looks at
+## tower_rules.gd and never changes it. Everything is drawn in code.
+
+const FLOOR := Color("0d1026")
+const STAR := Color(0.6, 0.65, 0.95, 0.35)
+const EDGE := Color("39407a")
+const TOWER := Color("7df0d0")
+const RING := Color("5a68b8")
+const BOLT := Color("d9fff3")
+const CRITICAL := Color("ffd65c")
+const CASH := Color("8ff08a")
+const COIN := Color("ffd65c")
+const HURT := Color("ff5470")
+const ENEMY_COLOURS := {
+	"drifter": Color("ff9a4d"), "dart": Color("ffe066"), "brute": Color("c07bff"),
+	"spitter": Color("7be05a"), "boss": Color("ff4d6d"),
+}
+const PIECE_TIME := 0.5
+const FLOAT_TIME := 0.9
+const EFFECT_LIMIT := 150
+
+var rules: TowerRules
+var _stars: Array[Vector2] = []
+var _pieces: Array[Dictionary] = [] # pos, velocity, colour, age
+var _floats: Array[Dictionary] = [] # pos, text, colour, age
+var _time := 0.0
+var _hurt := 0.0
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 70:
+		_stars.append(Vector2(rng.randf() * size.x, rng.randf() * size.y))
+
+
+## Moves the effects on. The game calls this with the sped-up time.
+func animate(delta: float) -> void:
+	_time += delta
+	_hurt = maxf(0.0, _hurt - delta)
+	for list: Array in [_pieces, _floats]:
+		for i in range(list.size() - 1, -1, -1):
+			list[i]["age"] += delta
+			if list[i]["age"] >= (PIECE_TIME if list == _pieces else FLOAT_TIME):
+				list.remove_at(i)
+	for piece in _pieces:
+		piece["pos"] += piece["velocity"] * delta
+	queue_redraw()
+
+
+## Adds effects for what just happened in the rules.
+func add_effects() -> void:
+	for hit in rules.just_hit:
+		if hit["critical"]:
+			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.format_number(hit["damage"]) + "!", CRITICAL)
+	for kill in rules.just_killed:
+		var colour: Color = ENEMY_COLOURS[kill["kind"]]
+		var count := 24 if kill["kind"] == "boss" else 7
+		for i in count:
+			if _pieces.size() >= EFFECT_LIMIT:
+				break
+			var direction := Vector2.from_angle(TAU * i / count + randf())
+			_pieces.append({"pos": kill["pos"], "velocity": direction * randf_range(40, 130), "colour": colour, "age": 0.0})
+		_add_float(kill["pos"], "+$" + GameSettings.format_number(maxf(1.0, kill["cash"])), CASH)
+		if kill["coins"] > 0.0:
+			_add_float(kill["pos"] + Vector2(0, 18), "+1 coin" if kill["coins"] < 2.0 else "+%d coins" % floori(kill["coins"]), COIN)
+
+
+func _add_float(at: Vector2, text: String, colour: Color) -> void:
+	if _floats.size() < EFFECT_LIMIT:
+		_floats.append({"pos": at, "text": text, "colour": colour, "age": 0.0})
+
+
+func flash_tower() -> void:
+	_hurt = 0.15
+
+
+func clear_effects() -> void:
+	_pieces.clear()
+	_floats.clear()
+	_hurt = 0.0
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), FLOOR)
+	for star in _stars:
+		draw_circle(star, 1.2, STAR)
+	_draw_ring()
+	for bolt in rules.bolts:
+		var colour := CRITICAL if bolt["critical"] else BOLT
+		var back: Vector2 = (rules.centre() - bolt["pos"]).limit_length(14.0)
+		draw_line(bolt["pos"], bolt["pos"] + back, Color(colour, 0.4), 4.0)
+		draw_circle(bolt["pos"], 5.0 if bolt["critical"] else 3.5, colour)
+	for spit in rules.spits:
+		draw_circle(spit["pos"], 7.0, Color(ENEMY_COLOURS["spitter"], 0.3))
+		draw_circle(spit["pos"], 4.0, ENEMY_COLOURS["spitter"])
+	for enemy in rules.enemies:
+		_draw_enemy(enemy)
+	_draw_tower()
+	for piece in _pieces:
+		var fade: float = 1.0 - piece["age"] / PIECE_TIME
+		draw_rect(Rect2(piece["pos"] - Vector2(2.5, 2.5), Vector2(5, 5)), Color(piece["colour"], fade))
+	var font := get_theme_default_font()
+	for entry in _floats:
+		var fade: float = clampf(2.0 * (1.0 - entry["age"] / FLOAT_TIME), 0.0, 1.0)
+		var at: Vector2 = entry["pos"] + Vector2(-50, -24.0 * entry["age"])
+		draw_string_outline(font, at, entry["text"], HORIZONTAL_ALIGNMENT_CENTER, 100, 15, 4, Color(FLOOR, fade))
+		draw_string(font, at, entry["text"], HORIZONTAL_ALIGNMENT_CENTER, 100, 15, Color(entry["colour"], fade))
+	draw_rect(Rect2(Vector2.ZERO, size).grow(-1.5), EDGE, false, 3.0)
+
+
+## The range ring: slowly turning dashes.
+func _draw_ring() -> void:
+	var reach := rules.value("range")
+	draw_circle(rules.centre(), reach, Color(RING, 0.07))
+	var dashes := 36
+	for i in dashes:
+		var start := TAU * i / dashes + _time * 0.08
+		draw_arc(rules.centre(), reach, start, start + TAU / dashes * 0.6, 6, Color(RING, 0.8), 2.0, true)
+
+
+## The tower from above: an eight-sided keep with corner turrets and a bright core.
+func _draw_tower() -> void:
+	var middle := rules.centre()
+	var colour := HURT if _hurt > 0.0 else TOWER
+	var radius := GameSettings.TOWER_RADIUS
+	draw_circle(middle, radius + 12.0, Color(colour, 0.08))
+	_draw_shape(_polygon(middle, radius, 8, PI / 8), colour)
+	for i in 4:
+		draw_circle(middle + Vector2.from_angle(PI / 4 + i * PI / 2) * radius, 5.0, FLOOR)
+		draw_arc(middle + Vector2.from_angle(PI / 4 + i * PI / 2) * radius, 5.0, 0, TAU, 12, colour, 2.0, true)
+	draw_circle(middle, 7.0 + sin(_time * 4.0), Color(colour, 0.35))
+	draw_circle(middle, 4.5, Color.WHITE.lerp(colour, 0.3))
+
+
+func _draw_enemy(enemy: Dictionary) -> void:
+	var at: Vector2 = enemy["pos"]
+	var radius: float = enemy["size"]
+	var colour: Color = Color.WHITE if enemy["flash"] > 0.0 else ENEMY_COLOURS[enemy["kind"]]
+	var facing := (rules.centre() - at).angle()
+	match enemy["kind"]:
+		"dart":
+			_draw_shape(PackedVector2Array([
+				at + Vector2(radius * 1.4, 0).rotated(facing), at + Vector2(-radius, radius * 0.8).rotated(facing),
+				at + Vector2(-radius * 0.4, 0).rotated(facing), at + Vector2(-radius, -radius * 0.8).rotated(facing)]), colour)
+		"brute":
+			_draw_shape(_polygon(at, radius, 6, facing), colour)
+			_draw_shape(_polygon(at, radius * 0.5, 6, facing), colour)
+		"spitter":
+			_draw_shape(_polygon(at, radius, 3, facing + PI), colour)
+			draw_circle(at, 3.0, colour)
+		"boss":
+			var points := PackedVector2Array()
+			for i in 16:
+				points.append(at + Vector2.from_angle(_time * 0.5 + TAU * i / 16) * (radius if i % 2 == 0 else radius * 0.72))
+			_draw_shape(points, colour)
+			_draw_shape(_polygon(at, radius * 0.4, 4, -_time), colour)
+		_:
+			_draw_shape(_polygon(at, radius, 4, _time * 0.8), colour)
+	if enemy["health"] < enemy["max_health"]:
+		var width := radius * 2.0
+		var corner := at + Vector2(-radius, -radius - 9.0)
+		draw_rect(Rect2(corner, Vector2(width, 3)), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(corner, Vector2(width * clampf(enemy["health"] / enemy["max_health"], 0.0, 1.0), 3)), ENEMY_COLOURS[enemy["kind"]])
+
+
+func _polygon(middle: Vector2, radius: float, sides: int, turn: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in sides:
+		points.append(middle + Vector2.from_angle(turn + TAU * i / sides) * radius)
+	return points
+
+
+## A dark shape with a bright outline and a soft glow round it.
+func _draw_shape(points: PackedVector2Array, colour: Color) -> void:
+	draw_colored_polygon(points, FLOOR.lerp(colour, 0.18))
+	var outline := points.duplicate()
+	outline.append(points[0])
+	draw_polyline(outline, Color(colour, 0.25), 7.0, true)
+	draw_polyline(outline, colour, 2.0, true)
