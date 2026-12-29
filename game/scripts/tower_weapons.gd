@@ -26,7 +26,7 @@ func _init() -> void:
 
 func reset() -> void:
 	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
-		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0,
+		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "well_three": Vector2.INF, "well_tick": 0.0, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0,
 		"mires": 0, "rush": 0, "rush_kills": 0, "rush_cash": 0.0, "rush_coins": 0.0}
 	seekers.clear()
 	_stolen.clear()
@@ -225,6 +225,8 @@ func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> v
 		state["waits"][id] = together.map(func(each: String) -> float: return state["waits"][each]).min()
 	for id: String in rules.armoury():
 		if state["times"].has(id):
+			if id == "well" and state["times"][id] <= delta:
+				_close_wells(rules, events)
 			state["times"][id] -= delta
 			if state["times"][id] <= 0.0:
 				state["times"].erase(id)
@@ -237,6 +239,8 @@ func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> v
 			state["waits"][id] = state["waits"].get(id, amount(rules, id, "cooldown")) - delta
 			if state["waits"][id] <= 0.0:
 				state["waits"][id] += amount(rules, id, "cooldown")
+				if id == "well":
+					_close_wells(rules, events) # if the last ones are still open
 				_fire(rules, id)
 				events.append(TowerRules.Event.WEAPON)
 	if rules.has_special("welcome_mat") and owns(rules, "mines"):
@@ -246,6 +250,7 @@ func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> v
 	_step_mines(rules, delta, events)
 	_step_reaper(rules, delta, events)
 	_step_mire(rules, delta, events)
+	_step_wells(rules, delta, events)
 
 
 ## Welcome mat: mines fired at big enemies as they come into range.
@@ -280,9 +285,9 @@ func _fire(rules: TowerRules, id: String) -> void:
 			var nearest := rules._nearest_in_range()
 			if not nearest.is_empty():
 				angle = (nearest["pos"] - rules.centre()).angle()
-			state["well"] = rules.centre() + Vector2.from_angle(angle) * minf(rules.value("range"), 200.0)
-			if rules.has_special("twin_wells"): # on the other side
-				state["well_two"] = rules.centre() * 2.0 - state["well"]
+			state["well"] = rules.centre() + Vector2.from_angle(angle) * well_distance(rules)
+			state["well_two"] = rules.centre() * 2.0 - state["well"] # on the other side
+			state["well_three"] = rules.centre() + (state["well"] - rules.centre()).orthogonal()
 			state["times"][id] = amount(rules, id, "duration")
 		"mire":
 			state["mires"] += 1
@@ -629,24 +634,65 @@ func pull(rules: TowerRules, enemy: Dictionary, delta: float) -> bool:
 		return false
 	for well in wells(rules):
 		if enemy["pos"].distance_to(well) <= well_reach(rules):
-			enemy["pos"] = enemy["pos"].move_toward(well, GameSettings.TOWER_WELL_PULL * delta)
+			enemy["pos"] = enemy["pos"].move_toward(well, GameSettings.TOWER_WELL_PULL * (GameSettings.TOWER_WELL_HASTE if has_plus(rules, "well") else 1.0) * delta)
 			return true
 	return false
 
 
-## Where the open Gravity wells are: Twin wells makes a second.
+## Whether a well keeps this enemy from attacking: only a Spitter can fire out
+## of one, until there's research.
+func hushed(rules: TowerRules, enemy: Dictionary) -> bool:
+	return enemy["kind"] != "spitter" or int(rules.labs.get("well_hush", 0)) > 0
+
+
+func in_well(rules: TowerRules, enemy: Dictionary) -> bool:
+	return wells(rules).any(func(well: Vector2) -> bool: return enemy["pos"].distance_to(well) <= well_reach(rules))
+
+
+## Research: a well takes a share of the health of everything in it.
+func _step_wells(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
+	var share := rules.lab_amount("well_damage")
+	if share <= 0.0 or wells(rules).is_empty():
+		return
+	state["well_tick"] -= delta
+	if state["well_tick"] > 0.0:
+		return
+	state["well_tick"] = 1.0
+	for enemy: Dictionary in rules.enemies.duplicate():
+		if in_well(rules, enemy):
+			rules._damage_enemy(enemy, enemy["max_health"] * share, false, events, false, false)
+
+
+## Last gulp: what the wells do as they close.
+func _close_wells(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
+	if not has_plus(rules, "well"):
+		return
+	for enemy: Dictionary in rules.enemies.duplicate():
+		if rules._group(enemy) == "normal" and in_well(rules, enemy):
+			rules._damage_enemy(enemy, plus(rules, "well") * rules.enemy_health(), false, events)
+
+
+## How far from the tower a well opens: its distance grows faster than the range.
+func well_distance(rules: TowerRules) -> float:
+	var reach := rules.value("range")
+	return minf(reach + maxf(0.0, reach - 30.0 * GameSettings.TOWER_METRE) * GameSettings.TOWER_WELL_STRETCH, rules.centre().y * rules.arena())
+
+
+## Where the open Gravity wells are. Research opens a second, and Twin wells one more.
 func wells(rules: TowerRules) -> Array[Vector2]:
 	var found: Array[Vector2] = []
 	if time_left("well") > 0.0 and is_on(rules, "well"):
 		found.append(state["well"])
-		if rules.has_special("twin_wells") and state["well_two"] != Vector2.INF:
-			found.append(state["well_two"])
+		var more := int(rules.has_special("twin_wells")) + int(int(rules.labs.get("well_second", 0)) > 0)
+		for place: String in ["well_two", "well_three"].slice(0, more):
+			if state[place] != Vector2.INF:
+				found.append(state[place])
 	return found
 
 
 ## What an enemy's hit is multiplied by: less in a well with Twin wells.
 func softened(rules: TowerRules, enemy: Dictionary) -> float:
-	if rules.has_special("twin_wells") and wells(rules).any(func(well: Vector2) -> bool: return enemy["pos"].distance_to(well) <= well_reach(rules)):
+	if rules.has_special("twin_wells") and in_well(rules, enemy):
 		return 1.0 - rules.special("twin_wells") / 100.0
 	return 1.0
 

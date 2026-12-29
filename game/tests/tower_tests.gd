@@ -48,6 +48,10 @@ const RECOVERY_RESEARCH := "2 7 33 20000000000; 2 15 54 25010000000; 3 0 27 3007
 const SKIP_TABLE := "1 300.00M 300.00M; 10 444.01M 3.72B; 20 604.08M 9.04B; 30 764.32M 15.96B; 40 924.86M 24.49B; 50 2.17B 44.76B; 60 2.57B 68.95B; 70 2.90B 96.49B; 80 3.40B 128.17B; 90 7.52B 200.13B; 100 8.23B 279.24B; 110 9.67B 372.46B; 120 10.47B 473.55B; 130 25.23B 704.95B; 140 27.05B 967.24B; 150 28.89B 1.25T; 160 35.68B 1.59T; 170 75.76B 2.33T; 180 97.10B 3.20T; 190 102.62B 4.20T; 200 108.26B 5.26T; 210 228.03B 7.48T; 220 239.79B 9.83T; 230 251.82B 12.29T; 240 264.13B 14.88T; 250 553.48B 20.30T; 260 579.34B 25.98T; 270 605.87B 31.92T; 280 633.11B 38.12T; 290 1.98T 57.58T; 300 2.07T 77.88T; 310 2.16T 99.06T; 320 2.25T 121.14T; 330 7.03T 190.17T; 340 7.32T 262.06T; 350 7.62T 336.90T; 360 7.93T 414.78T; 370 24.73T 657.79T; 380 25.71T 910.48T; 390 26.72T 1.17q; 400 27.77T 1.45q; 410 86.52T 2.30q; 420 89.85T 3.18q; 430 93.27T 4.10q; 440 96.81T 5.05q; 450 301.37T 8.01q; 460 312.65T 11.09q; 470 324.29T 14.28q; 480 336.28T 17.59q; 490 1.39q 31.31q; 500 1.45q 45.54q; 510 1.50q 60.28q; 520 1.55q 75.56q; 530 6.43q 138.88q; 540 6.66q 204.48q; 550 6.90q 272.41q; 560 7.15q 342.77q; 570 29.59q 634.11q; 580 30.63q 935.70q; 590 31.70q 1.25Q; 600 32.80q 1.57Q; 610 135.72q 2.91Q; 620 140.38q 4.29Q; 630 145.18q 5.72Q; 640 150.12q 7.20Q; 650 775.99q 14.84Q; 660 802.09q 22.75Q; 670 828.94q 30.92Q; 680 856.53q 39.36Q; 690 4.42Q 82.96Q; 699 4.56Q 123.43Q"
 const SKIP_RESEARCH := "0 16 39 900000000; 1 1 1 1010000000; 1 9 30 1160000000; 1 18 19 1430000000; 2 3 38 1940000000; 2 13 41 2800000000; 3 0 40 4150000000; 3 12 50 6140000000; 4 2 25 8940000000; 4 17 39 12730000000; 5 10 49 17710000000; 6 6 8 24070000000; 7 3 53 32030000000; 8 4 21 41810000000; 9 7 46 53640000000; 10 14 27 67760000000; 12 0 40 84420000000; 13 14 41 103880000000; 15 8 48 126420000000; 17 7 19 152290000000"
 const WEAPON_RESEARCH := {
+	"well_damage": "2399/20000000 2901/20810000 3413/21850000 3954/24050000 4549/29500000 5226/41790000 6017/66330000 6958/110660000 8089/184660000 9451/300870000",
+	"well_coins": "2399/20000000 2901/21410000 3413/23120000 3954/26630000 4549/35837838 5226/58248649 6017/106162162 6958/197870270 8089/358875676 9451/623091892 11089/1030000000 13050/1640000000 15383/2520000000 18141/3750000000 21378/5410000000 25149/7630000000 29514/10520000000 34532/14240000000 40266/18940000000 46780/24800000000",
+	"well_second": "24999/15000000000",
+	"well_hush": "41666/550000000000",
 	"mire_size": "1199.000/250000 1401.000/285000 1613.000/496980 1854.000/1450000 2149.000/4230000 2526.000/10500000 3017.000/22580000 3658.000/43470000 4489.000/76880000 5551.000/127310000 6889.000/200030000 8550.000/301120000 10583.000/437550000 13041.000/617110000 15978.000/848510000 19449.000/1140000000 23514.000/1510000000 28232.000/1950000000 33666.000/2500000000 39880.000/3150000000 46939.000/3930000000 54912.000/4850000000 63867.000/5920000000 73876.000/7170000000 85010.000/8610000000 97345.000/10260000000 110957.000/12150000000 125921.000/14290000000 142318.000/16700000000 160228.000/19420000000",
 	"mire_stun": "1199.000/700000",
 	"mire_stun_chance": "1199.000/250000 1401.000/285000 1613.000/496980 1854.000/1450000 2149.000/4230000 2526.000/10500000 3017.000/22580000 3658.000/43470000 4489.000/76880000 5551.000/127310000 6889.000/200030000 8550.000/301120000 10583.000/437550000 13041.000/617110000 15978.000/848510000 19449.000/1140000000 23514.000/1510000000 28232.000/1950000000 33666.000/2500000000 39880.000/3150000000 46939.000/3930000000 54912.000/4850000000 63867.000/5920000000 73876.000/7170000000 85010.000/8610000000 97345.000/10260000000 110957.000/12150000000 125921.000/14290000000 142318.000/16700000000 160228.000/19420000000",
@@ -915,6 +919,8 @@ func _weapon_checks() -> void:
 	check(rush.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [8434, 14052, 4700], "Gold rush costs 27,186 stones in all, as in Ciaran's table")
 	var mire: Dictionary = GameSettings.TOWER_ULTIMATES["mire"]["parts"]
 	check(mire.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [28716, 3500, 2010], "Mire costs 34,226 stones in all, as in Ciaran's table")
+	var well: Dictionary = GameSettings.TOWER_ULTIMATES["well"]["parts"]
+	check(well.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [2291, 5392, 2040], "Gravity well costs 9,723 stones in all, as in Ciaran's table")
 	var plus_total := 0
 	for i in GameSettings.tower_ultimate_max("seekers", "plus"):
 		plus_total += GameSettings.tower_ultimate_cost("seekers", "plus", i)
@@ -1112,6 +1118,42 @@ func _weapon_checks() -> void:
 	rules.weapons._fire(rules, "well")
 	run_for(rules, 3.0)
 	check(target["pos"].distance_to(rules.weapons.state["well"]) < 1.0 and big["pos"].distance_to(middle) > 130.0 and rules.health == rules.value("health"), "Gravity well holds ordinary enemies, but not an Overlord")
+	var hole: Vector2 = rules.weapons.state["well"]
+	rules.enemies.clear()
+	rules.labs = {"well_damage": 10, "well_second": 1}
+	check(rules.weapons.wells(rules).size() == 2 and rules.weapons.wells(rules)[1].is_equal_approx(middle * 2.0 - hole), "research opens a second well on the other side")
+	big = tough.call(rules, "boss", hole - middle)
+	rules.weapons.state["well_tick"] = 0.0
+	rules.weapons._step_wells(rules, FRAME, none)
+	check(is_equal_approx(big["health"], 0.98e9), "and takes 2% of the health of what's in it each second, even an Overlord")
+	target = tough.call(rules, "spitter", hole - middle)
+	target["stop"] = 300.0
+	rules.labs = {}
+	rules._step_enemies(FRAME, none)
+	check(rules.spits.size() == 1, "a Spitter can fire out of a well")
+	target["hit_timer"] = 0.0
+	rules.labs = {"well_hush": 1}
+	rules._step_enemies(FRAME, none)
+	check(rules.spits.size() == 1, "until research stops it")
+	var hauls := []
+	for research: int in [0, 20]:
+		rules.labs = {"well_coins": research}
+		rules.coins_earned = 0.0
+		rules._destroy(rules.spawn("brute", hole), none)
+		hauls.append(rules.coins_earned)
+	check(hauls[0] > 0.0 and is_equal_approx(hauls[1], hauls[0] * 11.0), "enemies beaten in a well drop up to 11 times the coins")
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		if id != "well":
+			rules.ultimates[id] = maker._new_weapon(id)
+	rules.enemies.clear()
+	target = tough.call(rules, "brute", hole - middle)
+	rules.pluses["well"] = 14
+	rules.weapons.state["times"] = {"well": 0.01}
+	rules.weapons.step(rules, 0.02, none)
+	check(absf((1e9 - target["health"]) / rules.enemy_health() - 0.75) < 0.01, "Last gulp does x0.75 of the wave's enemy health as a well closes")
+	rules.gear = TowerModules.no_effects()
+	rules.gear["plus"]["range"] = 100.0
+	check(rules.weapons.well_distance(rules) > rules.value("range"), "wells open past the range as it grows")
 
 	rules = weapon_rules("lights", [25, 60, 3])
 	target = tough.call(rules, "brute", Vector2(100, 0))
@@ -2456,7 +2498,7 @@ func _lab_checks() -> void:
 			done += int(GameSettings.tower_lab_cost(id, done) == int(row.get_slice("/", 1)) and absf(GameSettings.tower_lab_time(id, done, 0) / 60.0 - row.to_float()) < 0.02)
 		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
 	for row in [["arc_shock_chance", 1, "3.0%"], ["arc_shock_chance", 30, "17.5%"], ["arc_shock_power", 1, "×1.14"], ["arc_shock_power", 14, "×1.66"], ["arc_weaken", 30, "90.0%"], ["arc_splitter", 1, "×1.25"], ["arc_splitter", 30, "×37.50"],
-			["mire_size", 30, "12.0 m"], ["mire_stun_chance", 1, "7.5%"], ["mire_stun_chance", 30, "80.0%"], ["mire_stun_time", 1, "1.3 s"], ["mire_stun_time", 30, "10.0 s"], ["mire_rend", 30, "90.0%"], ["mire_kinds", 1, "Spitters"], ["mire_kinds", 6, "Leeches"], ["mire_kinds", 11, "Dynamos"], ["rush_bonus", 25, "+3.75"], ["rush_time", 20, "+20.0 s"], ["spark_blast", 20, "20.0 m"], ["spark_spin", 20, "+16.0° a second"], ["spark_jump", 10, "+50.0 s"], ["field_time", 30, "+30.0 s"], ["field_guard_more", 1, "10.5%"], ["field_guard_more", 30, "25.0%"], ["field_range", 20, "60.0 m"], ["reaper_health", 1, "525.0%"], ["reaper_health", 30, "1250.0%"], ["reaper_coins", 1, "×1.55"], ["reaper_coins", 20, "×2.50"], ["reaper_amplify", 1, "+6.50"], ["reaper_amplify", 30, "+50.00"], ["seeker_amplify", 1, "+2.50"], ["seeker_amplify", 25, "+38.50"], ["seeker_radius", 20, "13.0 m"], ["barrage_size", 6, "50"], ["barrage_again", 7, "200 waves"]]:
+			["well_damage", 1, "0.2%"], ["well_damage", 10, "2.0%"], ["well_coins", 1, "×1.50"], ["well_coins", 20, "×11.00"], ["mire_size", 30, "12.0 m"], ["mire_stun_chance", 1, "7.5%"], ["mire_stun_chance", 30, "80.0%"], ["mire_stun_time", 1, "1.3 s"], ["mire_stun_time", 30, "10.0 s"], ["mire_rend", 30, "90.0%"], ["mire_kinds", 1, "Spitters"], ["mire_kinds", 6, "Leeches"], ["mire_kinds", 11, "Dynamos"], ["rush_bonus", 25, "+3.75"], ["rush_time", 20, "+20.0 s"], ["spark_blast", 20, "20.0 m"], ["spark_spin", 20, "+16.0° a second"], ["spark_jump", 10, "+50.0 s"], ["field_time", 30, "+30.0 s"], ["field_guard_more", 1, "10.5%"], ["field_guard_more", 30, "25.0%"], ["field_range", 20, "60.0 m"], ["reaper_health", 1, "525.0%"], ["reaper_health", 30, "1250.0%"], ["reaper_coins", 1, "×1.55"], ["reaper_coins", 20, "×2.50"], ["reaper_amplify", 1, "+6.50"], ["reaper_amplify", 30, "+50.00"], ["seeker_amplify", 1, "+2.50"], ["seeker_amplify", 25, "+38.50"], ["seeker_radius", 20, "13.0 m"], ["barrage_size", 6, "50"], ["barrage_again", 7, "200 waves"]]:
 		check(GameSettings.tower_lab_text(row[0], row[1]) == row[2] and row[1] <= GameSettings.TOWER_LABS[row[0]]["max"], "%s level %d gives %s (%s)" % [GameSettings.TOWER_LABS[row[0]]["name"], row[1], row[2], GameSettings.tower_lab_text(row[0], row[1])])
 	check(GameSettings.tower_reward_text({"opens": "seeker_time"}, 7) == "Seeker flight time research and 3 more", "a milestone says how much research it opens (%s)" % GameSettings.tower_reward_text({"opens": "seeker_time"}, 7))
 	var cash_research := 0

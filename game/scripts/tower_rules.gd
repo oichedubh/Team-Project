@@ -1102,7 +1102,8 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 		if enemy.get("held", 0.0) > 0.0: # by an Energy net
 			enemy["held"] -= delta
 			continue
-		if weapons.pull(self, enemy, delta):
+		var caught := weapons.pull(self, enemy, delta)
+		if caught and (weapons.hushed(self, enemy) or _distance(enemy) > enemy["stop"]):
 			continue
 		if wall_left > 0.0:
 			_keep_out(enemy) # such as the halves of a Splitter
@@ -1299,6 +1300,8 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	if not is_sprinting():
 		coins = (info["coins"] + int(enemy.has("extra_coin"))) * kill_coin_rate()
 	coins *= gold
+	if weapons.in_well(self, enemy):
+		coins *= 1.0 + lab_amount("well_coins")
 	if enemy.has("marked"): # by Reaper wave
 		coins *= 1.0 + lab_amount("reaper_coins")
 		var full := value("health")
