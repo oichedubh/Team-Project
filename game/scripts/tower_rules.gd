@@ -859,7 +859,7 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 		if enemy["kind"] == "leech":
 			just_beams.append({"pos": enemy["pos"], "kind": "leech"})
 			_drain_tower(events)
-			_thorns(enemy, events)
+			_thorns(enemy, events, GameSettings.TOWER_LABS["leech_thorns"]["step"] * int(labs.get("leech_thorns", 0)))
 			continue
 		if enemy["kind"] == "herald":
 			_pulse(enemy)
@@ -914,15 +914,18 @@ func _pulse(herald: Dictionary) -> void:
 			enemy[what] *= GameSettings.TOWER_HERALD_BOOST
 
 
-## Thorn damage, for an enemy whose hit has just landed on the tower.
-func _thorns(enemy: Dictionary, events: Array[Event]) -> void:
-	var share := value("thorns")
+## Thorn damage, for an enemy whose hit has just landed on the tower, even if
+## it did no damage. `part` is how much of it: a Leech only takes what research gives.
+func _thorns(enemy: Dictionary, events: Array[Event], part := 1.0) -> void:
+	var share := value("thorns") * part
 	if _group(enemy) == "fleet":
 		share *= GameSettings.TOWER_FLEET_THORNS * enemy["health"] / enemy["max_health"]
 	if enemy["kind"] == "boss":
 		share *= GameSettings.TOWER_BOSS_THORNS
+	if share > 0.0 and is_protected(enemy):
+		share *= 1.0 - GameSettings.TOWER_BULWARK_THORNS
 	if share > 0.0:
-		_damage_enemy(enemy, enemy["max_health"] * share, false, events)
+		_damage_enemy(enemy, enemy["max_health"] * share, false, events, false, false)
 
 
 func _hit_time(enemy: Dictionary) -> float:
@@ -958,11 +961,12 @@ func _hurt_tower(amount: float, events: Array[Event]) -> void:
 		events.append(Event.TOWER_HIT)
 
 
-func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Array[Event], twice := false) -> void:
+## Returns the damage done, counting any beyond what the enemy had left.
+func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Array[Event], twice := false, blockable := true) -> float:
 	if enemy["health"] <= 0.0:
-		return
+		return 0.0
 	amount *= 1.0 + GameSettings.TOWER_SHOCK_STEP * enemy.get("shock", 0) # Static charge
-	if amount < enemy["health"] / (1.0 - GameSettings.TOWER_BULWARK_BLOCK) and is_protected(enemy):
+	if blockable and amount < enemy["health"] / (1.0 - GameSettings.TOWER_BULWARK_BLOCK) and is_protected(enemy):
 		amount *= 1.0 - GameSettings.TOWER_BULWARK_BLOCK # a bigger hit gets through anyway
 	damage_dealt += minf(amount, enemy["health"])
 	enemy["health"] -= amount
@@ -970,7 +974,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	just_hit.append({"pos": enemy["pos"], "damage": amount, "critical": critical, "super": twice})
 	if enemy["health"] > 0.0:
 		events.append(Event.HIT)
-		return
+		return amount
 	enemies.erase(enemy)
 	kills += 1
 	if enemy.has("stolen"): # the levels it took come back
@@ -1008,6 +1012,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	wave_earned_coins += coins
 	just_killed.append({"pos": enemy["pos"], "kind": enemy["kind"], "cash": earned, "coins": coins, "stones": enemy.get("stones", 0)})
 	events.append(Event.KILLED)
+	return amount
 
 
 # --- Shooting ---
@@ -1104,14 +1109,13 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		bolts.remove_at(i)
 		target["incoming"] -= bolt["damage"]
 		_bolt_modules(target)
-		var dealt: float = target["health"]
+		var dealt: float = bolt["damage"] * weapons.light(self, target) * rend(target)
 		if target.has("doomed") and _is_simple(target):
 			_destroy(target, events)
 		else:
-			_damage_enemy(target, bolt["damage"] * weapons.light(self, target) * rend(target), bolt["critical"], events, bolt["super"])
+			dealt = _damage_enemy(target, dealt, bolt["critical"], events, bolt["super"])
 		if (is_open("rend_chance") or gear["plus"].has("rend_chance")) and _rng.randf() < value("rend_chance"): # it counts from the next hit
 			target["rend"] = target.get("rend", 0.0) + value("rend_factor")
-		dealt -= maxf(0.0, target["health"])
 		if drain_time <= 0.0:
 			health = minf(value("health"), health + dealt * value("life_steal"))
 		weapons.bolt_hit(self, target, events)

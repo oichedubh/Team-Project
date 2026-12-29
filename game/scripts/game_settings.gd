@@ -620,6 +620,7 @@ const TOWER_LABS := {
 	"rend_max": {"group": "attack", "name": "Rend armour limit", "step": 0.25, "max": 30, "format": "rend", "curve": "rend_max", "first": [200000000000, 299940], "needs_wave": 10, "needs_tier": 13, "tip": "The most that weakened armour can raise the damage of bolts to."},
 	"health": {"group": "defence", "name": "Health", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower can take more damage."},
 	"regen": {"group": "defence", "name": "Health regen", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower repairs itself faster."},
+	"leech_thorns": {"group": "defence", "name": "Bitter thorns", "step": 0.005, "max": 10, "format": "percent", "curve": "leech_thorns", "first": [4500, 97980], "needs_wave": 1000, "needs_tier": 2, "tip": "A Leech takes this share of Thorn damage each second while it drains the tower."},
 	"defence": {"group": "defence", "name": "Defence %", "step": 0.002, "max": 50, "format": "percent", "how": "add", "curve": "defence", "first": [5000, 3540], "needs_wave": 30, "needs_tier": 5, "tip": "Added to Defence %. The most that everything together can reach is 98%."},
 	"defence_flat": {"group": "defence", "name": "Defence absolute", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More is taken off every hit."},
 	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "Enemies drop more cash."},
@@ -721,6 +722,9 @@ const TOWER_LAB_TABLES := {
 			9682, 11838, 14319, 17153, 20366, 23986, 28042, 32560, 37572, 43105, 49189, 55855, 63133, 71053,
 			79647, 88947, 98983, 109788, 121395, 133836, 147145, 161354, 176497, 192608, 209721, 227870, 247091, 267418,
 			288886, 311531, 335389, 360495, 386886, 414598, 443667]},
+	"leech_thorns": {
+		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
+		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
 	"rend_max": {
 		"coins": [
 			240000000000, 280010000000, 320030000000, 360100000000, 400230000000, 440450000000, 480810000000, 521350000000, 562110000000, 603150000000, 644530000000, 686310000000, 728550000000, 771330000000,
@@ -1074,6 +1078,7 @@ const TOWER_ENEMIES := {
 const TOWER_BULWARK_REST := [[1, 10], [4, 9], [7, 8], [10, 7]]
 const TOWER_BULWARK_REACH := 80.0 # pixels its field covers...
 const TOWER_BULWARK_BLOCK := 0.4 # ...and the share of damage it takes away
+const TOWER_BULWARK_THORNS := 0.6 # ...or of Thorn damage
 # Elites: chance in percent of one in a wave, from each wave on, shared equally
 # by the three kinds; then the same for a second. Waves are for tier 1; each
 # tier brings them 10% sooner.
@@ -1127,8 +1132,8 @@ const TOWER_UPGRADES := {
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
 	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "unlock": "defence", "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
 	"defence_flat": {"tab": "defence", "name": "Defence absolute", "unlock": "defence", "max": 5000, "cost": 10.0, "growth": 1.11, "format": "number", "tip": "Taken off every hit, after Defence %. Stops small hits completely."},
-	"thorns": {"tab": "defence", "name": "Thorn damage", "base": 0.0, "step": 0.01, "max": 99, "cost": 10.0, "rise": 0.015264, "format": "percent", "tip": "An enemy loses this share of its full health with each hit it lands on the tower, from close up or far away. Overlords lose half as much."},
-	"life_steal": {"tab": "defence", "name": "Life steal", "unlock": "life_steal", "max": 80, "cost": 12.0, "growth": 1.072, "format": "percent", "tip": "Share of the damage you deal that repairs the tower."},
+	"thorns": {"tab": "defence", "name": "Thorn damage", "unlock": "thorns", "base": 0.0, "step": 0.01, "max": 99, "cost": 10.0, "rise": 0.015264, "format": "percent", "tip": "An enemy loses this share of its full health with each hit it lands on the tower, from close up or far away. Overlords lose half as much."},
+	"life_steal": {"tab": "defence", "name": "Life steal", "unlock": "life_steal", "max": 80, "cost": 12.0, "growth": 1.072, "format": "percent2", "tip": "Share of the damage your bolts do that repairs the tower, even when it's more than the enemy had left."},
 	"knockback": {"tab": "defence", "name": "Knockback", "base": 0.0, "step": 0.01, "unlock": "knockback", "max": 80, "cost": 20.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy back. Heavy enemies barely move."},
 	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop."},
 	"wave_cash": {"tab": "utility", "name": "Cash / wave", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave."},
@@ -1175,11 +1180,15 @@ const TOWER_VALUES := {
 		[2100, 4210000.0], [2200, 4840000.0], [2300, 5530000.0], [2400, 6290000.0], [2500, 7130000.0], [2600, 8040000.0], [2700, 9070000.0], [2800, 10220000.0], [2900, 11500000.0], [3000, 12920000.0],
 		[3100, 14500000.0], [3200, 16230000.0], [3300, 18120000.0], [3400, 20190000.0], [3500, 22430000.0], [3600, 24850000.0], [3700, 27450000.0], [3800, 30250000.0], [3900, 33240000.0], [4000, 36440000.0],
 		[4100, 39830000.0], [4200, 43430000.0], [4300, 47250000.0], [4400, 51280000.0], [4500, 55530000.0], [4600, 60010000.0], [4700, 64710000.0], [4800, 69640000.0], [4900, 74810000.0], [5000, 80210000.0]]},
-	"life_steal": {"base": 0.0, "step": 0.00097, "extra": 0.0, "power": 1.0, "until": 5, "points": [[5, 0.0048], [10, 0.0093], [20, 0.0173], [30, 0.0241], [40, 0.0299], [50, 0.0347], [60, 0.0387], [70, 0.042], [80, 0.0446]]},
+	"life_steal": {"rows": [0.0, 0.0010, 0.0020, 0.0029, 0.0039, 0.0048, 0.0057, 0.0067, 0.0075, 0.0084, 0.0093, 0.0102, 0.0110, 0.0118, 0.0126, 0.0134, 0.0142, 0.0150, 0.0158, 0.0165,
+		0.0173, 0.0180, 0.0187, 0.0194, 0.0201, 0.0208, 0.0215, 0.0222, 0.0228, 0.0235, 0.0241, 0.0247, 0.0253, 0.0259, 0.0265, 0.0271, 0.0277, 0.0282, 0.0288, 0.0293,
+		0.0299, 0.0304, 0.0309, 0.0314, 0.0319, 0.0324, 0.0329, 0.0333, 0.0338, 0.0343, 0.0347, 0.0351, 0.0356, 0.0360, 0.0364, 0.0368, 0.0372, 0.0376, 0.0380, 0.0383,
+		0.0387, 0.0391, 0.0394, 0.0398, 0.0401, 0.0404, 0.0408, 0.0411, 0.0414, 0.0417, 0.0420, 0.0423, 0.0426, 0.0428, 0.0431, 0.0434, 0.0436, 0.0439, 0.0441, 0.0444,
+		0.0446], "step": 0.0},
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance and Defence % are every row of
+# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage and Life steal are every row of
 # Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. The prices of Damage, Health and Health regen jump at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
@@ -1301,8 +1310,19 @@ const TOWER_PRICES := {
 		[61, 29340], [62, 30420], [63, 31520], [64, 32640], [65, 33790], [66, 34950], [67, 36140], [68, 37360], [69, 38590], [70, 39850], [71, 41130], [72, 42430], [73, 43750], [74, 45100], [75, 46470],
 		[76, 50260], [77, 51740], [78, 53260], [79, 54790], [80, 56350], [81, 57930], [82, 59540], [83, 61180], [84, 62840], [85, 64520], [86, 66230], [87, 67960], [88, 69720], [89, 71500], [90, 73310],
 		[91, 75140], [92, 77000], [93, 78890], [94, 80800], [95, 82730], [96, 84690], [97, 86680], [98, 88690], [99, 90730]]},
-	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [26, 3843], [40, 9530], [60, 23900], [80, 47200], [99, 75700]]},
-	"life_steal": {"points": [[1, 60], [2, 86], [3, 119], [4, 162], [5, 215], [6, 279], [7, 356], [8, 445], [9, 547], [10, 663], [20, 2660], [30, 6360], [40, 12000], [50, 19730], [60, 30570], [70, 43230], [80, 61320]]},
+	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [11, 706], [12, 828], [13, 961], [14, 1110], [15, 1260],
+		[16, 1430], [17, 1620], [18, 1810], [19, 2020], [20, 2240], [21, 2470], [22, 2720], [23, 2980], [24, 3260], [25, 3540], [26, 3846], [27, 4160], [28, 4490], [29, 4840], [30, 5200],
+		[31, 5570], [32, 5960], [33, 6360], [34, 6780], [35, 7220], [36, 7660], [37, 8130], [38, 8610], [39, 9100], [40, 9610], [41, 10140], [42, 10680], [43, 11240], [44, 11810], [45, 12400],
+		[46, 13000], [47, 13620], [48, 14260], [49, 14920], [50, 15590], [51, 16760], [52, 17480], [53, 18220], [54, 18980], [55, 19760], [56, 20550], [57, 21360], [58, 22190], [59, 23040], [60, 23900],
+		[61, 24780], [62, 25680], [63, 26590], [64, 27530], [65, 28480], [66, 29450], [67, 30440], [68, 31440], [69, 32470], [70, 33510], [71, 34570], [72, 35650], [73, 36750], [74, 37870], [75, 39000],
+		[76, 42160], [77, 43390], [78, 44640], [79, 45920], [80, 47210], [81, 48520], [82, 49850], [83, 51190], [84, 52570], [85, 53950], [86, 55370], [87, 56790], [88, 58250], [89, 59720], [90, 61210],
+		[91, 62720], [92, 64250], [93, 65800], [94, 67380], [95, 68970], [96, 70590], [97, 72220], [98, 73880], [99, 75550]]},
+	"life_steal": {"points": [[1, 60], [2, 86], [3, 119], [4, 162], [5, 215], [6, 279], [7, 356], [8, 445], [9, 547], [10, 663], [11, 793], [12, 937], [13, 1100], [14, 1270], [15, 1460],
+		[16, 1670], [17, 1890], [18, 2130], [19, 2380], [20, 2660], [21, 2950], [22, 3250], [23, 3580], [24, 3920], [25, 4280], [26, 4660], [27, 5060], [28, 5470], [29, 5910], [30, 6360],
+		[31, 6840], [32, 7330], [33, 7840], [34, 8380], [35, 8930], [36, 9500], [37, 10100], [38, 10710], [39, 11350], [40, 12000], [41, 12680], [42, 13370], [43, 14090], [44, 14830], [45, 15590],
+		[46, 16380], [47, 17180], [48, 18010], [49, 18860], [50, 19730], [51, 21240], [52, 22180], [53, 23150], [54, 24140], [55, 25150], [56, 26190], [57, 27250], [58, 28330], [59, 29440], [60, 30570],
+		[61, 31730], [62, 32900], [63, 34110], [64, 35340], [65, 36590], [66, 37870], [67, 39170], [68, 40500], [69, 41850], [70, 43230], [71, 44630], [72, 46060], [73, 47510], [74, 48990], [75, 50500],
+		[76, 54630], [77, 56260], [78, 57920], [79, 59610], [80, 61320]]},
 	"knockback": {"points": [[1, 80], [2, 113], [3, 154], [4, 205], [5, 267], [6, 342], [7, 429], [8, 530], [9, 645], [10, 775], [20, 2975], [30, 7000], [40, 13100], [50, 21470], [60, 33050], [70, 46560], [80, 65700]]},
 	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310], [60, 34770], [70, 49380], [80, 70300], [90, 91980],
 		[100, 117010], [110, 157130], [120, 191730], [130, 257880], [140, 305530], [149, 352360]]},
@@ -1326,6 +1346,7 @@ const TOWER_UNLOCKS := {
 	"super": {"tab": "attack", "name": "Super critical upgrades", "coins": 100000000},
 	"rend": {"tab": "attack", "name": "Rend armour upgrades", "coins": 500000000000},
 	"defence": {"tab": "defence", "name": "Defence upgrades", "coins": 75},
+	"thorns": {"tab": "defence", "name": "Thorn upgrades", "coins": 500},
 	"life_steal": {"tab": "defence", "name": "Life steal upgrades", "coins": 2000},
 	"knockback": {"tab": "defence", "name": "Knockback upgrades", "coins": 5000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},
@@ -1550,6 +1571,8 @@ static func tower_format(value: float, format: String) -> String:
 			return "×%.2f" % value if value < 1000.0 else "×" + tower_number(value)
 		"seconds":
 			return "%d s" % value
+		"percent2":
+			return "%.2f%%" % (value * 100.0)
 		"short_time":
 			return "%.2f s" % value
 		"metres":

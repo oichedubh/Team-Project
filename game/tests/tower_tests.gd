@@ -27,6 +27,9 @@ const REGEN_TABLE := "100 269 77.22K 2.40M; 200 1.41K 610.35K 31.28M; 300 3.87K 
 const DEFENCE_PRICES := "50 76 109 151 203 266 340 426 525 636 760 898 1.05K 1.22K 1.40K 1.59K 1.80K 2.03K 2.27K 2.52K 2.79K 3.08K 3.39K 3.71K 4.04K 4.40K 4.77K 5.16K 5.56K 5.99K 6.43K 6.89K 7.36K 7.86K 8.37K 8.90K 9.45K 10.02K 10.60K 11.21K 11.83K 12.48K 13.14K 13.82K 14.53K 15.25K 15.99K 16.75K 17.53K 18.33K 19.72K 20.59K 21.48K 22.38K 23.31K 24.26K 25.24K 26.23K 27.24K 28.28K 29.34K 30.42K 31.52K 32.64K 33.79K 34.95K 36.14K 37.36K 38.59K 39.85K 41.13K 42.43K 43.75K 45.10K 46.47K 50.26K 51.74K 53.26K 54.79K 56.35K 57.93K 59.54K 61.18K 62.84K 64.52K 66.23K 67.96K 69.72K 71.50K 73.31K 75.14K 77.00K 78.89K 80.80K 82.73K 84.69K 86.68K 88.69K 90.73K"
 const DEFENCE_RESEARCH := "0 0 59 5000; 0 1 51 7500; 0 2 51 24000; 0 4 13 90500; 0 6 13 267000; 0 9 6 637500; 0 13 11 1310000; 0 18 47 2420000; 1 2 14 4110000; 1 11 54 6580000; 2 0 7 10020000; 2 15 18 14660000; 3 9 48 20760000; 4 8 2 28590000; 5 10 25 38440000; 6 17 22 50650000; 8 5 18 65570000; 9 22 39 83550000; 11 21 53 105010000; 14 3 26 130350000; 16 15 46 160040000; 19 11 22 194520000; 22 14 40 234290000; 26 2 12 279880000; 29 22 25 331820000; 34 3 49 390670000; 38 18 55 457020000; 43 20 13 531490000; 49 8 13 614700000; 55 7 27 707330000; 61 18 27 810050000; 68 17 43 923570000; 76 5 48 1050000000; 84 7 15 1190000000; 92 22 36 1340000000; 102 4 25 1500000000; 112 1 14 1680000000; 122 13 37 1870000000; 133 18 8 2090000000; 145 15 21 2310000000; 158 5 50 2560000000; 171 14 11 2830000000; 185 16 58 3110000000; 200 14 46 3420000000; 216 8 11 3750000000; 232 21 49 4100000000; 250 8 15 4480000000; 268 16 6 4880000000; 287 21 58 5310000000; 308 2 27 5760000000"
 const ABSOLUTE_TABLE := "1 1 50 50; 100 1.02K 77.24K 2.40M; 200 5.99K 610.39K 31.29M; 300 17.16K 1.50M 133.84M; 400 38.39K 2.86M 348.64M; 500 74.22K 4.70M 723.03M; 600 126.84K 7.05M 1.31B; 700 198.06K 9.94M 2.15B; 800 289.48K 13.39M 3.32B; 900 402.57K 17.41M 4.86B; 1000 538.72K 22.03M 6.82B; 1100 699.24K 27.24M 9.29B; 1200 885.36K 33.08M 12.30B; 1300 1.10M 39.54M 15.93B; 1400 1.34M 46.64M 20.24B; 1500 1.62M 54.40M 25.29B; 1600 1.94M 62.82M 31.15B; 1700 2.30M 71.92M 37.88B; 1800 2.70M 81.70M 45.56B; 1900 3.14M 92.17M 54.25B; 2000 3.65M 103.33M 64.03B; 2100 4.21M 115.21M 74.96B; 2200 4.84M 127.81M 87.11B; 2300 5.53M 141.13M 100.56B; 2400 6.29M 155.18M 115.37B; 2500 7.13M 169.97M 131.63B; 2600 8.04M 185.50M 149.40B; 2700 9.07M 201.79M 168.77B; 2800 10.22M 218.84M 189.81B; 2900 11.50M 236.66M 212.58B; 3000 12.92M 255.24M 237.18B; 3100 14.50M 274.61M 263.68B; 3200 16.23M 294.75M 292.15B; 3300 18.12M 315.69M 322.67B; 3400 20.19M 337.42M 355.33B; 3500 22.43M 359.96M 390.21B; 3600 24.85M 383.30M 427.37B; 3700 27.45M 407.45M 466.92B; 3800 30.25M 432.42M 508.92B; 3900 33.24M 458.20M 553.45B; 4000 36.44M 484.82M 600.61B; 4100 39.83M 512.27M 650.47B; 4200 43.43M 540.55M 703.12B; 4300 47.25M 569.67M 758.64B; 4400 51.28M 599.64M 817.11B; 4500 55.53M 630.46M 878.63B; 4600 60.01M 662.13M 943.26B; 4700 64.71M 694.66M 1.01T; 4800 69.64M 728.06M 1.08T; 4900 74.81M 762.32M 1.16T; 5000 80.21M 797.45M 1.23T"
+const THORN_PRICES := "60 85 117 157 206 264 331 409 497 596 706 828 961 1.11K 1.26K 1.43K 1.62K 1.81K 2.02K 2.24K 2.47K 2.72K 2.98K 3.26K 3.54K 3.85K 4.16K 4.49K 4.84K 5.20K 5.57K 5.96K 6.36K 6.78K 7.22K 7.66K 8.13K 8.61K 9.10K 9.61K 10.14K 10.68K 11.24K 11.81K 12.40K 13.00K 13.62K 14.26K 14.92K 15.59K 16.76K 17.48K 18.22K 18.98K 19.76K 20.55K 21.36K 22.19K 23.04K 23.90K 24.78K 25.68K 26.59K 27.53K 28.48K 29.45K 30.44K 31.44K 32.47K 33.51K 34.57K 35.65K 36.75K 37.87K 39.00K 42.16K 43.39K 44.64K 45.92K 47.21K 48.52K 49.85K 51.19K 52.57K 53.95K 55.37K 56.79K 58.25K 59.72K 61.21K 62.72K 64.25K 65.80K 67.38K 68.97K 70.59K 72.22K 73.88K 75.55K"
+const STEAL_PRICES := "60 86 119 162 215 279 356 445 547 663 793 937 1.10K 1.27K 1.46K 1.67K 1.89K 2.13K 2.38K 2.66K 2.95K 3.25K 3.58K 3.92K 4.28K 4.66K 5.06K 5.47K 5.91K 6.36K 6.84K 7.33K 7.84K 8.38K 8.93K 9.50K 10.10K 10.71K 11.35K 12.00K 12.68K 13.37K 14.09K 14.83K 15.59K 16.38K 17.18K 18.01K 18.86K 19.73K 21.24K 22.18K 23.15K 24.14K 25.15K 26.19K 27.25K 28.33K 29.44K 30.57K 31.73K 32.90K 34.11K 35.34K 36.59K 37.87K 39.17K 40.50K 41.85K 43.23K 44.63K 46.06K 47.51K 48.99K 50.50K 54.63K 56.26K 57.92K 59.61K 61.32K"
+const STEAL_VALUES := "0.10 0.20 0.29 0.39 0.48 0.57 0.67 0.75 0.84 0.93 1.02 1.10 1.18 1.26 1.34 1.42 1.50 1.58 1.65 1.73 1.80 1.87 1.94 2.01 2.08 2.15 2.22 2.28 2.35 2.41 2.47 2.53 2.59 2.65 2.71 2.77 2.82 2.88 2.93 2.99 3.04 3.09 3.14 3.19 3.24 3.29 3.33 3.38 3.43 3.47 3.51 3.56 3.60 3.64 3.68 3.72 3.76 3.80 3.83 3.87 3.91 3.94 3.98 4.01 4.04 4.08 4.11 4.14 4.17 4.20 4.23 4.26 4.28 4.31 4.34 4.36 4.39 4.41 4.44 4.46"
 const REND_TABLE := "1 600.00M 0; 10 627.21M 6.14B; 20 664.96M 12.60B; 30 748.89M 19.64B; 40 977.40M 28.21B; 50 3.07B 53.14B; 60 5.60B 96.76B; 70 10.20B 175.79B; 80 19.09B 322.37B; 90 65.35B 843.44B; 100 107.13B 1.71T; 110 182.16B 3.22T; 120 276.67B 5.53T; 130 1.37T 16.56T; 140 1.96T 33.35T; 150 2.74T 57.06T; 160 4.35T 95.00T; 170 17.50T 249.08T; 180 27.97T 476.96T; 190 36.39T 801.50T; 200 46.70T 1.22q; 210 177.67T 2.82q; 220 222.82T 4.84q; 230 276.64T 7.36q; 240 340.31T 10.47q; 250 1.66q 25.68q; 260 2.01q 44.16q; 270 2.41q 66.44q; 280 2.88q 93.10q; 290 17.09q 251.67q; 299 19.83q 418.97q"
 const REND_RESEARCH := "3 11 19 200000000000; 4 1 14 240000000000; 4 15 12 280010000000; 5 5 13 320030000000; 5 19 17 360100000000; 6 9 26 400230000000; 6 23 40 440450000000; 7 13 57 480810000000; 8 4 19 521350000000; 8 18 46 562110000000; 9 9 18 603150000000; 9 23 54 644530000000; 10 14 36 686310000000; 11 5 22 728550000000; 11 20 14 771330000000; 12 11 11 814730000000; 13 2 13 858820000000; 13 17 20 903700000000; 14 8 33 949440000000; 14 23 52 996160000000; 15 15 16 1040000000000; 16 6 45 1090000000000; 16 22 21 1140000000000; 17 14 2 1190000000000; 18 5 48 1250000000000; 18 21 41 1300000000000; 19 13 39 1360000000000; 20 5 44 1420000000000; 20 21 54 1480000000000; 21 14 10 1540000000000"
 const MULTISHOT_PRICES := "60 103 156 220 299 392 501 627 770 932 1.11K 1.31K 1.54K 1.78K 2.04K 2.33K 2.64K 2.97K 3.32K 3.70K 4.10K 4.53K 4.98K 5.45K 5.96K 6.49K 7.04K 7.62K 8.23K 8.86K 9.53K 10.22K 10.94K 11.68K 12.46K 13.26K 14.10K 14.96K 15.85K 16.77K 17.73K 18.71K 19.72K 20.77K 21.84K 22.95K 24.09K 25.26K 26.46K 27.70K 29.83K 31.17K 32.54K 33.95K 35.39K 36.86K 38.37K 39.91K 41.49K 43.10K 44.75K 46.44K 48.16K 49.91K 51.71K 53.53K 55.40K 57.30K 59.24K 61.21K 63.22K 65.27K 67.36K 69.48K 71.65K 77.54K 79.89K 82.28K 84.71K 87.18K 89.69K 92.24K 94.83K 97.46K 100.14K 102.86K 105.61K 108.41K 111.25K 114.14K 117.06K 120.03K 123.04K 126.09K 129.19K 132.32K 135.51K 138.73K 142.00K"
@@ -288,6 +291,17 @@ func _upgrade_checks() -> void:
 	for i in 99:
 		defence_right = defence_right and GameSettings.tower_number(GameSettings.tower_coin_cost("defence", i)) == defence_prices[i] and is_equal_approx(GameSettings.tower_value("defence", i + 1), 0.005 * (i + 1))
 	check(defence_right, "every row of Ciaran's Defence % table matches")
+	var thorn_prices := THORN_PRICES.split(" ")
+	var thorns_right: bool = thorn_prices.size() == 99 and GameSettings.TOWER_UPGRADES["thorns"]["max"] == 99
+	for i in 99:
+		thorns_right = thorns_right and GameSettings.tower_number(GameSettings.tower_coin_cost("thorns", i)) == thorn_prices[i] and is_equal_approx(GameSettings.tower_value("thorns", i + 1), 0.01 * (i + 1))
+	check(thorns_right, "every row of Ciaran's Thorn damage table matches")
+	var steal_prices := STEAL_PRICES.split(" ")
+	var steal_values := STEAL_VALUES.split(" ")
+	var steal_right: bool = steal_prices.size() == 80 and steal_values.size() == 80 and GameSettings.TOWER_UPGRADES["life_steal"]["max"] == 80
+	for i in 80:
+		steal_right = steal_right and GameSettings.tower_number(GameSettings.tower_coin_cost("life_steal", i)) == steal_prices[i] and GameSettings.tower_value_text("life_steal", i + 1) == steal_values[i] + "%"
+	check(steal_right, "every row of Ciaran's Life steal table matches")
 	var super_prices := SUPER_CHANCE_PRICES.split(" ")
 	var super_right: bool = super_prices.size() == 100 and GameSettings.TOWER_UPGRADES["super_chance"]["max"] == 100 and GameSettings.TOWER_UPGRADES["super_factor"]["max"] == 120
 	for i in 100:
@@ -1324,9 +1338,10 @@ func _fight_checks() -> void:
 	check(events.has(TowerRules.Event.TOWER_HIT) and spitter["pos"].distance_to(middle) > 100, "a Spitter stops and shoots from a distance")
 
 	# Thorns reach enemies that hit from a distance, and Overlords for half.
-	for row in [["spitter", 125, 0.2], ["lancer", 141, 0.2], ["leech", 111, 0.2], ["boss", GameSettings.TOWER_RADIUS + 30, 0.1]]:
+	for row in [["spitter", 125, 0.2], ["lancer", 141, 0.2], ["leech", 111, 0.01], ["boss", GameSettings.TOWER_RADIUS + 30, 0.1]]:
 		rules = quiet_rules()
 		rules.bought["thorns"] = 20
+		rules.labs = {"leech_thorns": 10} # 5% of Thorn damage, for a Leech
 		var thorned := rules.spawn(row[0], middle + Vector2(row[1], 0))
 		thorned["max_health"] = 1e9
 		thorned["health"] = 1e9
@@ -1671,6 +1686,10 @@ func _lab_checks() -> void:
 		defence_research += int(GameSettings.tower_lab_cost("defence", defence_research) == int(cells[3]) and floori(GameSettings.tower_lab_time("defence", defence_research, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]) \
 			and GameSettings.tower_lab_text("defence", defence_research + 1) == "%.1f%%" % (0.2 * (defence_research + 1)))
 	check(defence_research == 50 and GameSettings.TOWER_LABS["defence"]["max"] == 50, "every row of Ciaran's Defence %% research table matches (%d of 50)" % defence_research)
+	var leech_research := 0
+	for row in [[1, 3, 13, 4500], [1, 6, 5, 7100], [1, 9, 49, 13300], [1, 14, 59, 26700], [1, 22, 5, 50900], [2, 7, 33, 89500], [2, 19, 45, 146100], [3, 11, 5, 224300], [4, 5, 54, 327700], [5, 4, 32, 459900]]:
+		leech_research += int(GameSettings.tower_lab_cost("leech_thorns", leech_research) == row[3] and floori(GameSettings.tower_lab_time("leech_thorns", leech_research, 0) / 60.0 + 0.001) == (row[0] * 24 + row[1]) * 60 + row[2] and GameSettings.tower_lab_text("leech_thorns", leech_research + 1) == "%.1f%%" % (0.5 * (leech_research + 1)))
+	check(leech_research == 10 and GameSettings.TOWER_LABS["leech_thorns"]["max"] == 10, "every row of Ciaran's Garlic Thorns table matches (%d of 10)" % leech_research)
 	check(metre_research == 99 and GameSettings.TOWER_LABS["damage_metre"]["max"] == 99, "every row of Ciaran's Damage / metre research table matches (%d of 99)" % metre_research)
 	check(range_research == 80 and GameSettings.TOWER_LABS["range"]["max"] == 80, "every row of Ciaran's Range research table matches (%d of 80)" % range_research)
 	check(research_right == 99, "every row of Ciaran's Critical factor research table matches (%d of 99)" % research_right)
@@ -1750,7 +1769,7 @@ func _save_checks() -> void:
 	again = TowerProgress.new(prefs)
 	check(again.card_level("keen_edge") == 4 and again.card_level("spyglass") == 1 and again.card_slots == 3 and again.equipped.size() == 2, "an older save keeps its card levels, slots and equipped cards")
 	check(again.workshop["damage"] == 9 and again.workshop["range"] == 9 and again.is_open("range") and not again.is_open("multishot") and again.workshop["free_attack"] == 10 and again.workshop["free_utility"] == 10, "its Workshop levels, with what it had bought unlocked")
-	check(again.is_open("defence") and again.is_open("defence_flat"), "Defence % and Defence absolute stay open in a save from when they always were")
+	check(again.is_open("defence") and again.is_open("defence_flat") and again.is_open("thorns"), "Defence %, Defence absolute and Thorn damage stay open in a save from when they always were")
 	again.unlocks.erase("defence")
 	again.save()
 	check(not TowerProgress.new(prefs).is_open("defence") and TowerProgress.new(prefs).is_open("range"), "but not in a newer save that hasn't bought them")
@@ -1844,6 +1863,8 @@ func _far_shot_checks() -> void:
 	var fresh := TowerProgress.new()
 	fresh.coins = 75
 	check(not fresh.is_open("defence") and fresh.next_unlock("defence") == "defence" and fresh.buy_unlock("defence") and fresh.is_open("defence") and fresh.is_open("defence_flat") and fresh.coins == 0, "75 coins open Defence % and Defence absolute")
+	fresh.coins = 500
+	check(fresh.next_unlock("defence") == "thorns" and fresh.buy_unlock("defence") and fresh.coins == 0 and fresh.is_open("thorns") and fresh.next_unlock("defence") == "life_steal", "then 500 open Thorn damage")
 
 	# Ciaran's example: 100 damage, 25% Defence and 50 Defence absolute leave 25.
 	rules.workshop = {"defence": 50}
@@ -1864,6 +1885,37 @@ func _far_shot_checks() -> void:
 		rules._heat_up(angry)
 	check(is_equal_approx(rules._hit_strength(angry), calm * pow(1.04, 3)) and is_equal_approx(rules._hit_strength(rules.spawn("drifter")), calm), "each hit an enemy lands makes its next ×1.04 as hard, and only its own")
 	rules.enemies.clear()
+
+	# Thorns: a blocked hit still sets them off, a Bulwark's field takes 60% off, and a Leech needs research.
+	rules.workshop = {"thorns": 50}
+	rules.gear["plus"] = {"defence": 2.0, "defence_flat": 1e12, "life_steal": 1.0}
+	rules.health = 1.0
+	var pricked := rules.spawn("drifter", rules.centre() + Vector2(GameSettings.TOWER_RADIUS + 5, 0))
+	pricked["max_health"] = 1000.0
+	pricked["health"] = 1000.0
+	pricked["hit_timer"] = 0.0
+	rules._step_enemies(0.0001, none)
+	check(is_equal_approx(pricked["health"], 500.0) and rules.health == 1.0, "a hit that does no damage still sets off Thorns, which don't bring Life steal")
+	var guard := rules.spawn("bulwark", pricked["pos"] + Vector2(20, 0))
+	rules._thorns(pricked, none)
+	check(is_equal_approx(pricked["health"], 300.0), "near a Bulwark, Thorns do 60% less")
+	rules.enemies.erase(guard)
+	var drainer := rules.spawn("leech")
+	var full: float = drainer["health"]
+	rules._thorns(drainer, none, 0.0)
+	check(drainer["health"] == full, "a Leech isn't pricked without its research")
+
+	# Life steal counts the whole hit, even past what the enemy had left.
+	rules.workshop = {"health": 6000}
+	rules.gear["plus"] = {"life_steal": 0.01, "crit_chance": -1.0}
+	rules.enemies.clear()
+	var weakling := rules.spawn("drifter", rules.centre() + Vector2(60, 0))
+	weakling["health"] = 1.0
+	rules.health = 1.0
+	rules.drain_time = 0.0
+	rules.bolts.assign([{"pos": weakling["pos"], "from": rules.centre(), "target": weakling, "strength": 1000.0, "damage": 1000.0, "critical": false, "super": false}])
+	rules._step_bolts(0.0, none)
+	check(is_equal_approx(rules.health, 11.0), "Life steal counts overkill (%s)" % (rules.health - 1.0))
 
 	# Rend armour: only bolts do more, from the next hit on, up to a limit.
 	rules.workshop = {"rend_factor": 299}
