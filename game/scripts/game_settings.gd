@@ -305,7 +305,7 @@ const TOWER_TIER_MILESTONES := {
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m @rush_bonus/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
 	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
-	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 -/c7m @arc_shock/s10 c5m/c10m -/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
+	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 @mire_size/c7m @arc_shock/s10 c5m/c10m -/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 @barrage/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
 	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
@@ -314,7 +314,7 @@ const TOWER_TIER_MILESTONES := {
 	13: "-/c300m g50/g50 s15/s20 g60/g60 s15/s20 c300m/c600m s15/s20 g100/g100 s15/s20 T/g180 s20/s25 g100/g100 s20/s25 g100/g130 s20/s25 g115/g150 s20/s25 g130/g180 s20/s25 g150/g200 s25/s30 -/s30 -/s45",
 	14: "c1.5b/c3b -/g75 s20/s30 -/g90 -/s30 @wall_over/c6b s20/s30 g150/g150 s20/s30 T/g200 s30/s40 g150/g150 s30/s40 g200/g300 s30/s40 g150/g200 s30/s40 g200/g250 s30/s40 g200/g300 s40/s50 s50/- -/s60",
 	15: "c15b/c30b g100/g100 s30/s40 g120/g120 s30/s40 c30b/c60b s30/s40 g200/g200 s30/s40 g200/g250 s40/s50 g200/g200 s40/s50 T/g400 s40/s50 g200/g250 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s75 -/s100",
-	16: "c30b/c60b g60/g60 s20/s30 -/g90 -/s30 @arc_weaken/c120b s25/s30 g120/g120 s25/s30 -/g150 s25/s35 g120/g120 s25/s35 T/g160 s30/s35 g150/g180 s25/s35 g150/g180 s25/s35 g150/g200 s25/s35 -/s50 -/s60",
+	16: "c30b/c60b g60/g60 s20/s30 -/g90 @mire_rend/s30 @arc_weaken/c120b s25/s30 g120/g120 s25/s30 -/g150 s25/s35 g120/g120 s25/s35 T/g160 s30/s35 g150/g180 s25/s35 g150/g180 s25/s35 g150/g200 s25/s35 -/s50 -/s60",
 	17: "c60b/c150b g80/g80 s30/s35 g100/g100 s30/s35 c100b/c300b s30/s35 g150/g150 s30/s35 g180/g180 s30/s40 g160/g180 s30/s40 T/g250 s30/s45 g200/g220 s30/s45 g220/g280 s35/s45 g220/g300 s35/s50 s80/- -/s100",
 	18: "c100b/c300b g110/g110 s35/s40 g125/g125 s30/s45 c200b/c500b s30/s45 g220/g200 s35/s40 g250/g250 s40/s55 g200/g200 s45/s50 T/g400 s40/s55 g200/g260 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s110 -/s130",
 }
@@ -512,7 +512,7 @@ const TOWER_MODULES := {
 	"cut_prism": {"kind": "core", "rarity": "rare", "name": "Cut prism"},
 	"warm_ember": {"kind": "core", "rarity": "rare", "name": "Warm ember"},
 	"watchful_eye": {"kind": "core", "rarity": "epic", "name": "Watchful eye", "unique": [2, 4, 7, 15], "tip": "A Searchlight follows an Overlord in range, and other enemies near it take %s times the damage from bolts and weapons."},
-	"swamp_fever": {"kind": "core", "rarity": "epic", "name": "Swamp fever", "unique": [15, 20, 25, 30], "tip": "Hits from enemies in the Mire miss %s%% of the time. Half that for Overlords."},
+	"swamp_fever": {"kind": "core", "rarity": "epic", "name": "Swamp fever", "unique": [15, 20, 25, 30], "tip": "Enemies the Mire has hurt miss %s%% of the time. Half that for Overlords."},
 	"static_charge": {"kind": "core", "rarity": "epic", "name": "Static charge", "unique": [5, 10, 15, 20], "tip": "Each Storm arc strike makes an enemy take 5%% more damage, up to %s times over."},
 	"three_as_one": {"kind": "core", "rarity": "epic", "name": "Three as one", "unique": [20, 10, 1, -10], "tip": "Reaper wave, Gold rush and Gravity well fire together, once you own all three. Their wait is the average of the three, changed by %s seconds."},
 	"welcome_mat": {"kind": "core", "rarity": "epic", "name": "Welcome mat", "unique": [1, 2, 3, 4], "tip": "Fires %s Spark mines at each Overlord and fleet that comes into range, and at a quarter of elites."},
@@ -687,6 +687,12 @@ const TOWER_LABS := {
 	"spark_jump": {"group": "weapons", "name": "Charge jump", "step": 5.0, "max": 10, "format": "seconds", "curve": "spark_jump", "first": [1000000000000000, 1440000], "needs_plus": true, "tip": "A Spark mine counts as charged for this much longer, for each time the enemy has been hit by one before."},
 	"rush_bonus": {"group": "weapons", "name": "Gold rush bonus", "step": 0.15, "max": 25, "format": "plus", "curve": "rush", "first": [1000000, 144000], "needs_wave": 200, "needs_tier": 4, "tip": "Added to what Gold rush multiplies cash and coins by."},
 	"rush_time": {"group": "weapons", "name": "Gold rush duration", "step": 1.0, "max": 20, "format": "seconds", "curve": "rush", "first": [1000000, 144000], "needs_wave": 200, "needs_tier": 4, "tip": "Gold rush lasts longer."},
+	"mire_size": {"group": "weapons", "name": "Mire size", "step": 0.4, "max": 30, "format": "metres", "curve": "field_time", "first": [250000, 71940], "needs_wave": 50, "needs_tier": 7, "tip": "The Mire reaches further."},
+	"mire_stun": {"group": "weapons", "name": "Mire stun", "step": 1.0, "max": 1, "format": "unlock", "curve": "field_time", "first": [700000, 71940], "needs_wave": 50, "needs_tier": 7, "tip": "Enemies have a 5% chance to stop for 1 second when they enter the Mire."},
+	"mire_stun_chance": {"group": "weapons", "name": "Mire stun chance", "step": 0.025, "max": 30, "format": "percent", "from": 0.05, "curve": "field_time", "first": [250000, 71940], "needs_lab": "mire_stun", "needs_wave": 50, "needs_tier": 7, "tip": "Enemies are more likely to stop when they enter the Mire."},
+	"mire_stun_time": {"group": "weapons", "name": "Mire stun time", "step": 0.3, "max": 30, "format": "long_seconds", "from": 1.0, "curve": "field_time", "first": [250000, 71940], "needs_lab": "mire_stun", "needs_wave": 50, "needs_tier": 7, "tip": "How long enemies stop for when they enter the Mire."},
+	"mire_rend": {"group": "weapons", "name": "Mire rend", "step": 0.03, "max": 30, "format": "percent", "curve": "mire_rend", "first": [100000000000, 720000], "needs_wave": 50, "needs_tier": 16, "tip": "This share of the Rend armour already on a Drifter also raises the Mire's damage to it."},
+	"mire_kinds": {"group": "weapons", "name": "Mire rend: more enemies", "step": 1.0, "max": 11, "format": "mire_kinds", "curve": "mire_kinds", "first": [100000000000, 719940], "needs_wave": 50, "needs_tier": 16, "tip": "Mire rend works on one more kind of enemy."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -935,6 +941,12 @@ const TOWER_LAB_TABLES := {
 	"rush": {
 		"coins": [1310000, 1850000, 3550000, 8500000, 20290000, 44330000, 88160000, 161660000, 277370000, 450680000, 700090000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000, 11220000000, 14080000000, 17480000000, 21490000000, 26190000000],
 		"minutes": [2901, 3413, 3954, 4549, 5226, 6017, 6958, 8089, 9451, 11089, 13050, 15383, 18141, 21378, 25149, 29514, 34532, 40266, 46780, 54139, 62412, 71667, 81976, 93410]},
+	"mire_rend": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 3840000000000, 5770000000000, 8650000000000, 12970000000000, 19460000000000, 29190000000000, 43790000000000, 65680000000000, 98530000000000, 147790000000000, 221680000000000, 332530000000000, 498790000000000, 748180000000000, 1120000000000000, 1680000000000000, 2530000000000000, 3790000000000000, 5680000000000000, 8520000000000000, 12780000000000000],
+		"minutes": [13439, 15052, 16859, 18882, 21148, 23685, 26528, 29711, 33276, 37270, 41742, 46751, 52361, 58645, 65682, 73564, 82392, 92279, 103353, 115755, 129646.1833, 145203, 162628, 182143, 204000, 228480, 255898, 286606.4167, 320999]},
+	"mire_kinds": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 10000000000000000, 1000000000000000000],
+		"minutes": [13440, 15052, 16859, 18882, 21148, 23685, 26528, 29711, 60000, 120000]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1774,17 +1786,18 @@ const TOWER_ULTIMATES := {
 			"stones": [10, 28, 46, 64, 82, 100, 118, 136, 154, 172, 190, 208, 226, 244, 262, 300, 368, 476, 644, 872]},
 	}, "plus": {"name": "Gold streak", "format": "fine_percent", "tip": "When Gold rush ends, you get a bonus on the cash and coins it earned. It grows by this much, on top of itself, for each enemy beaten that arrived during it.",
 		"values": [0.0003, 0.0006, 0.0009, 0.0012, 0.0015, 0.0018, 0.0021, 0.0024, 0.0027, 0.0030, 0.0033, 0.0036, 0.0039, 0.0042, 0.0045], "stones": [300, 360, 430, 510, 620, 750, 900, 1100, 1350, 1650, 2050, 2600, 3300, 4150]}},
-	"mire": {"name": "Mire", "icon": "mire", "tip": "A swamp round the tower hurts everything in it.", "parts": {
+	"mire": {"name": "Mire", "icon": "mire", "tip": "A swamp round the tower hurts everything in it, more every second, and slows it by 25%.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each second it does this many times the tower's damage.",
-			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
-			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021, 3776, 4720, 5900, 7375, 9219],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 434, 525, 636, 772, 938, 1134, 1360, 1616, 1902, 2228, 2594, 2800, 3006, 3212, 3418]},
 		"duration": {"name": "Duration", "format": "seconds", "tip": "How long the swamp stays.",
 			"values": [30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100],
 			"stones": [10, 20, 35, 55, 100, 120, 150, 200, 260, 330, 410, 500, 600, 710]},
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [125, 120, 115, 110, 105, 100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50],
 			"stones": [8, 26, 44, 62, 80, 98, 116, 134, 152, 170, 188, 206, 224, 242, 260]},
-	}},
+	}, "plus": {"name": "Rising bog", "format": "percent", "tip": "How much faster the Mire's damage grows with each second an enemy spends in it. It's 50% without this.",
+		"values": [1.2, 1.9, 2.6, 3.3, 4.0, 4.7, 5.4, 6.1, 6.8, 7.5, 8.2, 8.9, 9.6, 10.3, 11.1], "stones": [300, 375, 475, 600, 725, 925, 1150, 1450, 1800, 2200, 2650, 3150, 3700, 4300]}},
 	"well": {"name": "Gravity well", "icon": "well", "tip": "Opens near the tower and drags ordinary enemies in, where they can't attack.", "parts": {
 		"size": {"name": "Size", "format": "metres", "tip": "How far its pull reaches.",
 			"values": [30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70],
@@ -1830,6 +1843,9 @@ const TOWER_MINE_REACH := 62.0 # pixels from the tower to the mines
 const TOWER_MINE_SPIN := 4.0 # degrees a second that they circle it, before research
 const TOWER_MINE_HOLD := 2.4 # seconds their stun lasts
 const TOWER_MIRE_REACH := 125.0
+const TOWER_MIRE_GROWTH := 0.5 # how fast its damage grows, without the fourth upgrade
+const TOWER_MIRE_SLOW := 0.25
+const TOWER_MIRE_KINDS := ["drifter", "spitter", "dart", "brute", "bulwark", "boss", "leech", "splitter", "lancer", "gremlin", "herald", "dynamo"] # in the order that Mire rend reaches them
 const TOWER_MARK_GAP := 4.0 # seconds between marking waves
 const TOWER_MARK_HEALTH := 0.0005 # share of health that each marked enemy you beat adds
 const TOWER_REAPER_SPEED := 170.0
@@ -2028,6 +2044,10 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "×%.2f" % amount
 		"metres":
 			return "%.1f m" % amount
+		"long_seconds":
+			return "%.1f s" % amount
+		"mire_kinds":
+			return "%ss" % TOWER_ENEMIES[TOWER_MIRE_KINDS[level]]["name"].replace("Leech", "Leeche")
 		"turn_speed":
 			return "+%.1f° a second" % amount
 		"recharge":

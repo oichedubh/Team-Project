@@ -27,7 +27,7 @@ func _init() -> void:
 func reset() -> void:
 	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
 		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0,
-		"rush": 0, "rush_kills": 0, "rush_cash": 0.0, "rush_coins": 0.0}
+		"mires": 0, "rush": 0, "rush_kills": 0, "rush_cash": 0.0, "rush_coins": 0.0}
 	seekers.clear()
 	_stolen.clear()
 	clear_drawing()
@@ -284,6 +284,9 @@ func _fire(rules: TowerRules, id: String) -> void:
 			if rules.has_special("twin_wells"): # on the other side
 				state["well_two"] = rules.centre() * 2.0 - state["well"]
 			state["times"][id] = amount(rules, id, "duration")
+		"mire":
+			state["mires"] += 1
+			state["times"][id] = amount(rules, id, "duration")
 		"goldrush":
 			_end_rush(rules) # if the last one is still on
 			state["rush"] += 1
@@ -467,18 +470,40 @@ func _swept(rules: TowerRules, from: float, to: float) -> Array[Dictionary]:
 func _step_mire(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
 	if time_left("mire") <= 0.0 or not is_on(rules, "mire"):
 		return
+	for enemy in rules.enemies:
+		if not in_mire(rules, enemy):
+			enemy.erase("mired")
+		elif enemy.get("mired", 0) != state["mires"]: # it walked in, or this is a new Mire
+			enemy["mired"] = state["mires"]
+			if int(rules.labs.get("mire_stun", 0)) > 0 and rules._rng.randf() < rules.lab_amount("mire_stun_chance"):
+				enemy["held"] = maxf(enemy.get("held", 0.0), rules.lab_amount("mire_stun_time") * (0.5 if rules._group(enemy) == "fleet" else 1.0))
 	state["tick"] -= delta
 	if state["tick"] > 0.0:
 		return
 	state["tick"] = 1.0
 	var strike := damage(rules, "mire")
+	var growth := 1.0 + (plus(rules, "mire") if has_plus(rules, "mire") else GameSettings.TOWER_MIRE_GROWTH)
 	for enemy: Dictionary in rules.enemies.duplicate():
-		if enemy["pos"].distance_to(rules.centre()) <= mire_reach(rules) + enemy["size"]:
-			_hit(rules, enemy, strike, events)
+		if in_mire(rules, enemy):
+			var before: int = enemy.get("mire_hits", 0) # which also marks it as poisoned
+			enemy["mire_hits"] = before + 1
+			_hit(rules, enemy, strike * (growth * before if before > 0 else 1.0) * mire_rend(rules, enemy), events)
+
+
+func in_mire(rules: TowerRules, enemy: Dictionary) -> bool:
+	return time_left("mire") > 0.0 and is_on(rules, "mire") and enemy["pos"].distance_to(rules.centre()) <= mire_reach(rules) + enemy["size"]
+
+
+## Mire rend: what the Rend armour on an enemy does to the Mire's damage.
+func mire_rend(rules: TowerRules, enemy: Dictionary) -> float:
+	var kind: String = "splitter" if enemy["kind"] == "shard" else enemy["kind"]
+	if GameSettings.TOWER_MIRE_KINDS.find(kind) > int(rules.labs.get("mire_kinds", 0)):
+		return 1.0
+	return 1.0 + (rules.rend(enemy) - 1.0) * rules.lab_amount("mire_rend")
 
 
 func mire_reach(rules: TowerRules) -> float:
-	return GameSettings.TOWER_MIRE_REACH * (1.5 if rules.perks.count("w_mire") > 0 else 1.0)
+	return (GameSettings.TOWER_MIRE_REACH + rules.lab_amount("mire_size") * GameSettings.TOWER_METRE) * (1.5 if rules.perks.count("w_mire") > 0 else 1.0)
 
 
 # --- What the rules ask about ---
@@ -563,13 +588,14 @@ func light_angles(rules: TowerRules) -> Array[float]:
 
 ## Time field: what an enemy's speed is multiplied by.
 func pace(rules: TowerRules, enemy: Dictionary) -> float:
+	var bog := 1.0 - GameSettings.TOWER_MIRE_SLOW if enemy.has("mire_hits") and in_mire(rules, enemy) else 1.0
 	if not in_field(rules, enemy):
-		return 1.0
+		return bog
 	var part := 0.5 if rules._group(enemy) == "fleet" else 1.0
 	var speed := 1.0 - amount(rules, "slowfield", "slow") * part
 	if has_plus(rules, "slowfield"): # Merry-go-round has a slow of its own
 		speed *= 1.0 - GameSettings.TOWER_SPIRAL_SLOW[int(rules.pluses.get("slowfield", 0))] * part
-	return speed
+	return speed * bog
 
 
 ## Whether Time field is working.
@@ -625,9 +651,9 @@ func softened(rules: TowerRules, enemy: Dictionary) -> float:
 	return 1.0
 
 
-## Swamp fever: whether an enemy in the Mire misses.
+## Swamp fever: whether an enemy that the Mire has hurt misses.
 func misses(rules: TowerRules, enemy: Dictionary) -> bool:
-	if not rules.has_special("swamp_fever") or time_left("mire") <= 0.0 or not is_on(rules, "mire") or enemy["pos"].distance_to(rules.centre()) > mire_reach(rules) + enemy["size"]:
+	if not rules.has_special("swamp_fever") or not enemy.has("mire_hits"):
 		return false
 	return rules._rng.randf() * 100.0 < rules.special("swamp_fever") * (0.5 if enemy["kind"] == "boss" else 1.0)
 

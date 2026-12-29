@@ -365,7 +365,7 @@ Each has 3 parts to upgrade with stones:
 | **Time field** | Slows every enemy inside the tower's range. A new field replaces the old one. | Duration 5 s to 40 s, Slow 20% to 75%, Cooldown 3m 0s to 1m 0s |
 | **Spark mines** | Lays mines that circle the tower. They blow up when touched and hurt everything near. Mines still there keep their place, and new ones fill the gaps. | Damage ×10.00 to ×9,219, Mines 3 to 6, Cooldown 3m 20s to 0m 50s |
 | **Gold rush** | The tower turns gold, and every enemy it beats pays far more cash and coins. | Bonus ×5.00 to ×21.00, Duration 15 s to 53 s, Cooldown 5m 0s to 1m 40s |
-| **Mire** | A swamp round the tower hurts everything in it. | Damage ×10.00 to ×3,021, Duration 30 s to 100 s, Cooldown 2m 5s to 0m 50s |
+| **Mire** | A swamp round the tower hurts everything in it, more every second, and slows it by 25%. | Damage ×10.00 to ×9,219, Duration 30 s to 100 s, Cooldown 2m 5s to 0m 50s |
 | **Gravity well** | Opens near the tower and drags ordinary enemies in, where they can't attack. | Size 30 m to 70 m, Duration 15 s to 38 s, Cooldown 3m 20s to 0m 50s |
 | **Searchlights** | Lights turn round the tower. Enemies in them take more damage from bolts and weapons. | Bonus ×8.00 to ×43.00, Angle 30° to 90°, Lights 1 to 4 |
 | **Aegis** | Blocks part of every hit. It gets stronger with time, until a hit does damage. | Block 25% to 80%, Amplification 1% to 20%, Cooldown 5m 0s to 0m 50s |
@@ -380,6 +380,7 @@ Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor 
 - **Merry-go-round** (Time field): enemies in the field circle the tower, once every 126 seconds down to 17, and are slowed another 2.5% to 65%. 13 levels, because the table has no value for 14.
 - **Slow charge** (Spark mines): each mine adds ×0.5 to ×50.9 of the weapon's damage every second until it blows up. 14 levels.
 - **Gold streak** (Gold rush): when it ends, pays income × ((1 + 0.03% × (level + 1)) ^ enemies beaten − 1). Only enemies that arrived during it count. If a new rush starts first, the old one pays then. 14 levels.
+- **Rising bog** (Mire): its damage grows by 120% to 1,110% a second instead of 50%. 14 levels.
 
 **Research for Storm arc:** *Storm arc shock* gives each strike a chance (2.5% to 17.5%) to shock an enemy, which then takes ×1.10 to ×1.66 damage from everything. *Weakening arc* makes an enemy hit 10% less hard for each 6% of its health lost to Storm arc, up to 3% a level. *Splitter arc* adds ×1.25 a level of the first hit's damage for each time the same Splitter or Shard has been hit before. The last two had no names in Ciaran's paste, so these are ours. **Our reading:** a shock lasts as long as the enemy does.
 
@@ -393,13 +394,15 @@ Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor 
 
 **Research for Gold rush:** *Gold rush bonus* (up to +3.75, before the perk's ×1.5) and *Gold rush duration* (up to +20 s).
 
+**Mire:** at Damage ×100 an enemy takes ×100, ×150, ×300, ×450 and so on, a step more each second. An enemy the Mire has hurt counts as poisoned until it's beaten, which is what Swamp fever looks for. Research: *Mire size* (up to 12 m further), *Mire stun* (a 5% chance to stop for 1 second on entering, up to 80% and 10 seconds with *Mire stun chance* and *Mire stun time*), and *Mire rend*, which adds 3% to 90% of the Rend armour on an enemy to the Mire's damage. That starts with Drifters, and *Mire rend: more enemies* adds the others in the order on Ciaran's page. **Our reading:** Rising bog replaces the 50%, the count carries on if an enemy leaves and comes back, a new Mire counts as entering again, and fleets stop for half as long. Ours always sits round the tower, so when Duration passes Cooldown it simply never stops: there's no second swamp elsewhere.
+
 - The Aegis starts again from its basic Block when a hit does damage. It never stops more than 99.99% of a hit.
 - Time field slows fleets half as much. Gravity well doesn't pull Overlords, elites or fleets.
 - Gremlins take levels from a random weapon.
 
 The list, the first and top values and the shop's rules are Ciaran's. The steps between and the prices were looked up at [towerstats.org](https://towerstats.org/guide/ultimate-weapons/), [tower-hub.com](https://www.tower-hub.com/wiki/uw/the-dome) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Golden_Tower). The names and looks are our own.
 
-All the prices of the first six weapons are from Ciaran's tables. **Estimated:** the Damage prices of Mire, and how far and fast each weapon reaches in our units. Mire always sits round the tower.
+All the prices of the first seven weapons are from Ciaran's tables. **Estimated:** how far and fast each weapon reaches in our units.
 
 The first Aegis was a different weapon: a shell that went up for 20 seconds. Anyone who has it keeps it with at least the same Block, and it counts as the first weapon.
 
@@ -455,6 +458,9 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Ultimate | Spark mine blast, Spark mine spin, Spark mine stun (tier 7, wave 40) | +1 m, +0.8° a second, 2.4 s | 20, 20, 1 |
 | Ultimate | Charge jump (all ten weapons) | +5 s | 10 |
 | Ultimate | Gold rush bonus, Gold rush duration (tier 4, wave 200) | +×0.15, +1 s | 25, 20 |
+| Ultimate | Mire size (tier 7, wave 50) | +0.4 m | 30 |
+| Ultimate | Mire stun (tier 7, wave 50), then Mire stun chance and Mire stun time | 5% for 1 s, then +2.5% and +0.3 s | 1, 30, 30 |
+| Ultimate | Mire rend, Mire rend: more enemies (tier 16, wave 50) | +3%, one more kind | 30, 11 |
 | Utility | Max interest (tier 2, wave 80) | $50 to $15,000 | 15 |
 | Utility | Package after boss (tier 3, wave 200) | always one after an Overlord's wave | 1 |
 | Utility | Package repair (tier 6, wave 150) | +0.4% | 20 |
@@ -473,7 +479,7 @@ More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and 
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
-All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables, and so are all the levels of Cash bonus, Cash / wave, Coins / kill, Coins / wave, Interest, Max interest, Recovery package, Enemy level skip, the first six ultimate weapons, and the orb, Shockwave, Land mine and Wall research. Level 18 of Wall thorns was cut short in the paste ("182.B"), so its 182.4B is a guess. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
+All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables, and so are all the levels of Cash bonus, Cash / wave, Coins / kill, Coins / wave, Interest, Max interest, Recovery package, Enemy level skip, the first seven ultimate weapons, and the orb, Shockwave, Land mine and Wall research. Level 18 of Wall thorns was cut short in the paste ("182.B"), so its 182.4B is a guess. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 
@@ -621,7 +627,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Deep ledger | Generator | Damage is multiplied by 12.5 / 25 / 50 / 100% of the number of digits in your cash, when that's more than 1. |
 | Second breath | Generator | A recovery package makes the tower shoot 50% faster for 15 / 20 / 25 / 30 seconds. Then it wears off. |
 | Watchful eye | Core | A Searchlight follows an Overlord in range, and other enemies near it take 2 / 4 / 7 / 15 times the damage from bolts and weapons. |
-| Swamp fever | Core | Hits from enemies in the Mire miss 15 / 20 / 25 / 30% of the time. Half that for Overlords. |
+| Swamp fever | Core | Hits from enemies the Mire has hurt miss 15 / 20 / 25 / 30% of the time. Half that for Overlords. |
 | Static charge | Core | Each Storm arc strike makes an enemy take 5% more damage, up to 5 / 10 / 15 / 20 times over. |
 | Three as one | Core | Reaper wave, Gold rush and Gravity well fire together, once you own all three. Their wait is the average of the three, changed by 20 / 10 / 1 / -10 seconds. |
 | Welcome mat | Core | Fires 1 / 2 / 3 / 4 Spark mines at each Overlord and fleet that comes into range, and at a quarter of elites. |

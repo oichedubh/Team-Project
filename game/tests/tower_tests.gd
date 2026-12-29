@@ -48,6 +48,12 @@ const RECOVERY_RESEARCH := "2 7 33 20000000000; 2 15 54 25010000000; 3 0 27 3007
 const SKIP_TABLE := "1 300.00M 300.00M; 10 444.01M 3.72B; 20 604.08M 9.04B; 30 764.32M 15.96B; 40 924.86M 24.49B; 50 2.17B 44.76B; 60 2.57B 68.95B; 70 2.90B 96.49B; 80 3.40B 128.17B; 90 7.52B 200.13B; 100 8.23B 279.24B; 110 9.67B 372.46B; 120 10.47B 473.55B; 130 25.23B 704.95B; 140 27.05B 967.24B; 150 28.89B 1.25T; 160 35.68B 1.59T; 170 75.76B 2.33T; 180 97.10B 3.20T; 190 102.62B 4.20T; 200 108.26B 5.26T; 210 228.03B 7.48T; 220 239.79B 9.83T; 230 251.82B 12.29T; 240 264.13B 14.88T; 250 553.48B 20.30T; 260 579.34B 25.98T; 270 605.87B 31.92T; 280 633.11B 38.12T; 290 1.98T 57.58T; 300 2.07T 77.88T; 310 2.16T 99.06T; 320 2.25T 121.14T; 330 7.03T 190.17T; 340 7.32T 262.06T; 350 7.62T 336.90T; 360 7.93T 414.78T; 370 24.73T 657.79T; 380 25.71T 910.48T; 390 26.72T 1.17q; 400 27.77T 1.45q; 410 86.52T 2.30q; 420 89.85T 3.18q; 430 93.27T 4.10q; 440 96.81T 5.05q; 450 301.37T 8.01q; 460 312.65T 11.09q; 470 324.29T 14.28q; 480 336.28T 17.59q; 490 1.39q 31.31q; 500 1.45q 45.54q; 510 1.50q 60.28q; 520 1.55q 75.56q; 530 6.43q 138.88q; 540 6.66q 204.48q; 550 6.90q 272.41q; 560 7.15q 342.77q; 570 29.59q 634.11q; 580 30.63q 935.70q; 590 31.70q 1.25Q; 600 32.80q 1.57Q; 610 135.72q 2.91Q; 620 140.38q 4.29Q; 630 145.18q 5.72Q; 640 150.12q 7.20Q; 650 775.99q 14.84Q; 660 802.09q 22.75Q; 670 828.94q 30.92Q; 680 856.53q 39.36Q; 690 4.42Q 82.96Q; 699 4.56Q 123.43Q"
 const SKIP_RESEARCH := "0 16 39 900000000; 1 1 1 1010000000; 1 9 30 1160000000; 1 18 19 1430000000; 2 3 38 1940000000; 2 13 41 2800000000; 3 0 40 4150000000; 3 12 50 6140000000; 4 2 25 8940000000; 4 17 39 12730000000; 5 10 49 17710000000; 6 6 8 24070000000; 7 3 53 32030000000; 8 4 21 41810000000; 9 7 46 53640000000; 10 14 27 67760000000; 12 0 40 84420000000; 13 14 41 103880000000; 15 8 48 126420000000; 17 7 19 152290000000"
 const WEAPON_RESEARCH := {
+	"mire_size": "1199.000/250000 1401.000/285000 1613.000/496980 1854.000/1450000 2149.000/4230000 2526.000/10500000 3017.000/22580000 3658.000/43470000 4489.000/76880000 5551.000/127310000 6889.000/200030000 8550.000/301120000 10583.000/437550000 13041.000/617110000 15978.000/848510000 19449.000/1140000000 23514.000/1510000000 28232.000/1950000000 33666.000/2500000000 39880.000/3150000000 46939.000/3930000000 54912.000/4850000000 63867.000/5920000000 73876.000/7170000000 85010.000/8610000000 97345.000/10260000000 110957.000/12150000000 125921.000/14290000000 142318.000/16700000000 160228.000/19420000000",
+	"mire_stun": "1199.000/700000",
+	"mire_stun_chance": "1199.000/250000 1401.000/285000 1613.000/496980 1854.000/1450000 2149.000/4230000 2526.000/10500000 3017.000/22580000 3658.000/43470000 4489.000/76880000 5551.000/127310000 6889.000/200030000 8550.000/301120000 10583.000/437550000 13041.000/617110000 15978.000/848510000 19449.000/1140000000 23514.000/1510000000 28232.000/1950000000 33666.000/2500000000 39880.000/3150000000 46939.000/3930000000 54912.000/4850000000 63867.000/5920000000 73876.000/7170000000 85010.000/8610000000 97345.000/10260000000 110957.000/12150000000 125921.000/14290000000 142318.000/16700000000 160228.000/19420000000",
+	"mire_stun_time": "1199.000/250000 1401.000/285000 1613.000/496980 1854.000/1450000 2149.000/4230000 2526.000/10500000 3017.000/22580000 3658.000/43470000 4489.000/76880000 5551.000/127310000 6889.000/200030000 8550.000/301120000 10583.000/437550000 13041.000/617110000 15978.000/848510000 19449.000/1140000000 23514.000/1510000000 28232.000/1950000000 33666.000/2500000000 39880.000/3150000000 46939.000/3930000000 54912.000/4850000000 63867.000/5920000000 73876.000/7170000000 85010.000/8610000000 97345.000/10260000000 110957.000/12150000000 125921.000/14290000000 142318.000/16700000000 160228.000/19420000000",
+	"mire_rend": "12000.000/100000000000 13439.000/150000000000 15052.000/225000000000 16859.000/337500000000 18882.000/506250000000 21148.000/759380000000 23685.000/1140000000000 26528.000/1710000000000 29711.000/2560000000000 33276.000/3840000000000 37270.000/5770000000000 41742.000/8650000000000 46751.000/12970000000000 52361.000/19460000000000 58645.000/29190000000000 65682.000/43790000000000 73564.000/65680000000000 82392.000/98530000000000 92279.000/147790000000000 103353.000/221680000000000 115755.000/332530000000000 129646.183/498790000000000 145203.000/748180000000000 162628.000/1120000000000000 182143.000/1680000000000000 204000.000/2530000000000000 228480.000/3790000000000000 255898.000/5680000000000000 286606.417/8520000000000000 320999.000/12780000000000000",
+	"mire_kinds": "11999.000/100000000000 13440.000/150000000000 15052.000/225000000000 16859.000/337500000000 18882.000/506250000000 21148.000/759380000000 23685.000/1140000000000 26528.000/1710000000000 29711.000/2560000000000 60000.000/10000000000000000 120000.000/1000000000000000000",
 	"rush_bonus": "2400/1000000 2901/1310000 3413/1850000 3954/3550000 4549/8500000 5226/20290000 6017/44330000 6958/88160000 8089/161660000 9451/277370000 11089/450680000 13050/700090000 15383/1050000000 18141/1520000000 21378/2140000000 25149/2950000000 29514/3980000000 34532/5270000000 40266/6880000000 46780/8840000000 54139/11220000000 62412/14080000000 71667/17480000000 81976/21490000000 93410/26190000000",
 	"rush_time": "2400/1000000 2901/1310000 3413/1850000 3954/3550000 4549/8500000 5226/20290000 6017/44330000 6958/88160000 8089/161660000 9451/277370000 11089/450680000 13050/700090000 15383/1050000000 18141/1520000000 21378/2140000000 25149/2950000000 29514/3980000000 34532/5270000000 40266/6880000000 46780/8840000000",
 	"spark_blast": "1200/250000 1701/560000 2213/1100000 2754/2800000 3349/7750000 4026/19540000 4817/43580000 5758/87410000 6889/160910000 8251/276620000 9889/449930000 11850/699340000 14183/1050000000 16941/1520000000 20178/2140000000 23949/2950000000 28314/3980000000 33332/5270000000 39066/6880000000 45580/8840000000",
@@ -502,7 +508,7 @@ func _upgrade_checks() -> void:
 	# Ciaran's Workshop screenshot: 31.0% costs 30, 1.0% costs 30, 5 minutes costs 20.
 	check(is_equal_approx(GameSettings.tower_ultimate_value("aegis", "block", 2), 0.31) and GameSettings.tower_ultimate_cost("aegis", "block", 2) == 30 and GameSettings.tower_ultimate_cost("aegis", "amplify", 0) == 30 and GameSettings.tower_ultimate_cost("aegis", "cooldown", 0) == 20, "the Aegis matches the screenshot")
 	for row in [["arc", 2, 7961, 1, 5, 0.05, 0.275], ["seekers", 10, 9219, 5, 20, 180, 20], ["reaper", 2, 9119, 1, 5, 300, 50], ["slowfield", 5, 40, 0.2, 0.75, 180, 60], ["mines", 10, 9219, 3, 6, 200, 50],
-			["goldrush", 5, 21, 15, 53, 300, 100], ["mire", 10, 3021, 30, 100, 125, 50], ["well", 30, 70, 15, 38, 200, 50], ["lights", 8, 43, 30, 90, 1, 4], ["aegis", 0.25, 0.8, 0.01, 0.2, 300, 50]]:
+			["goldrush", 5, 21, 15, 53, 300, 100], ["mire", 10, 9219, 30, 100, 125, 50], ["well", 30, 70, 15, 38, 200, 50], ["lights", 8, 43, 30, 90, 1, 4], ["aegis", 0.25, 0.8, 0.01, 0.2, 300, 50]]:
 		var parts: Array = GameSettings.TOWER_ULTIMATES[row[0]]["parts"].keys()
 		var right := parts.size() == 3
 		for i in 3:
@@ -907,6 +913,8 @@ func _weapon_checks() -> void:
 	check(mines.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [20817, 425, 1800], "Spark mines cost 23,042 stones in all, as in Ciaran's table")
 	var rush: Dictionary = GameSettings.TOWER_ULTIMATES["goldrush"]["parts"]
 	check(rush.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [8434, 14052, 4700], "Gold rush costs 27,186 stones in all, as in Ciaran's table")
+	var mire: Dictionary = GameSettings.TOWER_ULTIMATES["mire"]["parts"]
+	check(mire.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [28716, 3500, 2010], "Mire costs 34,226 stones in all, as in Ciaran's table")
 	var plus_total := 0
 	for i in GameSettings.tower_ultimate_max("seekers", "plus"):
 		plus_total += GameSettings.tower_ultimate_cost("seekers", "plus", i)
@@ -1063,7 +1071,39 @@ func _weapon_checks() -> void:
 	target = tough.call(rules, "brute", Vector2(100, 0))
 	for i in 180:
 		rules.weapons._step_mire(rules, FRAME, none)
-	check(is_equal_approx(roundf(1e9 - target["health"]), roundf(rules.weapons.damage(rules, "mire") * 3)), "Mire hurts what's in it once a second")
+	check(is_equal_approx(roundf(1e9 - target["health"]), roundf(rules.weapons.damage(rules, "mire") * 5.5)), "Mire hurts what's in it once a second, x1, x1.5 then x3")
+	check(is_equal_approx(rules.weapons.pace(rules, target), 0.75), "and slows it by 25%")
+	var swamp := func(hits: int) -> float: # one more second in it
+		target["mire_hits"] = hits
+		target["health"] = 1e9
+		target["pos"] = middle + Vector2(20, 0)
+		rules.weapons.state["tick"] = 0.0
+		rules.weapons._step_mire(rules, FRAME, none)
+		return (1e9 - target["health"]) / rules.weapons.damage(rules, "mire") / rules.weapons.light(rules, target)
+	check(absf(swamp.call(4) - 6.0) < 0.01, "then x4.5 and x6")
+	target["rend"] = 0.5
+	target["kind"] = "dart"
+	rules.labs = {"mire_rend": 30, "mire_kinds": 1}
+	check(absf(swamp.call(0) - 1.0) < 0.01, "Mire rend starts with Drifters")
+	rules.labs["mire_kinds"] = 2
+	check(absf(swamp.call(0) - 1.45) < 0.01, "then reaches Darts: 50% Rend armour adds 45%")
+	target.erase("rend")
+	rules.labs = {"mire_stun": 1, "mire_stun_chance": 30, "mire_stun_time": 30}
+	var stunned := 0
+	for i in 400:
+		target.erase("held")
+		target.erase("mired")
+		rules.weapons._step_mire(rules, FRAME, none)
+		stunned += int(is_equal_approx(target.get("held", 0.0), 10.0))
+	check(absf(stunned / 400.0 - 0.8) < 0.08, "with research it stops 80% of enemies that enter for 10 seconds (%d of 400)" % stunned)
+	target.erase("held")
+	for i in 50:
+		rules.weapons._step_mire(rules, FRAME, none)
+	check(not target.has("held"), "but only as they enter")
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		if id != "mire":
+			rules.ultimates[id] = maker._new_weapon(id)
+	check(absf(swamp.call(1) - 2.2) < 0.01 and absf(swamp.call(2) - 4.4) < 0.01, "Rising bog makes that x2.2 and x4.4")
 
 	rules = weapon_rules("well", [0, 0, 0])
 	target = rules.spawn("drifter", middle + Vector2(130, 30))
@@ -1417,6 +1457,7 @@ func _module_run_checks() -> void:
 	var friend := rules.spawn("brute", rules.centre() + Vector2(100, 0))
 	check(rules.weapons.light_angles(rules)[0] == 0.0 and is_equal_approx(rules.weapons.light(rules, friend) / rules.weapons.light(rules, overlord), 15.0), "Watchful eye lights an Overlord, and what's near it takes 15 times the damage")
 	rules.weapons.state["times"] = {"mire": 5.0, "well": 5.0}
+	friend["mire_hits"] = 1
 	rules.weapons.state["well"] = rules.centre() + Vector2(80, 0)
 	rules.weapons.state["well_two"] = rules.centre() - Vector2(80, 0)
 	check(rules.weapons.misses(rules, friend) and rules.weapons.wells(rules).size() == 2 and is_equal_approx(rules.weapons.softened(rules, overlord), 0.1), "Swamp fever and Twin wells weaken what's in them")
@@ -2415,7 +2456,7 @@ func _lab_checks() -> void:
 			done += int(GameSettings.tower_lab_cost(id, done) == int(row.get_slice("/", 1)) and absf(GameSettings.tower_lab_time(id, done, 0) / 60.0 - row.to_float()) < 0.02)
 		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
 	for row in [["arc_shock_chance", 1, "3.0%"], ["arc_shock_chance", 30, "17.5%"], ["arc_shock_power", 1, "×1.14"], ["arc_shock_power", 14, "×1.66"], ["arc_weaken", 30, "90.0%"], ["arc_splitter", 1, "×1.25"], ["arc_splitter", 30, "×37.50"],
-			["rush_bonus", 25, "+3.75"], ["rush_time", 20, "+20.0 s"], ["spark_blast", 20, "20.0 m"], ["spark_spin", 20, "+16.0° a second"], ["spark_jump", 10, "+50.0 s"], ["field_time", 30, "+30.0 s"], ["field_guard_more", 1, "10.5%"], ["field_guard_more", 30, "25.0%"], ["field_range", 20, "60.0 m"], ["reaper_health", 1, "525.0%"], ["reaper_health", 30, "1250.0%"], ["reaper_coins", 1, "×1.55"], ["reaper_coins", 20, "×2.50"], ["reaper_amplify", 1, "+6.50"], ["reaper_amplify", 30, "+50.00"], ["seeker_amplify", 1, "+2.50"], ["seeker_amplify", 25, "+38.50"], ["seeker_radius", 20, "13.0 m"], ["barrage_size", 6, "50"], ["barrage_again", 7, "200 waves"]]:
+			["mire_size", 30, "12.0 m"], ["mire_stun_chance", 1, "7.5%"], ["mire_stun_chance", 30, "80.0%"], ["mire_stun_time", 1, "1.3 s"], ["mire_stun_time", 30, "10.0 s"], ["mire_rend", 30, "90.0%"], ["mire_kinds", 1, "Spitters"], ["mire_kinds", 6, "Leeches"], ["mire_kinds", 11, "Dynamos"], ["rush_bonus", 25, "+3.75"], ["rush_time", 20, "+20.0 s"], ["spark_blast", 20, "20.0 m"], ["spark_spin", 20, "+16.0° a second"], ["spark_jump", 10, "+50.0 s"], ["field_time", 30, "+30.0 s"], ["field_guard_more", 1, "10.5%"], ["field_guard_more", 30, "25.0%"], ["field_range", 20, "60.0 m"], ["reaper_health", 1, "525.0%"], ["reaper_health", 30, "1250.0%"], ["reaper_coins", 1, "×1.55"], ["reaper_coins", 20, "×2.50"], ["reaper_amplify", 1, "+6.50"], ["reaper_amplify", 30, "+50.00"], ["seeker_amplify", 1, "+2.50"], ["seeker_amplify", 25, "+38.50"], ["seeker_radius", 20, "13.0 m"], ["barrage_size", 6, "50"], ["barrage_again", 7, "200 waves"]]:
 		check(GameSettings.tower_lab_text(row[0], row[1]) == row[2] and row[1] <= GameSettings.TOWER_LABS[row[0]]["max"], "%s level %d gives %s (%s)" % [GameSettings.TOWER_LABS[row[0]]["name"], row[1], row[2], GameSettings.tower_lab_text(row[0], row[1])])
 	check(GameSettings.tower_reward_text({"opens": "seeker_time"}, 7) == "Seeker flight time research and 3 more", "a milestone says how much research it opens (%s)" % GameSettings.tower_reward_text({"opens": "seeker_time"}, 7))
 	var cash_research := 0
