@@ -306,13 +306,13 @@ const TOWER_TIER_MILESTONES := {
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
 	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
 	7: "-/c3m g25/g30 -/c5m -/g30 -/c7m -/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
-	8: "-/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
+	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
-	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 -/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
+	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
 	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 -/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
-	12: "-/c150m g45/g45 s10/s15 g50/g60 s10/s15 -/c300m s10/s15 g90/g90 s10/s15 T/g160 s15/s20 g70/g80 s15/s20 g90/g105 s15/s20 g100/g125 s15/s20 g100/g145 s15/s20 g100/g160 s20/s25 -/s30 -/s40",
+	12: "@wall_guard/c150m g45/g45 s10/s15 g50/g60 s10/s15 -/c300m s10/s15 g90/g90 s10/s15 T/g160 s15/s20 g70/g80 s15/s20 g90/g105 s15/s20 g100/g125 s15/s20 g100/g145 s15/s20 g100/g160 s20/s25 -/s30 -/s40",
 	13: "-/c300m g50/g50 s15/s20 g60/g60 s15/s20 c300m/c600m s15/s20 g100/g100 s15/s20 T/g180 s20/s25 g100/g100 s20/s25 g100/g130 s20/s25 g115/g150 s20/s25 g130/g180 s20/s25 g150/g200 s25/s30 -/s30 -/s45",
-	14: "c1.5b/c3b -/g75 s20/s30 -/g90 -/s30 -/c6b s20/s30 g150/g150 s20/s30 T/g200 s30/s40 g150/g150 s30/s40 g200/g300 s30/s40 g150/g200 s30/s40 g200/g250 s30/s40 g200/g300 s40/s50 s50/- -/s60",
+	14: "c1.5b/c3b -/g75 s20/s30 -/g90 -/s30 @wall_over/c6b s20/s30 g150/g150 s20/s30 T/g200 s30/s40 g150/g150 s30/s40 g200/g300 s30/s40 g150/g200 s30/s40 g200/g250 s30/s40 g200/g300 s40/s50 s50/- -/s60",
 	15: "c15b/c30b g100/g100 s30/s40 g120/g120 s30/s40 c30b/c60b s30/s40 g200/g200 s30/s40 g200/g250 s40/s50 g200/g200 s40/s50 T/g400 s40/s50 g200/g250 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s75 -/s100",
 	16: "c30b/c60b g60/g60 s20/s30 -/g90 -/s30 -/c120b s25/s30 g120/g120 s25/s30 -/g150 s25/s35 g120/g120 s25/s35 T/g160 s30/s35 g150/g180 s25/s35 g150/g180 s25/s35 g150/g200 s25/s35 -/s50 -/s60",
 	17: "c60b/c150b g80/g80 s30/s35 g100/g100 s30/s35 c100b/c300b s30/s35 g150/g150 s30/s35 g180/g180 s30/s40 g160/g180 s30/s40 T/g250 s30/s45 g200/g220 s30/s45 g220/g280 s35/s45 g220/g300 s35/s50 s80/- -/s100",
@@ -555,6 +555,8 @@ const TOWER_MODULE_EFFECTS := {
 		"defy": {"name": "Defy death", "values": [0, 0, 0, 1.5, 3.5, 5], "format": "+%s%%", "to": ["plus", "defy", 0.01]},
 		"mine_damage": {"name": "Land mine damage", "values": [0, 30, 50, 150, 500, 800], "format": "+%s%%", "to": ["plus", "mine_damage", 0.01]},
 		"mine_chance": {"name": "Land mine chance", "values": [0, 1.5, 3, 6, 9, 12], "format": "+%s%%", "to": ["plus", "mine_chance", 0.01]},
+		"wall_health": {"name": "Wall health", "values": [0, 0, 20, 40, 90, 120], "format": "+%s%%", "to": ["plus", "wall_health", 0.01]},
+		"wall_rebuild": {"name": "Wall rebuild", "values": [0, 0, -20, -40, -80, -100], "format": "%s s", "to": ["plus", "wall_rebuild", 1.0]},
 		"mine_radius": {"name": "Land mine radius", "values": [0, 0.1, 0.15, 0.3, 0.75, 1], "format": "+%s", "to": ["plus", "mine_radius", 1.0]},
 	},
 	"generator": {
@@ -638,10 +640,16 @@ const TOWER_LABS := {
 	"shock_size": {"group": "defence", "name": "Shockwave size", "step": 0.05, "max": 20, "format": "plus", "how": "add", "curve": "shock_size", "first": [100000, 9960], "needs_wave": 50, "needs_tier": 3, "adjust": true, "tip": "Added to Shockwave size. Between runs you can set it lower."},
 	"mine_decay": {"group": "defence", "name": "Land mine decay", "step": 0.5, "max": 35, "format": "seconds", "curve": "mines", "first": [25000, 5940], "needs_wave": 30, "needs_tier": 6, "tip": "Land mines wait longer for an enemy before they blow up by themselves."},
 	"mine_damage": {"group": "defence", "name": "Land mine damage", "step": 0.1, "max": 20, "format": "percent", "how": "add", "curve": "mines", "first": [25000, 5940], "needs_wave": 30, "needs_tier": 6, "tip": "Added to Land mine damage."},
+	"wall_health": {"group": "defence", "name": "Wall health", "step": 0.02, "max": 50, "format": "percent", "how": "add", "curve": "wall_health", "first": [1000000000, 19980], "needs_wave": 10, "needs_tier": 8, "tip": "Added to Wall health."},
+	"wall_rebuild": {"group": "defence", "name": "Wall rebuild", "step": -10.0, "max": 20, "format": "sooner", "how": "add", "curve": "wall_rebuild", "first": [1600000000, 49980], "needs_wave": 10, "needs_tier": 8, "tip": "The Wall comes back sooner."},
+	"wall_regen": {"group": "defence", "name": "Wall regen", "step": 0.1, "max": 30, "format": "percent", "curve": "wall_regen", "first": [30000000000, 99960], "needs_wave": 70, "needs_tier": 10, "tip": "The Wall repairs itself, by this share of the tower's Health regen."},
+	"wall_thorns": {"group": "defence", "name": "Wall thorns", "step": 0.01, "max": 20, "format": "percent", "curve": "wall_thorns", "first": [30000000000, 99960], "needs_wave": 70, "needs_tier": 10, "tip": "Enemies that hit the Wall take this share of Thorn damage."},
+	"wall_guard": {"group": "defence", "name": "Unbreakable wall", "step": 1.0, "max": 10, "format": "seconds", "curve": "wall_guard", "first": [300000000000, 299940], "needs_wave": 10, "needs_tier": 12, "tip": "Nothing can damage the Wall for this long after it's rebuilt."},
+	"wall_over": {"group": "defence", "name": "Thicker wall", "step": 0.2, "max": 60, "format": "percent", "curve": "wall_over", "first": [300000000000, 199980], "needs_wave": 60, "needs_tier": 14, "tip": "Wall regen can build the Wall up past its full health, by this much of it. It does nothing without Wall regen."},
 	"defence": {"group": "defence", "name": "Defence %", "step": 0.002, "max": 50, "format": "percent", "how": "add", "curve": "defence", "first": [5000, 3540], "needs_wave": 30, "needs_tier": 5, "tip": "Added to Defence %. The most that everything together can reach is 98%."},
 	"defence_flat": {"group": "defence", "name": "Defence absolute", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More is taken off every hit."},
-	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "Enemies drop more cash."},
-	"wave_cash": {"group": "utility", "name": "Cash / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More cash for each wave you survive."},
+	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "how": "steps", "curve": "cash", "first": [40, 20], "tip": "Every level of Cash bonus adds more."},
+	"wave_cash": {"group": "utility", "name": "Cash / wave", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "More cash for each wave you survive."},
 	"coin_bonus": {"group": "utility", "name": "Coin bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "You earn more coins."},
 	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More coins for each wave you survive."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
@@ -754,6 +762,77 @@ const TOWER_LAB_TABLES := {
 	"mines": {
 		"coins": [40000, 231980, 1170000, 3930000, 10180000, 22240000, 43100000, 76500000, 126910000, 199600000, 300680000, 437080000, 616620000, 848010000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000, 3930000000, 4850000000, 5920000000, 7170000000, 8610000000, 10260000000, 12140000000, 14280000000, 16700000000, 19420000000, 22470000000, 25870000000, 29660000000, 33850000000, 38490000000],
 		"minutes": [301, 513, 754, 1049, 1426, 1917, 2558, 3389, 4451, 5789, 7450, 9483, 11941, 14878, 18349, 22414, 27132, 32566, 38780, 45839, 53812, 62767, 72776, 83910, 96245, 109857, 124821, 141218, 159128, 178632, 199814, 222757, 247549, 274276]},
+	"wall_health": {
+		"coins": [
+			1200000000, 1400000000, 1600000000, 1810000000, 2020000000, 2240000000, 2460000000, 2700000000, 2940000000, 3200000000, 3470000000, 3760000000,
+			4070000000, 4410000000, 4760000000, 5140000000, 5550000000, 5990000000, 6460000000, 6970000000, 7510000000, 8090000000, 8720000000, 9390000000,
+			10100000000, 10870000000, 11690000000, 12570000000, 13500000000, 14490000000, 15550000000, 16670000000, 17860000000, 19120000000, 20460000000, 21870000000,
+			23360000000, 24940000000, 26600000000, 28360000000, 30200000000, 32140000000, 34170000000, 36310000000, 38550000000, 40900000000, 43360000000, 45930000000,
+			48610000000],
+		"minutes": [
+			337, 346, 359, 379, 405, 439, 481, 531, 590, 659, 738, 827,
+			926, 1037, 1158, 1292, 1437, 1594, 1764, 1946, 2142, 2350, 2573, 2809,
+			3059, 3323, 3601, 3895, 4203, 4526, 4864, 5218, 5588, 5973, 6375, 6793,
+			7227, 7678, 8145, 8630, 9132, 9651, 10187, 10742, 11314, 11904, 12512, 13138,
+			13783]},
+	"wall_rebuild": {
+		"coins": [
+			1910000000, 2230000000, 2610000000, 3040000000, 3550000000, 4150000000, 4860000000, 5690000000, 6650000000, 7750000000, 9020000000, 10460000000,
+			12080000000, 13890000000, 15920000000, 18160000000, 20640000000, 23360000000, 26330000000],
+		"minutes": [
+			1501, 2180, 2894, 3671, 4549, 5571, 6786, 8246, 10011, 12144, 14712, 17786,
+			21443, 25762, 30826, 36721, 43540, 51374, 60323]},
+	"wall_regen": {
+		"coins": [
+			35100000000, 40350000000, 45720000000, 51210000000, 56810000000, 62520000000, 68320000000, 74220000000, 80220000000, 86310000000, 92490000000, 98760000000,
+			105120000000, 111560000000, 118090000000, 124700000000, 131400000000, 138180000000, 145030000000, 151970000000, 158990000000, 166080000000, 173260000000, 180510000000,
+			187830000000, 195230000000, 202710000000, 210260000000, 217890000000],
+		"minutes": [
+			2001, 2356, 2798, 3452, 4515, 6254, 9021, 13250, 19464, 28278, 32519, 37397,
+			43007, 49458, 56877, 65408, 75220, 86503, 99478, 114400, 131560, 151294, 173988, 200087,
+			230100, 264615, 304307, 349953.8167, 402446]},
+	"wall_thorns": {
+		"coins": [
+			38100000000, 46350000000, 54720000000, 63210000000, 71810000000, 80520000000, 89320000000, 98220000000, 107220000000, 116310000000, 125490000000, 134760000000,
+			144120000000, 153560000000, 163090000000, 172700000000, 182400000000, 192180000000, 202030000000],
+		"minutes": [
+			2167, 2689, 3298, 4119, 5348, 7254, 10188, 14583, 20964, 29944, 42236, 58649,
+			80095, 107589, 142254, 185322, 238136, 302153, 378946]},
+	"wall_guard": {
+		"coins": [
+			351000000000, 403030000000, 455800000000, 509190000000, 563130000000, 617580000000, 672500000000, 727860000000, 783630000000],
+		"minutes": [
+			5834, 6689, 7631, 8786, 10348, 12588, 15855, 20583, 27297]},
+	"wall_over": {
+		"coins": [
+			300070000000, 300440000000, 301410000000, 303280000000, 306350000000, 310920000000, 317290000000, 325760000000, 336620000000, 350200000000, 366770000000, 386640000000,
+			410110000000, 437480000000, 469050000000, 505120000000, 545990000000, 591960000000, 643330000000, 700400000000, 763470000000, 832840000000, 908810000000, 991680000000,
+			1080000000000, 1180000000000, 1280000000000, 1400000000000, 1520000000000, 1650000000000, 1790000000000, 1940000000000, 2100000000000, 2270000000000, 2440000000000, 2630000000000,
+			2830000000000, 3040000000000, 3270000000000, 3500000000000, 3750000000000, 4010000000000, 4280000000000, 4560000000000, 4860000000000, 5170000000000, 5490000000000, 5830000000000,
+			6180000000000, 6550000000000, 6930000000000, 7330000000000, 7740000000000, 8170000000000, 8620000000000, 9080000000000, 9560000000000, 10060000000000, 10570000000000],
+		"minutes": [
+			3484, 3640, 3805, 3982, 4173, 4380, 4606, 4853, 5123, 5418, 5739, 6089,
+			6470, 6883, 7330, 7813, 8333, 8892, 9491, 10132.8333, 10817, 11547.9167, 12324, 13149,
+			14023, 14949, 15926, 16958, 18044, 19187, 20389, 21649, 22970, 24353, 25799, 27309,
+			28886, 30529, 32241, 34022, 35874, 37798, 39796, 41868, 44016, 46240, 48543, 50925,
+			53388, 55932, 58559, 61270, 64066, 66948, 69917, 72976, 76123, 79362, 82692]},
+	"cash": {
+		"coins": [
+			81, 188, 408, 782, 1350, 2130, 3180, 4520, 6180, 8180, 10570, 13360, 16590, 20280,
+			24450, 29140, 34370, 40170, 46550, 53540, 61170, 69470, 78440, 88130, 98540, 109710, 121660, 134400,
+			147960, 162360, 177630, 193790, 210840, 228830, 247770, 267670, 288570, 310480, 333410, 357400, 382460, 408610,
+			435880, 464270, 493820, 524540, 556440, 589560, 623890, 659500, 696350, 734500, 773950, 814720, 856840, 900310,
+			945160, 991420, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000,
+			1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000,
+			2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000],
+		"minutes": [
+			6, 16, 31, 52, 80, 116, 159, 211, 272, 343, 423, 514, 615, 727,
+			850, 985, 1132, 1291, 1462, 1647, 1844, 2054, 2278, 2516, 2767, 3033, 3313, 3608,
+			3918, 4243, 4583, 4939, 5310, 5697, 6100, 6520, 6955, 7408, 7877, 8364, 8867, 9388,
+			9926, 10482, 11056, 11647, 12257, 12885, 13532, 14197, 14880, 15583, 16305, 17046, 17806, 18586,
+			19385, 20205, 21044, 21903, 22782, 23681, 24601, 25542, 26503, 27485, 28488, 29512, 30557, 31624,
+			32712, 33821, 34953, 36106, 37281, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
+			50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70618]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1040,7 +1119,7 @@ const TOWER_CARDS := {
 	"thick_walls": {"name": "Health", "icon": "heart", "rarity": "common", "changes": ["health"], "how": "times", "values": [1.5, 2.0, 2.4, 2.8, 3.2, 3.6, 4.0], "tip": "Multiplies Health."},
 	"fresh_mortar": {"name": "Health regen", "icon": "plus", "rarity": "common", "changes": ["regen"], "how": "times", "values": [1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6], "tip": "Multiplies Health regen."},
 	"spyglass": {"name": "Range", "icon": "target", "rarity": "common", "changes": ["range"], "how": "times", "values": [1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45], "tip": "Multiplies Range."},
-	"deep_pockets": {"name": "Cash", "icon": "cash", "rarity": "common", "changes": ["cash_bonus"], "how": "times", "values": [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4], "tip": "Multiplies the cash enemies drop."},
+	"deep_pockets": {"name": "Cash", "icon": "cash", "rarity": "common", "changes": ["cash_bonus"], "how": "times", "values": [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4], "tip": "Multiplies Cash bonus."},
 	"treasure_map": {"name": "Coins", "icon": "coin", "rarity": "common", "changes": ["coin_bonus"], "how": "times", "values": [1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45], "tip": "Multiplies all the coins you earn."},
 	"cold_ring": {"name": "Slow aura", "icon": "cold", "rarity": "common", "changes": [], "how": "percent", "values": [0.13, 0.16, 0.19, 0.22, 0.25, 0.28, 0.31], "tip": "Enemies inside the tower's range move this much slower."},
 	"weak_spots": {"name": "Critical chance", "icon": "burst", "rarity": "common", "changes": ["crit_chance"], "how": "plus", "values": [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11], "tip": "Adds to Critical chance."},
@@ -1081,6 +1160,9 @@ const TOWER_MOONLET_SPEED := 3.9 # radians a second
 # and how far it pushes are our guess.
 const TOWER_SHOCK_PUSH := 15.0 * TOWER_METRE
 const TOWER_SHOCK_FASTEST := 7.0 # seconds, whatever is added up
+# The Wall: how far it is from the tower is our guess.
+const TOWER_WALL_REACH := 13.0 * TOWER_METRE
+const TOWER_WALL_SOONEST := 150.0 # seconds, whatever is added up
 # Land mines. How long they wait and what a radius of 1 means are our guess.
 const TOWER_LAND_MINE_WAIT := 10.0 # seconds, before Land mine decay research
 const TOWER_LAND_MINE_UNIT := 10.0 * TOWER_METRE
@@ -1194,8 +1276,10 @@ const TOWER_UPGRADES := {
 	"mine_damage": {"tab": "defence", "name": "Land mine damage", "base": 1.0, "step": 0.1, "unlock": "land_mines", "max": 200, "cost": 40.0, "growth": 1.08, "format": "percent", "tip": "What a Land mine does to everything it catches, as a share of Damage. Critical and Super critical shots are averaged in."},
 	"mine_radius": {"tab": "defence", "name": "Land mine radius", "base": 0.5, "step": 0.02, "unlock": "land_mines", "max": 50, "cost": 40.0, "growth": 1.15, "format": "decimal", "tip": "How far a Land mine reaches. 1 is 10 m."},
 	"defy": {"tab": "defence", "name": "Defy death", "base": 0.0, "step": 0.004, "unlock": "defy", "max": 75, "cost": 100.0, "growth": 1.15, "format": "percent", "tip": "Chance to ignore a hit that would destroy the tower. It's tried before Energy shield and Second wind."},
-	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop."},
-	"wave_cash": {"tab": "utility", "name": "Cash / wave", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave."},
+	"wall_health": {"tab": "defence", "name": "Wall health", "base": 0.2, "step": 0.001, "unlock": "wall", "max": 1800, "cost": 200.0, "growth": 1.02, "format": "percent", "tip": "A Wall round the tower holds enemies back until it breaks. Its health is this share of the tower's."},
+	"wall_rebuild": {"tab": "defence", "name": "Wall rebuild", "base": 1200.0, "step": -2.0, "unlock": "wall", "max": 300, "cost": 200.0, "growth": 1.05, "format": "seconds", "tip": "How long a broken Wall takes to come back. Then it pushes everything inside out. Never less than 150 seconds."},
+	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "unlock": "cash", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop and Cash / wave, but not Interest."},
+	"wave_cash": {"tab": "utility", "name": "Cash / wave", "unlock": "cash", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave, times Cash bonus. It counts towards that wave's Interest."},
 	"coin_bonus": {"tab": "utility", "name": "Coin bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 30.0, "growth": 1.15, "format": "times", "tip": "Multiplies the coins you earn. Coins are kept after the run."},
 	"wave_coins": {"tab": "utility", "name": "Coins / wave", "base": 1.0, "step": 1.0, "max": 149, "cost": 40.0, "growth": 1.2, "format": "number", "tip": "Coins paid each time you survive a wave."},
 	"free_attack": {"tab": "utility", "name": "Free attack upgrade", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Attack upgrade for nothing."},
@@ -1248,7 +1332,7 @@ const TOWER_VALUES := {
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
 # up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal, Knockback, Orbs, Shockwave, Land mines and Defy death are every row of
-# Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. So do those of Land mine damage past level 50. The prices of Damage, Health and Health regen jump at the
+# Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. So do those of Land mine damage past level 50, and the Wall's. The prices of Damage, Health and Health regen jump at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
 	"damage": {"first": 30.0, "slope": 23.1, "rise": 1.9, "power": 2.312865, "points": [[100, 80730.0], [200, 643070.0], [300, 1.59e6], [400, 3.03e6], [500, 5e6], [600, 7.52e6], [700, 1.061e7], [800, 1.432e7], [900, 1.864e7], [1000, 2.36e7],
@@ -1420,8 +1504,17 @@ const TOWER_PRICES := {
 		[31, 3190000], [32, 3620000], [33, 4100000], [34, 4620000], [35, 5180000], [36, 5800000], [37, 6470000], [38, 7200000], [39, 7990000], [40, 8840000], [41, 9760000], [42, 10740000], [43, 11800000], [44, 12930000], [45, 14140000],
 		[46, 15440000], [47, 16820000], [48, 18290000], [49, 19850000], [50, 21510000], [51, 23970000], [52, 25890000], [53, 27930000], [54, 30080000], [55, 32350000], [56, 34750000], [57, 37280000], [58, 39940000], [59, 42740000], [60, 45690000],
 		[61, 48780000], [62, 52030000], [63, 55440000], [64, 59000000], [65, 62740000], [66, 66650000], [67, 70740000], [68, 75010000], [69, 79470000], [70, 84120000], [71, 88970000], [72, 94030000], [73, 99300000], [74, 104790000], [75, 110500000]]},
-	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310], [60, 34770], [70, 49380], [80, 70300], [90, 91980],
-		[100, 117010], [110, 157130], [120, 191730], [130, 257880], [140, 305530], [149, 352360]]},
+	"wall_health": {"first": 8000000.0, "rise": 107773.2157, "power": 1.1756, "points": [[100, 31910000], [150, 62360000], [200, 111040000], [201, 214700000], [300, 398700000], [301, 398700000], [400, 665110000], [401, 1324000000], [500, 2090000000], [501, 2091000000], [600, 3140000000], [601, 6265000000], [700, 9020000000], [701, 9020000000], [800, 12520000000],
+		[801, 25100000000], [900, 33730000000], [901, 33790000000], [1000, 44290000000], [1001, 88820000000], [1100, 113820000000], [1101, 114000000000], [1200, 143510000000], [1201, 287700000000], [1300, 356030000000], [1301, 356600000000], [1400, 435370000000], [1401, 1306000000000], [1500, 1580000000000], [1501, 1582000000000],
+		[1600, 1880000000000], [1601, 5723000000000], [1700, 6680000000000], [1701, 19980000000000], [1800, 23480000000000]]},
+	"wall_rebuild": {"points": [[1, 16000000], [2, 16770000], [3, 17550000], [4, 18350000], [5, 19150000], [6, 19960000], [7, 20770000], [8, 21580000], [9, 22390000], [10, 23210000], [11, 23690000], [20, 31370000], [21, 31970000], [30, 39980000], [31, 39980000],
+		[40, 49450000], [41, 51510000], [50, 60280000], [51, 125600000], [60, 150510000], [61, 151900000], [70, 182210000], [71, 186900000], [80, 231800000], [81, 235300000], [90, 281180000], [91, 285400000], [100, 341300000], [101, 749500000], [110, 894470000],
+		[111, 914200000], [120, 1080000000], [121, 1102000000], [130, 1470000000], [131, 1488000000], [140, 1770000000], [141, 1793000000], [150, 2120000000], [151, 7498000000], [160, 8790000000], [161, 8946000000], [170, 10440000000], [171, 10690000000], [180, 14930000000], [181, 15170000000],
+		[190, 17560000000], [191, 17830000000], [200, 20540000000], [201, 62420000000], [210, 71710000000], [211, 73070000000], [220, 83060000000], [221, 84390000000], [230, 95760000000], [231, 96290000000], [240, 109900000000], [241, 112500000000], [250, 125590000000], [251, 509100000000], [260, 571700000000],
+		[261, 578800000000], [270, 648060000000], [271, 655000000000], [280, 731870000000], [281, 741300000000], [290, 823550000000], [291, 833400000000], [300, 923560000000]]},
+	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310],
+		[51, 24030], [60, 34770], [61, 35470], [70, 49380], [71, 52180], [80, 70300], [81, 72400], [90, 91980], [91, 93450], [100, 117010], [101, 129300], [110, 157130], [111, 160700], [120, 191730], [121, 196000],
+		[130, 257880], [131, 263000], [140, 305530], [141, 310300], [149, 352360]]},
 	"coin_bonus": {"points": [[1, 50], [2, 84], [3, 126], [4, 183], [5, 252], [6, 336], [7, 437], [8, 553], [9, 687], [10, 838], [20, 3580], [25, 5857], [30, 8841], [40, 17020], [50, 28410], [60, 44560], [70, 63660], [80, 91100], [90, 119750],
 		[100, 152970], [110, 206190], [120, 252450], [130, 340640], [140, 404780], [149, 467980]]},
 	"free_attack": {"points": [[1, 75], [2, 118], [3, 171], [4, 236], [5, 314], [6, 407], [7, 515], [8, 639], [9, 781], [10, 941], [13, 1528], [20, 3606], [30, 8572], [34, 11295], [40, 16100], [50, 26460], [60, 41100], [70, 58100], [80, 82360], [90, 107900], [99, 134300]]},
@@ -1449,6 +1542,8 @@ const TOWER_UNLOCKS := {
 	"shock": {"tab": "defence", "name": "Shockwave upgrades", "coins": 100000},
 	"land_mines": {"tab": "defence", "name": "Land mine upgrades", "coins": 400000},
 	"defy": {"tab": "defence", "name": "Defy death", "coins": 1500000},
+	"wall": {"tab": "defence", "name": "Wall upgrades", "coins": 500000000},
+	"cash": {"tab": "utility", "name": "Cash upgrades", "coins": 40},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},
 }
 # Ultimate weapons: bought and upgraded with stones in the Workshop. They work
@@ -1771,6 +1866,8 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "+%.2f" % amount
 		"seconds":
 			return "+%.1f s" % amount
+		"sooner":
+			return "%d s" % roundi(amount)
 		"rend":
 			return "%d%%" % roundi((TOWER_REND_MOST + amount) * 100.0)
 	return "×%.2f" % (1.0 + amount)

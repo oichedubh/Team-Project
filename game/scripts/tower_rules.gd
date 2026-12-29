@@ -87,6 +87,9 @@ var did := {} # what happened since tower_game.gd last counted it for missions: 
 var just_killed: Array[Dictionary] = [] # pos, kind, cash, coins
 var just_hit: Array[Dictionary] = [] # pos, damage, critical, super
 var just_beams: Array[Dictionary] = [] # pos and kind of Lancers and Leeches that fired
+var wall_left := 0.0 # the Wall's health: 0 while it's broken or not unlocked
+var wall_wait := 0.0 # seconds until it's rebuilt
+var wall_guard := 0.0 # seconds that nothing can damage it
 var land_mines: Array[Dictionary] = [] # pos, time (seconds until it blows up by itself)
 var just_blasts: Array[Vector2] = [] # where Land mines blew up
 var just_pulsed: Array[Vector2] = [] # where Heralds pulsed
@@ -173,6 +176,8 @@ func value_at(id: String, at_level: int) -> float:
 		amount = minf(amount, GameSettings.TOWER_DEFENCE_MOST)
 	elif id == "shock_time":
 		amount = maxf(amount, GameSettings.TOWER_SHOCK_FASTEST)
+	elif id == "wall_rebuild":
+		amount = maxf(amount, GameSettings.TOWER_WALL_SOONEST)
 	elif id == "defy":
 		amount = minf(amount, GameSettings.TOWER_DEFY_MOST)
 	elif id == "orbs":
@@ -247,9 +252,12 @@ func _note(what: String) -> void:
 
 func _add_level(id: String) -> void:
 	var old_health := value("health")
+	var old_wall := wall_full()
 	bought[id] += 1
 	# More health also fills up by the amount gained.
 	health += value("health") - old_health
+	if wall_left > 0.0:
+		wall_left += maxf(0.0, wall_full() - old_wall)
 
 
 # --- Time ---
@@ -326,6 +334,7 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	breath_time = maxf(0.0, breath_time - delta)
 	_step_orb(delta, events)
 	shock_shown = maxf(0.0, shock_shown - delta)
+	_step_wall(delta)
 	_step_shock(delta)
 	_step_land_mines(delta, events)
 	_step_small_orbs(delta, events)
@@ -439,6 +448,59 @@ func _step_shock(delta: float) -> void:
 	for enemy in enemies:
 		if enemy["kind"] != "boss" and _distance(enemy) <= shock_reach():
 			enemy["pos"] += (enemy["pos"] - centre()).normalized() * GameSettings.TOWER_SHOCK_PUSH
+
+
+# The Wall keeps enemies out until its health is gone, then comes back later.
+
+func wall_full() -> float:
+	return value("wall_health") * value("health") if is_open("wall_health") else 0.0
+
+
+## The most that Wall regen can bring it to.
+func wall_most() -> float:
+	return wall_full() * (1.0 + GameSettings.TOWER_LABS["wall_over"]["step"] * int(labs.get("wall_over", 0)))
+
+
+func _step_wall(delta: float) -> void:
+	if not is_open("wall_health"):
+		return
+	wall_guard = maxf(0.0, wall_guard - delta)
+	if wall_left > 0.0:
+		var repair: float = value("regen") * GameSettings.TOWER_LABS["wall_regen"]["step"] * int(labs.get("wall_regen", 0))
+		if repair > 0.0:
+			wall_left = maxf(wall_left, minf(wall_most(), wall_left + repair * delta))
+		return
+	wall_wait = maxf(0.0, wall_wait - delta)
+	if wall_wait > 0.0:
+		return
+	wall_left = wall_full()
+	wall_guard = GameSettings.TOWER_LABS["wall_guard"]["step"] * int(labs.get("wall_guard", 0))
+	for enemy in enemies:
+		_keep_out(enemy)
+
+
+## Moves an enemy that's inside the Wall to just outside it.
+func _keep_out(enemy: Dictionary) -> void:
+	var away: Vector2 = enemy["pos"] - centre()
+	var edge: float = GameSettings.TOWER_WALL_REACH + enemy["size"]
+	if away.length() < edge:
+		enemy["pos"] = centre() + (away.normalized() if away.length() > 0.01 else Vector2.RIGHT) * edge
+
+
+## A hit on the Wall. The tower's Defence protects it too, but nothing else does.
+func _hurt_wall(amount: float) -> void:
+	if wall_guard > 0.0:
+		return
+	wall_left -= maxf(0.0, amount * (1.0 - value("defence")) - value("defence_flat"))
+	if wall_left <= 0.0:
+		wall_left = 0.0
+		wall_wait = value("wall_rebuild")
+
+
+## Heat and Thorns after an enemy's hit on the Wall.
+func _after_wall_hit(enemy: Dictionary, events: Array[Event]) -> void:
+	_heat_up(enemy)
+	_thorns(enemy, events, GameSettings.TOWER_LABS["wall_thorns"]["step"] * int(labs.get("wall_thorns", 0)))
 
 
 ## Land mines: a beaten enemy may leave one where it was.
@@ -663,7 +725,7 @@ func _second_wind() -> void:
 # --- Saving a run in progress ---
 
 const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
-const _SAVED_LATER := ["orb_angle", "extra_angle", "extra_shift", "shock_clock", "shock_shown", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
+const _SAVED_LATER := ["wall_left", "wall_wait", "wall_guard", "orb_angle", "extra_angle", "extra_shift", "shock_clock", "shock_shown", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
 	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins",
 	"drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave"] # older saves don't have these
 
@@ -920,10 +982,12 @@ func _survived_wave(events: Array[Event]) -> void:
 
 ## The cash, interest and coins for getting past a wave.
 func _pay_wave(number: int) -> void:
-	var interest := minf(cash * value("interest"), GameSettings.TOWER_INTEREST_LIMIT * number)
-	cash += value("wave_cash") + interest
-	wave_earned_cash += value("wave_cash")
-	cash_total += value("wave_cash") + interest
+	var paid := value("wave_cash") * value("cash_bonus")
+	cash += paid
+	var interest := minf(cash * value("interest"), GameSettings.TOWER_INTEREST_LIMIT * number) # counts what was just paid
+	cash += interest
+	wave_earned_cash += paid
+	cash_total += paid + interest
 	if not is_sprinting():
 		coins_earned += value("wave_coins") * coin_rate()
 		wave_earned_coins += value("wave_coins") * coin_rate()
@@ -980,8 +1044,10 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 			continue
 		if weapons.pull(self, enemy, delta):
 			continue
+		if wall_left > 0.0:
+			_keep_out(enemy) # such as the halves of a Splitter
 		var to_tower: Vector2 = centre() - enemy["pos"]
-		var stop := maxf(enemy["stop"], GameSettings.TOWER_RADIUS + enemy["size"])
+		var stop := maxf(enemy["stop"], (GameSettings.TOWER_WALL_REACH if wall_left > 0.0 else GameSettings.TOWER_RADIUS) + enemy["size"])
 		var distance := to_tower.length()
 		if distance > stop + 0.01:
 			var pace: float = enemy["speed"]
@@ -1010,6 +1076,10 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 			continue
 		if enemy["kind"] == "herald":
 			_pulse(enemy)
+			continue
+		if wall_left > 0.0 and enemy["stop"] <= 0.0: # it can only reach the Wall
+			_hurt_wall(_hit_strength(enemy))
+			_after_wall_hit(enemy, events)
 			continue
 		if enemy["kind"] == "gremlin":
 			weapons.steal(self, enemy)
@@ -1084,7 +1154,14 @@ func _hit_time(enemy: Dictionary) -> float:
 func _step_spits(delta: float, events: Array[Event]) -> void:
 	for i in range(spits.size() - 1, -1, -1):
 		var spit := spits[i]
+		var outside: bool = spit["pos"].distance_to(centre()) >= GameSettings.TOWER_WALL_REACH
 		spit["pos"] = spit["pos"].move_toward(centre(), 240.0 * delta)
+		if wall_left > 0.0 and outside and spit["pos"].distance_to(centre()) < GameSettings.TOWER_WALL_REACH:
+			_hurt_wall(spit["damage"])
+			spits.remove_at(i)
+			if spit.has("from"):
+				_after_wall_hit(spit["from"], events)
+			continue
 		if spit["pos"].distance_to(centre()) <= GameSettings.TOWER_RADIUS:
 			_hurt_tower(spit["damage"], events)
 			spits.remove_at(i)

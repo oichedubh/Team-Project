@@ -78,7 +78,7 @@ func save() -> void:
 		GameSettings.TOWER_COINS_KEY: coins,
 		GameSettings.TOWER_GEMS_KEY: gems,
 		GameSettings.TOWER_STONES_KEY: stones,
-		GameSettings.TOWER_UNLOCKS_KEY: {"open": unlocks, "version": 2},
+		GameSettings.TOWER_UNLOCKS_KEY: {"open": unlocks, "version": 3},
 		GameSettings.TOWER_ULTIMATES_KEY: ultimates.merged({"version": 2, "choices": weapon_choices}),
 		GameSettings.TOWER_BEST_KEY: bests[0],
 		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
@@ -109,11 +109,17 @@ func _load() -> void:
 	gems = maxi(0, int(store.get_value(GameSettings.TOWER_GEMS_KEY, 0)))
 	stones = maxi(0, int(store.get_value(GameSettings.TOWER_STONES_KEY, 0)))
 	var opened: Variant = store.get_value(GameSettings.TOWER_UNLOCKS_KEY, [])
-	var from_before: bool = opened is Array and bests.max() > 0 # when Defence %, Defence absolute and Thorn damage were open from the start
+	# What was open from the start stays open for anyone who had played by then.
+	var from_before := []
+	if bests.max() > 0:
+		if opened is Array:
+			from_before = ["defence", "thorns", "cash"]
+		elif int(opened.get("version", 0)) < 3:
+			from_before = ["cash"]
 	if opened is Dictionary:
 		opened = opened.get("open", [])
 	for group: String in GameSettings.TOWER_UNLOCKS:
-		if opened is Array and opened.has(group) or from_before and group in ["defence", "thorns"] or group_ids(group).any(func(id: String) -> bool: return workshop[id] > 0):
+		if opened is Array and opened.has(group) or from_before.has(group) or group_ids(group).any(func(id: String) -> bool: return workshop[id] > 0):
 			unlocks.append(group)
 	var weapons := _dictionary(GameSettings.TOWER_ULTIMATES_KEY)
 	for id: String in GameSettings.TOWER_ULTIMATES:

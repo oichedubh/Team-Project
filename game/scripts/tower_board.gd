@@ -140,6 +140,7 @@ func _draw() -> void:
 		var strength: float = 1.0 - beam["age"] / BEAM_TIME
 		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], 0.35 * strength), 12.0)
 		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], strength), 3.0)
+	_draw_wall()
 	_draw_weapon_shots()
 	_grow_at(rules.centre())
 	_draw_tower()
@@ -194,6 +195,24 @@ func _draw_ring() -> void:
 	draw_circle(rules.centre(), reach, Color(RING, 0.07))
 	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.25), 6.0 * _near, true)
 	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.9), 1.8 * _near, true)
+
+
+## The Wall: a ring of stones, with a bright line round it for its health. While
+## it's broken, a faint line shows how far it's rebuilt.
+func _draw_wall() -> void:
+	if not rules.is_open("wall_health"):
+		return
+	var middle := rules.centre()
+	var reach: float = GameSettings.TOWER_WALL_REACH - 4.0
+	if rules.wall_left <= 0.0:
+		var done: float = 1.0 - rules.wall_wait / rules.value("wall_rebuild")
+		draw_arc(middle, reach, 0, TAU, 48, Color(TOWER, 0.12), 2.0, true)
+		draw_arc(middle, reach, -PI / 2, -PI / 2 + TAU * clampf(done, 0.0, 1.0), 48, Color(TOWER, 0.35), 2.0, true)
+		return
+	var left := clampf(rules.wall_left / rules.wall_full(), 0.0, 1.0)
+	for i in 20:
+		draw_arc(middle, reach, TAU * i / 20 + 0.03, TAU * (i + 1) / 20 - 0.03, 4, Color(TOWER.darkened(0.45), 0.95), 8.0, true)
+	draw_arc(middle, reach + 5.0, -PI / 2, -PI / 2 + TAU * left, 48, Color.WHITE if rules.wall_guard > 0.0 else TOWER, 2.5, true)
 
 
 ## The tower from above: an eight-sided keep with corner turrets and a bright core.

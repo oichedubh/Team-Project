@@ -35,6 +35,17 @@ const MINE_CHANCE_PRICES := "500 755 1.05K 1.41K 1.91K 2.59K 3.50K 4.71K 6.26K 8
 const MINE_RADIUS_PRICES := "500 805 1.15K 1.60K 2.20K 3.05K 4.22K 5.80K 7.87K 10.53K 13.88K 18.01K 23.04K 29.06K 36.19K 44.55K 54.23K 65.37K 78.08K 92.48K 108.69K 126.84K 147.06K 169.47K 194.21K 221.41K 251.19K 283.71K 319.09K 357.47K 399.00K 443.81K 492.05K 543.86K 599.39K 6.59M 7.22M 7.90M 86.16M 93.80M 101.90M 110.47M 1.20B 1.29B 1.39B 1.50B 16.11B 17.28B 18.52B 19.82B"
 const MINE_DAMAGE_TABLE := "1 500 500; 10 8.24K 30.91K; 20 65.19K 359.50K; 30 239.71K 1.84M; 40 608.87K 6.08M; 50 1.26M 15.46M; 60 2.33M 33.77M; 70 3.85M 65.00M; 80 6.22M 115.74M; 90 9.10M 193.15M; 100 25.57M 414.26M; 110 93.90M 1.24B; 120 372.95M 4.54B; 130 1.89B 20.62B; 140 9.61B 107.25B; 150 48.00B 543.04B; 160 274.16B 3.05T; 170 1.33T 15.29T; 180 7.75T 80.90T; 190 36.90T 422.85T; 200 217.61T 2.45q"
 const DEFY_PRICES := "1.00K 1.51K 2.08K 2.90K 4.23K 6.43K 9.96K 15.37K 23.30K 34.47K 49.69K 69.86K 95.96K 129.05K 170.28K 220.88K 282.17K 355.53K 442.44K 544.45K 663.20K 800.39K 957.83K 1.14M 1.34M 1.57M 1.83M 2.12M 2.44M 2.79M 3.19M 3.62M 4.10M 4.62M 5.18M 5.80M 6.47M 7.20M 7.99M 8.84M 9.76M 10.74M 11.80M 12.93M 14.14M 15.44M 16.82M 18.29M 19.85M 21.51M 23.97M 25.89M 27.93M 30.08M 32.35M 34.75M 37.28M 39.94M 42.74M 45.69M 48.78M 52.03M 55.44M 59.00M 62.74M 66.65M 70.74M 75.01M 79.47M 84.12M 88.97M 94.03M 99.30M 104.79M 110.50M"
+const CASH_TABLE := "1 30 30; 10 674 2.76K; 20 2.88K 20.16K; 30 7.06K 70.23K; 40 13.47K 174.15K; 50 22.31K 355.40K; 60 34.77K 647.75K; 70 49.38K 1.07M; 80 70.30K 1.68M; 90 91.98K 2.50M; 100 117.01K 3.55M; 110 157.13K 4.98M; 120 191.73K 6.74M; 130 257.88K 9.00M; 140 305.53K 11.84M; 149 352.36K 14.82M"
+const CASH_RESEARCH := [40, 81, 188, 408, 782, 1350, 2130, 3180, 4520, 6180, 8180, 10570, 13360, 16590, 20280, 24450, 29140, 34370, 40170, 46550, 53540, 61170, 69470, 78440, 88130, 98540, 109710, 121660, 134400, 147960, 162360, 177630, 193790, 210840, 228830, 247770, 267670, 288570, 310480, 333410, 357400, 382460, 408610, 435880, 464270, 493820, 524540, 556440, 589560, 623890, 659500, 696350, 734500, 773950, 814720, 856840, 900310, 945160, 991420, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000, 1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000, 2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000]
+const WALL_HEALTH_TABLE := "1 8.00M 8.00M; 100 31.91M 1.90B; 200 111.04M 8.54B; 300 398.70M 39.03B; 400 665.11M 91.49B; 500 2.09B 260.95B; 600 3.14B 520.54B; 700 9.02B 1.28T; 800 12.52B 2.35T; 900 33.73B 5.28T; 1000 44.29B 9.17T; 1100 113.82B 19.27T; 1200 143.51B 32.11T; 1300 356.03B 64.22T; 1400 435.37B 103.74T; 1500 1.58T 247.75T; 1600 1.88T 420.62T; 1700 6.68T 1.04q; 1800 23.48T 3.21q"
+const WALL_REBUILD_TABLE := "1 16.00M 16.00M; 10 23.21M 196.03M; 20 31.37M 472.81M; 30 39.98M 833.36M; 40 49.45M 1.28B; 50 60.28M 1.84B; 60 150.51M 3.22B; 70 182.21M 4.89B; 80 231.80M 6.98B; 90 281.18M 9.56B; 100 341.30M 12.69B; 110 894.47M 20.90B; 120 1.08B 30.86B; 130 1.47B 43.66B; 140 1.77B 59.93B; 150 2.12B 79.47B; 160 8.79B 160.81B; 170 10.44B 257.63B; 180 14.93B 384.84B; 190 17.56B 548.32B; 200 20.54B 739.97B; 210 71.71B 1.41T; 220 83.06B 2.19T; 230 95.76B 3.09T; 240 109.90B 4.12T; 250 125.59B 5.31T; 260 571.70B 10.71T; 270 648.06B 16.84T; 280 731.87B 23.77T; 290 823.55B 31.59T; 300 923.56B 40.37T"
+# Minutes and coins for each level.
+const WALL_RESEARCH := {"wall_health": "333 1000000000; 337 1200000000; 346 1400000000; 359 1600000000; 379 1810000000; 405 2020000000; 439 2240000000; 481 2460000000; 531 2700000000; 590 2940000000; 659 3200000000; 738 3470000000; 827 3760000000; 926 4070000000; 1037 4410000000; 1158 4760000000; 1292 5140000000; 1437 5550000000; 1594 5990000000; 1764 6460000000; 1946 6970000000; 2142 7510000000; 2350 8090000000; 2573 8720000000; 2809 9390000000; 3059 10100000000; 3323 10870000000; 3601 11690000000; 3895 12570000000; 4203 13500000000; 4526 14490000000; 4864 15550000000; 5218 16670000000; 5588 17860000000; 5973 19120000000; 6375 20460000000; 6793 21870000000; 7227 23360000000; 7678 24940000000; 8145 26600000000; 8630 28360000000; 9132 30200000000; 9651 32140000000; 10187 34170000000; 10742 36310000000; 11314 38550000000; 11904 40900000000; 12512 43360000000; 13138 45930000000; 13783 48610000000",
+	"wall_rebuild": "833 1600000000; 1501 1910000000; 2180 2230000000; 2894 2610000000; 3671 3040000000; 4549 3550000000; 5571 4150000000; 6786 4860000000; 8246 5690000000; 10011 6650000000; 12144 7750000000; 14712 9020000000; 17786 10460000000; 21443 12080000000; 25762 13890000000; 30826 15920000000; 36721 18160000000; 43540 20640000000; 51374 23360000000; 60323 26330000000",
+	"wall_regen": "1666 30000000000; 2001 35100000000; 2356 40350000000; 2798 45720000000; 3452 51210000000; 4515 56810000000; 6254 62520000000; 9021 68320000000; 13250 74220000000; 19464 80220000000; 28278 86310000000; 32519 92490000000; 37397 98760000000; 43007 105120000000; 49458 111560000000; 56877 118090000000; 65408 124700000000; 75220 131400000000; 86503 138180000000; 99478 145030000000; 114400 151970000000; 131560 158990000000; 151294 166080000000; 173988 173260000000; 200087 180510000000; 230100 187830000000; 264615 195230000000; 304307 202710000000; 349953.8167 210260000000; 402446 217890000000",
+	"wall_thorns": "1666 30000000000; 2167 38100000000; 2689 46350000000; 3298 54720000000; 4119 63210000000; 5348 71810000000; 7254 80520000000; 10188 89320000000; 14583 98220000000; 20964 107220000000; 29944 116310000000; 42236 125490000000; 58649 134760000000; 80095 144120000000; 107589 153560000000; 142254 163090000000; 185322 172700000000; 238136 182400000000; 302153 192180000000; 378946 202030000000",
+	"wall_guard": "4999 300000000000; 5834 351000000000; 6689 403030000000; 7631 455800000000; 8786 509190000000; 10348 563130000000; 12588 617580000000; 15855 672500000000; 20583 727860000000; 27297 783630000000",
+	"wall_over": "3333 300000000000; 3484 300070000000; 3640 300440000000; 3805 301410000000; 3982 303280000000; 4173 306350000000; 4380 310920000000; 4606 317290000000; 4853 325760000000; 5123 336620000000; 5418 350200000000; 5739 366770000000; 6089 386640000000; 6470 410110000000; 6883 437480000000; 7330 469050000000; 7813 505120000000; 8333 545990000000; 8892 591960000000; 9491 643330000000; 10132.8333 700400000000; 10817 763470000000; 11547.9167 832840000000; 12324 908810000000; 13149 991680000000; 14023 1080000000000; 14949 1180000000000; 15926 1280000000000; 16958 1400000000000; 18044 1520000000000; 19187 1650000000000; 20389 1790000000000; 21649 1940000000000; 22970 2100000000000; 24353 2270000000000; 25799 2440000000000; 27309 2630000000000; 28886 2830000000000; 30529 3040000000000; 32241 3270000000000; 34022 3500000000000; 35874 3750000000000; 37798 4010000000000; 39796 4280000000000; 41868 4560000000000; 44016 4860000000000; 46240 5170000000000; 48543 5490000000000; 50925 5830000000000; 53388 6180000000000; 55932 6550000000000; 58559 6930000000000; 61270 7330000000000; 64066 7740000000000; 66948 8170000000000; 69917 8620000000000; 72976 9080000000000; 76123 9560000000000; 79362 10060000000000; 82692 10570000000000"}
 const SHOCK_PRICES := "250 314 397 512 667 874 1.14K 1.47K 1.88K 2.37K 2.96K 3.63K 4.41K 5.31K 6.31K 7.44K 8.70K 10.09K 11.62K 13.30K 15.13K 17.11K 19.26K 21.58K 24.07K 26.74K 29.59K 32.63K 35.86K 39.29K 42.93K 46.77K 50.83K 55.10K 59.60K 64.33K 69.29K 74.48K 79.92K 85.60K"
 # Days, hours, minutes and coins for each level.
 const ORB_RESEARCH := {"orb_speed": "0 1 19 15000; 0 3 1 22500; 0 4 52 105740; 0 7 8 474530; 0 10 10 1500000; 0 14 17 3700000; 0 19 56 7780000; 1 3 31 14620000; 1 13 32 25250000; 2 2 28 40900000; 2 18 50 62990000; 3 15 12 93080000; 4 16 7 132970000; 5 22 10 184610000; 7 9 59 250140000; 9 4 12 331900000; 11 5 26 432430000; 13 14 22 554440000; 16 7 40 700850000; 19 10 4 874760000",
@@ -345,6 +356,19 @@ func _upgrade_checks() -> void:
 			mine_level += 1
 		var big := {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "q": 1e15}
 		mine_rows += int(GameSettings.tower_number(GameSettings.tower_coin_cost("mine_damage", mine_level - 1)) == cells[1] and absf(mine_total / (cells[2].to_float() * big.get(cells[2].right(1), 1.0)) - 1.0) < 0.005)
+	for entry: Array in [["wall_health", WALL_HEALTH_TABLE, 1800, 2.0], ["wall_rebuild", WALL_REBUILD_TABLE, 300, 600.0],
+			["cash_bonus", CASH_TABLE, 149, 2.49], ["wave_cash", CASH_TABLE, 149, 596.0]]:
+		var fits := 0
+		var outlay := 0.0
+		var reached := 0
+		for row: String in entry[1].split("; "):
+			var cells := row.split(" ")
+			while reached < int(cells[0]):
+				outlay += GameSettings.tower_coin_cost(entry[0], reached)
+				reached += 1
+			var sizes := {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "q": 1e15}
+			fits += int(GameSettings.tower_number(GameSettings.tower_coin_cost(entry[0], reached - 1)) == cells[1] and absf(outlay / (cells[2].to_float() * sizes.get(cells[2].right(1), 1.0)) - 1.0) < 0.011)
+		check(fits == entry[1].split("; ").size() and reached == entry[2] and reached == GameSettings.TOWER_UPGRADES[entry[0]]["max"] and is_equal_approx(GameSettings.tower_value(entry[0], reached), entry[3]), "every row of Ciaran's %s table matches (%d)" % [GameSettings.TOWER_UPGRADES[entry[0]]["name"], fits])
 	check(mine_rows == 21 and is_equal_approx(GameSettings.tower_value("mine_damage", 200), 21.0) and GameSettings.TOWER_UPGRADES["mine_damage"]["max"] == 200, "every row of Ciaran's Land mine damage table matches (%d of 21)" % mine_rows)
 	check(is_equal_approx(GameSettings.tower_enemy_mass("drifter", 525), 1.05) and is_equal_approx(GameSettings.tower_enemy_mass("bulwark", 50), 2.1) and is_equal_approx(GameSettings.tower_enemy_mass("drifter", 1525), 2.1), "enemies get heavier after wave 525")
 	var super_prices := SUPER_CHANCE_PRICES.split(" ")
@@ -409,7 +433,7 @@ func _upgrade_checks() -> void:
 	for id: String in GameSettings.TOWER_UPGRADES:
 		var climbs := true
 		for i in GameSettings.TOWER_UPGRADES[id]["max"] - 1:
-			climbs = climbs and (GameSettings.tower_value(id, i + 1) > GameSettings.tower_value(id, i)) == (id != "shock_time") and GameSettings.tower_coin_cost(id, i + 1) >= GameSettings.tower_coin_cost(id, i)
+			climbs = climbs and (GameSettings.tower_value(id, i + 1) > GameSettings.tower_value(id, i)) == (id not in ["shock_time", "wall_rebuild"]) and GameSettings.tower_coin_cost(id, i + 1) >= GameSettings.tower_coin_cost(id, i)
 		check(climbs, "%s and its price climb at every level" % id)
 
 	var progress := TowerProgress.new()
@@ -1296,6 +1320,79 @@ func _orb_checks() -> void:
 	rules._destroy(rules.spawn("drifter", middle + Vector2(100, 0)), none)
 	check(is_equal_approx(rules.land_mines[0]["time"], 27.5), "research makes it wait up to 27.5 seconds")
 
+	# Cash bonus and Cash / wave.
+	rules = quiet_rules()
+	rules.workshop = {"cash_bonus": 149, "wave_cash": 149}
+	rules.cash = 100.0
+	rules._pay_wave(1000)
+	check(is_equal_approx(rules.cash, 100.0 + 596.0 * 2.49), "Cash / wave is multiplied by Cash bonus")
+	rules.gear["plus"] = {"interest": 0.1}
+	rules.cash = 100.0
+	rules._pay_wave(1000)
+	check(is_equal_approx(rules.cash, (100.0 + 596.0 * 2.49) * 1.1), "and paid before Interest, which Cash bonus doesn't change")
+	rules.labs = {"cash_bonus": 99, "wave_cash": 99}
+	check(is_equal_approx(rules.value("cash_bonus"), 1.0 + 1.49 * 2.98) and is_equal_approx(rules.value("wave_cash"), 596.0 * 2.98), "research makes each level add more, up to ×5.44 and $1,776")
+	var saver := TowerProgress.new()
+	saver.coins = 40
+	check(not saver.is_open("cash_bonus") and saver.next_unlock("utility") == "cash" and saver.buy_unlock("utility") and saver.is_open("wave_cash") and saver.coins == 0, "40 coins open both")
+
+	# The Wall.
+	rules = quiet_rules()
+	rules._step_wall(1.0)
+	check(rules.wall_left == 0.0, "no Wall until it's unlocked")
+	rules.unlocks = ["wall"] as Array[String]
+	rules.workshop = {"wall_health": 300}
+	var bully := rules.spawn("brute", middle + Vector2(30, 0))
+	rules._step_wall(FRAME)
+	var full_wall := rules.value("health") * 0.5
+	check(is_equal_approx(rules.wall_left, full_wall) and is_equal_approx(bully["pos"].x - middle.x, 13.0 * metre + bully["size"]), "the Wall starts with 50% of the tower's health, and pushes out what's inside")
+	bully["damage"] = full_wall * 0.6
+	bully["hit_timer"] = 0.0
+	bully["health"] = 1e15
+	bully["max_health"] = 1e15
+	var tower_health := rules.health
+	rules._step_enemies(FRAME, none)
+	check(is_equal_approx(rules.wall_left, full_wall * 0.4) and rules.health == tower_health, "hits land on the Wall, not the tower")
+	rules.workshop["thorns"] = 50
+	check(bully["health"] == 1e15, "with no Thorns without research")
+	rules.labs = {"wall_thorns": 20}
+	bully["hit_timer"] = 0.0
+	bully["damage"] = 0.0
+	rules._step_enemies(FRAME, none)
+	check(is_equal_approx(bully["health"], 0.9e15), "and 20% of Thorn damage with all of it")
+	rules.spits.append({"pos": middle + Vector2(13.0 * metre + 1.0, 0), "damage": full_wall * 0.1})
+	rules._step_spits(FRAME, none)
+	check(rules.spits.is_empty() and is_equal_approx(rules.wall_left, full_wall * 0.3), "it stops shots too")
+	var stored := TowerRules.new(2)
+	stored.unlocks = rules.unlocks
+	stored.load_run(str_to_var(var_to_str(rules.save_run())))
+	check(is_equal_approx(stored.wall_left, rules.wall_left), "a save keeps it")
+	rules._step_wall(1000.0)
+	check(is_equal_approx(rules.wall_left, full_wall * 0.3), "it doesn't repair itself")
+	rules.labs = {"wall_over": 60}
+	rules._step_wall(1e9)
+	check(is_equal_approx(rules.wall_left, full_wall * 0.3), "nor with only Thicker wall")
+	rules.labs = {"wall_over": 60, "wall_regen": 1}
+	rules.workshop["regen"] = 200
+	rules._step_wall(1.0)
+	check(is_equal_approx(rules.wall_left, minf(full_wall * 13.0, full_wall * 0.3 + rules.value("regen") * 0.1)), "Wall regen repairs 10% of the tower's Health regen a second")
+	rules._step_wall(1e9)
+	check(is_equal_approx(rules.wall_left, full_wall * 13.0), "up to 1,200% past full with both")
+	rules.labs = {"wall_guard": 10}
+	rules._hurt_wall(full_wall * 20.0)
+	check(rules.wall_left == 0.0 and is_equal_approx(rules.wall_wait, 1200.0), "once it breaks, it takes 1,200 seconds to come back")
+	rules._step_enemies(1.0, none)
+	check(bully["pos"].x - middle.x < 13.0 * metre + bully["size"], "and enemies get past")
+	rules._step_wall(1199.0)
+	check(rules.wall_left == 0.0, "not before")
+	rules._step_wall(1.1)
+	rules._hurt_wall(full_wall * 20.0)
+	check(is_equal_approx(rules.wall_left, full_wall) and is_equal_approx(bully["pos"].x - middle.x, 13.0 * metre + bully["size"]), "then it's back, everything is outside, and nothing hurts it for 10 seconds")
+	rules.workshop = {"wall_health": 1800, "wall_rebuild": 300}
+	rules.labs = {"wall_health": 50, "wall_rebuild": 20}
+	rules.gear["plus"] = {"wall_rebuild": -300.0}
+	check(is_equal_approx(rules.value("wall_health"), 3.0) and is_equal_approx(rules.value("wall_rebuild"), 150.0), "300% health with all the research, and never under 150 seconds")
+
 	# What saves the tower: Defy death, then Energy shield, then Second wind.
 	rules = quiet_rules()
 	rules.workshop = {"defy": 75}
@@ -1908,6 +2005,18 @@ func _lab_checks() -> void:
 			var cells := row.split(" ")
 			done += int(GameSettings.tower_lab_cost(id, done) == int(cells[3]) and floori(GameSettings.tower_lab_time(id, done, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]))
 		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
+	var cash_research := 0
+	for row: String in METRE_RESEARCH.split("; "): # the times are the same
+		var cells := row.split(" ")
+		for id in ["cash_bonus", "wave_cash"]:
+			cash_research += int(GameSettings.tower_lab_cost(id, int(cells[0]) - 1) == CASH_RESEARCH[int(cells[0]) - 1] and floori(GameSettings.tower_lab_time(id, int(cells[0]) - 1, 0) / 60.0 + 0.001) == (int(cells[1]) * 24 + int(cells[2])) * 60 + int(cells[3]))
+	check(cash_research == 198, "every row of Ciaran's Cash bonus and Cash / wave research tables matches (%d of 198)" % cash_research)
+	for id: String in WALL_RESEARCH:
+		var done := 0
+		for row: String in WALL_RESEARCH[id].split("; "):
+			done += int(GameSettings.tower_lab_cost(id, done) == int(row.split(" ")[1]) and absf(GameSettings.tower_lab_time(id, done, 0) / 60.0 - row.split(" ")[0].to_float()) < 0.001)
+		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
+	check(GameSettings.tower_lab_text("wall_rebuild", 20) == "-200 s" and GameSettings.tower_lab_text("wall_over", 60) == "1200.0%", "and the Wall's at the top")
 	check(GameSettings.tower_lab_text("orb_speed", 20) == "+2.00" and GameSettings.tower_lab_text("orb_boss", 10) == "2.0%" and GameSettings.tower_lab_text("shock_size", 20) == "+1.00", "and what they give at the top")
 	check(metre_research == 99 and GameSettings.TOWER_LABS["damage_metre"]["max"] == 99, "every row of Ciaran's Damage / metre research table matches (%d of 99)" % metre_research)
 	check(range_research == 80 and GameSettings.TOWER_LABS["range"]["max"] == 80, "every row of Ciaran's Range research table matches (%d of 80)" % range_research)
@@ -2084,8 +2193,8 @@ func _far_shot_checks() -> void:
 	check(not fresh.is_open("defence") and fresh.next_unlock("defence") == "defence" and fresh.buy_unlock("defence") and fresh.is_open("defence") and fresh.is_open("defence_flat") and fresh.coins == 0, "75 coins open Defence % and Defence absolute")
 	fresh.coins = 500
 	check(fresh.next_unlock("defence") == "thorns" and fresh.buy_unlock("defence") and fresh.coins == 0 and fresh.is_open("thorns") and fresh.next_unlock("defence") == "life_steal", "then 500 open Thorn damage")
-	fresh.coins = 2022000
-	for entry: Array in [["life_steal", 2020000], ["knockback", 2015000], ["orbs", 2000000], ["shock", 1900000], ["land_mines", 1500000], ["defy", 0]]:
+	fresh.coins = 502022000
+	for entry: Array in [["life_steal", 502020000], ["knockback", 502015000], ["orbs", 502000000], ["shock", 501900000], ["land_mines", 501500000], ["defy", 500000000], ["wall", 0]]:
 		check(fresh.next_unlock("defence") == entry[0] and fresh.buy_unlock("defence") and fresh.coins == entry[1], "then %s" % GameSettings.TOWER_UNLOCKS[entry[0]]["name"])
 	check(fresh.is_open("orb_speed") and fresh.is_open("orbs") and fresh.is_open("shock_size") and fresh.is_open("shock_time") and fresh.is_open("mine_radius") and fresh.is_open("defy") and fresh.next_unlock("defence") == "", "and that's the last of the Defence tab")
 
