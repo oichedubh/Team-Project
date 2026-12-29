@@ -61,6 +61,7 @@ func _run() -> void:
 	_card_checks()
 	_lab_checks()
 	_save_checks()
+	_mission_checks()
 	_tier_checks()
 	_full_run_checks()
 	await _screen_checks()
@@ -93,6 +94,20 @@ func _upgrade_checks() -> void:
 			["coin_bonus", "×1.24", 5857], ["wave_coins", "33", 8841], ["free_defence", "6%", 1528], ["interest", "0.42%", 881]]:
 		var at := range(100).filter(func(i: int) -> bool: return GameSettings.tower_value_text(row[0], i) == row[1])
 		check(not at.is_empty() and GameSettings.tower_coin_cost(row[0], at[0]) == row[2], "%s at %s costs %d coins, as in the screenshot" % [row[0], row[1], row[2]])
+
+	# Damage from the websites: level, value, price of that level, coins in total.
+	for row in [[1, 6.0, 30.0, 0.0], [100, 1050.0, 80730.0, 2.5e6], [200, 3640.0, 643070.0, 3.286e7], [500, 20650.0, 5.0e6, 7.6677e8], [1000, 79800.0, 2.36e7, 7.29e9],
+			[2000, 521190.0, 0.0, 6.887e10], [3000, 2.34e6, 0.0, 2.5614e11], [5000, 2.905e7, 0.0, 1.34e12], [6000, 7.111e7, 5.1e12, 8.1609e14]]:
+		var level: int = row[0]
+		var total := 0.0
+		for i in level:
+			total += GameSettings.tower_coin_cost("damage", i)
+		check(absf(GameSettings.tower_value("damage", level) / row[1] - 1.0) < 0.005 and (row[2] == 0.0 or absf(GameSettings.tower_coin_cost("damage", level - 1) / row[2] - 1.0) < 0.005) \
+			and (row[3] == 0.0 or absf(total / row[3] - 1.0) < 0.1), "Damage level %d matches what we looked up (%s, total %s)" % [level, GameSettings.tower_value_text("damage", level), GameSettings.format_number(total)])
+	var climbs := true
+	for i in 5999:
+		climbs = climbs and GameSettings.tower_value("damage", i + 1) > GameSettings.tower_value("damage", i) and GameSettings.tower_coin_cost("damage", i + 1) >= GameSettings.tower_coin_cost("damage", i)
+	check(climbs, "Damage and its price climb at every level")
 
 	var progress := TowerProgress.new()
 	progress.coins = 1049
@@ -583,6 +598,73 @@ func _full_run_checks() -> void:
 		check(rules.over and rules.wave >= 5 and rules.wave <= 40 and most <= GameSettings.TOWER_ENEMY_LIMIT, "a first run at x%d with sensible buying ends at a fair wave (%d)" % [game_speed, rules.wave])
 
 
+# --- Daily missions ---
+
+func _mission_checks() -> void:
+	# Tuesday 29 December 2026, 12:19 in Greenwich, as in Ciaran's screenshot.
+	var now := [1798546740.0]
+	var prefs: Node = root.get_node("Prefs")
+	var progress := TowerProgress.new(prefs)
+	progress.clock = func() -> float: return now[0]
+	progress.update_missions()
+	check(progress.missions.size() == 2, "a new player starts with 2 missions")
+	check(GameSettings.tower_time_text(progress.next_missions_in()) == "3h 41m" and GameSettings.tower_time_text(progress.week_ends_in()) == "5d 11h", "the clocks match the screenshot: 3h 41m and 5d 11h")
+	progress.update_missions()
+	check(progress.missions.size() == 2, "and no more arrive until then")
+	now[0] += 4 * 3600
+	progress.update_missions()
+	check(progress.missions.size() == 4, "2 more arrive every 8 hours")
+	now[0] -= 20 * 3600
+	progress.update_missions()
+	check(progress.missions.size() == 4, "moving the clock back brings none")
+	now[0] += 3 * 86400
+	progress.update_missions()
+	var ids := progress.missions.map(func(mission: Dictionary) -> String: return mission["id"])
+	check(ids.size() == 8 and ids.all(func(id: String) -> bool: return ids.count(id) == 1), "up to 8, all different")
+	check(not ids.has("net") and not ids.has("ray") and not ids.has("research") and not ids.has("spitters"), "none that a new player can't do")
+
+	progress.missions.assign([{"id": "darts", "have": 0}, {"id": "enemies", "have": 0}, {"id": "workshop", "have": 0}])
+	progress.count_missions({"dart": 34, "enemies": 60})
+	check(progress.missions[0]["have"] == 34 and progress.missions[1]["have"] == 60 and progress.missions_ready() == 0 and progress.claim_mission("darts")["gems"] == 0, "beating enemies counts, and an unfinished mission can't be claimed")
+	progress.count_missions({"dart": 5})
+	check(progress.missions[0]["have"] == 35 and progress.missions_ready() == 1 and progress.missions_finished == ["Beat 35 Darts"], "35 Darts finish that one")
+	progress.coins = 1000
+	progress.buy_upgrade("damage")
+	check(progress.missions_ready() == 2, "so does buying a Workshop upgrade for its own")
+	var again := TowerProgress.new(prefs)
+	check(again.missions == progress.missions and again.mission_slot == progress.mission_slot, "missions are saved")
+	progress.coins = 0
+	progress.gems = 0
+	progress.claim_mission("darts")
+	check(progress.coins == 25 and progress.gems == 3 and progress.week_done == 1 and progress.missions.size() == 2, "a mission pays 25 coins and 3 gems on tier 1")
+	progress.coins = 0
+	progress.gems = 0
+	progress.stones = 0
+	for i in 40:
+		progress.missions.assign([{"id": "darts", "have": 35}])
+		progress.claim_mission("darts")
+	check(progress.coins == 25 * (40 + 64) and progress.gems == 40 * 3 + 320 and progress.stones == 45, "35 in a week open all 7 boxes, once each (%d coins, %d gems, %d stones)" % [progress.coins, progress.gems, progress.stones])
+	now[0] += 7 * 86400
+	progress.update_missions()
+	check(progress.week_done == 0, "and the challenge starts again on Monday")
+	progress.reach_wave(1, 100)
+	check(progress.mission_coins() == 100, "opening tier 2 makes missions pay more")
+
+	var rules := quiet_rules()
+	rules.cash = 1000.0
+	rules.buy("damage")
+	rules.cards = {"energy_net": 1}
+	rules.spawn("boss", rules.centre() + Vector2(80, 0))
+	rules._damage_enemy(rules.spawn("dart"), 1e9, false, [] as Array[TowerRules.Event])
+	rules.step(FRAME)
+	rules._survived_wave([] as Array[TowerRules.Event])
+	check(rules.did["battle"] == 1 and rules.did["net"] == 1 and rules.did["dart"] == 1 and rules.did["enemies"] == 1 and rules.did["waves"] == 1, "a run reports everything missions count (%s)" % rules.did)
+	var known := ["workshop", "research", "card", "battle", "net", "ray", "waves", "enemies"] + GameSettings.TOWER_ENEMIES.keys()
+	check(GameSettings.TOWER_MISSIONS.values().all(func(info: Dictionary) -> bool: return info["count"] in known), "every kind of mission can be counted")
+	DirAccess.remove_absolute(prefs.path)
+	prefs.load_settings()
+
+
 # --- Tiers and milestones ---
 
 func _tier_checks() -> void:
@@ -639,12 +721,28 @@ func _menu_checks(game: Control) -> void:
 	await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(game.progress.tier == 2 and menu.tier_label.text == "Tier 2" and menu.bonus_label.text == "×1.50", "reaching wave 100 opens tier 2, and RB picks it")
 
+	menu.missions_button.pressed.emit()
+	var missions: Control = game.missions_screen
+	check(game.state == game.State.MISSIONS and missions.visible and missions.cards[1]["card"].visible and not missions.cards[2]["card"].visible, "Missions opens, with 2 to do")
+	game.progress.missions.assign([{"id": "darts", "have": 34}])
+	game.rules.did = {"dart": 1}
+	await process_frame
+	await process_frame
+	check(missions.cards[0]["claim"].visible and game.banner.text == "Mission done: Beat 35 Darts", "a finished mission is announced and can be claimed")
+	missions.cards[0]["claim"].pressed.emit()
+	check(game.progress.coins == 12 + 100 and game.progress.gems == 3 and missions.empty_label.visible, "Claim pays for it")
+	game.progress.coins = 12
+	game.progress.gems = 0
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.MENU, "Esc goes back to the main menu")
+
 	menu.milestones_button.pressed.emit()
 	await process_frame
 	check(menu.milestone_box.visible and menu.claim_button.text == "Claim all (10)", "Milestones shows how many you can claim")
 	menu.claim_button.pressed.emit()
 	await process_frame
 	check(game.progress.coins == 12 + 11340 and game.progress.gems == 170 and not menu.claim_button.visible and menu.milestones_button.text == "Milestones", "Claim all pays both columns")
+	game.progress.missions.clear() # so none finish during the checks after this
 	await press(KEY_ESCAPE)
 	check(not menu.milestone_box.visible and game.state == game.State.MENU, "Esc closes Milestones")
 	menu.settings_button.pressed.emit()

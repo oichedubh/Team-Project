@@ -14,7 +14,7 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 
 The game opens here. It shows your coins, gems and stones, a close-up of the tower, and:
 
-- **Milestones**: see below. The button says how many are ready to claim.
+- **Milestones** and **Missions**: see below. The buttons say how many are ready to claim.
 - **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop and the Lab × the Coins card × the tier).
 - **Difficulty**: pick a tier, and see your highest wave on it.
 - **Start battle**, or **Resume battle** when a run is saved. **New run** then sits under it, and asks before ending the saved run.
@@ -71,14 +71,44 @@ Higher tiers use the same list with coins multiplied by the tier's coin bonus. R
 
 Anyone who used the Lab or Lab speed research before these rules keeps them.
 
+## Daily missions
+
+Small jobs that pay coins and gems. From Ciaran's screenshot, with the rest looked up.
+
+- 2 new missions arrive at 00:00, 08:00 and 16:00 Greenwich time, even while the game is closed. You can hold 8, all different. They stay until you claim them.
+- Each pays 3 gems, and coins by the highest tier you've opened: 25, 100, 1,000, 10,000, 25,000 or 80,000.
+- **Weekly challenge:** every 5th mission you claim opens a box, up to 35. It starts again at 00:00 on Monday, Greenwich time.
+
+| Missions | Coins | Gems | Stones |
+|----------|-------|------|--------|
+| 5 | ×3 | 10 | |
+| 10 | ×4 | 25 | |
+| 15 | ×5 | 35 | |
+| 20 | ×7 | 45 | |
+| 25 | ×10 | 55 | 10 |
+| 30 | ×15 | 65 | 15 |
+| 35 | ×20 | 85 | 20 |
+
+Coins are that many times what one mission pays.
+
+| Mission | From |
+|---------|------|
+| Buy 1 Workshop upgrade; buy 10 upgrades during runs; beat 35 Darts; survive 30 waves in total | looked up |
+| Catch 4 Overlords with Energy net; beat 150 enemies with Death ray (once you have the card) | looked up |
+| Beat 300 enemies, 20 Brutes, 3 Overlords or 20 Spitters; buy 1 card; start 1 piece of research | our own |
+
+**Swapped:** medals in the boxes became gems, one for one, because nothing here uses medals. **Left out:** module shards, guild tokens, and missions about skins, tournaments and ads.
+
+**Sources:** [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Daily_Missions) and [towerstats.org](https://towerstats.org/guide/events/). The Fandom page Ciaran linked couldn't be opened. The two sites disagree on the gems at 15 and 20 missions (15 and 20, or 20 and 25, before our medal swap); the higher ones are used. The first only gives examples of missions, not a full list.
+
 ## Money
 
 | Money | Comes from | Buys | After the run |
 |-------|-----------|------|---------------|
 | **Cash** ($) | beating enemies, surviving waves, interest | upgrades for this run | gone |
 | **Coins** | sometimes from enemies, always from Overlords and survived waves | permanent upgrades and unlocks in the **Workshop**, research in the **Lab** | kept |
-| **Gems** | 5 from every Overlord, milestones | **cards**, card slots, more labs, rushing research | kept |
-| **Stones** | the Overlord on every 50th wave (one for each tier), late milestones | **ultimate weapons** | kept |
+| **Gems** | 5 from every Overlord, milestones, missions | **cards**, card slots, more labs, rushing research | kept |
+| **Stones** | the Overlord on every 50th wave (one for each tier), late milestones, weekly boxes | **ultimate weapons** | kept |
 
 Nothing is for sale for real money. Workshop levels are where every later run starts. They don't make cash prices go up.
 
@@ -133,7 +163,16 @@ Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock
 - **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
 - **Ultimate:** weapons bought with stones. There's one so far, the **Aegis** (10 stones): when something hits the tower a shell goes up for 20 seconds, blocks 31% of damage and makes the tower do 1% more, then recharges for 5 minutes. Stones improve all three.
 
-The values and coin prices follow curves drawn through the screenshots, and the tests check them (for example Defence absolute 55 costs 3,829 coins). **Estimated:** which level each screenshot shows and so the size of one step, every cash price inside a run, the unlock prices of Multishot and Knockback, the Recovery upgrades, and the Aegis's 20 seconds.
+The values and coin prices follow curves drawn through the screenshots, and the tests check them (for example Defence absolute 55 costs 3,829 coins). **Damage** has 6,000 levels, looked up at [tower-hub.com](https://www.tower-hub.com/wiki/workshop/damage), [towerstats.org](https://towerstats.org/guide/workshop/damage/) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop/Damage), because the Fandom page Ciaran linked couldn't be opened:
+
+| Level | 1 | 100 | 200 | 500 | 1,000 | 3,000 | 6,000 |
+|-------|---|-----|-----|-----|-------|-------|-------|
+| Damage | 6 | 1,053 | 3,643 | 20,653 | 79,803 | 2.34M | 71.11M |
+| Coins for that level | 30 | 80,730 | 643,070 | 5M | 23.6M | 277M (est.) | 5.1T |
+
+Those sites only list every 100th level, so the prices from 2 to 99 are a curve that fits the price and total at level 100, and the prices from 1,001 to 5,999 are worked out from the totals. None of them gives cash prices.
+
+**Estimated:** which level each screenshot shows and so the size of one step, every cash price inside a run, the unlock prices of Multishot and Knockback, the Recovery upgrades, and the Aegis's 20 seconds.
 
 Hover over an upgrade (or stop on it with a controller) to see what it does and its next value.
 
@@ -235,7 +274,7 @@ Four cards are left out because they change things this game doesn't have: Land 
 
 - **Main menu** (the game opens here): see above. Esc goes to All games.
 - **Workshop**: spend coins and stones, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
-- **Lab** and **Cards**: opened from the main menu. Esc or Main menu goes back.
+- **Lab**, **Cards** and **Daily missions**: opened from the main menu. Esc or Main menu goes back.
 - **Playing**: the field on the left, upgrades on the right.
 - **Paused**: Resume, Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
@@ -254,7 +293,7 @@ All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower"
 godot --headless --path game -s res://tests/tower_balance.gd
 ```
 
-Three practice games with the current numbers, all on tier 1: the first runs fall around wave 20, wave 100 comes around run 7 or 8, wave 250 around run 11 to 15 and wave 451 around run 16 or 17 in two games (the third got to 387 in 20 runs). That's slower than before the Workshop was rebuilt (wave 250 in run 7 or 8), because upgrades start smaller and gems now buy the cards.
+Three practice games with the current numbers, all on tier 1: the first runs fall between waves 20 and 30, wave 100 comes around run 5 or 6, wave 250 around run 11 to 15 and wave 451 in run 19 in one game (the others got to 400 and 310 in 20 runs). The practice player doesn't do missions, so real play is a bit quicker.
 
 A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about half an hour at ×5. Wave 451 is about 4 hours 20 minutes at ×1, or 53 minutes at ×5, and wave 502 just under an hour at ×5.
 

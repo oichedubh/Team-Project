@@ -81,6 +81,10 @@ func _draw() -> void:
 			draw_circle(Vector2(16, 21), 3.0, colour)
 		"heart":
 			_shape([16, 28, 4, 15, 4, 9, 9, 5, 13, 6, 16, 10, 19, 6, 23, 5, 28, 9, 28, 15])
+		"box": # a crate
+			_shape([16, 3, 28, 9, 28, 23, 16, 29, 4, 23, 4, 9])
+			draw_polyline(PackedVector2Array([Vector2(4, 9), Vector2(16, 15), Vector2(28, 9)]), colour, 2.0, true)
+			draw_line(Vector2(16, 15), Vector2(16, 29), colour, 2.0, true)
 		"plus":
 			_shape([12, 4, 20, 4, 20, 12, 28, 12, 28, 20, 20, 20, 20, 28, 12, 28, 12, 20, 4, 20, 4, 12, 12, 12])
 		"cash":

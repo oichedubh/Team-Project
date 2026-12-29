@@ -21,6 +21,7 @@ var coins_label: Label
 var gems_label: Label
 var stones_label: Label
 var milestones_button: Button
+var missions_button: Button
 var bonus_label: Label
 var tier_label: Label
 var tier_down: Button
@@ -175,7 +176,9 @@ func refresh() -> void:
 	new_run_button.text = "New run on tier %d" % tier
 
 	var ready := progress.milestones_ready().size()
-	milestones_button.text = "Milestones" if ready == 0 else "Milestones   (%d to claim)" % ready
+	milestones_button.text = "Milestones" if ready == 0 else "Milestones  (%d to claim)" % ready
+	var done := progress.missions_ready()
+	missions_button.text = "Missions" if done == 0 else "Missions  (%d to claim)" % done
 	if milestone_box.visible:
 		_refresh_milestones(progress, ready)
 
@@ -265,7 +268,14 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 14)
 	add_child(column)
 	milestones_button = _purple_button("Milestones", 24, 56, _open_milestones)
-	column.add_child(milestones_button)
+	missions_button = _purple_button("Missions", 24, 56, game._show_missions)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	for button: Button in [milestones_button, missions_button]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 20)
+		row.add_child(button)
+	column.add_child(row)
 
 	var bonus := HBoxContainer.new()
 	bonus.add_theme_constant_override("separation", 10)

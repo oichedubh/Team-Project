@@ -14,11 +14,12 @@ extends Control
 ## the left and the upgrade panel on the right. The same panel is the shop in
 ## a run (cash) and the Workshop (coins). The rules are in tower_rules.gd.
 
-enum State { MENU, CARDS, LAB, WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
 const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
 const LAB_SCRIPT := preload("res://scripts/tower_lab.gd")
+const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
 const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
 const BACKGROUND := Color("090b1a")
 const CARD := Color("171b3d")
@@ -48,7 +49,8 @@ var progress: TowerProgress
 var menu: Control # the main menu
 var cards_screen: Control
 var lab_screen: Control
-var play_parts: Array[Control] = [] # everything those three hide
+var missions_screen: Control
+var play_parts: Array[Control] = [] # everything those four hide
 var board: Control
 var cash_label: Label
 var coins_label: Label
@@ -209,6 +211,10 @@ func _show_lab() -> void:
 	_leave_field(State.LAB)
 
 
+func _show_missions() -> void:
+	_leave_field(State.MISSIONS)
+
+
 ## Pause > Main menu: the run waits, saved.
 func _save_and_show_menu() -> void:
 	_save_run()
@@ -244,9 +250,10 @@ func _set_state(new_state: State) -> void:
 	menu.visible = state == State.MENU
 	cards_screen.visible = state == State.CARDS
 	lab_screen.visible = state == State.LAB
+	missions_screen.visible = state == State.MISSIONS
 	for part in play_parts:
-		part.visible = state not in [State.MENU, State.CARDS, State.LAB]
-	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB] else Vector2(16, TOP + 14)
+		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS]
+	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS] else Vector2(16, TOP + 14)
 	banner.visible = true
 	workshop_card.visible = state == State.WORKSHOP
 	continue_button.visible = not progress.saved_run.is_empty()
@@ -262,6 +269,8 @@ func _set_state(new_state: State) -> void:
 		cards_screen.open()
 	elif state == State.LAB:
 		lab_screen.open()
+	elif state == State.MISSIONS:
+		missions_screen.open()
 	elif state == State.WORKSHOP:
 		(continue_button if continue_button.visible else start_button).grab_focus.call_deferred()
 	elif state == State.PLAYING:
@@ -275,6 +284,7 @@ func _resume() -> void:
 
 func _process(delta: float) -> void:
 	_check_research()
+	_check_missions()
 	if state == State.PAUSED:
 		return
 	var game_delta := delta * speed()
@@ -370,6 +380,17 @@ func _check_research() -> void:
 	_show_banner("Research done: %s" % ", ".join(done.map(func(id: String) -> String: return GameSettings.TOWER_LABS[id]["name"])))
 	if state in [State.MENU, State.CARDS, State.LAB, State.WORKSHOP]:
 		_empty_field()
+
+
+## Brings in new missions, and counts what the run did towards them.
+func _check_missions() -> void:
+	progress.update_missions()
+	progress.count_missions(rules.did)
+	rules.did.clear()
+	if not progress.missions_finished.is_empty():
+		Sound.play("away_fanfare")
+		_show_banner("Mission done: %s" % ", ".join(progress.missions_finished))
+		progress.missions_finished.clear()
 
 
 func _show_over_box() -> void:
@@ -485,7 +506,7 @@ func _input(event: InputEvent) -> void:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if state in [State.CARDS, State.LAB]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			_show_menu()
@@ -530,7 +551,9 @@ func _refresh() -> void:
 		return
 	if state == State.LAB:
 		lab_screen.refresh()
-	if state in [State.CARDS, State.LAB]:
+	elif state == State.MISSIONS:
+		missions_screen.refresh()
+	if state in [State.CARDS, State.LAB, State.MISSIONS]:
 		return # Cards changes only when something is pressed
 	var in_workshop := state == State.WORKSHOP
 	cash_label.text = "" if in_workshop else "$ " + GameSettings.format_number(floorf(rules.cash))
@@ -727,7 +750,10 @@ func _build_screen() -> void:
 	lab_screen = LAB_SCRIPT.new()
 	lab_screen.game = self
 	add_child(lab_screen)
-	move_child(banner, cards_screen.get_index()) # messages show over all three
+	missions_screen = MISSIONS_SCRIPT.new()
+	missions_screen.game = self
+	add_child(missions_screen)
+	move_child(banner, cards_screen.get_index()) # messages show over all four
 	_build_workshop_card()
 
 	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])

@@ -23,6 +23,11 @@ var card_slots := 1
 var presets: Array = [[], [], []] # sets of equipped cards
 var preset := 0
 var history: Array = [] # the last runs, newest first: tier, wave, coins, kills, time
+var missions: Array[Dictionary] = [] # held now: id, have (how much is done)
+var mission_slot := -1 # which 8 hours missions last arrived in, or -1 before the first
+var week := -1 # which week week_done is for
+var week_done := 0 # missions claimed this week
+var missions_finished: Array[String] = [] # texts to announce
 var saved_run := {} # from TowerRules.save_run(), plus "banked"; empty when there isn't one
 
 ## Gives the time now in seconds. The tests swap in their own clock.
@@ -64,6 +69,7 @@ func save() -> void:
 		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 2},
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset},
 		GameSettings.TOWER_HISTORY_KEY: history,
+		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done},
 		GameSettings.TOWER_RUN_KEY: saved_run,
 	})
 
@@ -127,6 +133,16 @@ func _load() -> void:
 	var runs: Variant = store.get_value(GameSettings.TOWER_HISTORY_KEY, [])
 	if runs is Array:
 		history = runs.filter(func(run: Variant) -> bool: return run is Dictionary and run.has_all(["tier", "wave", "coins", "kills", "time"]))
+
+	var daily := _dictionary(GameSettings.TOWER_MISSIONS_KEY)
+	mission_slot = int(daily.get("slot", -1))
+	week = int(daily.get("week", -1))
+	week_done = maxi(0, int(daily.get("done", 0)))
+	var held: Variant = daily.get("held")
+	if held is Array:
+		for mission: Variant in held:
+			if mission is Dictionary and GameSettings.TOWER_MISSIONS.has(mission.get("id")) and missions.size() < GameSettings.TOWER_MISSION_LIMIT and not _holds(mission["id"]):
+				missions.append({"id": mission["id"], "have": clampi(int(mission.get("have", 0)), 0, GameSettings.TOWER_MISSIONS[mission["id"]]["target"])})
 
 	saved_run = _dictionary(GameSettings.TOWER_RUN_KEY)
 	if not TowerRules.is_good_save(saved_run):
@@ -212,6 +228,95 @@ func claim_milestones() -> Dictionary:
 	return {"coins": paid, "gems": paid_gems, "stones": paid_stones}
 
 
+# --- Daily missions ---
+
+func _holds(id: String) -> bool:
+	return missions.any(func(mission: Dictionary) -> bool: return mission["id"] == id)
+
+
+func mission_done(mission: Dictionary) -> bool:
+	return mission["have"] >= GameSettings.TOWER_MISSIONS[mission["id"]]["target"]
+
+
+func missions_ready() -> int:
+	return missions.filter(mission_done).size()
+
+
+## Seconds until new missions, and until the weekly challenge starts again.
+func next_missions_in() -> float:
+	var length := GameSettings.TOWER_MISSION_HOURS * 3600.0
+	return length - fposmod(clock.call(), length)
+
+
+func week_ends_in() -> float:
+	return 604800.0 - fposmod(clock.call() - 345600.0, 604800.0) # 5 January 1970 was a Monday
+
+
+## Brings in missions that are due, and starts a new week on Monday.
+func update_missions() -> void:
+	var slot := floori(clock.call() / (GameSettings.TOWER_MISSION_HOURS * 3600.0))
+	var this_week := floori((clock.call() - 345600.0) / 604800.0)
+	if slot == mission_slot and this_week == week:
+		return
+	if this_week != week:
+		week = this_week
+		week_done = 0
+	# If the computer's clock went back, nothing arrives until the next time.
+	var due := 1 if mission_slot < 0 else clampi(slot - mission_slot, 0, GameSettings.TOWER_MISSION_LIMIT)
+	mission_slot = slot
+	for i in due * GameSettings.TOWER_MISSION_BATCH:
+		var choices := GameSettings.TOWER_MISSIONS.keys().filter(_mission_open)
+		if missions.size() < GameSettings.TOWER_MISSION_LIMIT and not choices.is_empty():
+			missions.append({"id": choices[_rng.randi_range(0, choices.size() - 1)], "have": 0})
+	save()
+
+
+## Whether this kind can arrive: you can do it, and don't already have one.
+func _mission_open(id: String) -> bool:
+	var info: Dictionary = GameSettings.TOWER_MISSIONS[id]
+	return not _holds(id) and best(1) >= info.get("needs_wave", 0) and (not info.has("needs_card") or copies[info["needs_card"]] > 0)
+
+
+## Adds what just happened to the missions it counts for: {"dart": 3, ...}.
+func count_missions(happened: Dictionary) -> void:
+	for mission in missions:
+		var info: Dictionary = GameSettings.TOWER_MISSIONS[mission["id"]]
+		if not happened.has(info["count"]) or mission_done(mission):
+			continue
+		mission["have"] = mini(mission["have"] + int(happened[info["count"]]), info["target"])
+		if mission_done(mission):
+			missions_finished.append(info["text"])
+
+
+## Pays for a finished mission, and opens a box if it's the 5th, 10th and so
+## on this week. Returns the money, and "boxes" opened.
+func claim_mission(id: String) -> Dictionary:
+	var won := {"coins": 0, "gems": 0, "stones": 0, "boxes": 0}
+	for mission in missions:
+		if mission["id"] != id or not mission_done(mission):
+			continue
+		missions.erase(mission)
+		won["coins"] = mission_coins()
+		won["gems"] = GameSettings.TOWER_MISSION_GEMS
+		week_done += 1
+		for box: Dictionary in GameSettings.TOWER_BOXES:
+			if box["missions"] == week_done:
+				won["coins"] += box["coins"] * mission_coins()
+				won["gems"] += box["gems"]
+				won["stones"] += box["stones"]
+				won["boxes"] += 1
+		coins += won["coins"]
+		gems += won["gems"]
+		stones += won["stones"]
+		save()
+		break
+	return won
+
+
+func mission_coins() -> int:
+	return GameSettings.TOWER_MISSION_COINS[tiers_open() - 1]
+
+
 # --- Workshop ---
 
 ## The upgrades a group opens.
@@ -245,6 +350,7 @@ func buy_upgrade(id: String) -> bool:
 	if not is_open(id) or workshop[id] >= GameSettings.TOWER_UPGRADES[id]["max"] or not _spend(GameSettings.tower_coin_cost(id, workshop[id])):
 		return false
 	workshop[id] += 1
+	count_missions({"workshop": 1})
 	save()
 	return true
 
@@ -354,6 +460,7 @@ func start_research(id: String) -> bool:
 	_spend(research_cost(id))
 	var time := research_time(id)
 	research.append({"id": id, "lab": _free_lab(), "time": time, "finish": clock.call() + time})
+	count_missions({"research": 1})
 	save()
 	return true
 
@@ -411,6 +518,7 @@ func buy_cards(count: int) -> Array[Dictionary]:
 			break # every card is at its top level
 		gems -= GameSettings.TOWER_CARD_GEMS
 		found.append(find_card())
+	count_missions({"card": found.size()})
 	save()
 	return found
 

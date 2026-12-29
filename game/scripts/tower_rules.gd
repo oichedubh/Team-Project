@@ -58,6 +58,7 @@ var bolts: Array[Dictionary] = []
 var spits: Array[Dictionary] = []
 
 ## What happened in the last step, for the board to animate.
+var did := {} # what happened since tower_game.gd last counted it for missions: how many of each
 var just_killed: Array[Dictionary] = [] # pos, kind, cash, coins
 var just_hit: Array[Dictionary] = [] # pos, damage, critical
 var just_beams: Array[Vector2] = [] # where Lancers fired from
@@ -174,7 +175,12 @@ func buy(id: String) -> bool:
 		return false
 	cash -= cost(id)
 	_add_level(id)
+	_note("battle")
 	return true
+
+
+func _note(what: String) -> void:
+	did[what] = did.get(what, 0) + 1
 
 
 func _add_level(id: String) -> void:
@@ -278,6 +284,7 @@ func _step_ray(delta: float, events: Array[Event]) -> void:
 	for enemy: Dictionary in enemies.duplicate():
 		if enemy["kind"] != "boss" and Geometry2D.get_closest_point_to_segment(enemy["pos"], centre(), end).distance_to(enemy["pos"]) <= enemy["size"] + GameSettings.TOWER_RAY_WIDTH / 2.0:
 			_destroy(enemy, events)
+			_note("ray")
 
 
 func _nearest_in_range() -> Dictionary:
@@ -299,6 +306,8 @@ func _step_overlord_cards(events: Array[Event]) -> void:
 			continue
 		enemy["met"] = true
 		enemy["held"] = card_value("energy_net")
+		if cards.has("energy_net"):
+			_note("net")
 		if cards.has("plasma_cannon"):
 			_damage_enemy(enemy, enemy["max_health"] * card_value("plasma_cannon"), true, events)
 
@@ -505,6 +514,7 @@ func _next_wave(events: Array[Event]) -> int:
 
 func _survived_wave(events: Array[Event]) -> void:
 	events.append(Event.WAVE_SURVIVED)
+	_note("waves")
 	var interest := minf(cash * value("interest"), GameSettings.TOWER_INTEREST_LIMIT * wave)
 	cash += value("wave_cash") + interest
 	wave_earned_cash += value("wave_cash")
@@ -633,6 +643,8 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 		return
 	enemies.erase(enemy)
 	kills += 1
+	_note("enemies")
+	_note(enemy["kind"])
 	if enemy["kind"] == "splitter":
 		var turn := _rng.randf() * TAU
 		for i in GameSettings.TOWER_SPLITTER_SHARDS:

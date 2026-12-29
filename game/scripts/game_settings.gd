@@ -332,6 +332,44 @@ const TOWER_LAB_TABLES := {
 			97751, 100698, 103697, 106751, 109858, 113020, 116237, 119509, 122836, 126219, 129659, 133154, 136707, 140316]},
 }
 const TOWER_RUSH := [[0.0, 1.0], [0.53, 5.0], [1.0, 7.5], [19.96, 136.0], [24.0, 163.0], [168.0, 1000.0], [720.0, 3550.0], [2160.0, 8000.0], [8640.0, 25000.0]] # [hours left, gems] to finish research now
+# Daily missions: TOWER_MISSION_BATCH new ones arrive at every 8 hours of
+# Greenwich time while there's room, and stay until you claim them. Timing,
+# amounts of money and the first six kinds were looked up; the rest are ours
+# (docs/TOWER_DESIGN.md). "count" is what tower_rules.gd or tower_progress.gd
+# reports. "needs_card" waits until you have that card, "needs_wave" for a best
+# wave on tier 1.
+const TOWER_MISSIONS_KEY := "tower_missions"
+const TOWER_MISSION_HOURS := 8
+const TOWER_MISSION_BATCH := 2
+const TOWER_MISSION_LIMIT := 8
+const TOWER_MISSION_GEMS := 3
+const TOWER_MISSION_COINS := [25, 100, 1000, 10000, 25000, 80000] # by the highest tier you've opened
+const TOWER_MISSIONS := {
+	"workshop": {"text": "Buy 1 Workshop upgrade", "count": "workshop", "target": 1, "icon": "workshop"},
+	"battle": {"text": "Buy 10 upgrades during runs", "count": "battle", "target": 10, "icon": "cash"},
+	"darts": {"text": "Beat 35 Darts", "count": "dart", "target": 35, "icon": "fast"},
+	"waves": {"text": "Survive 30 waves in total", "count": "waves", "target": 30, "icon": "shield"},
+	"net": {"text": "Catch 4 Overlords with Energy net", "count": "net", "target": 4, "icon": "net", "needs_card": "energy_net"},
+	"ray": {"text": "Beat 150 enemies with Death ray", "count": "ray", "target": 150, "icon": "ray", "needs_card": "death_ray"},
+	"enemies": {"text": "Beat 300 enemies", "count": "enemies", "target": 300, "icon": "sword"},
+	"brutes": {"text": "Beat 20 Brutes", "count": "brute", "target": 20, "icon": "rage"},
+	"overlords": {"text": "Beat 3 Overlords", "count": "boss", "target": 3, "icon": "demon"},
+	"card": {"text": "Buy 1 card", "count": "card", "target": 1, "icon": "cards"},
+	"spitters": {"text": "Beat 20 Spitters", "count": "spitter", "target": 20, "icon": "target", "needs_wave": 20},
+	"research": {"text": "Start 1 piece of research", "count": "research", "target": 1, "icon": "lab", "needs_wave": TOWER_LAB_WAVE},
+}
+# The weekly challenge: a box opens at each of these numbers of claimed
+# missions, then it starts again on Monday. "coins" multiplies the coins one
+# mission pays.
+const TOWER_BOXES := [
+	{"missions": 5, "coins": 3, "gems": 10, "stones": 0},
+	{"missions": 10, "coins": 4, "gems": 25, "stones": 0},
+	{"missions": 15, "coins": 5, "gems": 35, "stones": 0},
+	{"missions": 20, "coins": 7, "gems": 45, "stones": 0},
+	{"missions": 25, "coins": 10, "gems": 55, "stones": 10},
+	{"missions": 30, "coins": 15, "gems": 65, "stones": 15},
+	{"missions": 35, "coins": 20, "gems": 85, "stones": 20},
+]
 const TOWER_HISTORY_KEY := "tower_history"
 const TOWER_HISTORY_LENGTH := 20
 const TOWER_PRESETS := 3
@@ -423,7 +461,7 @@ const TOWER_TABS := {"attack": "Attack", "defence": "Defence", "utility": "Utili
 # "coins" + "rise" x level^TOWER_COIN_POWER, fitted to the values and prices in
 # Ciaran's screenshots. "unlock" is the group of TOWER_UNLOCKS it needs. "format" is how the value is written (tower_value_text).
 const TOWER_UPGRADES := {
-	"damage": {"tab": "attack", "name": "Damage", "base": 4.0, "step": 2.0, "boost": 1.03, "max": 300, "cost": 8.0, "growth": 1.11, "coins": 50.0, "rise": 5.0, "format": "number", "tip": "Health each bolt takes off an enemy."},
+	"damage": {"tab": "attack", "name": "Damage", "max": 6000, "cost": 8.0, "growth": 1.075, "format": "number", "tip": "Health each bolt takes off an enemy."},
 	"attack_speed": {"tab": "attack", "name": "Attack speed", "base": 1.0, "step": 0.05, "max": 99, "cost": 12.0, "growth": 1.14, "coins": 50.0, "rise": 6.0, "format": "per_second", "tip": "Shots fired each second."},
 	"crit_chance": {"tab": "attack", "name": "Critical chance", "base": 0.01, "step": 0.01, "max": 79, "cost": 15.0, "growth": 1.13, "coins": 50.0, "rise": 6.0, "format": "percent", "tip": "Chance for a shot to be critical and hit much harder."},
 	"crit_factor": {"tab": "attack", "name": "Critical factor", "base": 1.2, "step": 0.1, "max": 150, "cost": 12.0, "growth": 1.12, "coins": 50.0, "rise": 6.0, "format": "times", "tip": "How much harder a critical shot hits."},
@@ -447,6 +485,19 @@ const TOWER_UPGRADES := {
 	"package_chance": {"tab": "utility", "name": "Package chance", "base": 0.2, "step": 0.01, "unlock": "recovery", "max": 50, "cost": 40.0, "growth": 1.15, "coins": 1000.0, "rise": 50.0, "format": "percent", "tip": "Chance after each wave of a recovery package, which repairs the tower."},
 	"recovery": {"tab": "utility", "name": "Package repair", "base": 0.1, "step": 0.01, "unlock": "recovery", "max": 40, "cost": 40.0, "growth": 1.15, "coins": 1000.0, "rise": 50.0, "format": "percent", "tip": "Share of full health that a recovery package repairs."},
 }
+# Damage goes up to level 6000 and has its own curve, looked up on websites
+# (docs/TOWER_DESIGN.md). Up to level 1000 its value is exactly
+# base + step x level + square x level^2; past that these points take over.
+const TOWER_DAMAGE := {"base": 3.12, "step": 2.8, "square": 0.077}
+const TOWER_DAMAGE_VALUES := [[1000, 79803.0], [1200, 119740.0], [1500, 214840.0], [2000, 521190.0], [2500, 1.15e6], [3000, 2.34e6], [3500, 4.59e6],
+	[4000, 8.85e6], [4500, 1.655e7], [5000, 2.905e7], [5200, 3.556e7], [5500, 4.706e7], [5800, 6.074e7], [6000, 7.111e7]]
+# Coins for each level. Up to 100 it's a curve that starts at 30 and fits both
+# the price and the total at level 100. Past 1000 (except 6000) the points come
+# from the totals the websites give.
+const TOWER_DAMAGE_COINS := {"first": 30.0, "rise": 3.284, "power": 2.2}
+const TOWER_DAMAGE_PRICES := [[100, 80730.0], [200, 643070.0], [300, 1.59e6], [400, 3.03e6], [500, 5.0e6], [600, 7.52e6], [700, 1.061e7], [800, 1.432e7],
+	[900, 1.864e7], [1000, 2.36e7], [1100, 2.935e7], [1350, 4.65e7], [1750, 8.35e7], [2250, 1.46e8], [2750, 2.285e8], [3250, 3.318e8], [3750, 4.569e8],
+	[4250, 6.045e8], [4750, 7.745e8], [5000, 9.5e8], [5100, 2.75e9], [5350, 2.2e10], [5650, 3.79e11], [5900, 3.3e12], [6000, 5.1e12]]
 const TOWER_COIN_POWER := 2.02 # how steeply Workshop prices climb
 # Some upgrades have to be opened in the Workshop first. Each tab offers one
 # at a time, in this order. Range, Life steal and Recovery prices are from
@@ -477,6 +528,10 @@ const TOWER_ULTIMATES := {
 
 
 static func tower_value(id: String, level: int) -> float:
+	if id == "damage":
+		if level > 1000:
+			return tower_curve(TOWER_DAMAGE_VALUES, level, true)
+		return TOWER_DAMAGE["base"] + TOWER_DAMAGE["step"] * level + TOWER_DAMAGE["square"] * level * level
 	var info: Dictionary = TOWER_UPGRADES[id]
 	return (info["base"] + info["step"] * level) * pow(info.get("boost", 1.0), level)
 
@@ -488,6 +543,10 @@ static func tower_cash_cost(id: String, bought: int) -> int:
 
 ## Coins for the next Workshop level, after buying this many there.
 static func tower_coin_cost(id: String, bought: int) -> int:
+	if id == "damage":
+		if bought >= 100:
+			return roundi(tower_curve(TOWER_DAMAGE_PRICES, bought + 1, true))
+		return roundi(TOWER_DAMAGE_COINS["first"] + TOWER_DAMAGE_COINS["rise"] * pow(bought, TOWER_DAMAGE_COINS["power"]))
 	return roundi(TOWER_UPGRADES[id]["coins"] + TOWER_UPGRADES[id]["rise"] * pow(bought, TOWER_COIN_POWER))
 
 
