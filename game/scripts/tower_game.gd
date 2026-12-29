@@ -10,9 +10,10 @@ extends Control
 ## ultimate weapons. What the player keeps, including a run in
 ## progress, is in tower_progress.gd.
 ##
-## The screen is built in code: a top bar, the play area (tower_board.gd) on
-## the left and the upgrade panel on the right. The same panel is the shop in
-## a run (cash) and the Workshop (coins). The rules are in tower_rules.gd.
+## The screen is built in code as a tall phone-shaped screen, `phone`, in the
+## middle of the window: in a run, the play area (tower_board.gd) on top and
+## the upgrades below. The same upgrades are the shop in a run (cash) and the
+## Workshop (coins). The look is in tower_ui.gd and the rules in tower_rules.gd.
 
 enum State { MENU, CARDS, LAB, MISSIONS, STORE, PERKS, MODULES, WORKSHOP, PLAYING, PAUSED, OVER }
 
@@ -24,23 +25,25 @@ const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
 const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
 const MODULES_SCRIPT := preload("res://scripts/tower_module_screen.gd")
 const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
-const BACKGROUND := Color("090b1a")
-const CARD := Color("171b3d")
-const BUTTON := Color("2f4f8f")
-const GOLD := Color(1, 0.84, 0.3)
-const CASH := Color("8ff08a")
-const GEM := Color("e08bff")
-const STONE := Color("6fe07a")
-const SOFT := Color(0.75, 0.78, 0.92)
-const GREY := Color(0.55, 0.57, 0.7)
-const DIM_EDGE := Color("39407a")
-const TAB_COLOURS := {"attack": Color("4db8ff"), "defence": Color("ff6b8b"), "utility": Color("ffc94d"), "ultimate": Color("6fe07a")}
+const INFO_SCRIPT := preload("res://scripts/tower_wave_info.gd")
+const GOLD := Color("ffe08a")
+const CASH := Color("6fe36a")
+const GEM := Color("f08cf0")
+const STONE := Color("3fe05a")
+const SOFT := Color(0.8, 0.8, 0.94)
+const GREY := Color(0.58, 0.58, 0.72)
+const TAB_COLOURS := {"attack": TowerUI.BLUE, "defence": TowerUI.PINK, "utility": Color("ffd21f"), "ultimate": TowerUI.LIME}
+const TAB_ICONS := {"attack": "sword", "defence": "shield", "utility": "star", "ultimate": "stone"}
 const LAB_COLOUR := Color("5fe0c0")
 const TAB_NAMES := {"attack": "Attack", "defence": "Defence", "utility": "Utility", "ultimate": "Ultimate"}
 const BUTTON_COUNT := 10 # the Utility tab has the most
-const PANEL_X := 796.0
-const PANEL_WIDTH := 468.0
-const TOP := 72.0
+const TILE_WIDTH := (TowerUI.INSIDE - TowerUI.GAP) / 2.0
+const STATUS_HEIGHT := 78.0
+const STRIP_HEIGHT := 44.0
+const TABS_HEIGHT := 54.0
+# The tabs along the bottom: name, picture and what they open.
+const NAV := [["Battle", "swords"], ["Workshop", "workshop"], ["Cards", "cards"], ["Modules", "module"], ["Lab", "lab"], ["Store", "store"]]
+const NAV_STATES := {State.MENU: "Battle", State.WORKSHOP: "Workshop", State.CARDS: "Cards", State.MODULES: "Modules", State.LAB: "Lab", State.STORE: "Store"}
 const END_PAUSE := 1.0 # seconds to see the tower fall before the pop-up
 
 var rules := TowerRules.new()
@@ -54,14 +57,33 @@ var cards_screen: Control
 var lab_screen: Control
 var missions_screen: Control
 var store_screen: Control
-var play_parts: Array[Control] = [] # everything those five hide
+var phone: Control # the tall screen in the middle that holds everything
+var phone_back: ColorRect
+var sides_hint: Label # the keys, beside the phone when the window's wide
+var nav: Control
+var nav_buttons := {} # name -> its button
+var nav_dots := {} # name -> the red dot on it
+var run_parts: Array[Control] = [] # shown only in a run
+var shop_parts: Array[Control] = [] # shown in a run and in the Workshop
+var workshop_header: Dictionary
+var field: Control # clips the board
+var panel: Control # the upgrades and their tabs
+var strip: Panel
+var shop_list: ScrollContainer
+var weapon_rows := {} # weapon id -> its card in the Workshop, and its three cells
+var boss_bar: ProgressBar
+var boss_label: Label
+var tier_note: Label
+var enemy_health_label: Label
+var regen_label: Label
+var coin_label: Label
+var info_box: Control # the waves and numbers of this run
 var board: Control
 var cash_label: Label
 var coins_label: Label
 var gems_label: Label
 var stones_label: Label
 var unlock_button: Button
-var best_label: Label
 var health_bar: ProgressBar
 var health_label: Label
 var stats_label: Label
@@ -76,7 +98,6 @@ var hide_button: Button
 var card_buttons := {} # card id -> its button on the field
 var workshop_card: Control
 var slot_label: Label
-var intro: Label
 var continue_button: Button
 var start_button: Button
 var new_run_box: Control
@@ -90,7 +111,6 @@ var perk_button: Button # on the field
 var perks_screen: Control
 var modules_screen: Control
 var weapon_buttons: Array[Button] = []
-var weapon := "" # the ultimate weapon whose upgrades are open in the Workshop
 var banner: Label
 var pause_box: Control
 var over_box: Control
@@ -115,13 +135,23 @@ func _ready() -> void:
 	rules.ultimates = progress.ultimates
 	rules.packs = progress.packs
 	rules.perk_plan = progress.perk_plan
+	_go_tall(true)
 	_build_screen()
 	_show_menu()
 	_check_research()
 
 
+## The other games are 1280 by 720. This one fits a tall screen of at least
+## TowerUI.WIDTH by HEIGHT in the window, whatever its shape.
+func _go_tall(on: bool) -> void:
+	var window := get_window()
+	window.content_scale_size = Vector2i(TowerUI.WIDTH, TowerUI.HEIGHT) if on else GameSettings.WINDOW_SIZE
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if on else Window.CONTENT_SCALE_ASPECT_KEEP
+
+
 ## Leaving in the middle of a run saves it, and its coins.
 func _exit_tree() -> void:
+	_go_tall(false)
 	if progress and state in [State.PLAYING, State.PAUSED]:
 		_save_run()
 
@@ -178,7 +208,7 @@ func _start_run() -> void:
 	_empty_field()
 	_new_best = false
 	progress.modules.new_run()
-	_enter_run("Wave 1")
+	_enter_run("Wave 1" if progress.bests.max() > 0 else "Your tower shoots by itself. Spend cash below to keep it standing.")
 
 
 func _continue_run() -> void:
@@ -195,7 +225,6 @@ func _continue_run() -> void:
 func _enter_run(text: String) -> void:
 	_end_timer = 0.0
 	board.clear_effects()
-	weapon = ""
 	if tab == "ultimate":
 		tab = "attack"
 	_set_state(State.PLAYING)
@@ -217,7 +246,6 @@ func _give_up() -> void:
 ## `open_tab` is attack, defence, utility, or ultimate.
 func _show_workshop(open_tab := tab) -> void:
 	tab = open_tab
-	weapon = ""
 	_leave_field(State.WORKSHOP)
 
 
@@ -263,7 +291,7 @@ func _save_and_show_menu() -> void:
 
 func _leave_field(new_state: State) -> void:
 	_end_timer = 0.0
-	banner.text = ""
+	_clear_banner()
 	_banner_after = ""
 	_empty_field()
 	_set_state(new_state)
@@ -291,6 +319,7 @@ func _set_state(new_state: State) -> void:
 	new_run_box.visible = false
 	weapon_box.visible = false
 	perk_box.visible = false
+	info_box.visible = false
 	perks_screen.visible = state == State.PERKS
 	modules_screen.visible = state == State.MODULES
 	menu.visible = state == State.MENU
@@ -298,13 +327,21 @@ func _set_state(new_state: State) -> void:
 	lab_screen.visible = state == State.LAB
 	missions_screen.visible = state == State.MISSIONS
 	store_screen.visible = state == State.STORE
-	for part in play_parts:
-		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES]
-	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES] else Vector2(16, TOP + 14)
-	banner.visible = true
+	var in_run := state in [State.PLAYING, State.PAUSED, State.OVER]
+	for part in run_parts:
+		part.visible = in_run
+	for part in shop_parts:
+		part.visible = in_run or state == State.WORKSHOP
 	workshop_card.visible = state == State.WORKSHOP
+	workshop_header["bar"].visible = state == State.WORKSHOP
+	phone_back.color = TowerUI.NIGHT if in_run else TowerUI.BODY
+	nav.visible = NAV_STATES.has(state)
+	for name_on: String in nav_buttons:
+		var here: bool = NAV_STATES.get(state, "") == name_on
+		TowerUI.dress(nav_buttons[name_on], TowerUI.flat(TowerUI.HEADER if here else TowerUI.NAV), TowerUI.flat(TowerUI.HEADER.darkened(0.0 if here else 0.45)), TowerUI.flat(TowerUI.HEADER))
+	sides_hint.text = _keys_text()
+	_layout()
 	continue_button.visible = not progress.saved_run.is_empty()
-	intro.visible = not continue_button.visible
 	if continue_button.visible:
 		continue_button.text = "Continue run (wave %d)" % progress.saved_run["wave"]
 	start_button.text = "New run" if continue_button.visible else "Start run"
@@ -338,7 +375,7 @@ func _resume() -> void:
 func _process(delta: float) -> void:
 	_check_research()
 	_check_missions()
-	if state == State.PAUSED or perk_box.visible: # choosing a perk stops the clock
+	if state == State.PAUSED or perk_box.visible or info_box.visible: # these stop the clock
 		return
 	var game_delta := delta * speed()
 	if state == State.PLAYING:
@@ -355,7 +392,7 @@ func _process(delta: float) -> void:
 	if _banner_timer > 0.0:
 		_banner_timer -= delta
 		if _banner_timer <= 0.0:
-			banner.text = ""
+			_clear_banner()
 			if _banner_after != "":
 				Sound.play("away_fanfare")
 				_show_banner(_banner_after)
@@ -488,11 +525,11 @@ func _check_missions() -> void:
 
 func _show_over_box() -> void:
 	_end_timer = 0.0
-	over_text.text = "You reached wave %d on tier %d\n%s enemies beaten\n+%s coins to spend in the Workshop" % [rules.wave, rules.tier, GameSettings.format_number(rules.kills), GameSettings.format_number(_banked)]
+	over_text.text = "You reached wave %d on tier %d\n%s enemies beaten\n+%s coins to spend in the Workshop" % [rules.wave, rules.tier, GameSettings.tower_number(rules.kills), GameSettings.tower_number(_banked)]
 	over_note.text = "New best wave!" if _new_best else "Best: wave %d" % progress.best(rules.tier)
 	if progress.labs["round_stats"] > 0:
 		over_text.text += "\n\nTime %s   ·   %s coins a minute\nDamage dealt %s   ·   Damage taken %s\nCash earned $%s" % [GameSettings.tower_time_text(rules.run_time),
-			GameSettings.format_number(_banked / maxf(1.0, rules.run_time / 60.0)), GameSettings.format_number(rules.damage_dealt), GameSettings.format_number(rules.hurt_total), GameSettings.format_number(rules.cash_total)]
+			GameSettings.tower_number(_banked / maxf(1.0, rules.run_time / 60.0)), GameSettings.tower_number(rules.damage_dealt), GameSettings.tower_number(rules.hurt_total), GameSettings.tower_number(rules.cash_total)]
 	if _new_best:
 		Sound.play("away_fanfare")
 	_set_state(State.OVER)
@@ -501,7 +538,13 @@ func _show_over_box() -> void:
 
 func _show_banner(text: String) -> void:
 	banner.text = text
+	banner.show()
 	_banner_timer = 2.5
+
+
+func _clear_banner() -> void:
+	banner.text = ""
+	banner.hide()
 
 
 # --- Speed, tabs and buying ---
@@ -526,7 +569,7 @@ func _change_speed(by: int) -> void:
 
 func _choose_tab(id: String) -> void:
 	tab = id
-	weapon = ""
+	shop_list.scroll_vertical = 0
 	_refresh()
 
 
@@ -535,14 +578,18 @@ func _next_tab(by: int) -> void:
 	_choose_tab(ids[posmod(ids.find(tab) + by, ids.size())])
 
 
-## What the open tab lists, in button order: upgrades, ultimate
-## weapons, or the parts of the weapon that's open.
+## What the open tab lists, in button order: upgrades, or weapons in a run, or
+## in the Workshop [weapon, part] for each part of each weapon.
 func tab_items() -> Array:
 	if tab == "ultimate":
-		if weapon == "":
+		if state != State.WORKSHOP:
 			return rules.armoury().keys()
-		return GameSettings.TOWER_ULTIMATES[weapon]["parts"].keys().filter(func(part: String) -> bool:
-			return not progress.hide_maxed or progress.ultimates[weapon][part] < GameSettings.tower_ultimate_max(weapon, part))
+		var parts := []
+		for id: String in progress.ultimates:
+			for part: String in GameSettings.TOWER_ULTIMATES[id]["parts"]:
+				if not progress.hide_maxed or progress.ultimates[id][part] < GameSettings.tower_ultimate_max(id, part):
+					parts.append([id, part])
+		return parts
 	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool:
 		return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and progress.is_open(id) and not (progress.hide_maxed and rules.is_maxed(id)))
 
@@ -560,7 +607,7 @@ func hide_text() -> String:
 
 
 func _focus_upgrades() -> void:
-	(upgrade_buttons[0] if upgrade_buttons[0].visible else hide_button).grab_focus()
+	(upgrade_buttons[0] if upgrade_buttons[0].visible else tab_buttons[tab] if not hide_button.visible else hide_button).grab_focus()
 
 
 ## Presses button number `index` on the open tab: buys it. The
@@ -573,16 +620,13 @@ func _buy(index: int) -> void:
 		_buy_unlock()
 	if index >= items.size():
 		return
+	if tab == "ultimate" and state == State.WORKSHOP:
+		_buy_part(items[index][0], items[index][1])
+		return
 	var id: String = items[index]
 	var worked := false
 	if tab == "ultimate":
-		if state == State.PLAYING:
-			_toggle_weapon(id)
-		elif weapon == "":
-			weapon = id
-			_focus_upgrades.call_deferred()
-		else:
-			worked = progress.buy_part(weapon, id)
+		_toggle_weapon(id)
 	elif state == State.PLAYING:
 		worked = rules.buy(id)
 	else:
@@ -591,6 +635,13 @@ func _buy(index: int) -> void:
 		Sound.play("upgrade_ding")
 		if state == State.WORKSHOP:
 			_empty_field()
+	_refresh()
+
+
+func _buy_part(id: String, part: String) -> void:
+	if progress.buy_part(id, part):
+		Sound.play("upgrade_ding")
+		_empty_field()
 	_refresh()
 
 
@@ -616,10 +667,7 @@ func _use_card(card: String) -> void:
 func _buy_unlock() -> void:
 	if state != State.WORKSHOP or not unlock_button.visible:
 		return
-	if tab == "ultimate" and weapon != "":
-		weapon = ""
-		_focus_upgrades.call_deferred()
-	elif tab == "ultimate":
+	if tab == "ultimate":
 		_offer_weapons()
 	elif progress.buy_unlock(tab):
 		Sound.play("away_fanfare")
@@ -653,8 +701,7 @@ func _refresh_perk_box() -> void:
 			if perks.count(offer[i]) > 0:
 				amount = "%s to %s" % [perks.text(rules, offer[i], perks.count(offer[i])), amount]
 			button.text = "%s   (%s)\n%s" % [perks.title(offer[i]), kind["name"], amount]
-			for look in ["normal", "hover", "pressed"]:
-				button.add_theme_stylebox_override(look, _box(CARD.lerp(kind["colour"], 0.3 if look == "hover" else 0.12), kind["colour"]))
+			TowerUI.tile(button, TowerUI.TILE.lerp(kind["colour"], 0.12), kind["colour"], 10)
 	var lines := []
 	for id: String in perks.state["taken"]:
 		var count := " (%d of %d)" % [perks.count(id), GameSettings.TOWER_PERKS[id]["most"]] if GameSettings.TOWER_PERKS[id]["most"] > 1 else ""
@@ -692,13 +739,14 @@ func _close_perks() -> void:
 ## Three weapons to pick from. Closing it keeps the same three for next time.
 func _offer_weapons() -> void:
 	var offered := progress.offer_weapons()
-	weapon_box.get_node("%Text").text = "You have %s stones. One costs %s." % [GameSettings.format_number(progress.stones), GameSettings.format_number(progress.weapon_cost())]
+	weapon_box.get_node("%Text").text = "You have %s stones. One costs %s." % [GameSettings.tower_number(progress.stones), GameSettings.tower_number(progress.weapon_cost())]
 	for i in weapon_buttons.size():
 		var button: Button = weapon_buttons[i]
 		button.visible = i < offered.size()
 		if button.visible:
 			var info: Dictionary = GameSettings.TOWER_ULTIMATES[offered[i]]
-			button.text = "\n\n\n%s\n\n%s" % [info["name"], info["tip"]]
+			button.text = info["name"]
+			button.get_node("Tip").text = info["tip"]
 			button.get_node("Icon").show_kind(info["icon"])
 	weapon_box.show()
 	weapon_buttons[0].grab_focus.call_deferred()
@@ -707,14 +755,13 @@ func _offer_weapons() -> void:
 func _pick_weapon(index: int) -> void:
 	var id: String = progress.offer_weapons()[index]
 	if not progress.buy_weapon(id):
-		weapon_box.get_node("%Text").text = "You need %s stones for one, and have %s." % [GameSettings.format_number(progress.weapon_cost()), GameSettings.format_number(progress.stones)]
+		weapon_box.get_node("%Text").text = "You need %s stones for one, and have %s." % [GameSettings.tower_number(progress.weapon_cost()), GameSettings.tower_number(progress.stones)]
 		return
 	Sound.play("away_fanfare")
 	weapon_box.hide()
-	weapon = id
 	_empty_field()
-	_focus_upgrades.call_deferred()
 	_refresh()
+	weapon_rows[id]["cells"].values()[0].grab_focus.call_deferred()
 
 
 func _close_weapon_box() -> void:
@@ -742,6 +789,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_close_weapon_box()
 		return
+	if info_box.visible:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and event.physical_keycode == KEY_I):
+			get_viewport().set_input_as_handled()
+			_close_info()
+		return
 	if perk_box.visible:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and event.physical_keycode == KEY_P):
 			get_viewport().set_input_as_handled()
@@ -756,9 +808,8 @@ func _input(event: InputEvent) -> void:
 	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
-			if state == State.CARDS and cards_screen.rename_box.visible:
-				cards_screen.close_rename()
-			elif state != State.MODULES or not modules_screen.close_box():
+			var here: Control = {State.CARDS: cards_screen, State.LAB: lab_screen, State.MODULES: modules_screen}.get(state)
+			if here == null or not here.close_box():
 				_show_menu()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
@@ -767,8 +818,6 @@ func _input(event: InputEvent) -> void:
 			_set_state(State.PAUSED)
 		elif state == State.PAUSED:
 			_resume()
-		elif tab == "ultimate" and weapon != "":
-			_buy_unlock() # back to the list of weapons
 		else:
 			_show_menu()
 		return
@@ -793,6 +842,8 @@ func _input(event: InputEvent) -> void:
 			_use_card("nuke")
 		elif event.physical_keycode == KEY_P:
 			_open_perks()
+		elif event.physical_keycode == KEY_I:
+			_open_info()
 		elif event.physical_keycode == KEY_H:
 			_toggle_hide_maxed()
 	elif event.is_action_pressed("cheer"): # X on a controller: next speed, then back to ×1
@@ -802,81 +853,112 @@ func _input(event: InputEvent) -> void:
 # --- What the screen shows ---
 
 func _refresh() -> void:
+	nav_dots["Store"].visible = progress.gems_ready()
+	nav_dots["Modules"].visible = progress.modules.opened and progress.modules.tickets > 0
+	nav_dots["Battle"].visible = state != State.MENU and (progress.missions_ready() > 0 or not progress.milestones_ready().is_empty())
+	for name_on: String in nav_buttons:
+		var icon: TowerIcon = nav_buttons[name_on].get_meta("icon")
+		icon.colour = TowerUI.LILAC if NAV_STATES.get(state, "") == name_on else TowerUI.NAV_ICON
+		if name_on == "Modules":
+			icon.show_kind("module" if progress.modules.opened else "lock")
 	if state == State.MENU:
 		menu.refresh()
-		return
-	if state == State.LAB:
+	elif state == State.LAB:
 		lab_screen.refresh()
 	elif state == State.MISSIONS:
 		missions_screen.refresh()
 	elif state == State.STORE:
 		store_screen.refresh()
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES]:
-		return # Cards changes only when something is pressed
+	elif state not in [State.CARDS, State.PERKS, State.MODULES]: # those change only when something is pressed
+		_refresh_shop()
+
+
+func _refresh_shop() -> void:
 	var in_workshop := state == State.WORKSHOP
-	cash_label.text = "" if in_workshop else "$ " + GameSettings.format_number(floorf(rules.cash))
-	coins_label.text = "Coins  " + GameSettings.format_number(progress.coins + floori(rules.coins_earned) - _banked)
-	gems_label.text = "Gems  " + GameSettings.format_number(progress.gems)
-	stones_label.text = "Stones  " + GameSettings.format_number(progress.stones)
-	best_label.text = "Best  wave %d" % progress.best(rules.tier) if progress.best(rules.tier) > 0 else ""
-
-	var full := rules.value("health")
-	health_bar.max_value = full
-	health_bar.value = rules.health
-	health_label.text = "%s / %s" % [GameSettings.format_number(minf(ceilf(rules.health), roundf(full))), GameSettings.format_number(full)]
-	stats_label.text = "Damage %s    Regen %s" % [_value_text("damage"), _value_text("regen")]
-	wave_label.text = "Workshop" if in_workshop else "Tier %d  ·  Wave %d" % [rules.tier, rules.wave]
-	wave_bar.modulate.a = 0.0 if in_workshop else 1.0
-	wave_bar.value = 0.0 if in_workshop else rules.wave_progress()
-	enemy_label.text = "Upgrades here last forever" if in_workshop else "Enemy hit %s    Health %s" % [
-		_short(rules.enemy_damage()), _short(rules.enemy_health())]
-	speed_label.text = "Speed  ×%s" % (("%.2f" if fmod(speed(), 0.5) > 0.0 else "%.1f") % speed())
-
-	if tab == "ultimate":
-		tab_heading.text = "Ultimate weapons"
+	if in_workshop:
+		fill_header(workshop_header)
 	else:
-		tab_heading.text = ("Workshop: %s" if in_workshop else "%s upgrades") % TAB_NAMES[tab]
-	tab_heading.add_theme_color_override("font_color", TAB_COLOURS[tab])
+		_refresh_run()
+	tab_heading.text = "%s UPGRADES" % TAB_NAMES[tab].to_upper() if tab != "ultimate" or in_workshop else "ULTIMATE WEAPONS"
 	for id: String in tab_buttons:
-		tab_buttons[id].add_theme_stylebox_override("normal", _box(CARD if id != tab else CARD.lerp(TAB_COLOURS[id], 0.45), TAB_COLOURS[id], 4))
-	for card: String in card_buttons:
-		card_buttons[card].visible = state in [State.PLAYING, State.PAUSED] and rules.can_use(card)
-	perk_button.visible = state in [State.PLAYING, State.PAUSED] and rules.perks.unlocked(rules)
-	if perk_button.visible:
-		var waiting: bool = not rules.perks.state["offer"].is_empty()
-		perk_button.text = "Choose a perk! (P)" if waiting else "Perks (P)" if rules.perks.next_wave < 0 else "Perks (P)   next: wave %d" % rules.perks.next_wave
-		perk_button.add_theme_color_override("font_color", GOLD if waiting else Color.WHITE)
+		TowerUI.neon_if_new(tab_buttons[id], TAB_COLOURS[id], 1.0 if id == tab else 0.75)
+		tab_buttons[id].get_meta("icon").colour = TAB_COLOURS[id] if id == tab else Color(TAB_COLOURS[id].darkened(0.3), 0.55)
+	strip.add_theme_stylebox_override("panel", TowerUI.flat(Color.TRANSPARENT if in_workshop else TAB_COLOURS[tab].darkened(0.3)))
 	var items := tab_items()
 	_refresh_slots(items.is_empty())
-	hide_button.text = hide_text()
+	hide_button.get_meta("icon").show_kind("box_on" if progress.hide_maxed else "box_off")
+	hide_button.visible = tab != "ultimate" or in_workshop
+	var cells := tab == "ultimate" and in_workshop
+	if cells:
+		_refresh_weapon_rows()
+	for id: String in weapon_rows:
+		weapon_rows[id]["card"].visible = cells and items.any(func(item: Array) -> bool: return item[0] == id)
 	for i in upgrade_buttons.size():
-		if i >= items.size() and upgrade_buttons[i].has_focus(): # it has just been hidden
-			(upgrade_buttons[items.size() - 1] if not items.is_empty() else hide_button).grab_focus()
-		upgrade_buttons[i].visible = i < items.size()
-		if i >= items.size():
+		var used := not cells and i < items.size()
+		if not used and upgrade_buttons[i].has_focus(): # it has just been hidden
+			(upgrade_buttons[items.size() - 1] if not cells and not items.is_empty() else hide_button if hide_button.visible else tab_buttons[tab]).grab_focus()
+		upgrade_buttons[i].visible = used
+		if not used:
 			continue
 		if tab == "ultimate":
-			if weapon == "":
-				_refresh_weapon(upgrade_buttons[i], items[i], in_workshop)
-			else:
-				_refresh_part(upgrade_buttons[i], items[i])
+			_refresh_weapon(upgrade_buttons[i], items[i])
 		else:
 			_refresh_upgrade(upgrade_buttons[i], items[i], in_workshop)
 	_refresh_unlock(in_workshop)
 
 
+## The top of the screen in a run: money, the tower, the wave and what to press.
+func _refresh_run() -> void:
+	cash_label.text = GameSettings.tower_number(floorf(rules.cash))
+	coins_label.text = GameSettings.tower_number(progress.coins + floori(rules.coins_earned) - _banked)
+	gems_label.text = GameSettings.tower_number(progress.gems)
+	stones_label.text = GameSettings.tower_number(progress.stones)
+	stones_label.get_parent().visible = progress.stones > 0
+	var full := rules.value("health")
+	health_bar.max_value = full
+	health_bar.value = rules.health
+	health_label.text = "%s / %s" % [GameSettings.tower_number(minf(ceilf(rules.health), roundf(full))), GameSettings.tower_number(full)]
+	stats_label.text = GameSettings.tower_number(rules.value("damage"))
+	regen_label.text = _value_text("regen")
+	coin_label.text = "×%s" % (("%.2f" % rules.coin_rate()) if rules.coin_rate() < 100.0 else GameSettings.tower_number(rules.coin_rate()))
+	tier_note.text = "Tier %d" % rules.tier
+	wave_label.text = "Wave %d" % rules.wave
+	wave_bar.value = rules.wave_progress()
+	enemy_label.text = _short(rules.enemy_damage())
+	enemy_health_label.text = _short(rules.enemy_health())
+	speed_label.text = "×%s" % (("%.2f" if fmod(speed(), 0.5) > 0.0 else "%.1f") % speed())
+	var bosses := rules.enemies.filter(func(enemy: Dictionary) -> bool: return enemy["kind"] == "boss")
+	boss_bar.visible = not bosses.is_empty()
+	if boss_bar.visible:
+		boss_bar.max_value = bosses[0]["max_health"]
+		boss_bar.value = bosses[0]["health"]
+		boss_label.text = "%s / %s" % [GameSettings.tower_number(maxf(0.0, bosses[0]["health"])), GameSettings.tower_number(bosses[0]["max_health"])]
+	for card: String in card_buttons:
+		card_buttons[card].visible = state in [State.PLAYING, State.PAUSED] and rules.can_use(card)
+	perk_button.visible = state in [State.PLAYING, State.PAUSED] and rules.perks.unlocked(rules)
+	if perk_button.visible:
+		var waiting: bool = not rules.perks.state["offer"].is_empty()
+		perk_button.text = "Choose a perk!" if waiting else "View perks" if rules.perks.next_wave < 0 else "Perks: wave %d" % rules.perks.next_wave
+		TowerUI.tile_if_new(perk_button, Color("a03df0") if waiting else Color("4a2a86"), Color("c9a8ff"), 4)
+
+
+## The Workshop's cards for the ultimate weapons you own.
+func _refresh_weapon_rows() -> void:
+	for id: String in progress.ultimates:
+		for part: String in weapon_rows[id]["cells"]:
+			_refresh_part(weapon_rows[id]["cells"][part], id, part)
+
+
 ## The line above the buttons, beside Hide maxed.
 func _refresh_slots(empty: bool) -> void:
-	if empty and progress.hide_maxed and (tab != "ultimate" or weapon != ""):
+	slot_label.text = ""
+	if empty and progress.hide_maxed and (tab != "ultimate" or not progress.ultimates.is_empty()):
 		slot_label.text = "Everything here is at its top level."
-	elif tab != "ultimate":
-		slot_label.text = ""
-	elif state in [State.PLAYING, State.PAUSED] and not rules.armoury().is_empty():
-		slot_label.text = "Press a weapon to switch it on or off. %d switches left this run." % (GameSettings.TOWER_WEAPON_TOGGLES - rules.weapons.state["toggles"])
-	elif weapon != "":
-		slot_label.text = "%s. %s" % [GameSettings.TOWER_ULTIMATES[weapon]["name"], GameSettings.TOWER_ULTIMATES[weapon]["tip"]]
-	else:
+	elif tab == "ultimate" and state != State.WORKSHOP:
+		slot_label.text = "Press a weapon to switch it on or off. %d switches left." % (GameSettings.TOWER_WEAPON_TOGGLES - rules.weapons.state["toggles"]) if not empty else "You don't own any yet. Buy one in the Workshop."
+	elif tab == "ultimate" and empty:
 		slot_label.text = "Overlords drop stones about every %d waves: one for each tier." % GameSettings.TOWER_STONE_WAVES
+	slot_label.visible = slot_label.text != ""
 
 
 func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
@@ -886,88 +968,88 @@ func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
 	var affordable := not maxed and (progress.coins >= price if in_workshop else rules.can_buy(id))
 	var next := "" if maxed else "\nNext level: %s" % GameSettings.tower_format(rules.value_at(id, rules.level(id) + 1), info["format"])
 	_fill_button(button, info["name"], _value_text(id),
-		"Max" if maxed else ("%s coins" if in_workshop else "$ %s") % GameSettings.format_number(price),
-		(GOLD if in_workshop else CASH) if affordable else GREY,
-		"%s\nNow: %s%s" % [info["tip"], _value_text(id), next],
-		TAB_COLOURS[tab] if affordable else DIM_EDGE)
+		"Max" if maxed else GameSettings.tower_number(price) if in_workshop else "$ " + GameSettings.tower_number(price),
+		"coin" if in_workshop and not maxed else "", affordable,
+		"%s\nNow: %s%s" % [info["tip"], _value_text(id), next])
 
 
-## A weapon you own: opens its upgrades in the Workshop, or switches it on and
-## off in a run.
-func _refresh_weapon(button: Button, id: String, in_workshop: bool) -> void:
+## A weapon in a run: press it to switch it on or off.
+func _refresh_weapon(button: Button, id: String) -> void:
 	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]
-	var levels := 0
-	var parts: Dictionary = rules.armoury()[id]
-	for part: String in parts:
-		levels += parts[part]
-	var value := "Lv. %d" % levels
-	var note := "Upgrade"
-	var on := true
-	if not in_workshop:
-		on = rules.weapons.is_on(rules, id)
-		value = "On" if on else "Off"
-		note = ""
-		if on and rules.weapons.time_left(id) > 0.0:
-			value = "%d s" % ceili(rules.weapons.time_left(id))
-			note = "working"
-		elif on and info["parts"].has("cooldown"):
-			note = "in " + GameSettings.tower_time_text(rules.weapons.wait_left(id))
-		elif not on and not rules.weapons.state["off"].has(id):
-			note = "Gremlin!"
-	_fill_button(button, info["name"], value, note, STONE if on else GREY, info["tip"], TAB_COLOURS["ultimate"] if on else DIM_EDGE)
+	var on := rules.weapons.is_on(rules, id)
+	var value := "On" if on else "Off"
+	var note := ""
+	if on and rules.weapons.time_left(id) > 0.0:
+		value = "%d s" % ceili(rules.weapons.time_left(id))
+		note = "working"
+	elif on and info["parts"].has("cooldown"):
+		note = "in " + GameSettings.tower_time_text(rules.weapons.wait_left(id))
+	elif not on and not rules.weapons.state["off"].has(id):
+		note = "Gremlin!"
+	_fill_button(button, info["name"], value, note, "", on, info["tip"])
 
 
-func _refresh_part(button: Button, part: String) -> void:
-	var info: Dictionary = GameSettings.TOWER_ULTIMATES[weapon]["parts"][part]
-	var level: int = progress.ultimates[weapon][part]
-	var top := GameSettings.tower_ultimate_max(weapon, part)
+func _refresh_part(button: Button, id: String, part: String) -> void:
+	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]["parts"][part]
+	var level: int = progress.ultimates[id][part]
+	var top := GameSettings.tower_ultimate_max(id, part)
 	var maxed := level >= top
-	var price := 0 if maxed else GameSettings.tower_ultimate_cost(weapon, part, level)
-	var can := not maxed and progress.stones >= price
+	button.visible = not (maxed and progress.hide_maxed)
+	var price := 0 if maxed else GameSettings.tower_ultimate_cost(id, part, level)
 	var tip := "%s\nLevel %d of %d" % [info["tip"], level, top]
 	if not maxed:
-		tip += "\nNext level: %s" % GameSettings.tower_format(GameSettings.tower_ultimate_value(weapon, part, level + 1), info["format"])
-	_fill_button(button, info["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(weapon, part, level), info["format"]),
-		"Max" if maxed else "%s stones" % GameSettings.format_number(price), STONE if can else GREY, tip, TAB_COLOURS["ultimate"] if can else DIM_EDGE)
+		tip += "\nNext level: %s" % GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level + 1), info["format"])
+	_fill_button(button, info["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level), info["format"]),
+		"Max" if maxed else GameSettings.tower_number(price), "" if maxed else "stone", not maxed and progress.stones >= price, tip)
 
 
 ## Unlocks are bought between runs, so a run doesn't show the button.
 func _refresh_unlock(in_workshop: bool) -> void:
 	var text := ""
 	var can := false
+	var price := ""
 	if tab == "ultimate":
-		if weapon != "":
-			text = "Back to all weapons"
-			can = true
-			unlock_button.tooltip_text = ""
-		elif progress.weapon_cost() >= 0:
-			text = "Choose a new ultimate weapon\n%s stones" % GameSettings.format_number(progress.weapon_cost())
+		if progress.weapon_cost() >= 0:
+			text = "New Ultimate Weapon"
+			price = GameSettings.tower_number(progress.weapon_cost())
 			can = progress.stones >= progress.weapon_cost()
 			unlock_button.tooltip_text = "Pick one of three. The choices stay the same until you buy one."
 	elif progress.next_unlock(tab) != "":
 		var group := progress.next_unlock(tab)
 		var info: Dictionary = GameSettings.TOWER_UNLOCKS[group]
-		text = "Unlock %s\n%s coins" % [info["name"], GameSettings.format_number(info["coins"])]
+		text = "Unlock %s" % info["name"]
+		price = GameSettings.tower_number(info["coins"])
 		can = progress.coins >= info["coins"]
 		unlock_button.tooltip_text = "\n".join(progress.group_ids(group).map(func(id: String) -> String: return "%s: %s" % [GameSettings.TOWER_UPGRADES[id]["name"], GameSettings.TOWER_UPGRADES[id]["tip"]]))
 	unlock_button.visible = text != "" and in_workshop
-	unlock_button.text = text
-	unlock_button.add_theme_color_override("font_color", (STONE if tab == "ultimate" else GOLD) if can else GREY)
+	unlock_button.get_node("%Name").text = text
+	unlock_button.get_node("%Price").text = price
+	unlock_button.get_node("%Icon").show_kind("stone" if tab == "ultimate" else "coin")
+	unlock_button.get_node("%Icon").colour = STONE if tab == "ultimate" else GOLD
+	unlock_button.modulate.a = 1.0 if can else 0.8
+	TowerUI.tile_if_new(unlock_button, TowerUI.TILE if can else TowerUI.DARK_TILE, TowerUI.EDGE if can else TowerUI.DARK_EDGE)
 
 
-## Sets a button's words and colours.
-func _fill_button(button: Button, title: String, value: String, price: String, price_colour: Color, tip: String, border: Color) -> void:
+## Sets an upgrade's words. The cell on it is bright when you can press it.
+func _fill_button(button: Button, title: String, value: String, price: String, icon: String, can: bool, tip: String) -> void:
 	button.get_node("%Name").text = title
 	button.get_node("%Value").text = value
 	button.get_node("%Price").text = price
-	button.get_node("%Price").add_theme_color_override("font_color", price_colour)
+	button.get_node("%Icon").visible = icon != ""
+	button.get_node("%Icon").show_kind(icon if icon != "" else "coin")
+	button.get_node("%Icon").colour = STONE if icon == "stone" else GOLD
 	button.tooltip_text = tip
 	# Not "disabled", so tooltips and the controller frame still work on it.
-	if button.get_meta("look", Color.BLACK) != border:
-		button.set_meta("look", border)
-		button.add_theme_stylebox_override("normal", _box(CARD, border, 4))
-		button.add_theme_stylebox_override("hover", _box(CARD.lightened(0.1), border.lightened(0.2), 4))
-		button.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.2), border, 4))
+	if not button.has_meta("can") or button.get_meta("can") != can:
+		button.set_meta("can", can)
+		button.get_node("%Price").modulate.a = 1.0 if can else 0.5
+		var edge := TowerUI.CELL_EDGE if can else TowerUI.CELL_EDGE.darkened(0.55)
+		var top := TowerUI.box(TowerUI.TILE, edge, 2, Color(edge, 0.25))
+		top.border_width_bottom = 1
+		button.get_node("%Top").add_theme_stylebox_override("panel", top)
+		var bottom := TowerUI.box(TowerUI.CELL_FILL if can else TowerUI.CELL_FILL.darkened(0.5), edge, 2, Color(edge, 0.25))
+		bottom.border_width_top = 1
+		button.get_node("%Bottom").add_theme_stylebox_override("panel", bottom)
 
 
 func _value_text(id: String) -> String:
@@ -976,326 +1058,663 @@ func _value_text(id: String) -> String:
 
 ## One decimal place while numbers are small.
 func _short(value: float) -> String:
-	return "%.1f" % value if value < 100.0 else GameSettings.format_number(value)
+	return "%.1f" % value if value < 100.0 else GameSettings.tower_number(value)
 
 
 # --- Building the screen ---
 
 func _build_screen() -> void:
+	theme = TowerUI.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
-	background.color = BACKGROUND
+	background.color = TowerUI.NIGHT.darkened(0.35)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
+	sides_hint = _label("", 15, Color(SOFT, 0.45))
+	sides_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	sides_hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sides_hint.offset_left = 24
+	sides_hint.offset_bottom = -22
+	add_child(sides_hint)
 
-	# Top bar: name on the left, then cash, coins and the best wave.
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(20, 12)
-	bar.size = Vector2(1240, 48)
-	bar.add_theme_constant_override("separation", 24)
-	add_child(bar)
-	var title := _label("The Tower", 34, GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(title)
-	cash_label = _label("", 28, CASH)
-	bar.add_child(cash_label)
-	coins_label = _label("", 22, GOLD)
-	bar.add_child(coins_label)
-	gems_label = _label("", 20, GEM)
-	bar.add_child(gems_label)
-	stones_label = _label("", 20, STONE)
-	bar.add_child(stones_label)
-	best_label = _label("", 20, SOFT)
-	bar.add_child(best_label)
+	phone = Control.new()
+	phone.name = "Phone"
+	phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	phone.anchor_left = 0.5
+	phone.anchor_right = 0.5
+	phone.anchor_bottom = 1.0
+	phone.offset_left = -TowerUI.WIDTH / 2.0
+	phone.offset_right = TowerUI.WIDTH / 2.0
+	add_child(phone)
+	var edge := Panel.new() # a thin line down each side
+	TowerUI.fill(edge, -2, -2, -2, -2)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.NIGHT, TowerUI.HEADER, 0, Color(TowerUI.HEADER, 0.5)))
+	phone.add_child(edge)
+	phone_back = ColorRect.new()
+	phone_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	phone_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	phone.add_child(phone_back)
 
-	board = BOARD_SCRIPT.new()
-	board.name = "Board"
-	board.rules = rules
-	board.position = Vector2(16, TOP)
-	board.size = GameSettings.TOWER_FIELD
-	add_child(board)
-
-	banner = _label("", 26, GOLD)
-	banner.position = Vector2(16, TOP + 14)
-	banner.size = Vector2(GameSettings.TOWER_FIELD.x, 36)
-	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(banner)
-
-	var hint := _label("1 to 9 and 0 buy   ·   Q / E or LB / RB change tab   ·   - / + or X change speed   ·   Esc or Start pause", 15, SOFT)
-	hint.position = Vector2(16, TOP + GameSettings.TOWER_FIELD.y + 10)
-	hint.size = Vector2(GameSettings.TOWER_FIELD.x, 24)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(hint)
-
-	var uses := HBoxContainer.new()
-	uses.position = Vector2(28, TOP + GameSettings.TOWER_FIELD.y - 56)
-	uses.add_theme_constant_override("separation", 8)
-	add_child(uses)
-	play_parts.append(uses)
-	for entry in [["demon_mode", "F"], ["nuke", "G"]]:
-		var info: Dictionary = GameSettings.TOWER_CARDS[entry[0]]
-		card_buttons[entry[0]] = _small_button("%s (%s)" % [info["name"], entry[1]], info["tip"], _use_card.bind(entry[0]), info["name"].to_pascal_case())
-		card_buttons[entry[0]].add_theme_font_size_override("font_size", 18)
-		uses.add_child(card_buttons[entry[0]])
-
-	perk_button = _small_button("", "Choose perks, and see the ones you have", _open_perks, "Perks")
-	perk_button.add_theme_font_size_override("font_size", 18)
-	uses.add_child(perk_button)
+	_build_run()
 	_build_panel()
-	play_parts.append_array([bar, board, hint])
-	menu = MENU_SCRIPT.new()
-	menu.game = self
-	add_child(menu)
-	cards_screen = CARDS_SCRIPT.new()
-	cards_screen.game = self
-	add_child(cards_screen)
-	lab_screen = LAB_SCRIPT.new()
-	lab_screen.game = self
-	add_child(lab_screen)
-	missions_screen = MISSIONS_SCRIPT.new()
-	missions_screen.game = self
-	add_child(missions_screen)
-	store_screen = STORE_SCRIPT.new()
-	store_screen.game = self
-	add_child(store_screen)
-	perks_screen = PERKS_SCRIPT.new()
-	perks_screen.game = self
-	add_child(perks_screen)
-	modules_screen = MODULES_SCRIPT.new()
-	modules_screen.game = self
-	add_child(modules_screen)
-	move_child(banner, cards_screen.get_index()) # messages show over all seven
-	_build_workshop_card()
+	phone.resized.connect(_layout)
+	_build_workshop()
+	_build_nav()
+	menu = _add_screen(MENU_SCRIPT)
+	cards_screen = _add_screen(CARDS_SCRIPT)
+	lab_screen = _add_screen(LAB_SCRIPT)
+	missions_screen = _add_screen(MISSIONS_SCRIPT)
+	store_screen = _add_screen(STORE_SCRIPT)
+	perks_screen = _add_screen(PERKS_SCRIPT)
+	modules_screen = _add_screen(MODULES_SCRIPT)
 
+	menu.add_boxes()
+	banner = _label("", 18, GOLD) # over every screen, and under the boxes below
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	banner.add_theme_stylebox_override("normal", TowerUI.box(Color(TowerUI.NIGHT, 0.92), GOLD, 8, Color(GOLD, 0.3)))
+	banner.position = Vector2(60, TowerUI.HEADER_HEIGHT + 8)
+	banner.size = Vector2(TowerUI.WIDTH - 120, 0)
+	banner.hide()
+	phone.add_child(banner)
+	info_box = _add_screen(INFO_SCRIPT)
+	info_box.hide()
 	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Cards", _save_and_show_cards], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
 	over_box = _make_popup("The tower has fallen", "", [["Workshop", _show_workshop], ["Play again", _start_run], ["Main menu", _show_menu]])
 	over_text = over_box.get_node("%Text")
 	over_note = _label("", 24, GOLD)
 	over_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	over_text.get_parent().add_child(over_note)
-	over_text.get_parent().move_child(over_note, over_text.get_index() + 1)
-	add_child(pause_box)
-	add_child(over_box)
+	over_text.add_sibling(over_note)
+	phone.add_child(pause_box)
+	phone.add_child(over_box)
 	new_run_box = _make_popup("Start a new run?", "", [["Keep it", _close_new_run_box], ["Start new run", _start_run]])
 	new_run_text = new_run_box.get_node("%Text")
-	add_child(new_run_box)
+	phone.add_child(new_run_box)
 	_build_weapon_box()
 	_build_perk_box()
 
 
+func _add_screen(script: GDScript) -> Control:
+	var screen: Control = script.new()
+	screen.game = self
+	phone.add_child(screen)
+	return screen
+
+
+## Puts the run's parts and the upgrades where they go for this height.
+func _layout() -> void:
+	var height := phone.size.y
+	var in_run := state in [State.PLAYING, State.PAUSED, State.OVER]
+	var top := roundf(height * 0.51) if in_run else TowerUI.HEADER_HEIGHT + 14.0
+	field.size = Vector2(TowerUI.WIDTH, top)
+	var grown := clampf(top / GameSettings.TOWER_FIELD.y, TowerUI.WIDTH / GameSettings.TOWER_FIELD.x, 0.9)
+	board.scale = Vector2.ONE * grown
+	board.position = (field.size - GameSettings.TOWER_FIELD * grown) / 2.0
+	for part: Control in run_parts:
+		if part.has_meta("above"): # counted up from the upgrades
+			part.position.y = top - part.get_meta("above")
+	banner.position.y = 124.0 if in_run else TowerUI.HEADER_HEIGHT + 8.0 # clear of the money
+	var bottom := height if in_run else height - TowerUI.NAV_HEIGHT
+	panel.position = Vector2(0, top)
+	panel.size = Vector2(TowerUI.WIDTH, bottom - top)
+
+
+## What the keys do here, shown beside the phone when there's room.
+func _keys_text() -> String:
+	if state in [State.PLAYING, State.PAUSED, State.OVER]:
+		return "1 to 9 and 0   buy\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nH   hide maxed\nEsc or Start   pause"
+	if state == State.WORKSHOP:
+		return "1 to 9 and 0   buy\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
+	return "Q / E or LB / RB   change tier\nEsc or B   all games" if state == State.MENU else "Esc or B   back"
+
+
+## The top half of a run: the field, with money, speed and the tower's and the
+## wave's numbers over it.
+func _build_run() -> void:
+	field = Control.new()
+	field.clip_contents = true
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	phone.add_child(field)
+	board = BOARD_SCRIPT.new()
+	board.name = "Board"
+	board.rules = rules
+	board.size = GameSettings.TOWER_FIELD
+	field.add_child(board)
+
+	var money := VBoxContainer.new()
+	money.position = Vector2(14, 12)
+	money.add_theme_constant_override("separation", 0)
+	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	phone.add_child(money)
+	var made := {}
+	for entry in [["cash_sign", CASH], ["coin", GOLD], ["gem", GEM], ["stone", STONE]]:
+		var row := _icon_label(entry[0], entry[1], 24, 23)
+		money.add_child(row)
+		made[entry[0]] = row.get_child(1)
+	cash_label = made["cash_sign"]
+	coins_label = made["coin"]
+	gems_label = made["gem"]
+	stones_label = made["stone"]
+
+	perk_button = _small_button("", "Choose perks, and see the ones you have (P)", _open_perks, "Perks")
+	perk_button.position = Vector2(172, 12)
+	perk_button.size = Vector2(196, 38)
+	perk_button.add_theme_font_size_override("font_size", 18)
+	phone.add_child(perk_button)
+	boss_bar = _bar(TowerUI.PINK, 24)
+	boss_bar.position = Vector2(172, 56)
+	boss_bar.size = Vector2(196, 24)
+	boss_label = _bar_label(boss_bar, 14)
+	phone.add_child(boss_bar)
+	var pause := _small_button("", "Pause (Esc)", func() -> void: _set_state(State.PAUSED), "Pause")
+	pause.position = Vector2(TowerUI.WIDTH - 58, 12)
+	pause.size = Vector2(44, 44)
+	TowerUI.neon(pause, Color(0.8, 0.8, 0.9), 0.8)
+	TowerUI.put_on(pause, TowerIcon.new("menu", Color.WHITE, 28))
+	phone.add_child(pause)
+
+	var uses := HBoxContainer.new()
+	uses.position.x = TowerUI.MARGIN
+	uses.set_meta("above", STATUS_HEIGHT + 58.0)
+	uses.add_theme_constant_override("separation", 10)
+	phone.add_child(uses)
+	for entry in [["demon_mode", "F"], ["nuke", "G"]]:
+		var info: Dictionary = GameSettings.TOWER_CARDS[entry[0]]
+		var button := _small_button("", "%s (%s)\n%s" % [info["name"], entry[1], info["tip"]], _use_card.bind(entry[0]), info["name"].to_pascal_case())
+		button.custom_minimum_size = Vector2(64, 44)
+		TowerUI.neon(button, TowerUI.LIME)
+		TowerUI.put_on(button, TowerIcon.new(info["icon"], Color.WHITE, 30))
+		card_buttons[entry[0]] = button
+		uses.add_child(button)
+
+	var speeds_row := HBoxContainer.new()
+	speeds_row.position.x = TowerUI.WIDTH - 210
+	speeds_row.size = Vector2(196, 36)
+	speeds_row.set_meta("above", STATUS_HEIGHT + 52.0)
+	speeds_row.alignment = BoxContainer.ALIGNMENT_END
+	phone.add_child(speeds_row)
+	speed_label = _label("", 18, Color.WHITE)
+	speed_label.custom_minimum_size = Vector2(72, 0)
+	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for entry in [["minus", "Slower (-)", -1, "Slower"], [], ["add", "Faster (+)", 1, "Faster"]]:
+		if entry.is_empty():
+			speeds_row.add_child(speed_label)
+			continue
+		var button := _small_button("", entry[1], _change_speed.bind(entry[2]), entry[3])
+		button.custom_minimum_size = Vector2(38, 36)
+		TowerUI.neon(button, TowerUI.LIME, 0.8)
+		TowerUI.put_on(button, TowerIcon.new(entry[0], Color.WHITE, 22))
+		speeds_row.add_child(button)
+
+	# The tower's numbers.
+	var tower := PanelContainer.new()
+	tower.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.TILE, TowerUI.EDGE, 6))
+	tower.position.x = TowerUI.MARGIN
+	tower.size = Vector2(TILE_WIDTH, STATUS_HEIGHT)
+	tower.set_meta("above", STATUS_HEIGHT + 8.0)
+	phone.add_child(tower)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	tower.add_child(column)
+	var numbers := HBoxContainer.new()
+	numbers.add_theme_constant_override("separation", 6)
+	column.add_child(numbers)
+	var damage := _icon_label("sword", Color.WHITE, 18, 14)
+	var regen := _icon_label("heart", Color.WHITE, 18, 14)
+	var coins := _icon_label("coin", GOLD, 18, 14)
+	stats_label = damage.get_child(1)
+	regen_label = regen.get_child(1)
+	coin_label = coins.get_child(1)
+	for part: Control in [damage, regen, coins]:
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		numbers.add_child(part)
+	health_bar = _bar(TowerUI.TEAL, 34)
+	health_label = _bar_label(health_bar, 18)
+	column.add_child(health_bar)
+
+	# The wave's. Pressing it opens the wave information.
+	var wave := _small_button("", "Wave information (I)", _open_info, "WaveInfo")
+	TowerUI.tile(wave, TowerUI.TILE, TowerUI.EDGE)
+	wave.position.x = TowerUI.MARGIN + TILE_WIDTH + TowerUI.GAP
+	wave.size = Vector2(TILE_WIDTH, STATUS_HEIGHT)
+	wave.set_meta("above", STATUS_HEIGHT + 8.0)
+	phone.add_child(wave)
+	tier_note = _label("", 14, SOFT)
+	tier_note.position = Vector2(12, 5)
+	wave.add_child(tier_note)
+	wave_label = _label("", 21, Color.WHITE)
+	wave_label.position = Vector2(12, 22)
+	wave.add_child(wave_label)
+	var hits := _icon_label("sword", Color.WHITE, 17, 14, true)
+	var toughness := _icon_label("heart", Color.WHITE, 17, 14, true)
+	enemy_label = hits.get_child(0)
+	enemy_health_label = toughness.get_child(0)
+	for i in 2:
+		var row: HBoxContainer = [hits, toughness][i]
+		row.alignment = BoxContainer.ALIGNMENT_END
+		row.position = Vector2(TILE_WIDTH - 130, 6 + i * 22)
+		row.size = Vector2(120, 20)
+		wave.add_child(row)
+	wave_bar = _bar(TowerUI.TEAL, 10)
+	wave_bar.max_value = 1.0
+	wave_bar.position = Vector2(10, STATUS_HEIGHT - 20)
+	wave_bar.size = Vector2(TILE_WIDTH - 20, 10)
+	wave_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wave.add_child(wave_bar)
+	run_parts.append_array([field, money, perk_button, boss_bar, pause, uses, speeds_row, tower, wave])
+
+
 func _build_weapon_box() -> void:
-	weapon_box = _make_popup("Choose an ultimate weapon", "", [["Not now", _close_weapon_box]])
-	add_child(weapon_box)
+	weapon_box = _make_popup("Choose a weapon", "", [["Not now", _close_weapon_box]])
+	phone.add_child(weapon_box)
 	weapon_box.get_child(0).gui_input.connect(func(event: InputEvent) -> void: # a click outside the card
 		if event is InputEventMouseButton and event.pressed:
 			_close_weapon_box())
 	weapon_box.get_child(1).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var column: Control = weapon_box.get_node("%Text").get_parent()
-	column.add_child(row)
-	column.move_child(row, weapon_box.get_node("%Text").get_index() + 1)
+	var after: Control = weapon_box.get_node("%Text")
 	for i in GameSettings.TOWER_WEAPON_CHOICES:
 		var button := _small_button("", "", _pick_weapon.bind(i), "Weapon%d" % (i + 1))
-		button.custom_minimum_size = Vector2(260, 270)
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.add_theme_font_size_override("font_size", 18)
-		for look in ["normal", "hover", "pressed"]:
-			button.add_theme_stylebox_override(look, _box(CARD.lerp(STONE, 0.25 if look == "hover" else 0.1), STONE))
-		var icon := TowerIcon.new("shield", STONE, 60)
+		button.custom_minimum_size = Vector2(440, 112)
+		button.add_theme_font_size_override("font_size", 1) # its words are drawn by the labels on it
+		button.add_theme_color_override("font_color", Color.TRANSPARENT)
+		button.add_theme_color_override("font_hover_color", Color.TRANSPARENT)
+		button.add_theme_color_override("font_pressed_color", Color.TRANSPARENT)
+		button.add_theme_color_override("font_focus_color", Color.TRANSPARENT)
+		TowerUI.tile(button, TowerUI.TILE, STONE)
+		var icon := TowerIcon.new("shield", STONE, 64)
 		icon.name = "Icon"
-		icon.position = Vector2(100, 18)
-		icon.size = Vector2(60, 60)
+		icon.position = Vector2(14, 24)
+		icon.size = Vector2(64, 64)
 		button.add_child(icon)
+		var title := _label("", 20, Color.WHITE)
+		title.position = Vector2(92, 8)
+		button.add_child(title)
+		var tip := _label("", 15, SOFT)
+		tip.name = "Tip"
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tip.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		tip.position = Vector2(92, 36)
+		tip.size = Vector2(336, 70)
+		button.add_child(tip)
+		button.draw.connect(func() -> void: title.text = button.text)
 		weapon_buttons.append(button)
-		row.add_child(button)
+		after.add_sibling(button)
+		after = button
 
 
 func _build_perk_box() -> void:
 	perk_box = _make_popup("Perks", "", [["Auto pick", _toggle_auto_perks], ["Close", _close_perks]])
-	add_child(perk_box)
+	phone.add_child(perk_box)
 	perk_auto = perk_box.get_node("%AutoPick")
-	for button: Button in [perk_auto, perk_box.get_node("%Close")]:
-		button.custom_minimum_size.y = 44
 	var text: Label = perk_box.get_node("%Text")
-	text.add_theme_font_size_override("font_size", 17)
-	var column := text.get_parent()
+	text.add_theme_font_size_override("font_size", 16)
+	var after: Control = text
 	for i in GameSettings.TOWER_PERK_CHOICES + GameSettings.TOWER_LABS["perk_options"]["max"]:
 		var button := _small_button("", "", _take_perk.bind(i), "Perk%d" % (i + 1))
-		button.custom_minimum_size = Vector2(760, 56)
-		button.add_theme_font_size_override("font_size", 17)
-		column.add_child(button)
-		column.move_child(button, text.get_index() + 1 + i)
+		button.custom_minimum_size = Vector2(460, 76)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.add_theme_font_size_override("font_size", 16)
+		after.add_sibling(button)
+		after = button
 		perk_choices.append(button)
 	var list := ScrollContainer.new()
-	list.custom_minimum_size = Vector2(760, 84)
+	list.custom_minimum_size = Vector2(460, 150)
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(list)
-	column.move_child(list, perk_choices.back().get_index() + 1)
-	perk_taken = _label("", 16, SOFT)
+	after.add_sibling(list)
+	perk_taken = _label("", 15, SOFT)
+	perk_taken.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	perk_taken.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	perk_taken.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list.add_child(perk_taken)
 
 
-## The right side: tower health, wave, speed, 6 upgrade buttons and the tabs.
+## The upgrades, their heading and the four tabs: the lower half of a run, and
+## most of the Workshop.
 func _build_panel() -> void:
+	panel = Control.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	phone.add_child(panel)
+	shop_parts.append(panel)
 	var column := VBoxContainer.new()
-	column.position = Vector2(PANEL_X, TOP)
-	column.size = Vector2(PANEL_WIDTH, 632)
-	column.add_theme_constant_override("separation", 8)
-	add_child(column)
-	play_parts.append(column)
+	TowerUI.fill(column)
+	column.add_theme_constant_override("separation", 0)
+	panel.add_child(column)
 
-	var status := HBoxContainer.new()
-	status.add_theme_constant_override("separation", 8)
-	column.add_child(status)
-	stats_label = _label("", 14, SOFT)
-	health_bar = _bar(Color("2fcf9a"), 28)
-	health_label = _label("", 18, Color.WHITE)
-	health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	health_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	health_bar.add_child(health_label)
-	status.add_child(_status_card([_label("Tower", 20, Color.WHITE), stats_label, health_bar]))
-	wave_label = _label("", 20, Color.WHITE)
-	enemy_label = _label("", 14, SOFT)
-	wave_bar = _bar(Color("ff9a4d"), 28)
-	wave_bar.max_value = 1.0
-	status.add_child(_status_card([wave_label, enemy_label, wave_bar]))
-
+	strip = Panel.new()
+	strip.custom_minimum_size = Vector2(0, STRIP_HEIGHT)
+	column.add_child(strip)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	column.add_child(row)
+	TowerUI.fill(row, TowerUI.MARGIN, 4, TowerUI.MARGIN, 4)
+	strip.add_child(row)
 	tab_heading = _label("", 22, Color.WHITE)
 	tab_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(tab_heading)
-	row.add_child(_small_button("-", "Slower", _change_speed.bind(-1), "Slower"))
-	speed_label = _label("", 18, SOFT)
-	speed_label.custom_minimum_size = Vector2(104, 0)
-	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(speed_label)
-	row.add_child(_small_button("+", "Faster", _change_speed.bind(1), "Faster"))
+	hide_button = _tick_button("Hide maxed", "Leaves out upgrades and research at their top level (H)", _toggle_hide_maxed, "HideMaxed")
+	row.add_child(hide_button)
 
 	slot_label = _label("", 15, SOFT)
 	slot_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	slot_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hide_button = _small_button("", "Leaves out upgrades and research at their top level (H)", _toggle_hide_maxed, "HideMaxed")
-	hide_button.custom_minimum_size = Vector2(112, 30)
-	hide_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hide_button.add_theme_font_size_override("font_size", 15)
-	for look in ["normal", "hover", "pressed"]:
-		var style: StyleBoxFlat = hide_button.get_theme_stylebox(look).duplicate()
-		style.set_content_margin_all(3)
-		hide_button.add_theme_stylebox_override(look, style)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
-	line.add_child(slot_label)
-	line.add_child(hide_button)
-	column.add_child(line)
+	slot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slot_label.custom_minimum_size = Vector2(0, 46)
+	column.add_child(slot_label)
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	column.add_child(grid)
+	var rows := make_list(column)
+	shop_list = rows.get_parent().get_parent()
+	shop_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var grid := _tile_grid()
+	rows.add_child(grid)
 	for i in BUTTON_COUNT:
 		var button := _upgrade_button(i)
 		upgrade_buttons.append(button)
 		grid.add_child(button)
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		weapon_rows[id] = _weapon_card(id)
+		rows.add_child(weapon_rows[id]["card"])
 
 	unlock_button = _small_button("", "", _buy_unlock, "Unlock")
-	unlock_button.custom_minimum_size = Vector2(0, 62)
-	unlock_button.add_theme_font_size_override("font_size", 17)
-	column.add_child(unlock_button)
+	unlock_button.custom_minimum_size = Vector2(0, 82)
+	rows.add_child(unlock_button)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 2)
+	var name_label := _label("", 18, Color.WHITE)
+	name_label.name = "Name"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.add_child(name_label)
+	var price := _icon_label("coin", GOLD, 24, 18, true)
+	price.alignment = BoxContainer.ALIGNMENT_CENTER
+	price.get_child(0).name = "Price"
+	price.get_child(1).name = "Icon"
+	words.add_child(price)
+	TowerUI.put_on(unlock_button, words)
+	_own(unlock_button, [name_label, price.get_child(0), price.get_child(1)])
 
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
+	tabs.custom_minimum_size = Vector2(0, TABS_HEIGHT)
+	tabs.add_theme_constant_override("separation", 5)
 	column.add_child(tabs)
 	for id: String in TAB_NAMES:
-		var button := Button.new()
-		button.text = TAB_NAMES[id]
-		button.name = TAB_NAMES[id]
-		button.custom_minimum_size = Vector2(0, 54)
+		var button := _small_button("", "%s (Q / E, or LB / RB)" % TAB_NAMES[id], _choose_tab.bind(id), TAB_NAMES[id])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 16)
-		button.add_theme_stylebox_override("hover", _box(CARD.lerp(TAB_COLOURS[id], 0.3), TAB_COLOURS[id], 4))
-		button.add_theme_stylebox_override("pressed", _box(CARD.lerp(TAB_COLOURS[id], 0.6), TAB_COLOURS[id], 4))
-		button.pressed.connect(_choose_tab.bind(id))
+		var icon := TowerIcon.new(TAB_ICONS[id], Color.WHITE, 32)
+		button.set_meta("icon", icon)
+		TowerUI.put_on(button, icon)
 		tab_buttons[id] = button
 		tabs.add_child(button)
 
 
-func _status_card(rows: Array) -> PanelContainer:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _box(CARD, Color("39407a")))
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2((PANEL_WIDTH - 8) / 2, 0)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
-	card.add_child(column)
-	for item: Control in rows:
-		column.add_child(item)
-	return card
+func _tile_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", int(TowerUI.GAP))
+	grid.add_theme_constant_override("v_separation", int(TowerUI.GAP))
+	return grid
 
 
-## An upgrade: its name on the left, value and price on the right.
+## An upgrade: its name on the left, and a cell with its value and price on the right.
 func _upgrade_button(index: int) -> Button:
-	var button := Button.new()
-	button.name = "Upgrade%d" % (index + 1)
-	button.custom_minimum_size = Vector2((PANEL_WIDTH - 8) / 2, 0)
-	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	button.pressed.connect(_buy.bind(index))
-
+	var button := _bare_button(_buy.bind(index), "Upgrade%d" % (index + 1))
+	button.custom_minimum_size = Vector2(TILE_WIDTH, 84)
+	TowerUI.tile(button, TowerUI.TILE, TowerUI.EDGE)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
-	row.offset_top = 3
-	row.offset_bottom = -3
+	TowerUI.fill(row, 12, 5, 6, 5)
 	button.add_child(row)
-	var name_label := _label("", 16, Color.WHITE)
+	var name_label := _label("", 17, Color.WHITE)
 	name_label.name = "Name"
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.size_flags_vertical = Control.SIZE_FILL
 	row.add_child(name_label)
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.custom_minimum_size = Vector2(94, 0)
-	column.add_theme_constant_override("separation", 0)
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(column)
-	var value_label := _label("", 20, Color.WHITE)
-	value_label.name = "Value"
-	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(value_label)
-	var price_label := _label("", 16, CASH)
-	price_label.name = "Price"
-	price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(price_label)
-	for label: Label in [name_label, value_label, price_label]:
-		label.owner = button
-		label.unique_name_in_owner = true
+	row.add_child(_cell(button, 106, 18, 15))
+	_own(button, [name_label] + button.get_meta("parts"))
 	return button
 
 
-## Shown over the play area between runs.
-func _build_workshop_card() -> void:
-	workshop_card = VBoxContainer.new()
-	workshop_card.position = Vector2(16 + GameSettings.TOWER_FIELD.x / 2 - 200, TOP + 400)
-	workshop_card.size = Vector2(400, 0)
-	workshop_card.add_theme_constant_override("separation", 10)
-	add_child(workshop_card)
-	var text := _label("Your tower shoots by itself. Buy upgrades to hold out as long as you can.", 17, SOFT)
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	workshop_card.add_child(text)
-	intro = text
-	continue_button = _small_button("Continue run", "", _continue_run, "ContinueRun")
-	workshop_card.add_child(continue_button)
-	start_button = _small_button("Start run", "", _ask_new_run, "StartRun")
+## The blue cell with a value on top and what the next level costs below.
+func _cell(button: Button, width: float, value_size: int, price_size: int) -> VBoxContainer:
+	var cell := VBoxContainer.new()
+	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.custom_minimum_size = Vector2(width, 0)
+	cell.add_theme_constant_override("separation", 0)
+	var top := PanelContainer.new()
+	top.name = "Top"
+	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var bottom := PanelContainer.new()
+	bottom.name = "Bottom"
+	bottom.custom_minimum_size = Vector2(0, 27)
+	var value_label := _label("", value_size, Color.WHITE)
+	value_label.name = "Value"
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(value_label)
+	var price := _icon_label("coin", GOLD, price_size + 4, price_size, true)
+	price.alignment = BoxContainer.ALIGNMENT_CENTER
+	price.get_child(0).name = "Price"
+	price.get_child(1).name = "Icon"
+	bottom.add_child(price)
+	for part: Control in [top, bottom]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(part)
+	button.set_meta("parts", [top, bottom, value_label, price.get_child(0), price.get_child(1)])
+	return cell
+
+
+## A weapon you own, in the Workshop: its name, picture and three things to raise.
+func _weapon_card(id: String) -> Dictionary:
+	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]
+	var card := PanelContainer.new()
+	card.tooltip_text = info["tip"]
+	card.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.TILE, TowerUI.EDGE, 2))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	card.add_child(column)
+	var heading := _label(info["name"], 19, Color("7df0ff"))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.custom_minimum_size = Vector2(0, 32)
+	heading.add_theme_stylebox_override("normal", TowerUI.flat(TowerUI.STRIP.darkened(0.25)))
+	column.add_child(heading)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.custom_minimum_size = Vector2(0, 84)
+	column.add_child(row)
+	var picture := CenterContainer.new()
+	picture.custom_minimum_size = Vector2(98, 0)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.add_child(TowerIcon.new(info["icon"], Color("7df0ff"), 62))
+	row.add_child(picture)
+	var cells := {}
+	for part: String in info["parts"]:
+		var button := _bare_button(_buy_part.bind(id, part), part)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		TowerUI.dress(button, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.1)), TowerUI.flat(Color(1, 1, 1, 0.2)))
+		var stack := VBoxContainer.new()
+		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_theme_constant_override("separation", 0)
+		TowerUI.fill(stack, 0, 0, 0, 6)
+		button.add_child(stack)
+		var name_label := _label("", 13, Color.WHITE)
+		name_label.name = "Name"
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stack.add_child(name_label)
+		var cell := _cell(button, 0, 17, 14)
+		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stack.add_child(cell)
+		_own(button, [name_label] + button.get_meta("parts"))
+		row.add_child(button)
+		cells[part] = button
+	var space := Control.new()
+	space.custom_minimum_size = Vector2(0, 0)
+	row.add_child(space)
+	return {"card": card, "cells": cells}
+
+
+## Lets `owner_node` find these by name with get_node("%Name").
+func _own(owner_node: Node, parts: Array) -> void:
+	for part: Node in parts:
+		part.owner = owner_node
+		part.unique_name_in_owner = true
+
+
+## The Workshop's top bar, with the buttons that start a run.
+func _build_workshop() -> void:
+	workshop_header = make_header(phone, "WORKSHOP")
+	workshop_card = workshop_header["row"]
+	continue_button = _head_button("Continue run", "", _continue_run, "ContinueRun")
+	start_button = _head_button("Start run", "", _ask_new_run, "StartRun")
 	workshop_card.add_child(start_button)
-	workshop_card.add_child(_small_button("Main menu", "", _show_menu, "MainMenu"))
+	workshop_card.add_child(continue_button)
+
+
+func _build_nav() -> void:
+	nav = HBoxContainer.new()
+	nav.name = "Nav"
+	nav.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	nav.offset_top = -TowerUI.NAV_HEIGHT
+	nav.add_theme_constant_override("separation", 0)
+	phone.add_child(nav)
+	var opens := {"Battle": _show_menu, "Workshop": _show_workshop, "Cards": _show_cards, "Modules": _show_modules, "Lab": _show_lab, "Store": _show_store}
+	for entry in NAV:
+		var button := _bare_button(func() -> void:
+			Sound.play("upgrade_ding")
+			opens[entry[0]].call(), entry[0])
+		button.tooltip_text = "%s%s" % [entry[0], ": free gems!" if entry[0] == "Store" else ""]
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size = Vector2(0, TowerUI.NAV_HEIGHT)
+		var icon := TowerIcon.new(entry[1], TowerUI.NAV_ICON, 42)
+		button.set_meta("icon", icon)
+		TowerUI.put_on(button, icon)
+		var dot := TowerIcon.new("dot", Color("ff3548"), 14)
+		dot.position = Vector2(60, 12)
+		dot.size = Vector2(14, 14)
+		dot.hide()
+		button.add_child(dot)
+		nav_dots[entry[0]] = dot
+		nav_buttons[entry[0]] = button
+		nav.add_child(button)
+
+
+# --- Parts that every screen uses ---
+
+## The purple bar on top: money, then the screen's name. "row" is on the right
+## of the name, for a button or two.
+func make_header(parent: Control, title: String) -> Dictionary:
+	var bar := Panel.new()
+	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_bottom = TowerUI.HEADER_HEIGHT
+	bar.add_theme_stylebox_override("panel", TowerUI.flat(TowerUI.HEADER))
+	parent.add_child(bar)
+	var made := {"bar": bar}
+	var at := 14.0
+	for entry in [["coin", GOLD, 175.0], ["gem", GEM, 145.0], ["stone", STONE, 130.0]]:
+		var part := _icon_label(entry[0], entry[1], 26, 23)
+		part.position = Vector2(at, 10)
+		part.size = Vector2(entry[2], 32)
+		at += entry[2]
+		bar.add_child(part)
+		made[entry[0]] = part.get_child(1)
+	var name_label := _label(title, 23, Color.WHITE)
+	name_label.position = Vector2(14, 48)
+	name_label.size = Vector2(300, 36)
+	bar.add_child(name_label)
+	made["title"] = name_label
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 10)
+	TowerUI.fill(row, 150, 50, 12, 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(row)
+	made["row"] = row
+	return made
+
+
+func fill_header(made: Dictionary) -> void:
+	made["coin"].text = GameSettings.tower_number(progress.coins)
+	made["gem"].text = GameSettings.tower_number(progress.gems)
+	made["stone"].text = GameSettings.tower_number(progress.stones)
+
+
+## The black bar at the bottom of a screen that has no tabs.
+func make_footer(parent: Control, action: Callable) -> Button:
+	var button := _bare_button(action, "Back")
+	button.text = "Return to menu"
+	button.add_theme_font_size_override("font_size", 22)
+	TowerUI.dress(button, TowerUI.flat(TowerUI.NAV), TowerUI.flat(TowerUI.NAV.lightened(0.12)), TowerUI.flat(TowerUI.HEADER))
+	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	button.offset_top = -TowerUI.NAV_HEIGHT
+	parent.add_child(button)
+	return button
+
+
+## A list that scrolls. Returns the column to put things in; its grandparent is
+## the ScrollContainer. Outside a container it goes between `top` and `bottom`.
+func make_list(parent: Control, top := TowerUI.HEADER_HEIGHT, bottom := TowerUI.NAV_HEIGHT) -> VBoxContainer:
+	var list := ScrollContainer.new()
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	list.follow_focus = true
+	if not parent is Container:
+		TowerUI.fill(list, 0, top, 0, bottom)
+	parent.add_child(list)
+	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_PASS
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.custom_minimum_size = Vector2(TowerUI.WIDTH, 0)
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, int(TowerUI.MARGIN))
+	for side in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	list.add_child(margin)
+	# The bar lies over the margin, so the content stays in the middle.
+	var bar := list.get_v_scroll_bar()
+	bar.custom_minimum_size.x = 5
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", int(TowerUI.GAP))
+	margin.add_child(column)
+	return column
+
+
+## A picture with words beside it, or words then the picture.
+func _icon_label(icon: String, colour: Color, icon_size: float, font_size: int, words_first := false) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 5)
+	var parts: Array[Control] = [TowerIcon.new(icon, colour, icon_size), _label("", font_size, Color.WHITE)]
+	if words_first:
+		parts.reverse()
+	for part in parts:
+		row.add_child(part)
+	return row
+
+
+func _bare_button(action: Callable, node_name: String) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.pressed.connect(action)
+	return button
+
+
+## A small button in the purple bar on top.
+func _head_button(text: String, tip: String, action: Callable, node_name: String, colour := TowerUI.PURPLE) -> Button:
+	var button := _small_button(text, tip, action, node_name)
+	button.custom_minimum_size = Vector2(0, 34)
+	button.add_theme_font_size_override("font_size", 15)
+	TowerUI.neon(button, colour, 1.0, 14.0)
+	return button
+
+
+## A tick box with words, whose picture is in its "icon" meta.
+func _tick_button(text: String, tip: String, action: Callable, node_name: String) -> Button:
+	var button := _small_button(text, tip, action, node_name)
+	button.custom_minimum_size = Vector2(142, 32)
+	button.add_theme_font_size_override("font_size", 15)
+	button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var icon := TowerIcon.new("box_off", Color("9fe4ff"), 20)
+	icon.position = Vector2(9, 6)
+	icon.size = Vector2(20, 20)
+	button.set_meta("icon", icon)
+	button.add_child(icon)
+	return button
 
 
 func _small_button(text: String, tip: String, action: Callable, node_name: String) -> Button:
@@ -1304,10 +1723,8 @@ func _small_button(text: String, tip: String, action: Callable, node_name: Strin
 	button.name = node_name
 	button.tooltip_text = tip
 	button.custom_minimum_size = Vector2(44, 44)
-	button.add_theme_font_size_override("font_size", 22)
-	button.add_theme_stylebox_override("normal", _box(BUTTON, BUTTON.lightened(0.35)))
-	button.add_theme_stylebox_override("hover", _box(BUTTON.lightened(0.12), BUTTON.lightened(0.6)))
-	button.add_theme_stylebox_override("pressed", _box(BUTTON.darkened(0.25), BUTTON.lightened(0.35)))
+	button.add_theme_font_size_override("font_size", 20)
+	TowerUI.neon(button, TowerUI.BLUE)
 	button.pressed.connect(func() -> void:
 		Sound.play("upgrade_ding")
 		action.call())
@@ -1319,65 +1736,85 @@ func _bar(colour: Color, height: float) -> ProgressBar:
 	bar.show_percentage = false
 	bar.step = 0.0
 	bar.custom_minimum_size = Vector2(0, height)
-	for part in [["background", Color("0b0d20")], ["fill", colour]]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = part[1]
-		style.set_corner_radius_all(5)
-		bar.add_theme_stylebox_override(part[0], style)
+	bar.add_theme_stylebox_override("background", TowerUI.box(Color("05040c"), colour.lerp(Color.WHITE, 0.75), 2, Color(colour, 0.4)))
+	var fill := TowerUI.flat(colour)
+	fill.border_color = Color.TRANSPARENT
+	fill.set_border_width_all(2)
+	bar.add_theme_stylebox_override("fill", fill)
 	return bar
 
 
-func _box(fill: Color, border: Color, margin := 10) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(margin)
-	return style
+## Words in the middle of a bar.
+func _bar_label(bar: ProgressBar, font_size: int) -> Label:
+	var label := _label("", font_size, Color.WHITE)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.add_theme_color_override("font_outline_color", Color("0b2a33"))
+	label.add_theme_constant_override("outline_size", 6)
+	bar.add_child(label)
+	return label
 
 
 ## A dimmed screen with a card in the middle: a heading, some text and buttons.
 ## Each button is [text, what it does]; its node name is the text in PascalCase.
-func _make_popup(heading: String, text: String, buttons: Array) -> Control:
+## With `closer` there's a cross in the corner too.
+func _make_popup(heading: String, text: String, buttons: Array, closer := Callable()) -> Control:
 	var popup := Control.new()
 	popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	popup.add_to_group("pad_screen")
 	popup.hide()
 
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = Color(0, 0, 0, 0.72)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	popup.add_child(dim)
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	popup.add_child(centre)
 	var card := PanelContainer.new()
-	var style := _box(CARD, GOLD.darkened(0.2))
-	style.set_border_width_all(4)
-	style.set_content_margin_all(28)
+	var style := TowerUI.box(TowerUI.POPUP, TowerUI.EDGE, 18, Color(TowerUI.GLOW, 0.6))
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(10)
+	style.shadow_size = 5
 	card.add_theme_stylebox_override("panel", style)
-	card.custom_minimum_size = Vector2(460, 0)
+	card.custom_minimum_size = Vector2(440, 0)
 	centre.add_child(card)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 12)
 	card.add_child(column)
 
-	var title := _label(heading, 38, GOLD)
+	var title := _label(heading, 26, Color.WHITE)
+	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var body := _label(text, 20, Color.WHITE)
+	var body := _label(text, 17, Color.WHITE)
 	body.name = "Text"
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(400, 0)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(body)
-	body.owner = popup
-	body.unique_name_in_owner = true
+	var named: Array[Node] = [title, body]
 	for entry in buttons:
 		var button := _small_button(entry[0], "", entry[1], String(entry[0]).to_pascal_case())
-		button.custom_minimum_size = Vector2(0, 52)
+		button.custom_minimum_size = Vector2(0, 50)
 		column.add_child(button)
-		button.owner = popup
-		button.unique_name_in_owner = true
+		named.append(button)
+	if closer.is_valid():
+		var corner := Control.new() # keeps the cross out of the column
+		corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(corner)
+		var cross := _bare_button(closer, "Cross")
+		TowerUI.dress(cross, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.12)), TowerUI.flat(Color(1, 1, 1, 0.25)))
+		cross.tooltip_text = "Close"
+		cross.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		cross.offset_left = -36
+		cross.offset_right = 4
+		cross.offset_top = -4
+		cross.offset_bottom = 36
+		TowerUI.put_on(cross, TowerIcon.new("cross", Color.WHITE, 26))
+		corner.add_child(cross)
+		named.append(cross)
+	_own(popup, named)
 	return popup
 
 
@@ -1389,3 +1826,15 @@ func _label(text: String, font_size: int, colour: Color) -> Label:
 	label.add_theme_color_override("font_color", colour)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
+
+
+# --- Wave information ---
+
+func _open_info() -> void:
+	if state == State.PLAYING and not perk_box.visible:
+		info_box.open()
+
+
+func _close_info() -> void:
+	info_box.hide()
+	_focus_upgrades.call_deferred()

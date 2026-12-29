@@ -3,11 +3,10 @@ extends Control
 ## little effects (pieces flying off, floating cash). It only looks at
 ## tower_rules.gd and never changes it. Everything is drawn in code.
 
-const FLOOR := Color("0d1026")
+const FLOOR := TowerUI.NIGHT
 const STAR := Color(0.6, 0.65, 0.95, 0.35)
-const EDGE := Color("39407a")
 const TOWER := Color("7df0d0")
-const RING := Color("5a68b8")
+const RING := Color("3f7390")
 const BOLT := Color("d9fff3")
 const CRITICAL := Color("ffd65c")
 const CASH := Color("8ff08a")
@@ -77,7 +76,7 @@ func add_effects() -> void:
 		_blasts.append({"pos": at, "age": 0.0})
 	for hit in rules.just_hit:
 		if hit["critical"]:
-			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.format_number(hit["damage"]) + "!", CRITICAL)
+			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.tower_number(hit["damage"]) + "!", CRITICAL)
 	for kill in rules.just_killed:
 		var colour: Color = ENEMY_COLOURS[kill["kind"]]
 		var count := 24 if kill["kind"] == "boss" else 7
@@ -86,7 +85,7 @@ func add_effects() -> void:
 				break
 			var direction := Vector2.from_angle(TAU * i / count + randf())
 			_pieces.append({"pos": kill["pos"], "velocity": direction * randf_range(40, 130), "colour": colour, "age": 0.0})
-		_add_float(kill["pos"], "+$" + GameSettings.format_number(maxf(1.0, kill["cash"])), CASH)
+		_add_float(kill["pos"], "+$" + GameSettings.tower_number(maxf(1.0, kill["cash"])), CASH)
 		if kill["coins"] > 0.0:
 			_add_float(kill["pos"] + Vector2(0, 18), "+1 coin" if kill["coins"] < 2.0 else "+%d coins" % floori(kill["coins"]), COIN)
 
@@ -168,17 +167,14 @@ func _draw() -> void:
 		var at: Vector2 = entry["pos"] + Vector2(-50, -24.0 * entry["age"])
 		draw_string_outline(font, at, entry["text"], HORIZONTAL_ALIGNMENT_CENTER, 100, 15, 4, Color(FLOOR, fade))
 		draw_string(font, at, entry["text"], HORIZONTAL_ALIGNMENT_CENTER, 100, 15, Color(entry["colour"], fade))
-	draw_rect(Rect2(Vector2.ZERO, size).grow(-1.5), EDGE, false, 3.0)
 
 
-## The range ring: slowly turning dashes.
+## The range ring.
 func _draw_ring() -> void:
 	var reach := rules.value("range")
 	draw_circle(rules.centre(), reach, Color(RING, 0.07))
-	var dashes := 36
-	for i in dashes:
-		var start := TAU * i / dashes + _time * 0.08
-		draw_arc(rules.centre(), reach, start, start + TAU / dashes * 0.6, 6, Color(RING, 0.8), 2.0, true)
+	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.25), 6.0, true)
+	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.9), 1.8, true)
 
 
 ## The tower from above: an eight-sided keep with corner turrets and a bright core.

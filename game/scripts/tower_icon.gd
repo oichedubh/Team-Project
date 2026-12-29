@@ -33,6 +33,50 @@ func _draw() -> void:
 		"battle": # a little keep
 			_shape([5, 28, 5, 6, 10, 6, 10, 11, 14, 11, 14, 6, 18, 6, 18, 11, 22, 11, 22, 6, 27, 6, 27, 28])
 			_shape([13, 28, 13, 21, 16, 18, 19, 21, 19, 28])
+		"swords": # two crossed swords
+			for side: float in [1.0, -1.0]:
+				var points := PackedVector2Array()
+				for at: Vector2 in [Vector2(12, -13), Vector2(13, -8), Vector2(-3, 8), Vector2(-7, 4)]:
+					points.append(Vector2(16 + at.x * side, 16 + at.y))
+				draw_colored_polygon(points, colour)
+				draw_line(Vector2(16 - 9 * side, 17), Vector2(16 - 2 * side, 26), colour, 3.0, true)
+				draw_line(Vector2(16 - 7 * side, 22), Vector2(16 - 13 * side, 29), colour, 4.0, true)
+		"dot":
+			draw_circle(Vector2(16, 16), 15.0, colour)
+		"glow": # soft light behind a prize
+			for i in 8:
+				draw_circle(Vector2(16, 16), 15.0 - i * 1.6, Color(colour, 0.035))
+			for i in 14:
+				var ray := Vector2.from_angle(TAU * i / 14 + 0.1)
+				draw_line(Vector2(16, 16) + ray * 6.0, Vector2(16, 16) + ray * (12.0 + 3.0 * (i % 3)), Color(colour, 0.13), 1.2, true)
+		"left":
+			draw_polyline(PackedVector2Array([Vector2(21, 5), Vector2(10, 16), Vector2(21, 27)]), colour, 4.5, true)
+		"right":
+			draw_polyline(PackedVector2Array([Vector2(11, 5), Vector2(22, 16), Vector2(11, 27)]), colour, 4.5, true)
+		"down":
+			draw_polyline(PackedVector2Array([Vector2(5, 11), Vector2(16, 22), Vector2(27, 11)]), colour, 4.5, true)
+		"cross":
+			for side: float in [1.0, -1.0]:
+				draw_line(Vector2(16 - 10 * side, 6), Vector2(16 + 10 * side, 26), Color(TowerUI.GLOW, 0.4), 11.0, true)
+			for side: float in [1.0, -1.0]:
+				draw_line(Vector2(16 - 10 * side, 6), Vector2(16 + 10 * side, 26), colour, 6.0, true)
+		"menu":
+			for y: float in [7.0, 16.0, 25.0]:
+				draw_line(Vector2(4, y), Vector2(28, y), colour, 4.0)
+		"minus", "add":
+			draw_line(Vector2(5, 16), Vector2(27, 16), colour, 4.0)
+			if kind == "add":
+				draw_line(Vector2(16, 5), Vector2(16, 27), colour, 4.0)
+		"info":
+			draw_rect(Rect2(4, 3, 24, 26), colour, false, 2.5)
+			draw_circle(Vector2(16, 10), 2.4, colour)
+			draw_line(Vector2(16, 14), Vector2(16, 24), colour, 3.5)
+		"box_off", "box_on":
+			draw_rect(Rect2(4, 4, 24, 24), colour, false, 3.0)
+			if kind == "box_on":
+				draw_polyline(PackedVector2Array([Vector2(8, 16), Vector2(14, 23), Vector2(27, 6)]), Color("43e86a"), 4.5, true)
+		"cash_sign":
+			draw_string(get_theme_default_font(), Vector2(0, 27), "$", HORIZONTAL_ALIGNMENT_CENTER, 32, 32, colour)
 		"workshop": # a hammer
 			_shape([6, 5, 21, 5, 27, 11, 21, 13, 6, 13])
 			_shape([12, 13, 17, 13, 17, 29, 12, 29])
@@ -81,8 +125,10 @@ func _draw() -> void:
 			_shape([5, 13, 11, 13, 11, 19, 5, 19])
 			_shape([13, 14, 28, 5, 28, 27, 13, 18])
 		"lock":
-			draw_arc(Vector2(16, 14), 6.0, PI, TAU, 16, colour, 3.0, true)
-			_shape([7, 14, 25, 14, 25, 28, 7, 28])
+			draw_polyline(PackedVector2Array([Vector2(10.5, 15), Vector2(10.5, 9), Vector2(12, 5.5), Vector2(16, 4), Vector2(20, 5.5), Vector2(21.5, 9), Vector2(21.5, 15)]), colour, 2.4, true)
+			_shape([7, 14.5, 25, 14.5, 25, 28, 7, 28], 0.15)
+			draw_circle(Vector2(16, 20), 2.2, colour)
+			draw_line(Vector2(16, 20), Vector2(16, 25), colour, 2.0, true)
 		"gem":
 			_shape([9, 5, 23, 5, 29, 12, 16, 28, 3, 12])
 			draw_polyline(PackedVector2Array([Vector2(3, 12), Vector2(29, 12)]), colour, 2.0, true)

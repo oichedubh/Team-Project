@@ -18,7 +18,7 @@ The game opens here. It shows your coins, gems and stones, a close-up of the tow
 - **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop and the Lab × the Coins card × the tier × Store packs).
 - **Difficulty**: pick a tier, and see your highest wave on it.
 - **Start battle**, or **Resume battle** when a run is saved. **New run** then sits under it, and asks before ending the saved run.
-- Tabs for the **Workshop**, **Cards**, **Lab** and **Store**, a cog for **Settings**, and **All games**.
+- Tabs along the bottom for the **Workshop**, **Cards**, **Modules**, **Lab** and **Store**, a cog for **Settings**, and **All games**.
 
 The layout follows Ciaran's screenshot. The icons and the tower are our own, drawn in code. Ads, tournaments, events, guilds, leaderboards and mail are left out.
 
@@ -516,14 +516,22 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Perks | the Perks button, or P; then click one, or 1 to 4 | d-pad or stick, then A |
 | Hide or show upgrades at their top level (in a run, the Workshop and the Lab; remembered) | the Hide maxed button, or H outside the Lab | d-pad or stick, then A |
 | Draw, equip, merge and reroll modules | click on the Modules screen | d-pad or stick, then A |
-| Pause / carry on | Esc | Start (B also works) |
+| Wave information | the wave box, or I | d-pad or stick, then A |
+| Pause / carry on | Esc, or the menu button | Start (B also works) |
 
 ## Screens
 
+The whole game is drawn as a tall phone-shaped screen, 540 wide and at least 960 high, in the middle of the window. A window that's already tall is filled. It follows Ciaran's screenshots: a purple bar on top with coins, gems and stones, near-black neon buttons, thin glowing boxes, and six tabs along the bottom (Battle, Workshop, Cards, Modules, Lab, Store). A red dot on a tab means something's waiting there: free gems, module tickets, or on Battle a milestone or mission to claim. The pictures, enemies and names are our own. The colours and boxes are in `tower_ui.gd` and `tower_neon.gd`.
+
 - **Main menu** (the game opens here): see above. Esc goes to All games.
-- **Workshop**: spend coins and stones, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
-- **Lab**, **Cards**, **Store**, **Daily missions**, **Perks** and **Modules**: opened from the main menu. Esc or Main menu goes back.
-- **Playing**: the field on the left, upgrades on the right.
+- **Milestones**: a line up the middle with the waves on it, and a reward each side.
+- **Workshop**: spend coins and stones, then Start run. Each ultimate weapon you own is one card with its three upgrades. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc goes back.
+- **Lab**: one box for each lab. Pressing an empty one, or All research, opens Select research. Research is red when you can't afford it.
+- **Cards**: pressing a card shows what it does at each level, with Equip. The i button lists the chance of each card in the next draw.
+- **Modules**: pressing a module, or a slot that's already picked, opens everything about it. The tab has a padlock until modules open.
+- **Store**, **Daily missions** and **Perks**: Esc goes back.
+- **Playing**: the field on top, upgrades below, and the money over the field. An Overlord's health shows at the top.
+- **Wave information**: press the wave box, or I, in a run. It lists every enemy's chance, health, attack, speed and mass now, and a second page shows how the run has gone. The game waits while it's open.
 - **Paused**: Resume, Cards and Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
 
@@ -554,6 +562,5 @@ A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 a
 
 ## Ideas for later
 
-- A wave information screen showing the current enemy numbers.
 - Coins for time away, like Gatewarden.
 - Buying several levels at once.

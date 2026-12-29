@@ -1692,22 +1692,22 @@ func _tier_checks() -> void:
 ## The main menu of a new player; ends in the Workshop.
 func _menu_checks(game: Control) -> void:
 	var menu: Control = game.menu
-	check(game.state == game.State.MENU and menu.visible and not game.board.visible and menu.coins_label.text == "12", "the game opens on its main menu, with your saved coins")
-	check(menu.battle_button.text == "Start battle" and not menu.new_run_button.visible and menu.highest_label.text == "Highest wave: none yet", "a new player sees Start battle")
+	check(game.state == game.State.MENU and menu.visible and not game.board.is_visible_in_tree() and menu.coins_label.text == "12", "the game opens on its main menu, with your saved coins")
+	check(menu.battle_button.text == "START BATTLE" and not menu.new_run_button.visible and menu.highest_label.text == "Highest wave: none yet", "a new player sees Start battle")
 	await press(KEY_E)
 	check(game.progress.tier == 1, "a tier that isn't open can't be picked")
 	game.progress.reach_wave(1, 100)
 	await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(game.progress.tier == 2 and menu.tier_label.text == "Tier 2" and menu.bonus_label.text == "×1.80", "reaching wave 100 opens tier 2, and RB picks it")
 
-	check(menu.store_label.text == "Store: free gems!", "the menu says when free gems are waiting")
-	menu.find_child("Store", true, false).pressed.emit()
+	check(game.nav_dots["Store"].visible and menu.gems_note.text == "Free!", "the menu says when free gems are waiting")
+	game.nav_buttons["Store"].pressed.emit()
 	var shop: Control = game.store_screen
 	shop.gems_button.pressed.emit()
 	shop.packs["starter"]["button"].pressed.emit()
 	check(game.state == game.State.STORE and shop.visible and game.progress.gems == 200 and is_equal_approx(game.rules.coin_rate(), 3.6) and shop.gems_button.text == "Claimed", "the Store gives the day's gems and a pack")
 	await press(KEY_ESCAPE)
-	check(game.state == game.State.MENU and menu.store_label.text == "Store", "Esc goes back to the main menu")
+	check(game.state == game.State.MENU and not game.nav_dots["Store"].visible and menu.gems_note.text != "Free!", "Esc goes back to the main menu")
 	game.progress.packs["starter"] = 0
 	game.progress.gems = 0
 
@@ -1731,7 +1731,7 @@ func _menu_checks(game: Control) -> void:
 	check(menu.milestone_box.visible and menu.claim_button.text == "Claim all (10)", "Milestones shows how many you can claim")
 	menu.claim_button.pressed.emit()
 	await process_frame
-	check(game.progress.coins == 12 + 11340 and game.progress.gems == 170 and not menu.claim_button.visible and menu.milestones_button.text == "Milestones", "Claim all pays both columns")
+	check(game.progress.coins == 12 + 11340 and game.progress.gems == 170 and not menu.claim_button.visible and menu.milestones_button.text == "MILESTONES", "Claim all pays both columns")
 	game.progress.missions.clear() # so none finish during the checks after this
 	await press(KEY_ESCAPE)
 	check(not menu.milestone_box.visible and game.state == game.State.MENU, "Esc closes Milestones")
@@ -1743,11 +1743,11 @@ func _menu_checks(game: Control) -> void:
 	check(not menu.settings_open() and game.state == game.State.MENU and current_scene == game, "Settings opens on top, and Esc closes only that")
 
 	menu.battle_button.pressed.emit()
-	check(game.state == game.State.PLAYING and game.rules.tier == 2 and not menu.visible and game.wave_label.text == "Tier 2  ·  Wave 1", "Start battle plays the tier you picked")
+	check(game.state == game.State.PLAYING and game.rules.tier == 2 and not menu.visible and game.tier_note.text == "Tier 2" and game.wave_label.text == "Wave 1", "Start battle plays the tier you picked")
 	await press(KEY_ESCAPE)
 	game.pause_box.get_node("%MainMenu").pressed.emit()
 	await press(KEY_Q)
-	check(game.state == game.State.MENU and menu.battle_button.text == "Resume battle\nTier 2, wave 1" and menu.new_run_button.text == "New run on tier 1", "Main menu saves the run, and a new run can use another tier")
+	check(game.state == game.State.MENU and menu.battle_button.text == "RESUME BATTLE\nTier 2, wave 1" and menu.new_run_button.text == "New run on tier 1", "Main menu saves the run, and a new run can use another tier")
 	menu.new_run_button.pressed.emit()
 	check(game.new_run_box.visible, "a new run asks before ending the saved one")
 	await press(KEY_ESCAPE)
@@ -1762,7 +1762,7 @@ func _menu_checks(game: Control) -> void:
 	check(game.banner.text.begins_with("Tier 3 is open"), "and says so, after the Overlord's warning")
 	game._give_up()
 	await press(KEY_ESCAPE)
-	check(game.state == game.State.MENU and menu.battle_button.text == "Start battle", "Esc in the Workshop goes to the main menu")
+	check(game.state == game.State.MENU and menu.battle_button.text == "START BATTLE", "Esc in the Workshop goes to the main menu")
 
 	# Back to a new player for the checks after this.
 	game.progress.coins = 60
@@ -1772,7 +1772,7 @@ func _menu_checks(game: Control) -> void:
 	game.progress.claimed.fill(0)
 	for id in game.progress.copies:
 		game.progress.copies[id] = 0
-	menu.find_child("Workshop", true, false).pressed.emit()
+	game.nav_buttons["Workshop"].pressed.emit()
 
 
 func _screen_checks() -> void:
@@ -1782,6 +1782,7 @@ func _screen_checks() -> void:
 	root.add_child(game)
 	current_scene = game
 	await process_frame
+	check(root.content_scale_size == Vector2i(540, 960) and game.phone.size.x == TowerUI.WIDTH and game.phone.size.y >= TowerUI.HEIGHT - 1, "it's a tall screen in the middle (%s)" % game.phone.size)
 	await _menu_checks(game)
 	check(game.state == game.State.WORKSHOP and game.workshop_card.visible and not game.menu.visible and game.progress.coins == 60, "the Workshop tab opens the Workshop with your saved coins")
 	var price := GameSettings.tower_coin_cost("damage", 0)
@@ -1806,6 +1807,15 @@ func _screen_checks() -> void:
 	game.tab_buttons["utility"].pressed.emit()
 	check(game.tab == "utility", "clicking a tab opens it")
 
+	await press(KEY_I)
+	var stopped: float = game.rules.wave_time
+	await wait_seconds(0.3)
+	var info: Control = game.info_box
+	check(info.visible and info.box.get_node("%Title").text == "Tier 1 - Wave 1" and info.rows["drifter"][0].text == "100%" and info.rows["boss"][0].text == "0%" and game.rules.wave_time == stopped, "I opens the wave information, and the game waits")
+	info.tabs["stats"].pressed.emit()
+	check(info.pages["stats"].visible and not info.pages["wave"].visible, "which has a page of statistics")
+	await press(KEY_ESCAPE)
+	check(not info.visible and game.state == game.State.PLAYING, "and Esc closes")
 	await press(KEY_EQUAL)
 	check(game.speed() == 1.5, "+ speeds the game up")
 	game.rules.health = 1e6
@@ -1902,13 +1912,16 @@ func _screen_checks() -> void:
 	game.progress.modules.labs = game.progress.labs
 	game.modules_screen.modules = game.progress.modules
 	game._show_menu()
-	check(not game.menu.modules_button.visible, "no Modules button until they're open")
+	check(game.nav_buttons["Modules"].get_meta("icon").kind == "lock", "the Modules tab has a padlock until they're open")
+	game.nav_buttons["Modules"].pressed.emit()
+	check(game.state == game.State.MODULES and game.modules_screen.locked_note.visible and not game.modules_screen.draw_one.is_visible_in_tree(), "and says how to open them")
+	game._show_menu()
 	game.progress.reach_wave(2, 90)
 	game._refresh()
-	check(game.menu.modules_button.visible and game.menu.modules_button.text.contains("10"), "then it shows your free tickets")
-	game.menu.modules_button.pressed.emit()
+	check(game.nav_buttons["Modules"].get_meta("icon").kind == "module" and game.nav_dots["Modules"].visible, "then it has a dot for your free tickets")
+	game.nav_buttons["Modules"].pressed.emit()
 	var shelf: Control = game.modules_screen
-	check(game.state == game.State.MODULES and shelf.visible, "it opens the Modules screen")
+	check(game.state == game.State.MODULES and shelf.visible and shelf.draw_one.is_visible_in_tree() and shelf.money["ticket"].text == "10", "it opens the Modules screen")
 	shelf.draw_ten.pressed.emit()
 	check(shelf.found_box.visible and game.progress.modules.items.size() == 10 and game.progress.modules.tickets == 0, "Draw 10 uses them")
 	await press(KEY_ESCAPE)
@@ -1970,21 +1983,28 @@ func _screen_checks() -> void:
 	game.unlock_button.pressed.emit()
 	game.weapon_buttons[1].pressed.emit()
 	await process_frame
-	check(game.progress.ultimates.has("aegis") and not game.weapon_box.visible and game.upgrade_buttons[2].visible and not game.upgrade_buttons[3].visible, "buying one opens its 3 upgrades")
-	await press(KEY_ESCAPE)
-	check(game.weapon == "" and game.upgrade_buttons[0].visible and not game.upgrade_buttons[1].visible, "Esc goes back to the list of weapons")
+	check(game.progress.ultimates.has("aegis") and not game.weapon_box.visible and game.weapon_rows["aegis"]["card"].is_visible_in_tree() and game.weapon_rows["aegis"]["cells"].size() == 3 and not game.weapon_rows["arc"]["card"].visible, "buying one shows it with its 3 upgrades")
+	game.progress.stones = GameSettings.tower_ultimate_cost("aegis", "block", 0)
+	await press(KEY_1)
+	check(game.progress.ultimates["aegis"]["block"] == 1 and game.progress.stones == 0, "and 1 buys the first of them")
 
 	# The Lab and Cards screens.
 	game.progress.coins = 100
 	await press(KEY_ESCAPE)
-	game.menu.find_child("Lab", true, false).pressed.emit()
+	game.nav_buttons["Lab"].pressed.emit()
 	var lab: Control = game.lab_screen
 	var workshop_level: int = game.progress.workshop["damage"]
 	lab.buttons["damage"].pressed.emit()
 	check(game.state == game.State.LAB and lab.visible and game.progress.research.is_empty() and lab.message.text.begins_with("Reach wave 30"), "the Lab stays shut until you reach wave 30")
 	game.progress.reach_wave(1, 30)
+	lab.labs[0]["start"].pressed.emit()
+	check(lab.list_box.visible and lab.buttons["damage"].is_visible_in_tree(), "pressing an empty lab lists the research")
+	await press(KEY_ESCAPE)
+	check(not lab.list_box.visible and game.state == game.State.LAB, "Esc closes the list first")
+	lab.labs[0]["start"].pressed.emit()
 	lab.buttons["damage"].pressed.emit()
-	check(game.progress.is_researching("damage") and lab.labs[0]["name"].text == "Lab 1:  Damage Lv. 1" and lab.labs[0]["rush"].is_visible_in_tree() and lab.labs[1]["unlock"].is_visible_in_tree() and not lab.labs[2]["card"].visible, "clicking research starts it in lab 1, and lab 2 can be unlocked")
+	check(not lab.list_box.visible, "and so does picking some")
+	check(game.progress.is_researching("damage") and lab.labs[0]["title"].text == "Damage Lv.1" and lab.labs[0]["rush"].is_visible_in_tree() and lab.labs[1]["unlock"].is_visible_in_tree() and not lab.labs[2]["card"].visible, "clicking research starts it in lab 1, and lab 2 can be unlocked")
 	game.progress.gems = 1
 	lab.labs[0]["rush"].pressed.emit()
 	check(game.progress.labs["damage"] == 1 and game.progress.gems == 0 and game.banner.text == "Research done: Damage", "Rush finishes it for gems, and says so")
@@ -1994,7 +2014,7 @@ func _screen_checks() -> void:
 	lab.refresh()
 	check(lab.buttons["health"].visible, "finished research shows")
 	lab.hide_button.pressed.emit()
-	check(not lab.buttons["health"].visible and lab.buttons["damage"].visible and lab.hide_button.text == "Show maxed", "until you press Hide maxed")
+	check(not lab.buttons["health"].visible and lab.buttons["damage"].visible and lab.hide_button.get_meta("icon").kind == "box_on", "until you press Hide maxed")
 	check(TowerProgress.new(prefs_node()).hide_maxed, "which is remembered")
 	game._show_workshop("attack")
 	var listed: Array = game.tab_items()
@@ -2022,10 +2042,10 @@ func _screen_checks() -> void:
 	game.progress.research[0]["finish"] = 0.0
 	await process_frame
 	await process_frame
-	check(game.progress.labs["health"] == 1 and lab.labs[0]["name"].text == "Lab 1:  empty", "research that's due finishes by itself")
+	check(game.progress.labs["health"] == 1 and lab.labs[0]["start"].visible and not lab.labs[0]["running"].visible, "research that's due finishes by itself")
 	await press(KEY_ESCAPE)
 	check(game.state == game.State.MENU, "Esc goes back to the main menu")
-	game.menu.find_child("Cards", true, false).pressed.emit()
+	game.nav_buttons["Cards"].pressed.emit()
 	var cards: Control = game.cards_screen
 	game.progress.gems = 20
 	cards.refresh()
@@ -2033,7 +2053,15 @@ func _screen_checks() -> void:
 	check(game.state == game.State.CARDS and game.progress.gems == 0 and game.progress.copies.values().max() == 1, "20 gems buy a card on the Cards screen")
 	game.progress.equipped.clear()
 	game.progress.copies["spyglass"] = 1
-	cards._toggle("spyglass")
+	cards.refresh()
+	cards.inventory["spyglass"].pressed.emit()
+	check(cards.card_box.visible and cards.card_levels.get_child(0).get_child(1).text == "×1.15" and cards.equip_button.text == "Equip", "pressing a card shows what it does at each level")
+	cards.equip_button.pressed.emit()
+	check(not cards.card_box.visible, "and Equip closes the box")
+	cards.info_button.pressed.emit()
+	check(cards.chances_box.visible and cards.chances_list.get_child_count() > 20, "the i button lists the chance of each card")
+	await press(KEY_ESCAPE)
+	check(not cards.chances_box.visible and game.state == game.State.CARDS, "Esc closes it")
 	check(game.progress.equipped == ["spyglass"] and not cards.preset_row.visible, "clicking a card equips it, and presets stay hidden until researched")
 	game.progress.labs["presets"] = 1
 	cards.refresh()
@@ -2055,14 +2083,14 @@ func _screen_checks() -> void:
 	game.progress.card_slots = 22
 	cards.refresh()
 	await process_frame
-	check(cards.active_row.size.x <= 1280 - cards.LEFT * 2 + 1 and cards.active_row.size.y <= 172, "all 22 slots fit (%s)" % cards.active_row.size)
+	check(cards.active_list.size.x <= TowerUI.INSIDE + 1 and cards.active_cards[21].visible and cards.active_row.size.x > cards.active_list.size.x, "all 22 slots are there, in a row that scrolls sideways")
 	game.progress.card_slots = 1
 	cards.refresh()
 
 	# Leaving a run and carrying it on.
 	await press(KEY_ESCAPE)
 	game.progress.labs["round_stats"] = 1
-	game.menu.find_child("Workshop", true, false).pressed.emit()
+	game.nav_buttons["Workshop"].pressed.emit()
 	game.start_button.pressed.emit()
 	check(game.rules.cards.has("spyglass"), "a run starts with the equipped cards")
 	game.rules.wave = 10
@@ -2109,9 +2137,26 @@ func _screen_checks() -> void:
 	game.menu.history_button.pressed.emit()
 	await press(KEY_ESCAPE)
 	check(not game.menu.history_box.visible and game.state == game.State.MENU, "and Esc closes")
+	# A controller can reach the tabs along the bottom and open each one.
+	game._show_menu()
+	await process_frame
+	for i in 12:
+		if game.nav.is_ancestor_of(root.gui_get_focus_owner()):
+			break
+		await press_pad(JOY_BUTTON_DPAD_DOWN)
+	check(game.nav.is_ancestor_of(root.gui_get_focus_owner()), "the d-pad gets from Battle to the tabs along the bottom")
+	for i in 6:
+		if game.nav_buttons["Store"].has_focus():
+			break
+		await press_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(game.nav_buttons["Store"].has_focus(), "and along them")
+	await press_pad(JOY_BUTTON_A)
+	check(game.state == game.State.STORE, "and A opens one")
 	current_scene = null
 	game.queue_free()
 	await process_frame
+	await process_frame
+	check(root.content_scale_size == GameSettings.WINDOW_SIZE, "leaving puts the window back for the other games")
 
 
 # --- Box 5 on the start menu ---

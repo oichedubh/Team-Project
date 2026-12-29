@@ -1,15 +1,19 @@
 class_name TowerCard
 extends Button
-## One card on The Tower's Cards screen, drawn in code: its name, picture,
-## stars, what it does and how many copies you have. One you haven't found
-## shows a lock.
+## One card on The Tower's Cards screen, drawn in code: its name, a picture on
+## a glowing panel, and its stars. The copies you have go underneath when
+## there's a `foot`. One you haven't found shows a lock.
 
-const FACE := Color("171b3d")
-const NAME_BAR := 28.0
-const FOOT := 46.0
+const NAME_BAR := 26.0
+const STAR_BAR := 38.0
+# The colour behind each picture: pink for hitting, blue for lasting, gold for money.
+const FACES := {"pink": Color("e0126b"), "blue": Color("08b4d6"), "gold": Color("d99a14")}
+const PINK_CARDS := ["keen_edge", "quick_hands", "spyglass", "weak_spots", "deep_pockets", "mine_stun", "death_ray", "berserker", "ultimate_crit", "area_of_effect", "demon_mode", "nuke"]
+const GOLD_CARDS := ["treasure_map", "critical_coin", "wave_skip", "intro_sprint", "free_upgrades", "wave_accelerator", "package_chance"]
 
 var id := ""
 var level := 0
+var foot := 0.0 # room under the card for the copies
 var footer := "" # copies towards the next star
 var ticked := false
 var picture := TowerIcon.new("lock", Color.WHITE, 10)
@@ -31,76 +35,100 @@ func show_card(card: String, progress: TowerProgress, tick: bool) -> void:
 	ticked = tick
 	footer = ""
 	tooltip_text = ""
-	var small := is_small()
-	picture.offset_top = 6.0 if small else NAME_BAR + 8.0
-	picture.offset_bottom = -24.0 if small else -FOOT - 8.0
+	picture.offset_left = 10
+	picture.offset_right = -10
+	picture.offset_top = NAME_BAR + 10.0
+	picture.offset_bottom = -STAR_BAR - foot - 8.0
 	if card == "":
 		picture.hide()
-		tooltip_text = "An empty slot. Click a card in your inventory to equip it."
+		tooltip_text = "An empty slot. Pick a card from your inventory."
 		queue_redraw()
 		return
 	var info: Dictionary = GameSettings.TOWER_CARDS[card]
 	picture.show()
 	picture.show_kind(info["icon"] if level > 0 else "lock")
-	picture.colour = Color.WHITE if level > 0 else Color(1, 1, 1, 0.4)
-	tooltip_text = "%s (%s)\n%s" % [info["name"], GameSettings.TOWER_CARD_RARITIES[info["rarity"]]["name"], info["tip"]]
-	if info.has("locked"):
-		tooltip_text += "\nPadlocked: can't be put on or taken off during a run."
+	picture.colour = Color.WHITE
 	if level == 0:
-		tooltip_text += "\nNot found yet"
-		if info.has("needs_wave"):
-			tooltip_text += ". Joins the draw at wave %d on any tier" % info["needs_wave"]
-		if info.has("needs_unlock"):
-			tooltip_text += ". Joins the draw when you unlock Recovery package"
-		if info.has("needs_weapon"):
-			tooltip_text += ". Joins the draw when you own %s" % GameSettings.TOWER_ULTIMATES[info["needs_weapon"]]["name"]
+		picture.offset_top = 34
+		picture.offset_bottom = -34 - foot
+	tooltip_text = "%s (%s)\n%s" % [info["name"], GameSettings.TOWER_CARD_RARITIES[info["rarity"]]["name"], about()]
+	if level == 0:
+		pass
 	elif level < GameSettings.TOWER_CARD_COPIES.size():
 		# Copies count from zero again after each star, like the first star's 1 of 3.
 		var from: int = GameSettings.TOWER_CARD_COPIES[level - 1] if level > 1 else 0
 		footer = "%d/%d" % [progress.copies[card] - from, GameSettings.TOWER_CARD_COPIES[level] - from]
 	else:
-		footer = "Top level"
-	for i in GameSettings.TOWER_CARD_COPIES.size():
-		tooltip_text += "\n%s Level %d:  %s" % [">" if i + 1 == level else "   ", i + 1, GameSettings.tower_card_text(card, i + 1)]
+		footer = "Top"
 	queue_redraw()
 
 
-## The small tiles, when a lot are equipped, show only a picture and a name.
-func is_small() -> bool:
-	return custom_minimum_size.y < 100.0
+## What it does, and how to find it if you haven't.
+func about() -> String:
+	var info: Dictionary = GameSettings.TOWER_CARDS[id]
+	var text: String = info["tip"]
+	if info.has("locked"):
+		text += " Padlocked: it can't be put on or taken off during a run."
+	if level == 0:
+		text += "\nNot found yet"
+		if info.has("needs_wave"):
+			text += ". Joins the draw at wave %d on any tier" % info["needs_wave"]
+		if info.has("needs_unlock"):
+			text += ". Joins the draw when you unlock Recovery package"
+		if info.has("needs_weapon"):
+			text += ". Joins the draw when you own %s" % GameSettings.TOWER_ULTIMATES[info["needs_weapon"]]["name"]
+		text += "."
+	return text
 
 
 func _draw() -> void:
-	var colour := Color("39407a")
-	if level > 0:
-		colour = GameSettings.TOWER_CARD_RARITIES[GameSettings.TOWER_CARDS[id]["rarity"]]["colour"]
-	var style := StyleBoxFlat.new()
-	style.bg_color = FACE.lightened(0.08 if is_hovered() else 0.0)
-	style.border_color = colour
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	draw_style_box(style, Rect2(Vector2.ZERO, size))
+	var card := Rect2(Vector2(3, 3), size - Vector2(6, 6 + foot))
+	var edge := TowerUI.EDGE
+	if level > 0 and GameSettings.TOWER_CARDS[id]["rarity"] != "common":
+		edge = GameSettings.TOWER_CARD_RARITIES[GameSettings.TOWER_CARDS[id]["rarity"]]["colour"]
+	var style := TowerUI.box(TowerUI.TILE.lightened(0.1 if is_hovered() else 0.0), edge, 0, Color(edge if edge != TowerUI.EDGE else TowerUI.GLOW, 0.5))
+	style.set_corner_radius_all(7)
+	style.shadow_size = 4
+	draw_style_box(style, card)
 	var font := get_theme_default_font()
 	if id == "":
-		draw_string(font, Vector2(0, size.y / 2 + 6), "Empty", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color(1, 1, 1, 0.35))
+		draw_string(font, card.position + Vector2(0, card.size.y / 2 + 6), "Empty", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 16, Color(1, 1, 1, 0.35))
 		return
-	if is_small():
-		draw_rect(Rect2(2, 2, size.x - 4, size.y - 23), Color(colour, 0.32))
-		draw_string(font, Vector2(3, size.y - 7), GameSettings.TOWER_CARDS[id]["name"], HORIZONTAL_ALIGNMENT_CENTER, size.x - 6, 11, Color.WHITE)
-		_draw_padlock(Vector2(size.x - 14, 14))
-		return
-	draw_string(font, Vector2(4, 20), GameSettings.TOWER_CARDS[id]["name"], HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 15, Color.WHITE if level > 0 else Color(1, 1, 1, 0.45))
 	if level == 0:
 		return
-	draw_rect(Rect2(2, NAME_BAR, size.x - 4, size.y - NAME_BAR - FOOT), Color(colour, 0.32))
-	_draw_padlock(Vector2(16, NAME_BAR + 17))
+	var right := card.end.x - 2
+	var name_size := 14
+	while name_size > 9 and font.get_string_size(GameSettings.TOWER_CARDS[id]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > card.size.x - 8:
+		name_size -= 1
+	draw_rect(Rect2(card.position + Vector2(2, 2), Vector2(card.size.x - 4, NAME_BAR - 2)), TowerUI.CELL_FILL.darkened(0.2))
+	draw_string(font, card.position + Vector2(4, 18), GameSettings.TOWER_CARDS[id]["name"], HORIZONTAL_ALIGNMENT_CENTER, card.size.x - 8, name_size, Color.WHITE)
+	var top := card.position.y + NAME_BAR
+	var bottom := card.end.y - STAR_BAR
+	var face: Color = FACES["pink" if PINK_CARDS.has(id) else "gold" if GOLD_CARDS.has(id) else "blue"]
+	_draw_face(Rect2(card.position.x + 2, top, card.size.x - 4, bottom - top), face)
+	for y: float in [top, bottom]:
+		draw_rect(Rect2(card.position.x + 1, y - 1, card.size.x - 2, 2.5), edge)
+	_draw_padlock(Vector2(card.position.x + 14, top + 16))
+	var gap := minf(19.0, (card.size.x - 16) / maxf(1.0, level))
 	for i in level:
-		_draw_star(Vector2(12 + i * 13, size.y - 33))
-	draw_string(font, Vector2(8, size.y - 8), GameSettings.tower_card_text(id, level), HORIZONTAL_ALIGNMENT_LEFT, size.x - 16, 15, Color("ffd65c"))
-	draw_string(font, Vector2(8, size.y - 8), footer, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 13, Color(1, 1, 1, 0.7))
+		_draw_star(Vector2(card.position.x + 15 + i * gap, bottom + STAR_BAR / 2.0))
+	if foot > 0.0:
+		draw_string(font, Vector2(0, size.y - 6), footer, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color.WHITE)
 	if ticked:
-		var at := Vector2(size.x - 24, NAME_BAR + 14)
-		draw_polyline(PackedVector2Array([at, at + Vector2(6, 8), at + Vector2(16, -6)]), Color("5ff08a"), 4.0, true)
+		var at := Vector2(right - 20, card.end.y - 4)
+		var tick := PackedVector2Array([at, at + Vector2(9, 9), at + Vector2(24, -10)])
+		draw_polyline(tick, Color("0b3a18"), 10.0, true)
+		draw_polyline(tick, Color("43e86a"), 6.0, true)
+
+
+## A panel that's dark in the middle and glows at the edges.
+func _draw_face(area: Rect2, face: Color) -> void:
+	var dark := face.darkened(0.72)
+	var bright := face.darkened(0.12)
+	var middle := area.get_center()
+	var corners := [area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]
+	for i in 4:
+		draw_polygon(PackedVector2Array([middle, corners[i], corners[(i + 1) % 4]]), PackedColorArray([dark, bright, bright]))
 
 
 ## Cards that can't change during a run have a small padlock.
@@ -113,5 +141,5 @@ func _draw_padlock(at: Vector2) -> void:
 func _draw_star(at: Vector2) -> void:
 	var points := PackedVector2Array()
 	for i in 10:
-		points.append(at + Vector2.from_angle(-PI / 2 + TAU * i / 10) * (6.0 if i % 2 == 0 else 2.6))
+		points.append(at + Vector2.from_angle(-PI / 2 + TAU * i / 10) * (10.0 if i % 2 == 0 else 4.4))
 	draw_colored_polygon(points, Color.WHITE)

@@ -1064,3 +1064,29 @@ func _bolt_modules(target: Dictionary) -> void:
 		target["health"] *= weaker
 		target["max_health"] *= weaker
 		target["damage"] *= GameSettings.tower_enemy_damage(maxi(1, damage_level - 1)) / GameSettings.tower_enemy_damage(damage_level)
+
+
+## This wave's numbers for one kind of enemy, for the wave information box:
+## its chance in percent, health, damage, speed (Drifters start at 1) and mass.
+func enemy_info(kind: String) -> Dictionary:
+	var info: Dictionary = GameSettings.TOWER_ENEMIES[kind]
+	var chance := 0.0
+	match info["group"]:
+		"normal":
+			chance = GameSettings.tower_enemy_chance(kind, wave, tier)
+		"elite":
+			chance = (GameSettings.tower_elite_chance(GameSettings.TOWER_ELITES, wave, tier) + GameSettings.tower_elite_chance(GameSettings.TOWER_SECOND_ELITES, wave, tier)) / 3.0
+		"fleet":
+			chance = 100.0 / 3.0 if GameSettings.tower_is_fleet_wave(wave, tier) else 0.0
+		"boss":
+			chance = 100.0 if is_boss_wave(wave, tier) or is_sprinting() else 0.0
+	var made := {"chance": chance, "health": enemy_health() * float(info["health"]), "damage": enemy_damage() * float(info["damage"]),
+		"speed": GameSettings.tower_enemy_speed(kind, wave) * perks.factor("enemy_speed") / GameSettings.TOWER_SPEED_UNIT, "mass": info["mass"]}
+	if kind == "boss":
+		made["health"] *= perks.factor("boss_health")
+		made["speed"] *= perks.factor("boss_speed")
+	elif kind == "spitter":
+		made["damage"] *= perks.factor("ranged_damage")
+	elif kind == "dynamo": # it grows with each hit
+		made["damage"] = GameSettings.tower_enemy_damage(1) * float(GameSettings.TOWER_TIERS[tier - 1]["damage"]) * perks.factor("enemy_damage")
+	return made

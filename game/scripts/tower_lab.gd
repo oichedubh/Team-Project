@@ -1,25 +1,21 @@
 extends Control
-## The Tower's Lab screen: up to 5 numbered labs on the left, each running one
-## piece of research, and on the right what you can research. Research that isn't
-## open yet is hidden, and Hide maxed hides what's finished.
+## The Tower's Lab screen: up to 5 labs, each running one piece of research.
+## Pressing one opens Select research, the list of what can be started.
+## Research that isn't open yet is hidden, and Hide maxed hides what's finished.
 ## tower_game.gd makes it and shows it in its LAB state; `game` is that screen,
 ## which also lends its button and box looks.
 
-const LEFT_WIDTH := 480.0
-const RIGHT := 516.0
-const LIST_WIDTH := 748.0
-
 var game: Control
 
-var coins_label: Label
-var gems_label: Label
+var header: Dictionary
 var message: Label
-var labs: Array[Dictionary] = [] # card, name, change, bar, time, rush and unlock
+var labs: Array[Dictionary] = [] # card, name, title, change, running, bar, time, rush, unlock and start
 var buttons := {} # research id -> its button
 var headings := {} # group -> its heading
 var more_label: Label
 var hide_button: Button
-var back_button: Button
+var list_button: Button
+var list_box: Control # Select research
 
 
 func _ready() -> void:
@@ -33,19 +29,38 @@ func open() -> void:
 	_focus.call_deferred()
 
 
-## The first research that shows, for a controller to start from.
 func _focus() -> void:
+	for parts in labs:
+		if parts["start"].is_visible_in_tree():
+			parts["start"].grab_focus()
+			return
+	list_button.grab_focus()
+
+
+func _open_list() -> void:
+	refresh()
+	list_box.show()
 	for button: Button in buttons.values():
 		if button.visible:
-			button.grab_focus()
+			button.grab_focus.call_deferred()
 			return
-	back_button.grab_focus()
+	hide_button.grab_focus.call_deferred()
+
+
+## Esc: closes the list first. False when there was nothing to close.
+func close_box() -> bool:
+	if not list_box.visible:
+		return false
+	list_box.hide()
+	_focus.call_deferred()
+	return true
 
 
 func _research(id: String) -> void:
 	var progress: TowerProgress = game.progress
 	if progress.start_research(id):
 		Sound.play("upgrade_ding")
+		close_box()
 	refresh()
 
 
@@ -65,16 +80,15 @@ func _unlock() -> void:
 ## Called every frame while the screen shows, so the clocks tick.
 func refresh() -> void:
 	var progress: TowerProgress = game.progress
-	coins_label.text = GameSettings.format_number(progress.coins)
-	gems_label.text = GameSettings.format_number(progress.gems)
-	message.text = "Pick research on the right. It carries on with the game closed."
+	game.fill_header(header)
+	message.text = "Research carries on with the game closed."
 	if not progress.lab_open():
 		message.text = "Reach wave %d on tier 1 to open the Lab." % GameSettings.TOWER_LAB_WAVE
 	elif progress.research.size() == progress.lab_slots:
 		message.text = "Every lab is busy. Rush one, or wait for it to finish."
 	for i in labs.size():
 		_refresh_lab(i, progress)
-	hide_button.text = game.hide_text()
+	hide_button.get_meta("icon").show_kind("box_on" if progress.hide_maxed else "box_off")
 	var showing := {}
 	var locked := 0
 	for id: String in buttons:
@@ -85,7 +99,7 @@ func refresh() -> void:
 			showing[GameSettings.TOWER_LABS[id]["group"]] = true
 			_refresh_research(id, progress)
 		elif buttons[id].has_focus():
-			back_button.grab_focus()
+			hide_button.grab_focus()
 		buttons[id].visible = shown
 	for group: String in headings:
 		headings[group].visible = showing.has(group)
@@ -99,26 +113,25 @@ func _refresh_lab(lab: int, progress: TowerProgress) -> void:
 	var running := not job.is_empty()
 	parts["card"].visible = lab <= progress.lab_slots
 	parts["unlock"].visible = lab == progress.lab_slots
-	for part: String in ["change", "bar", "rush"]:
-		parts[part].visible = running
-	if lab >= progress.lab_slots:
-		parts["name"].text = "Lab %d" % (lab + 1)
+	parts["running"].visible = running
+	parts["start"].visible = not running and lab < progress.lab_slots
+	parts["name"].text = "Lab %d" % (lab + 1)
+	if lab == progress.lab_slots:
 		var price := progress.lab_slot_cost()
-		parts["unlock"].text = "Unlock lab %d:  %s gems" % [lab + 1, GameSettings.format_number(price)]
-		parts["unlock"].add_theme_color_override("font_color", game.GEM if progress.gems >= price and progress.lab_open() else game.GREY)
-		return
-	parts["name"].text = "Lab %d:  empty" % (lab + 1)
+		parts["unlock"].get_node("%Name").text = "Unlock lab %d" % (lab + 1)
+		parts["unlock"].get_node("%Price").text = GameSettings.tower_number(price)
+		parts["unlock"].modulate.a = 1.0 if progress.gems >= price and progress.lab_open() else 0.55
 	if not running:
 		return
 	var id: String = job["id"]
 	var left := progress.time_left(id)
 	var gems := GameSettings.tower_rush_cost(left)
-	parts["name"].text = "Lab %d:  %s Lv. %d" % [lab + 1, GameSettings.TOWER_LABS[id]["name"], progress.labs[id] + 1]
+	parts["title"].text = "%s Lv.%d" % [GameSettings.TOWER_LABS[id]["name"], progress.labs[id] + 1]
 	parts["change"].text = _change(id, progress.labs[id])
 	parts["bar"].value = 1.0 - left / maxf(1.0, job["time"])
 	parts["time"].text = GameSettings.tower_time_text(left)
-	parts["rush"].text = "Rush\n%s gems" % GameSettings.format_number(gems)
-	parts["rush"].add_theme_color_override("font_color", game.GEM if progress.gems >= gems else game.GREY)
+	parts["rush"].get_node("%Price").text = GameSettings.tower_number(gems)
+	parts["rush"].modulate.a = 1.0 if progress.gems >= gems else 0.6
 
 
 func _refresh_research(id: String, progress: TowerProgress) -> void:
@@ -128,123 +141,239 @@ func _refresh_research(id: String, progress: TowerProgress) -> void:
 	var running := progress.is_researching(id)
 	var can := progress.can_research(id)
 	var button: Button = buttons[id]
-	var top: String = info["name"] if maxed or info["max"] == 1 else "%s Lv. %d" % [info["name"], level + 1]
-	var middle := GameSettings.tower_lab_text(id, level) if maxed else _change(id, level)
-	var bottom := "Done" if maxed else "%s   ·   %s coins" % [GameSettings.tower_time_text(progress.research_time(id)), GameSettings.format_number(progress.research_cost(id))]
-	if running:
-		bottom = "Researching..."
-	button.text = "%s\n%s\n%s" % [top, middle, bottom]
+	button.get_node("%Name").text = info["name"] if maxed or info["max"] == 1 else "%s Lv.%d" % [info["name"], level + 1]
+	button.get_node("%Value").text = GameSettings.tower_lab_text(id, level) if maxed else _change(id, level)
+	button.get_node("%Time").text = "Done" if maxed else GameSettings.tower_time_text(progress.research_time(id))
+	button.get_node("%Price").text = GameSettings.tower_number(progress.research_cost(id)) if not maxed else ""
+	button.get_node("%Icon").visible = not maxed
 	button.tooltip_text = "%s\nLevel %d of %d" % [info["tip"], level, info["max"]]
-	var colour: Color = game.LAB_COLOUR if can or running else game.DIM_EDGE
-	if button.get_meta("look", []) != [colour, running, can]:
-		button.set_meta("look", [colour, running, can])
-		var fill: Color = game.CARD.lerp(game.LAB_COLOUR, 0.3) if running else game.CARD
-		button.add_theme_stylebox_override("normal", game._box(fill, colour, 6))
-		button.add_theme_stylebox_override("hover", game._box(fill.lightened(0.1), colour.lightened(0.2), 6))
-		button.add_theme_stylebox_override("pressed", game._box(fill.darkened(0.2), colour, 6))
-		button.add_theme_color_override("font_color", Color.WHITE if can or running else game.GREY)
+	button.get_node("%Words").modulate.a = 0.25 if running else 1.0
+	button.get_node("%Busy").visible = running
+	# Red when it costs more than you have, as well as while no lab is free.
+	var short: bool = not maxed and not running and progress.coins < progress.research_cost(id)
+	TowerUI.tile_if_new(button, TowerUI.RED_TILE if short else TowerUI.TILE if can or maxed else TowerUI.TILE.darkened(0.35), TowerUI.RED_EDGE if short else TowerUI.EDGE if can else TowerUI.EDGE.darkened(0.45))
 
 
-## "×1.00 to ×1.02", or just what it opens.
+## "×1.00 » ×1.02", or just what it opens.
 func _change(id: String, level: int) -> String:
 	if GameSettings.TOWER_LABS[id]["format"] == "unlock":
 		return "Opens it for good"
-	return "%s to %s" % [GameSettings.tower_lab_text(id, level), GameSettings.tower_lab_text(id, level + 1)]
+	return "%s » %s" % [GameSettings.tower_lab_text(id, level), GameSettings.tower_lab_text(id, level + 1)]
 
 
 func _build() -> void:
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(20, 12)
-	bar.size = Vector2(1240, 48)
-	bar.add_theme_constant_override("separation", 12)
-	add_child(bar)
-	bar.add_child(game._label("Lab", 34, game.LAB_COLOUR))
-	bar.add_child(TowerIcon.new("coin", game.GOLD, 34))
-	coins_label = game._label("", 26, game.GOLD)
-	bar.add_child(coins_label)
-	bar.add_child(TowerIcon.new("gem", game.GEM, 34))
-	gems_label = game._label("", 26, game.GEM)
-	gems_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(gems_label)
-	hide_button = game._small_button("", "Leaves out upgrades and research at their top level", game._toggle_hide_maxed, "HideMaxed")
-	bar.add_child(hide_button)
-	back_button = game._small_button("Main menu", "", game._show_menu, "MainMenu")
-	bar.add_child(back_button)
-
-	message = game._label("", 17, game.SOFT)
-	message.position = Vector2(20, 66)
-	add_child(message)
-	var column := VBoxContainer.new()
-	column.position = Vector2(20, 100)
-	column.size = Vector2(LEFT_WIDTH, 0)
-	column.add_theme_constant_override("separation", 8)
-	add_child(column)
+	header = game.make_header(self, "LAB")
+	list_button = game._head_button("All research", "Everything that can be researched", _open_list, "AllResearch", TowerUI.BLUE)
+	header["row"].add_child(list_button)
+	var column: VBoxContainer = game.make_list(self)
+	column.add_theme_constant_override("separation", 12)
+	message = game._label("", 15, game.SOFT)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(message)
 	for i in GameSettings.TOWER_LAB_SLOTS.size():
 		var made := _lab_card(i)
 		labs.append(made)
 		column.add_child(made["card"])
-
-	var list := ScrollContainer.new()
-	list.position = Vector2(RIGHT, 70)
-	list.size = Vector2(LIST_WIDTH, 640)
-	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	list.follow_focus = true
-	add_child(list)
-	var groups := VBoxContainer.new()
-	groups.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_child(groups)
-	for group: String in GameSettings.TOWER_LAB_GROUPS:
-		headings[group] = game._label("%s research" % GameSettings.TOWER_LAB_GROUPS[group], 20, Color.WHITE)
-		groups.add_child(headings[group])
-		var grid := GridContainer.new()
-		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", 8)
-		grid.add_theme_constant_override("v_separation", 8)
-		groups.add_child(grid)
-		for id: String in GameSettings.TOWER_LABS:
-			if GameSettings.TOWER_LABS[id]["group"] != group:
-				continue
-			var button := Button.new()
-			button.name = id
-			button.custom_minimum_size = Vector2(238, 88)
-			button.add_theme_font_size_override("font_size", 16)
-			button.pressed.connect(_research.bind(id))
-			buttons[id] = button
-			grid.add_child(button)
-	more_label = game._label("", 17, game.SOFT)
-	groups.add_child(more_label)
+	_build_list()
 
 
 func _lab_card(lab: int) -> Dictionary:
 	var made := {}
-	var heading: Label = game._label("", 19, Color.WHITE)
-	var change: Label = game._label("", 16, game.SOFT)
-	var progress_bar: ProgressBar = game._bar(Color("2fcf9a"), 28)
-	progress_bar.max_value = 1.0
-	progress_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	progress_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var time: Label = game._label("", 17, Color.WHITE)
-	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	time.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	progress_bar.add_child(time)
-	var rush: Button = game._small_button("", "Finish it now for gems", _rush.bind(lab), "Rush%d" % (lab + 1))
-	rush.custom_minimum_size = Vector2(110, 44)
-	rush.add_theme_font_size_override("font_size", 14)
-	for look in ["normal", "hover", "pressed"]:
-		var style: StyleBoxFlat = rush.get_theme_stylebox(look).duplicate()
-		style.set_content_margin_all(3)
-		rush.add_theme_stylebox_override(look, style)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.TILE, TowerUI.BLUE, 2, Color(TowerUI.BLUE, 0.35)))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	card.add_child(column)
+	made["card"] = card
+	made["name"] = game._label("", 17, Color.WHITE)
+	var top := TowerUI.flat(TowerUI.CELL_FILL, 4)
+	top.content_margin_left = 10
+	made["name"].add_theme_stylebox_override("normal", top)
+	column.add_child(made["name"])
+
+	# While it's busy: what's running, Rush, and how long is left.
+	var running := MarginContainer.new()
+	for side in ["left", "top", "right", "bottom"]:
+		running.add_theme_constant_override("margin_" + side, 10)
+	running.custom_minimum_size = Vector2(0, 140)
+	column.add_child(running)
+	made["running"] = running
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	running.add_child(rows)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.add_child(progress_bar)
+	rows.add_child(row)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 6)
+	made["title"] = game._label("", 19, Color.WHITE)
+	made["change"] = game._label("", 17, Color.WHITE)
+	words.add_child(made["title"])
+	words.add_child(made["change"])
+	row.add_child(words)
+	var rush: Button = game._bare_button(_rush.bind(lab), "Rush%d" % (lab + 1))
+	rush.tooltip_text = "Finish it now for gems"
+	rush.custom_minimum_size = Vector2(108, 62)
+	TowerUI.tile(rush, TowerUI.TILE, TowerUI.CELL_EDGE, 2)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 0)
+	TowerUI.fill(stack, 2, 2, 2, 2)
+	var rush_word: Label = game._label("Rush", 17, Color.WHITE)
+	rush_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rush_word.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(rush_word)
+	var price := _price("gem", game.GEM, 16)
+	price["panel"].add_theme_stylebox_override("panel", TowerUI.flat(TowerUI.CELL_FILL, 2))
+	stack.add_child(price["panel"])
+	rush.add_child(stack)
+	game._own(rush, [price["label"]])
 	row.add_child(rush)
-	var unlock: Button = game._small_button("", "Run one more piece of research at a time", _unlock, "Unlock%d" % (lab + 1))
-	made["card"] = game._status_card([heading, change, row, unlock])
-	made["card"].custom_minimum_size = Vector2(LEFT_WIDTH, 0)
-	made["name"] = heading
-	made["change"] = change
-	made["bar"] = progress_bar
-	made["time"] = time
 	made["rush"] = rush
+	var progress_bar: ProgressBar = game._bar(TowerUI.TEAL, 34)
+	progress_bar.max_value = 1.0
+	made["time"] = game._bar_label(progress_bar, 18)
+	rows.add_child(progress_bar)
+	made["bar"] = progress_bar
+
+	# While it's empty, and before it's unlocked.
+	var start: Button = game._bare_button(_open_list, "Start%d" % (lab + 1))
+	start.text = "Start research"
+	start.add_theme_font_size_override("font_size", 22)
+	start.custom_minimum_size = Vector2(0, 110)
+	TowerUI.dress(start, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.08)), TowerUI.flat(Color(1, 1, 1, 0.16)))
+	column.add_child(start)
+	made["start"] = start
+	var unlock: Button = game._bare_button(_unlock, "Unlock%d" % (lab + 1))
+	unlock.tooltip_text = "Run one more piece of research at a time"
+	unlock.custom_minimum_size = Vector2(0, 140)
+	TowerUI.dress(unlock, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.08)), TowerUI.flat(Color(1, 1, 1, 0.16)))
+	var offer := VBoxContainer.new()
+	var offer_name: Label = game._label("", 24, Color.WHITE)
+	offer_name.name = "Name"
+	offer_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	offer.add_child(offer_name)
+	var cost: HBoxContainer = game._icon_label("gem", game.GEM, 30, 24)
+	cost.alignment = BoxContainer.ALIGNMENT_CENTER
+	cost.get_child(1).name = "Price"
+	offer.add_child(cost)
+	TowerUI.put_on(unlock, offer)
+	game._own(unlock, [offer_name, cost.get_child(1)])
+	column.add_child(unlock)
 	made["unlock"] = unlock
 	return made
+
+
+func _price(icon: String, colour: Color, font_size: int) -> Dictionary:
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row: HBoxContainer = game._icon_label(icon, colour, font_size + 4, font_size, true)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.get_child(0).name = "Price"
+	box.add_child(row)
+	return {"panel": box, "label": row.get_child(0)}
+
+
+## Select research: almost the whole screen, over the labs.
+func _build_list() -> void:
+	list_box = Control.new()
+	list_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	list_box.add_to_group("pad_screen")
+	list_box.hide()
+	add_child(list_box)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.8)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	list_box.add_child(dim)
+	var card := Panel.new()
+	TowerUI.fill(card, 12, 24, 12, 24)
+	var look := TowerUI.box(TowerUI.POPUP, TowerUI.EDGE, 0, Color(TowerUI.GLOW, 0.6))
+	look.set_border_width_all(3)
+	look.set_corner_radius_all(10)
+	card.add_theme_stylebox_override("panel", look)
+	list_box.add_child(card)
+	var title: Label = game._label("SELECT RESEARCH", 23, Color.WHITE)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.position = Vector2(0, 14)
+	title.size = Vector2(TowerUI.WIDTH - 24, 34)
+	card.add_child(title)
+	var cross: Button = game._bare_button(close_box, "Cross")
+	cross.tooltip_text = "Close"
+	cross.position = Vector2(TowerUI.WIDTH - 24 - 54, 12)
+	cross.size = Vector2(40, 40)
+	TowerUI.dress(cross, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.12)), TowerUI.flat(Color(1, 1, 1, 0.25)))
+	TowerUI.put_on(cross, TowerIcon.new("cross", Color.WHITE, 28))
+	card.add_child(cross)
+	hide_button = game._tick_button("Hide maxed", "Leaves out upgrades and research at their top level", game._toggle_hide_maxed, "HideMaxed")
+	hide_button.position = Vector2(14, 60)
+	hide_button.size = Vector2(TowerUI.WIDTH - 52, 42)
+	hide_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hide_button.add_theme_font_size_override("font_size", 17)
+	hide_button.get_meta("icon").position = Vector2(12, 10)
+	card.add_child(hide_button)
+
+	var list := ScrollContainer.new()
+	TowerUI.fill(list, 14, 112, 8, 10)
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.follow_focus = true
+	card.add_child(list)
+	var groups := VBoxContainer.new()
+	groups.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	groups.add_theme_constant_override("separation", 8)
+	list.add_child(groups)
+	for group: String in GameSettings.TOWER_LAB_GROUPS:
+		headings[group] = game._label("%s RESEARCH" % GameSettings.TOWER_LAB_GROUPS[group].to_upper(), 20, Color.WHITE)
+		headings[group].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		headings[group].custom_minimum_size = Vector2(0, 36)
+		groups.add_child(headings[group])
+		var grid: GridContainer = game._tile_grid()
+		groups.add_child(grid)
+		for id: String in GameSettings.TOWER_LABS:
+			if GameSettings.TOWER_LABS[id]["group"] == group:
+				buttons[id] = _research_button(id)
+				grid.add_child(buttons[id])
+	more_label = game._label("", 16, game.SOFT)
+	more_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	groups.add_child(more_label)
+
+
+func _research_button(id: String) -> Button:
+	var button: Button = game._bare_button(_research.bind(id), id)
+	button.custom_minimum_size = Vector2(236, 118)
+	var words := VBoxContainer.new()
+	words.name = "Words"
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TowerUI.fill(words, 14, 8, 10, 8)
+	button.add_child(words)
+	var parts: Array[Node] = [words]
+	for entry in [["Name", 17], ["Value", 16]]:
+		var label: Label = game._label("", entry[1], Color.WHITE)
+		label.name = entry[0]
+		label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		words.add_child(label)
+		parts.append(label)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	words.add_child(row)
+	var time: Label = game._label("", 16, Color.WHITE)
+	time.name = "Time"
+	time.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(time)
+	var price: Label = game._label("", 16, Color.WHITE)
+	price.name = "Price"
+	row.add_child(price)
+	var icon := TowerIcon.new("coin", game.GOLD, 20)
+	icon.name = "Icon"
+	row.add_child(icon)
+	var busy: Label = game._label("Researching...", 21, Color.WHITE)
+	busy.name = "Busy"
+	busy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	busy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.add_child(busy)
+	parts.append_array([time, price, icon, busy])
+	game._own(button, parts)
+	return button
