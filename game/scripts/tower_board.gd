@@ -34,7 +34,7 @@ var _floats: Array[Dictionary] = [] # pos, text, colour, age
 var _beams: Array[Dictionary] = [] # pos, kind, age
 var _pulses: Array[Dictionary] = [] # pos, age
 var _arcs: Array[Dictionary] = [] # from, to, age
-var _blasts: Array[Dictionary] = [] # pos, age
+var _blasts: Array[Dictionary] = [] # pos, age, size
 var _time := 0.0
 var _hurt := 0.0
 var _near := 1.0 # things are drawn this much bigger when the view is further out
@@ -73,7 +73,9 @@ func add_effects() -> void:
 		if _arcs.size() < EFFECT_LIMIT:
 			_arcs.append({"from": arc["from"], "to": arc["to"], "age": 0.0})
 	for at in rules.weapons.just_blasts:
-		_blasts.append({"pos": at, "age": 0.0})
+		_blasts.append({"pos": at, "age": 0.0, "size": GameSettings.TOWER_BLAST})
+	for at in rules.just_blasts:
+		_blasts.append({"pos": at, "age": 0.0, "size": rules.mine_reach()})
 	for hit in rules.just_hit:
 		if hit["critical"]:
 			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.tower_number(hit["damage"]) + ("!!" if hit["super"] else "!"), CRITICAL)
@@ -246,6 +248,10 @@ func _draw_weapon_floor() -> void:
 ## Missiles, mines, lightning and waves, over the enemies.
 func _draw_weapon_shots() -> void:
 	var weapons := rules.weapons
+	for mine in rules.land_mines:
+		var at: Vector2 = mine["pos"]
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7), at + Vector2(7, 0), at + Vector2(0, 7), at + Vector2(-7, 0)]), CASH.darkened(0.55))
+		draw_circle(at, 2.5 if mine["time"] > 2.0 or fmod(mine["time"], 0.3) > 0.15 else 4.0, CASH)
 	for mine: Vector2 in weapons.state["mines"]:
 		draw_circle(mine, 7.0, FLOOR)
 		draw_arc(mine, 7.0, 0, TAU, 14, HURT, 2.0, true)
@@ -268,7 +274,7 @@ func _draw_weapon_shots() -> void:
 			draw_polyline(bolt, Color(ORB, fade), 2.5, true)
 	for blast in _blasts:
 		var spread: float = blast["age"] / BEAM_TIME
-		draw_circle(blast["pos"], GameSettings.TOWER_BLAST * spread, Color(CRITICAL, 0.45 * (1.0 - spread)))
+		draw_circle(blast["pos"], blast["size"] * spread, Color(CRITICAL, 0.45 * (1.0 - spread)))
 
 
 ## The Aegis: two eight-sided shells turning against each other, brighter each

@@ -87,6 +87,8 @@ var did := {} # what happened since tower_game.gd last counted it for missions: 
 var just_killed: Array[Dictionary] = [] # pos, kind, cash, coins
 var just_hit: Array[Dictionary] = [] # pos, damage, critical, super
 var just_beams: Array[Dictionary] = [] # pos and kind of Lancers and Leeches that fired
+var land_mines: Array[Dictionary] = [] # pos, time (seconds until it blows up by itself)
+var just_blasts: Array[Vector2] = [] # where Land mines blew up
 var just_pulsed: Array[Vector2] = [] # where Heralds pulsed
 var last_free_upgrades: Array[String] = []
 
@@ -131,6 +133,8 @@ func new_run() -> void:
 	just_hit.clear()
 	just_beams.clear()
 	just_pulsed.clear()
+	just_blasts.clear()
+	land_mines.clear()
 	_begin_wave(1)
 
 
@@ -169,6 +173,8 @@ func value_at(id: String, at_level: int) -> float:
 		amount = minf(amount, GameSettings.TOWER_DEFENCE_MOST)
 	elif id == "shock_time":
 		amount = maxf(amount, GameSettings.TOWER_SHOCK_FASTEST)
+	elif id == "defy":
+		amount = minf(amount, GameSettings.TOWER_DEFY_MOST)
 	elif id == "orbs":
 		amount += perks.count("orb")
 	elif id == "damage" and has_special("deep_ledger"):
@@ -285,6 +291,7 @@ func step(delta: float) -> Array[Event]:
 	just_hit.clear()
 	just_beams.clear()
 	just_pulsed.clear()
+	just_blasts.clear()
 	weapons.clear_drawing()
 	while delta > 0.0001 and not over:
 		var part := minf(delta, MAX_STEP)
@@ -320,6 +327,7 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	_step_orb(delta, events)
 	shock_shown = maxf(0.0, shock_shown - delta)
 	_step_shock(delta)
+	_step_land_mines(delta, events)
 	_step_small_orbs(delta, events)
 	_step_ray(delta, events)
 	_step_overlord_cards(events)
@@ -431,6 +439,44 @@ func _step_shock(delta: float) -> void:
 	for enemy in enemies:
 		if enemy["kind"] != "boss" and _distance(enemy) <= shock_reach():
 			enemy["pos"] += (enemy["pos"] - centre()).normalized() * GameSettings.TOWER_SHOCK_PUSH
+
+
+## Land mines: a beaten enemy may leave one where it was.
+func _drop_mine(at: Vector2) -> void:
+	if value("mine_chance") > 0.0 and land_mines.size() < GameSettings.TOWER_LAND_MINES_MOST and _rng.randf() < value("mine_chance"):
+		land_mines.append({"pos": at, "time": GameSettings.TOWER_LAND_MINE_WAIT + GameSettings.TOWER_LABS["mine_decay"]["step"] * int(labs.get("mine_decay", 0))})
+
+
+func _step_land_mines(delta: float, events: Array[Event]) -> void:
+	var reach := mine_reach()
+	for i in range(land_mines.size() - 1, -1, -1):
+		var mine := land_mines[i]
+		mine["time"] -= delta
+		var near := enemies.filter(func(enemy: Dictionary) -> bool: return enemy["pos"].distance_to(mine["pos"]) <= reach + enemy["size"])
+		if near.is_empty() and mine["time"] > 0.0:
+			continue
+		land_mines.remove_at(i) # any that this one's victims leave go on the end
+		just_blasts.append(mine["pos"])
+		for enemy: Dictionary in near:
+			_damage_enemy(enemy, mine_strike(), false, events)
+			if enemy["health"] > 0.0:
+				_stun(enemy)
+
+
+func mine_reach() -> float:
+	return value("mine_radius") * GameSettings.TOWER_LAND_MINE_UNIT
+
+
+## What a Land mine does. Critical shots are averaged in, not rolled.
+func mine_strike() -> float:
+	return value("mine_damage") * value("damage") * (1.0 + value("crit_factor") * value("crit_chance")) \
+		* (1.0 + value("super_factor") * value("super_chance") * value("crit_chance"))
+
+
+## The Mine stun card.
+func _stun(enemy: Dictionary) -> void:
+	if enemy["kind"] != "boss" and cards.has("mine_stun") and _rng.randf() < GameSettings.TOWER_STUN_CHANCE:
+		enemy["held"] = maxf(enemy.get("held", 0.0), card_value("mine_stun") * (0.5 if _group(enemy) == "fleet" else 1.0))
 
 
 func shock_reach() -> float:
@@ -629,6 +675,7 @@ func save_run() -> Dictionary:
 	for key: String in _SAVED + _SAVED_LATER:
 		saved[key] = get(key)
 	saved["weapons"] = weapons.save()
+	saved["land_mines"] = land_mines.duplicate(true)
 	saved["perks"] = perks.save()
 	for enemy: Dictionary in saved["enemies"]:
 		enemy["incoming"] = 0.0
@@ -710,6 +757,9 @@ func load_run(saved: Dictionary) -> void:
 			spit["from"] = enemies[spit["from"]]
 	_to_spawn.assign(saved["to_spawn"])
 	perks.load_state(self, saved.get("perks"))
+	var mines: Variant = saved.get("land_mines") # older saves have none
+	if mines is Array:
+		land_mines.assign(mines.filter(func(mine: Variant) -> bool: return mine is Dictionary and mine.get("pos") is Vector2 and mine.get("time") is float))
 	weapons.load_state(saved.get("weapons"))
 	weapons.count_stolen(self)
 
@@ -993,6 +1043,8 @@ func _drain_tower(events: Array[Event]) -> void:
 		return
 	drain_time = GameSettings.TOWER_HIT_TIME + MAX_STEP * 2.0 # until its next
 	var amount := value("health") * GameSettings.TOWER_LEECH_DRAIN
+	if amount >= health and _defies():
+		return
 	health -= amount
 	hurt_total += amount
 	events.append(Event.TOWER_HIT)
@@ -1044,18 +1096,24 @@ func _step_spits(delta: float, events: Array[Event]) -> void:
 func _hurt_tower(amount: float, events: Array[Event]) -> void:
 	if guard_time > 0.0:
 		return
-	if cards.has("energy_shield") and shield_wait <= 0.0:
-		shield_wait = card_value("energy_shield") * 60.0
-		return
 	amount = weapons.shielded(self, amount)
 	amount = maxf(0.0, amount * (1.0 - value("defence")) - value("defence_flat"))
-	if amount >= health and has_special("defy") and _rng.randf() < minf(GameSettings.TOWER_DEFY_MOST, special("defy")):
+	# What saves the tower, in order: Defy death, Energy shield, then Second wind (in step()).
+	if amount >= health and _defies():
+		return
+	if amount > 0.0 and cards.has("energy_shield") and shield_wait <= 0.0:
+		shield_wait = card_value("energy_shield") * 60.0
 		return
 	if amount > 0.0:
 		health -= amount
 		hurt_total += amount
 		weapons.state["charges"] = 0 # the Aegis starts again
 		events.append(Event.TOWER_HIT)
+
+
+## Defy death: whether this deadly hit is ignored.
+func _defies() -> bool:
+	return value("defy") > 0.0 and _rng.randf() < value("defy")
 
 
 ## Returns the damage done, counting any beyond what the enemy had left.
@@ -1109,6 +1167,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	wave_earned_coins += coins
 	just_killed.append({"pos": enemy["pos"], "kind": enemy["kind"], "cash": earned, "coins": coins, "stones": enemy.get("stones", 0)})
 	events.append(Event.KILLED)
+	_drop_mine(enemy["pos"])
 	return amount
 
 

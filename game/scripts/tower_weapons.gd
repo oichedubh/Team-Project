@@ -308,9 +308,7 @@ func _step_mines(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
 		if not is_on(rules, "mines") or not rules.enemies.any(func(enemy: Dictionary) -> bool: return enemy["pos"].distance_to(mine) <= enemy["size"] + 7.0):
 			continue
 		state["mines"].remove_at(i)
-		for enemy in _blast(rules, mine, damage(rules, "mines"), events):
-			if enemy["health"] > 0.0 and enemy["kind"] != "boss" and rules.cards.has("mine_stun") and rules._rng.randf() < GameSettings.TOWER_STUN_CHANCE:
-				enemy["held"] = maxf(enemy.get("held", 0.0), rules.card_value("mine_stun") * (0.5 if rules._group(enemy) == "fleet" else 1.0))
+		_blast(rules, mine, damage(rules, "mines"), events)
 
 
 ## Marking waves first, one at a time, then the damage: a ring that sweeps out

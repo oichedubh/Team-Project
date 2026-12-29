@@ -31,10 +31,16 @@ const THORN_PRICES := "60 85 117 157 206 264 331 409 497 596 706 828 961 1.11K 1
 const KNOCK_PRICES := "80 113 154 205 267 342 429 530 645 775 920 1.08K 1.26K 1.45K 1.66K 1.89K 2.13K 2.39K 2.67K 2.97K 3.29K 3.62K 3.97K 4.35K 4.74K 5.15K 5.59K 6.04K 6.51K 7.00K 7.52K 8.05K 8.61K 9.19K 9.79K 10.41K 11.05K 11.72K 12.40K 13.11K 13.84K 14.60K 15.37K 16.17K 17.00K 17.84K 18.71K 19.61K 20.52K 21.46K 23.10K 24.12K 25.16K 26.23K 27.32K 28.44K 29.59K 30.75K 31.95K 33.17K 34.42K 35.69K 36.99K 38.31K 39.67K 41.04K 42.45K 43.88K 45.34K 46.82K 48.34K 49.87K 51.44K 53.03K 54.66K 59.12K 60.88K 62.67K 64.49K 66.33K"
 const FORCE_PRICES := "80 113 154 206 269 346 436 540 659 794 945 1.11K 1.30K 1.50K 1.72K 1.96K 2.22K 2.50K 2.79K 3.11K 3.45K 3.80K 4.18K 4.58K 5.00K 5.44K 5.90K 6.39K 6.90K 7.43K 7.98K 8.55K 9.15K 9.78K 10.42K 11.09K 11.79K 12.50K 13.25K 14.01K"
 const ORB_SPEED_PRICES := "125 163 214 283 374 490 635 811 1.02K 1.27K 1.55K 1.87K 2.24K 2.65K 3.11K 3.61K 4.17K 4.77K 5.43K 6.14K 6.91K 7.73K 8.61K 9.56K 10.56K 11.63K 12.76K 13.95K 15.21K 16.54K 17.93K 19.40K 20.94K 22.55K 24.23K 25.99K 27.82K 29.73K"
+const MINE_CHANCE_PRICES := "500 755 1.05K 1.41K 1.91K 2.59K 3.50K 4.71K 6.26K 8.24K 10.69K 13.68K 17.28K 21.55K 26.56K 32.38K 39.09K 46.74K 55.42K 65.19K 76.14K 88.32K 101.83K 116.73K 133.10K 151.01K 170.55K 191.80K 214.82K 239.71K 266.54K 295.39K 326.35K 359.49K 394.90K 432.66K 472.85K 515.56K 560.87K 608.87K 659.63K 713.26K 769.82K 829.42K 892.12K 958.04K 1.03M 1.10M 1.18M 1.26M"
+const MINE_RADIUS_PRICES := "500 805 1.15K 1.60K 2.20K 3.05K 4.22K 5.80K 7.87K 10.53K 13.88K 18.01K 23.04K 29.06K 36.19K 44.55K 54.23K 65.37K 78.08K 92.48K 108.69K 126.84K 147.06K 169.47K 194.21K 221.41K 251.19K 283.71K 319.09K 357.47K 399.00K 443.81K 492.05K 543.86K 599.39K 6.59M 7.22M 7.90M 86.16M 93.80M 101.90M 110.47M 1.20B 1.29B 1.39B 1.50B 16.11B 17.28B 18.52B 19.82B"
+const MINE_DAMAGE_TABLE := "1 500 500; 10 8.24K 30.91K; 20 65.19K 359.50K; 30 239.71K 1.84M; 40 608.87K 6.08M; 50 1.26M 15.46M; 60 2.33M 33.77M; 70 3.85M 65.00M; 80 6.22M 115.74M; 90 9.10M 193.15M; 100 25.57M 414.26M; 110 93.90M 1.24B; 120 372.95M 4.54B; 130 1.89B 20.62B; 140 9.61B 107.25B; 150 48.00B 543.04B; 160 274.16B 3.05T; 170 1.33T 15.29T; 180 7.75T 80.90T; 190 36.90T 422.85T; 200 217.61T 2.45q"
+const DEFY_PRICES := "1.00K 1.51K 2.08K 2.90K 4.23K 6.43K 9.96K 15.37K 23.30K 34.47K 49.69K 69.86K 95.96K 129.05K 170.28K 220.88K 282.17K 355.53K 442.44K 544.45K 663.20K 800.39K 957.83K 1.14M 1.34M 1.57M 1.83M 2.12M 2.44M 2.79M 3.19M 3.62M 4.10M 4.62M 5.18M 5.80M 6.47M 7.20M 7.99M 8.84M 9.76M 10.74M 11.80M 12.93M 14.14M 15.44M 16.82M 18.29M 19.85M 21.51M 23.97M 25.89M 27.93M 30.08M 32.35M 34.75M 37.28M 39.94M 42.74M 45.69M 48.78M 52.03M 55.44M 59.00M 62.74M 66.65M 70.74M 75.01M 79.47M 84.12M 88.97M 94.03M 99.30M 104.79M 110.50M"
 const SHOCK_PRICES := "250 314 397 512 667 874 1.14K 1.47K 1.88K 2.37K 2.96K 3.63K 4.41K 5.31K 6.31K 7.44K 8.70K 10.09K 11.62K 13.30K 15.13K 17.11K 19.26K 21.58K 24.07K 26.74K 29.59K 32.63K 35.86K 39.29K 42.93K 46.77K 50.83K 55.10K 59.60K 64.33K 69.29K 74.48K 79.92K 85.60K"
 # Days, hours, minutes and coins for each level.
 const ORB_RESEARCH := {"orb_speed": "0 1 19 15000; 0 3 1 22500; 0 4 52 105740; 0 7 8 474530; 0 10 10 1500000; 0 14 17 3700000; 0 19 56 7780000; 1 3 31 14620000; 1 13 32 25250000; 2 2 28 40900000; 2 18 50 62990000; 3 15 12 93080000; 4 16 7 132970000; 5 22 10 184610000; 7 9 59 250140000; 9 4 12 331900000; 11 5 26 432430000; 13 14 22 554440000; 16 7 40 700850000; 19 10 4 874760000",
 	"orb_boss": "1 3 46 800000000; 1 12 7 1210000000; 1 20 40 1670000000; 2 5 47 2330000000; 2 15 58 3370000000; 3 3 49 5060000000; 3 18 5 7730000000; 4 11 32 11730000000; 5 9 6 17510000000; 6 11 45 25540000000",
+	"mine_decay": "0 1 39 25000; 0 5 1 40000; 0 8 33 231980; 0 12 34 1170000; 0 17 29 3930000; 0 23 46 10180000; 1 7 57 22240000; 1 18 38 43100000; 2 8 29 76500000; 3 2 11 126910000; 4 0 29 199600000; 5 4 10 300680000; 6 14 3 437080000; 8 7 1 616620000; 10 7 58 848010000; 12 17 49 1140000000; 15 13 34 1510000000; 18 20 12 1950000000; 22 14 46 2500000000; 26 22 20 3150000000; 31 19 59 3930000000; 37 8 52 4850000000; 43 14 7 5920000000; 50 12 56 7170000000; 58 6 30 8610000000; 66 20 5 10260000000; 76 6 57 12140000000; 86 16 21 14280000000; 98 1 38 16700000000; 110 12 8 19420000000; 124 1 12 22470000000; 138 18 14 25870000000; 154 16 37 29660000000; 171 21 49 33850000000; 190 11 16 38490000000",
+	"mine_damage": "0 1 39 25000; 0 5 1 40000; 0 8 33 231980; 0 12 34 1170000; 0 17 29 3930000; 0 23 46 10180000; 1 7 57 22240000; 1 18 38 43100000; 2 8 29 76500000; 3 2 11 126910000; 4 0 29 199600000; 5 4 10 300680000; 6 14 3 437080000; 8 7 1 616620000; 10 7 58 848010000; 12 17 49 1140000000; 15 13 34 1510000000; 18 20 12 1950000000; 22 14 46 2500000000; 26 22 20 3150000000",
 	"extra_adjust": "2 1 59 1500000", "extra_orbs": "1 14 53 25000000; 5 18 53 900000000",
 	"shock_size": "0 2 46 100000; 0 6 41 119000; 0 10 47 314980; 0 15 31 1250000; 0 21 23 4020000; 1 5 8 10270000; 1 15 34 22340000; 2 5 37 43210000; 3 0 21 76610000; 4 0 54 127020000; 5 8 31 199720000; 7 0 32 300800000; 9 2 24 437210000; 11 15 38 616750000; 14 17 48 848140000; 18 10 38 1140000000; 22 19 52 1510000000; 27 23 21 1950000000; 33 23 0 2500000000; 40 20 49 3150000000"}
 const STEAL_PRICES := "60 86 119 162 215 279 356 445 547 663 793 937 1.10K 1.27K 1.46K 1.67K 1.89K 2.13K 2.38K 2.66K 2.95K 3.25K 3.58K 3.92K 4.28K 4.66K 5.06K 5.47K 5.91K 6.36K 6.84K 7.33K 7.84K 8.38K 8.93K 9.50K 10.10K 10.71K 11.35K 12.00K 12.68K 13.37K 14.09K 14.83K 15.59K 16.38K 17.18K 18.01K 18.86K 19.73K 21.24K 22.18K 23.15K 24.14K 25.15K 26.19K 27.25K 28.33K 29.44K 30.57K 31.73K 32.90K 34.11K 35.34K 36.59K 37.87K 39.17K 40.50K 41.85K 43.23K 44.63K 46.06K 47.51K 48.99K 50.50K 54.63K 56.26K 57.92K 59.61K 61.32K"
@@ -320,7 +326,8 @@ func _upgrade_checks() -> void:
 	for i in 40:
 		knock_right = knock_right and GameSettings.tower_number(GameSettings.tower_coin_cost("knockback_force", i)) == force_prices[i] and is_equal_approx(GameSettings.tower_value("knockback_force", i + 1), 0.4 + 0.142 * (i + 1))
 	check(knock_right and GameSettings.tower_value_text("knockback_force", 30) == "4.66" and GameSettings.tower_value_text("knockback_force", 40) == "6.08", "every price in both Knockback tables matches, up to a force of 6.08")
-	for entry: Array in [["orb_speed", ORB_SPEED_PRICES, 38, 0.4, 0.15, 342980.0], ["orbs", "3.00K 20.00K 120.00K 350.00K", 4, 0.0, 1.0, 493000.0], ["shock_size", SHOCK_PRICES, 35, 0.6, 0.05, 600130.0], ["shock_time", SHOCK_PRICES, 40, 20.0, -0.15, 973740.0]]:
+	for entry: Array in [["orb_speed", ORB_SPEED_PRICES, 38, 0.4, 0.15, 342980.0], ["orbs", "3.00K 20.00K 120.00K 350.00K", 4, 0.0, 1.0, 493000.0], ["shock_size", SHOCK_PRICES, 35, 0.6, 0.05, 600130.0], ["shock_time", SHOCK_PRICES, 40, 20.0, -0.15, 973740.0],
+			["mine_chance", MINE_CHANCE_PRICES, 50, 0.0, 0.006, 15.46e6], ["mine_radius", MINE_RADIUS_PRICES, 50, 0.5, 0.02, 77.52e9], ["defy", DEFY_PRICES, 75, 0.0, 0.004, 1.72e9]]:
 		var listed: PackedStringArray = entry[1].split(" ")
 		var matching: bool = GameSettings.TOWER_UPGRADES[entry[0]]["max"] == entry[2] and listed.size() >= entry[2]
 		var spent := 0.0
@@ -328,6 +335,17 @@ func _upgrade_checks() -> void:
 			spent += GameSettings.tower_coin_cost(entry[0], i)
 			matching = matching and GameSettings.tower_number(GameSettings.tower_coin_cost(entry[0], i)) == listed[i] and is_equal_approx(GameSettings.tower_value(entry[0], i + 1), entry[3] + entry[4] * (i + 1))
 		check(matching and absf(spent / entry[5] - 1.0) < 0.001, "every row of Ciaran's %s table matches (%s in all)" % [GameSettings.TOWER_UPGRADES[entry[0]]["name"], GameSettings.tower_number(spent)])
+	var mine_rows := 0
+	var mine_total := 0.0
+	var mine_level := 0
+	for row in MINE_DAMAGE_TABLE.split("; "):
+		var cells := row.split(" ")
+		while mine_level < int(cells[0]):
+			mine_total += GameSettings.tower_coin_cost("mine_damage", mine_level)
+			mine_level += 1
+		var big := {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "q": 1e15}
+		mine_rows += int(GameSettings.tower_number(GameSettings.tower_coin_cost("mine_damage", mine_level - 1)) == cells[1] and absf(mine_total / (cells[2].to_float() * big.get(cells[2].right(1), 1.0)) - 1.0) < 0.005)
+	check(mine_rows == 21 and is_equal_approx(GameSettings.tower_value("mine_damage", 200), 21.0) and GameSettings.TOWER_UPGRADES["mine_damage"]["max"] == 200, "every row of Ciaran's Land mine damage table matches (%d of 21)" % mine_rows)
 	check(is_equal_approx(GameSettings.tower_enemy_mass("drifter", 525), 1.05) and is_equal_approx(GameSettings.tower_enemy_mass("bulwark", 50), 2.1) and is_equal_approx(GameSettings.tower_enemy_mass("drifter", 1525), 2.1), "enemies get heavier after wave 525")
 	var super_prices := SUPER_CHANCE_PRICES.split(" ")
 	var super_right: bool = super_prices.size() == 100 and GameSettings.TOWER_UPGRADES["super_chance"]["max"] == 100 and GameSettings.TOWER_UPGRADES["super_factor"]["max"] == 120
@@ -457,7 +475,7 @@ func _upgrade_checks() -> void:
 	var safe := true
 	for id in GameSettings.TOWER_UPGRADES:
 		var top := GameSettings.tower_value(id, GameSettings.TOWER_UPGRADES[id]["max"])
-		if GameSettings.TOWER_UPGRADES[id]["format"] == "percent" and id != "recovery":
+		if GameSettings.TOWER_UPGRADES[id]["format"] == "percent" and id not in ["recovery", "mine_damage", "wall_health"]:
 			safe = safe and top <= 1.0
 	check(safe and GameSettings.tower_value("defence", GameSettings.TOWER_UPGRADES["defence"]["max"]) < 1.0, "no chance goes past 100%, and Defence can't block everything")
 	check(GameSettings.tower_value_text("crit_chance", 0) == "1%" and GameSettings.tower_value_text("crit_factor", 0) == "×1.20" and GameSettings.tower_value_text("wave_cash", 1) == "$4", "values are written as %, × and $")
@@ -1083,11 +1101,12 @@ func _module_run_checks() -> void:
 	check(rules.orb_positions() == places and rules.small_orbs.size() == 6, "Standing guard: still orbs that fire 3 small ones each")
 
 	rules = quiet_rules()
-	rules.gear["special"] = {"skip_health": 1.0, "skip_attack": 1.0, "defy": 5.0, "deep_ledger": 100.0, "second_breath": 30.0, "quick_parcel": 20.0, "lucky_dip": 10.0, "kill_coins": 0.6}
+	rules.gear["special"] = {"skip_health": 1.0, "skip_attack": 1.0, "deep_ledger": 100.0, "second_breath": 30.0, "quick_parcel": 20.0, "lucky_dip": 10.0, "kill_coins": 0.6}
 	rules._begin_wave(2)
 	check(is_equal_approx(rules.enemy_health(), GameSettings.tower_enemy_health(1)) and is_equal_approx(rules.enemy_damage(), GameSettings.tower_enemy_damage(1)), "enemies can skip a level")
 	rules.cash = 12345.0
 	check(is_equal_approx(rules.value("damage"), plain["damage"] * 5.0), "Deep ledger counts the digits in your cash")
+	rules.gear["plus"]["defy"] = 5.0
 	var survived := 0
 	for i in 400:
 		rules.health = 1.0
@@ -1236,6 +1255,70 @@ func _orb_checks() -> void:
 	rules.workshop = {}
 	rules._step_shock(100.0)
 	check(rules.shock_clock == 0.0, "there are none until they're unlocked")
+
+	# Land mines.
+	rules = quiet_rules()
+	rules.workshop = {"mine_damage": 10, "mine_radius": 25, "crit_chance": 79, "crit_factor": 50, "super_chance": 50}
+	rules._destroy(rules.spawn("drifter", middle + Vector2(100, 0)), none)
+	check(rules.land_mines.is_empty(), "no Land mines without any chance")
+	rules.gear["plus"] = {"mine_chance": 1.0}
+	rules._destroy(rules.spawn("drifter", middle + Vector2(100, 0)), none)
+	check(rules.land_mines.size() == 1 and rules.land_mines[0]["pos"] == middle + Vector2(100, 0), "a beaten enemy leaves one where it was")
+	rules.gear["plus"] = {}
+	var strike := 2.0 * rules.value("damage") * (1.0 + rules.value("crit_factor") * rules.value("crit_chance")) * (1.0 + 1.2 * 0.1 * rules.value("crit_chance"))
+	check(is_equal_approx(rules.mine_strike(), strike), "its damage is Ciaran's formula")
+	rules.labs = {"mine_damage": 20}
+	check(is_equal_approx(rules.mine_strike(), strike * 2.0), "and the research adds 200%")
+	rules.perks.state["taken"] = {"mines": 1}
+	rules.perks.refresh(rules)
+	check(is_equal_approx(rules.mine_strike(), strike * 2.0 * 3.5), "and a perk makes it 3.5 times as much")
+	var carried := TowerRules.new(2)
+	carried.load_run(str_to_var(var_to_str(rules.save_run())))
+	check(carried.land_mines == rules.land_mines, "a save keeps them")
+	rules._step_land_mines(9.0, none)
+	check(rules.land_mines.size() == 1, "it waits")
+	rules._step_land_mines(1.1, none)
+	check(rules.land_mines.is_empty() and rules.just_blasts.size() == 1, "and blows up after 10 seconds")
+	rules.cards = {"mine_stun": 7}
+	var caught := {}
+	for entry: Array in [["drifter", 140.0], ["boss", 100.0], ["drifter", 180.0]]:
+		var enemy := rules.spawn(entry[0], middle + Vector2(entry[1], 0))
+		enemy["health"] = 1e15
+		caught[entry[1]] = enemy
+	for i in 40:
+		rules.land_mines.append({"pos": middle + Vector2(100, 0), "time": 10.0})
+	rules._step_land_mines(FRAME, none)
+	check(rules.land_mines.is_empty() and caught[140.0]["health"] < 1e15 and caught[100.0]["health"] < 1e15 and caught[180.0]["health"] == 1e15, "one near an enemy goes off at once, and hits all within 10 m")
+	check(is_equal_approx(caught[140.0].get("held", 0.0), 3.8) and not caught[100.0].has("held"), "Mine stun holds them, but not Overlords")
+	rules.labs = {"mine_decay": 35}
+	rules.gear["plus"] = {"mine_chance": 1.0}
+	rules.enemies.clear()
+	rules._destroy(rules.spawn("drifter", middle + Vector2(100, 0)), none)
+	check(is_equal_approx(rules.land_mines[0]["time"], 27.5), "research makes it wait up to 27.5 seconds")
+
+	# What saves the tower: Defy death, then Energy shield, then Second wind.
+	rules = quiet_rules()
+	rules.workshop = {"defy": 75}
+	check(is_equal_approx(rules.value("defy"), 0.3), "Defy death is 30% at most in the Workshop")
+	rules.cards = {"energy_shield": 1, "second_wind": 1}
+	var full := rules.value("health")
+	var spared := 0
+	for i in 1000:
+		rules.health = full
+		rules.shield_wait = 0.0
+		rules._hurt_tower(full * 5.0, none)
+		spared += int(rules.shield_wait == 0.0)
+	check(absf(spared / 1000.0 - 0.3) < 0.06, "a deadly hit is defied first, which keeps the shield (%d of 1,000)" % spared)
+	rules.workshop = {"defy": 75, "defence_flat": 100}
+	rules.shield_wait = 0.0
+	rules._hurt_tower(5.0, none)
+	check(rules.shield_wait == 0.0, "a hit that does no damage doesn't use up the shield")
+	rules._hurt_tower(rules.value("defence_flat") + 1.0, none)
+	check(rules.shield_wait > 0.0 and rules.health == full, "a small hit does")
+	rules.workshop = {}
+	rules._hurt_tower(full * 5.0, none)
+	rules._step_once(FRAME, none)
+	check(rules.second_wind_used and rules.health > 0.0 and rules.guard_time > 0.0, "and with the shield gone, Second wind")
 
 
 func _perk_checks() -> void:
@@ -2001,10 +2084,10 @@ func _far_shot_checks() -> void:
 	check(not fresh.is_open("defence") and fresh.next_unlock("defence") == "defence" and fresh.buy_unlock("defence") and fresh.is_open("defence") and fresh.is_open("defence_flat") and fresh.coins == 0, "75 coins open Defence % and Defence absolute")
 	fresh.coins = 500
 	check(fresh.next_unlock("defence") == "thorns" and fresh.buy_unlock("defence") and fresh.coins == 0 and fresh.is_open("thorns") and fresh.next_unlock("defence") == "life_steal", "then 500 open Thorn damage")
-	fresh.coins = 122000
-	for entry: Array in [["life_steal", 120000], ["knockback", 115000], ["orbs", 100000], ["shock", 0]]:
+	fresh.coins = 2022000
+	for entry: Array in [["life_steal", 2020000], ["knockback", 2015000], ["orbs", 2000000], ["shock", 1900000], ["land_mines", 1500000], ["defy", 0]]:
 		check(fresh.next_unlock("defence") == entry[0] and fresh.buy_unlock("defence") and fresh.coins == entry[1], "then %s" % GameSettings.TOWER_UNLOCKS[entry[0]]["name"])
-	check(fresh.is_open("orb_speed") and fresh.is_open("orbs") and fresh.is_open("shock_size") and fresh.is_open("shock_time") and fresh.next_unlock("defence") == "", "and that's the last of the Defence tab")
+	check(fresh.is_open("orb_speed") and fresh.is_open("orbs") and fresh.is_open("shock_size") and fresh.is_open("shock_time") and fresh.is_open("mine_radius") and fresh.is_open("defy") and fresh.next_unlock("defence") == "", "and that's the last of the Defence tab")
 
 	# Ciaran's example: 100 damage, 25% Defence and 50 Defence absolute leave 25.
 	rules.workshop = {"defence": 50}

@@ -304,7 +304,7 @@ const TOWER_TIER_MILESTONES := {
 	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k -/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
-	6: "c500k/c600k g20/g25 -/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
+	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
 	7: "-/c3m g25/g30 -/c5m -/g30 -/c7m -/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "-/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
@@ -351,6 +351,7 @@ const TOWER_PERK_TIPS := {
 	"free": "Adds to the chance of a free Attack, Defence and Utility upgrade after each wave.",
 	"defence": "Adds to Defence %, the share of every hit that the tower ignores.",
 	"bounce": "A bouncing bolt hits more enemies. For this you need Bounce shot unlocked in the Workshop.",
+	"mines": "Multiplies Land mine damage. For this you need Land mines unlocked in the Workshop.",
 	"perk_waves": "Shortens the wait for every later perk.",
 	"speed": "Raises the game's top speed.",
 }
@@ -365,6 +366,7 @@ const TOWER_PERKS := {
 	"free": {"name": "Free upgrade chances", "kind": "standard", "most": 5, "step": 0.05, "plus": ["free_attack", "free_defence", "free_utility"]},
 	"defence": {"name": "Defence %", "kind": "standard", "most": 5, "step": 0.04, "plus": ["defence"]},
 	"bounce": {"name": "Bounce shot targets", "kind": "standard", "most": 3, "step": 2.0, "plus": ["bounce_targets"], "whole": true, "needs_open": "bounce_targets"},
+	"mines": {"name": "Land mine damage", "kind": "standard", "most": 5, "step": 2.5, "times": ["mine_damage"], "needs_open": "mine_damage"},
 	"perk_waves": {"name": "Waves between perks", "kind": "standard", "most": 3, "step": 0.2},
 	"orb": {"name": "One more orb", "kind": "standard", "most": 2, "tip": "Another orb circles the tower with the Workshop's, even if you have none there."},
 	"loan": {"name": "Borrow a weapon", "kind": "standard", "most": 1, "tip": "A partly upgraded ultimate weapon you don't own, for the rest of this run."},
@@ -550,7 +552,10 @@ const TOWER_MODULE_EFFECTS := {
 		"orbs": {"name": "Orbs", "values": [0, 0, 0, 0, 1, 2], "format": "+%s", "to": ["plus", "orbs", 1.0]},
 		"shock_size": {"name": "Shockwave size", "values": [0, 0, 0.1, 0.3, 0.7, 1], "format": "+%s", "to": ["plus", "shock_size", 1.0]},
 		"shock_time": {"name": "Shockwave frequency", "values": [0, 0, -1, -2, -3, -4], "format": "%s s", "to": ["plus", "shock_time", 1.0]},
-		"defy": {"name": "Defy death", "values": [0, 0, 0, 1.5, 3.5, 5], "format": "+%s%%", "to": ["special", "defy", 0.01]},
+		"defy": {"name": "Defy death", "values": [0, 0, 0, 1.5, 3.5, 5], "format": "+%s%%", "to": ["plus", "defy", 0.01]},
+		"mine_damage": {"name": "Land mine damage", "values": [0, 30, 50, 150, 500, 800], "format": "+%s%%", "to": ["plus", "mine_damage", 0.01]},
+		"mine_chance": {"name": "Land mine chance", "values": [0, 1.5, 3, 6, 9, 12], "format": "+%s%%", "to": ["plus", "mine_chance", 0.01]},
+		"mine_radius": {"name": "Land mine radius", "values": [0, 0.1, 0.15, 0.3, 0.75, 1], "format": "+%s", "to": ["plus", "mine_radius", 1.0]},
 	},
 	"generator": {
 		"cash_bonus": {"name": "Cash bonus", "values": [0.1, 0.2, 0.3, 0.5, 1.2, 2.5], "format": "+%s", "to": ["plus", "cash_bonus", 1.0]},
@@ -631,6 +636,8 @@ const TOWER_LABS := {
 	"extra_adjust": {"group": "defence", "name": "Extra orb adjuster", "step": 1.0, "max": 1, "format": "unlock", "curve": "extra_orbs", "first": [1500000, 179940], "needs_wave": 50, "needs_tier": 6, "tip": "Move the Extra orb card's orbs nearer or further during a run, except while an Overlord is alive."},
 	"extra_orbs": {"group": "defence", "name": "More Extra orbs", "step": 1.0, "max": 2, "format": "count", "curve": "extra_orbs", "first": [25000000, 139980], "needs_wave": 80, "needs_tier": 6, "tip": "The Extra orb card gives another orb. Each one slows them all by 5%."},
 	"shock_size": {"group": "defence", "name": "Shockwave size", "step": 0.05, "max": 20, "format": "plus", "how": "add", "curve": "shock_size", "first": [100000, 9960], "needs_wave": 50, "needs_tier": 3, "adjust": true, "tip": "Added to Shockwave size. Between runs you can set it lower."},
+	"mine_decay": {"group": "defence", "name": "Land mine decay", "step": 0.5, "max": 35, "format": "seconds", "curve": "mines", "first": [25000, 5940], "needs_wave": 30, "needs_tier": 6, "tip": "Land mines wait longer for an enemy before they blow up by themselves."},
+	"mine_damage": {"group": "defence", "name": "Land mine damage", "step": 0.1, "max": 20, "format": "percent", "how": "add", "curve": "mines", "first": [25000, 5940], "needs_wave": 30, "needs_tier": 6, "tip": "Added to Land mine damage."},
 	"defence": {"group": "defence", "name": "Defence %", "step": 0.002, "max": 50, "format": "percent", "how": "add", "curve": "defence", "first": [5000, 3540], "needs_wave": 30, "needs_tier": 5, "tip": "Added to Defence %. The most that everything together can reach is 98%."},
 	"defence_flat": {"group": "defence", "name": "Defence absolute", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More is taken off every hit."},
 	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "Enemies drop more cash."},
@@ -744,6 +751,9 @@ const TOWER_LAB_TABLES := {
 	"shock_size": {
 		"coins": [119000, 314980, 1250000, 4020000, 10270000, 22340000, 43210000, 76610000, 127020000, 199720000, 300800000, 437210000, 616750000, 848140000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000],
 		"minutes": [401, 647, 931, 1283, 1748, 2374, 3217, 4341, 5814, 7711, 10112, 13104, 16778, 21228, 26558, 32872, 40281, 48900, 58849]},
+	"mines": {
+		"coins": [40000, 231980, 1170000, 3930000, 10180000, 22240000, 43100000, 76500000, 126910000, 199600000, 300680000, 437080000, 616620000, 848010000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000, 3930000000, 4850000000, 5920000000, 7170000000, 8610000000, 10260000000, 12140000000, 14280000000, 16700000000, 19420000000, 22470000000, 25870000000, 29660000000, 33850000000, 38490000000],
+		"minutes": [301, 513, 754, 1049, 1426, 1917, 2558, 3389, 4451, 5789, 7450, 9483, 11941, 14878, 18349, 22414, 27132, 32566, 38780, 45839, 53812, 62767, 72776, 83910, 96245, 109857, 124821, 141218, 159128, 178632, 199814, 222757, 247549, 274276]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1041,7 +1051,7 @@ const TOWER_CARDS := {
 	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower the other way round from the Workshop's orbs. It makes this many turns a minute, plus Orb speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
 	"plasma_cannon": {"name": "Plasma cannon", "locked": true, "icon": "cannon", "rarity": "rare", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "One big shot at each Overlord, just before it comes into range, takes off this share of its full health."},
 	"critical_coin": {"name": "Critical coin", "icon": "critcoin", "rarity": "rare", "changes": [], "how": "percent", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "This share of Drifters carry 1 extra coin."},
-	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_weapon": "mines", "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Spark mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
+	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_unlock": "land_mines", "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Land mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
 	"wave_skip": {"name": "Wave skip", "icon": "skip", "rarity": "rare", "changes": [], "how": "percent", "values": [0.09, 0.1, 0.11, 0.13, 0.15, 0.17, 0.19], "tip": "Chance after a wave to skip the next one. You're paid for it, plus 1.1 times what the last one earned, and it can happen again straight away. Overlord waves aren't skipped."},
 	"intro_sprint": {"name": "Intro sprint", "locked": true, "icon": "sprint", "rarity": "rare", "changes": [], "how": "wave", "values": [20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0], "tip": "Jumps ahead 10 waves at a time, up to this wave or your best on this tier. Every wave on the way has an Overlord and pays no coins."},
 	"package_chance": {"name": "Recovery package", "icon": "parcel", "rarity": "rare", "changes": ["package_chance"], "how": "plus", "needs_unlock": "recovery", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Adds to Package chance."},
@@ -1071,6 +1081,10 @@ const TOWER_MOONLET_SPEED := 3.9 # radians a second
 # and how far it pushes are our guess.
 const TOWER_SHOCK_PUSH := 15.0 * TOWER_METRE
 const TOWER_SHOCK_FASTEST := 7.0 # seconds, whatever is added up
+# Land mines. How long they wait and what a radius of 1 means are our guess.
+const TOWER_LAND_MINE_WAIT := 10.0 # seconds, before Land mine decay research
+const TOWER_LAND_MINE_UNIT := 10.0 * TOWER_METRE
+const TOWER_LAND_MINES_MOST := 60 # lying about at once
 const TOWER_SHOCK_SHOWN := 0.5 # seconds the ring takes to spread
 const TOWER_ORB_SIZE := 11.0
 const TOWER_SKIP_PAY := 1.1 # share of the last wave's cash and coins paid for a skipped one
@@ -1176,6 +1190,10 @@ const TOWER_UPGRADES := {
 	"orbs": {"tab": "defence", "name": "Orbs", "base": 0.0, "step": 1.0, "unlock": "orbs", "max": 4, "cost": 500.0, "growth": 4.0, "format": "number", "tip": "Orbs circle the tower and destroy ordinary enemies they touch, but not Overlords, elites, fleets or anything a Bulwark protects."},
 	"shock_size": {"tab": "defence", "name": "Shockwave size", "base": 0.6, "step": 0.05, "unlock": "shock", "max": 35, "cost": 40.0, "growth": 1.2, "format": "decimal", "tip": "Every so often, a wave pushes everything near the tower away, except Overlords. It reaches this many times your Range."},
 	"shock_time": {"tab": "defence", "name": "Shockwave frequency", "base": 20.0, "step": -0.15, "unlock": "shock", "max": 40, "cost": 40.0, "growth": 1.2, "format": "short_time", "tip": "Seconds between shockwaves. Never less than 7, whatever you add."},
+	"mine_chance": {"tab": "defence", "name": "Land mine chance", "base": 0.0, "step": 0.006, "unlock": "land_mines", "max": 50, "cost": 40.0, "growth": 1.15, "format": "percent2", "tip": "Chance for a beaten enemy to leave a Land mine. It blows up when another comes near, or after a while by itself."},
+	"mine_damage": {"tab": "defence", "name": "Land mine damage", "base": 1.0, "step": 0.1, "unlock": "land_mines", "max": 200, "cost": 40.0, "growth": 1.08, "format": "percent", "tip": "What a Land mine does to everything it catches, as a share of Damage. Critical and Super critical shots are averaged in."},
+	"mine_radius": {"tab": "defence", "name": "Land mine radius", "base": 0.5, "step": 0.02, "unlock": "land_mines", "max": 50, "cost": 40.0, "growth": 1.15, "format": "decimal", "tip": "How far a Land mine reaches. 1 is 10 m."},
+	"defy": {"tab": "defence", "name": "Defy death", "base": 0.0, "step": 0.004, "unlock": "defy", "max": 75, "cost": 100.0, "growth": 1.15, "format": "percent", "tip": "Chance to ignore a hit that would destroy the tower. It's tried before Energy shield and Second wind."},
 	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop."},
 	"wave_cash": {"tab": "utility", "name": "Cash / wave", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave."},
 	"coin_bonus": {"tab": "utility", "name": "Coin bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 30.0, "growth": 1.15, "format": "times", "tip": "Multiplies the coins you earn. Coins are kept after the run."},
@@ -1229,8 +1247,8 @@ const TOWER_VALUES := {
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal, Knockback, Orbs and Shockwave are every row of
-# Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. The prices of Damage, Health and Health regen jump at the
+# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal, Knockback, Orbs, Shockwave, Land mines and Defy death are every row of
+# Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. So do those of Land mine damage past level 50. The prices of Damage, Health and Health regen jump at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
 	"damage": {"first": 30.0, "slope": 23.1, "rise": 1.9, "power": 2.312865, "points": [[100, 80730.0], [200, 643070.0], [300, 1.59e6], [400, 3.03e6], [500, 5e6], [600, 7.52e6], [700, 1.061e7], [800, 1.432e7], [900, 1.864e7], [1000, 2.36e7],
@@ -1383,6 +1401,25 @@ const TOWER_PRICES := {
 	"shock_time": {"points": [[1, 250], [2, 314], [3, 397], [4, 512], [5, 667], [6, 874], [7, 1140], [8, 1470], [9, 1880], [10, 2370], [11, 2960], [12, 3630], [13, 4410], [14, 5310], [15, 6310],
 		[16, 7440], [17, 8700], [18, 10090], [19, 11620], [20, 13300], [21, 15130], [22, 17110], [23, 19260], [24, 21580], [25, 24070], [26, 26740], [27, 29590], [28, 32630], [29, 35860], [30, 39290],
 		[31, 42930], [32, 46770], [33, 50830], [34, 55100], [35, 59600], [36, 64330], [37, 69290], [38, 74480], [39, 79920], [40, 85600]]},
+	"mine_chance": {"points": [[1, 500], [2, 755], [3, 1050], [4, 1410], [5, 1910], [6, 2590], [7, 3500], [8, 4710], [9, 6260], [10, 8240], [11, 10690], [12, 13680], [13, 17280], [14, 21550], [15, 26560],
+		[16, 32380], [17, 39090], [18, 46740], [19, 55420], [20, 65190], [21, 76140], [22, 88320], [23, 101830], [24, 116730], [25, 133100], [26, 151010], [27, 170550], [28, 191800], [29, 214820], [30, 239710],
+		[31, 266540], [32, 295390], [33, 326350], [34, 359490], [35, 394900], [36, 432660], [37, 472850], [38, 515560], [39, 560870], [40, 608870], [41, 659630], [42, 713260], [43, 769820], [44, 829420], [45, 892120],
+		[46, 958040], [47, 1030000], [48, 1100000], [49, 1180000], [50, 1260000]]},
+	"mine_damage": {"points": [[1, 500], [2, 755], [3, 1050], [4, 1410], [5, 1910], [6, 2590], [7, 3500], [8, 4710], [9, 6260], [10, 8240], [11, 10690], [12, 13680], [13, 17280], [14, 21550], [15, 26560],
+		[16, 32380], [17, 39090], [18, 46740], [19, 55420], [20, 65190], [21, 76140], [22, 88320], [23, 101830], [24, 116730], [25, 133100], [26, 151010], [27, 170550], [28, 191800], [29, 214820], [30, 239710],
+		[31, 266540], [32, 295390], [33, 326350], [34, 359490], [35, 394900], [36, 432660], [37, 472850], [38, 515560], [39, 560870], [40, 608870], [41, 659630], [42, 713260], [43, 769820], [44, 829420], [45, 892120],
+		[46, 958040], [47, 1030000], [48, 1100000], [49, 1180000], [50, 1260000], [51, 1381000], [60, 2330000], [61, 2459000], [70, 3850000], [71, 4030000], [80, 6220000], [81, 6473000], [90, 9100000], [91, 18860000], [100, 25570000],
+		[101, 71840000], [110, 93900000], [111, 289200000], [120, 372950000], [121, 1347000000], [130, 1890000000], [131, 7757000000], [140, 9610000000], [141, 39330000000], [150, 48000000000], [151, 228100000000], [160, 274160000000], [161, 1122000000000], [170, 1330000000000], [171, 5472000000000],
+		[180, 7750000000000], [181, 31570000000000], [190, 36900000000000], [191, 188300000000000], [200, 217610000000000]]},
+	"mine_radius": {"points": [[1, 500], [2, 805], [3, 1150], [4, 1600], [5, 2200], [6, 3050], [7, 4220], [8, 5800], [9, 7870], [10, 10530], [11, 13880], [12, 18010], [13, 23040], [14, 29060], [15, 36190],
+		[16, 44550], [17, 54230], [18, 65370], [19, 78080], [20, 92480], [21, 108690], [22, 126840], [23, 147060], [24, 169470], [25, 194210], [26, 221410], [27, 251190], [28, 283710], [29, 319090], [30, 357470],
+		[31, 399000], [32, 443810], [33, 492050], [34, 543860], [35, 599390], [36, 6590000], [37, 7220000], [38, 7900000], [39, 86160000], [40, 93800000], [41, 101900000], [42, 110470000], [43, 1200000000], [44, 1290000000], [45, 1390000000],
+		[46, 1500000000], [47, 16110000000], [48, 17280000000], [49, 18520000000], [50, 19820000000]]},
+	"defy": {"points": [[1, 1000], [2, 1510], [3, 2080], [4, 2900], [5, 4230], [6, 6430], [7, 9960], [8, 15370], [9, 23300], [10, 34470], [11, 49690], [12, 69860], [13, 95960], [14, 129050], [15, 170280],
+		[16, 220880], [17, 282170], [18, 355530], [19, 442440], [20, 544450], [21, 663200], [22, 800390], [23, 957830], [24, 1140000], [25, 1340000], [26, 1570000], [27, 1830000], [28, 2120000], [29, 2440000], [30, 2790000],
+		[31, 3190000], [32, 3620000], [33, 4100000], [34, 4620000], [35, 5180000], [36, 5800000], [37, 6470000], [38, 7200000], [39, 7990000], [40, 8840000], [41, 9760000], [42, 10740000], [43, 11800000], [44, 12930000], [45, 14140000],
+		[46, 15440000], [47, 16820000], [48, 18290000], [49, 19850000], [50, 21510000], [51, 23970000], [52, 25890000], [53, 27930000], [54, 30080000], [55, 32350000], [56, 34750000], [57, 37280000], [58, 39940000], [59, 42740000], [60, 45690000],
+		[61, 48780000], [62, 52030000], [63, 55440000], [64, 59000000], [65, 62740000], [66, 66650000], [67, 70740000], [68, 75010000], [69, 79470000], [70, 84120000], [71, 88970000], [72, 94030000], [73, 99300000], [74, 104790000], [75, 110500000]]},
 	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310], [60, 34770], [70, 49380], [80, 70300], [90, 91980],
 		[100, 117010], [110, 157130], [120, 191730], [130, 257880], [140, 305530], [149, 352360]]},
 	"coin_bonus": {"points": [[1, 50], [2, 84], [3, 126], [4, 183], [5, 252], [6, 336], [7, 437], [8, 553], [9, 687], [10, 838], [20, 3580], [25, 5857], [30, 8841], [40, 17020], [50, 28410], [60, 44560], [70, 63660], [80, 91100], [90, 119750],
@@ -1410,6 +1447,8 @@ const TOWER_UNLOCKS := {
 	"knockback": {"tab": "defence", "name": "Knockback upgrades", "coins": 5000},
 	"orbs": {"tab": "defence", "name": "Orb upgrades", "coins": 15000},
 	"shock": {"tab": "defence", "name": "Shockwave upgrades", "coins": 100000},
+	"land_mines": {"tab": "defence", "name": "Land mine upgrades", "coins": 400000},
+	"defy": {"tab": "defence", "name": "Defy death", "coins": 1500000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},
 }
 # Ultimate weapons: bought and upgraded with stones in the Workshop. They work
@@ -1730,6 +1769,8 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return str(roundi(amount))
 		"plus":
 			return "+%.2f" % amount
+		"seconds":
+			return "+%.1f s" % amount
 		"rend":
 			return "%d%%" % roundi((TOWER_REND_MOST + amount) * 100.0)
 	return "×%.2f" % (1.0 + amount)

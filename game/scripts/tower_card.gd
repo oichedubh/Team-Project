@@ -74,7 +74,7 @@ func about() -> String:
 		if info.has("needs_wave"):
 			text += ". Joins the draw at wave %d on any tier" % info["needs_wave"]
 		if info.has("needs_unlock"):
-			text += ". Joins the draw when you unlock Recovery package"
+			text += ". Joins the draw when you unlock %s" % GameSettings.TOWER_UNLOCKS[info["needs_unlock"]]["name"].trim_suffix(" upgrades")
 		if info.has("needs_weapon"):
 			text += ". Joins the draw when you own %s" % GameSettings.TOWER_ULTIMATES[info["needs_weapon"]]["name"]
 		text += "."
