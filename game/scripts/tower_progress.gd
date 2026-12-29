@@ -36,12 +36,20 @@ var hide_maxed := false # leaves out upgrades and research at their top level
 var perk_plan := {"first": [], "banned": [], "ranking": [], "auto": true} # perk choices made between runs, and whether Auto pick is on
 var history: Array = [] # the last runs, newest first: tier, wave, coins, kills, time
 var missions: Array[Dictionary] = [] # held now: id, have (how much is done)
+var mission_runs := 0 # runs started on tier 1 before missions opened
 var mission_slot := -1 # which 8 hours missions last arrived in, or -1 before the first
 var week := -1 # which week week_done is for
 var week_done := 0 # missions claimed this week
 var missions_finished: Array[String] = [] # texts to announce
 var packs := {} # claimed in the Store: id -> times
 var gem_day := -1 # the last day the free gems were claimed
+var gift := {"ready": 0, "time": 0.0, "day": -1, "today": 0} # gem gifts waiting, seconds towards the next, and how many came today
+var block_time := 0.0 # when a floating gem was last pressed
+var medals := 0
+var trades := {} # trade -> how many since the prices last started again...
+var trade_turn := -1 # ...which was at the start of this fortnight
+var welcomed := false # whether the Workshop has given its first coins
+var respec_used := false # the Vault's one free respec
 var vault_sections: Array[String] = [] # opened with keys; the ones that cost none are always open
 var vault := {} # Vault upgrade id -> level, for ones bought
 var power := {} # the same for its Power tab, by Workshop upgrade
@@ -105,11 +113,14 @@ func save() -> void:
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names, "gift": card_gift, "mastered": masteries, "kept_out": kept_out},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan.merged({"sets": perk_sets, "set": perk_set}),
-		GameSettings.TOWER_VAULT_KEY: {"sections": vault_sections, "levels": vault, "power": power, "choices": vault_choice, "rescues": rescues, "keys": box_keys, "loadouts": loadouts},
+		GameSettings.TOWER_VAULT_KEY: {"sections": vault_sections, "levels": vault, "power": power, "choices": vault_choice, "rescues": rescues, "keys": box_keys, "loadouts": loadouts, "respec": respec_used},
 		GameSettings.TOWER_HIDE_MAXED_KEY: hide_maxed,
 		GameSettings.TOWER_MODULES_KEY: modules.save(),
-		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done},
+		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done, "runs": mission_runs},
 		GameSettings.TOWER_STORE_KEY: {"packs": packs, "gem_day": gem_day},
+		GameSettings.TOWER_GEMS_EXTRA_KEY: gift.merged({"block": block_time}),
+		GameSettings.TOWER_MEDALS_KEY: {"medals": medals, "trades": trades, "turn": trade_turn},
+		GameSettings.TOWER_WELCOME_KEY: welcomed,
 		GameSettings.TOWER_RUN_KEY: saved_run,
 	})
 
@@ -229,17 +240,31 @@ func _load() -> void:
 	open_modules() # for saves that got far enough before there were any
 	var shop := _dictionary(GameSettings.TOWER_STORE_KEY)
 	gem_day = int(shop.get("gem_day", -1))
+	var extras := _dictionary(GameSettings.TOWER_GEMS_EXTRA_KEY)
+	gift = {"ready": clampi(int(extras.get("ready", 0)), 0, 5), "time": clampf(float(extras.get("time", 0.0)), 0.0, GameSettings.TOWER_GIFT_TIME), "day": int(extras.get("day", -1)), "today": maxi(0, int(extras.get("today", 0)))}
+	block_time = minf(float(extras.get("block", 0.0)), clock.call()) # in case the computer's clock went back
+	var purse := _dictionary(GameSettings.TOWER_MEDALS_KEY)
+	medals = maxi(0, int(purse.get("medals", 0)))
+	trade_turn = int(purse.get("turn", -1))
+	if purse.get("trades") is Dictionary:
+		for id: String in GameSettings.TOWER_TRADES:
+			trades[id] = maxi(0, int(purse["trades"].get(id, 0)))
+	# Anyone who has played before has been to the Workshop.
+	welcomed = str(store.get_value(GameSettings.TOWER_WELCOME_KEY, false)) == "true" or bests.max() > 0
 	if shop.get("packs") is Dictionary:
 		_load_levels(packs, shop["packs"], func(id: String) -> int: return GameSettings.TOWER_STORE[id]["limit"])
 	var daily := _dictionary(GameSettings.TOWER_MISSIONS_KEY)
 	mission_slot = int(daily.get("slot", -1))
 	week = int(daily.get("week", -1))
 	week_done = maxi(0, int(daily.get("done", 0)))
+	mission_runs = maxi(0, int(daily.get("runs", 0)))
 	var held: Variant = daily.get("held")
 	if held is Array:
 		for mission: Variant in held:
 			if mission is Dictionary and GameSettings.TOWER_MISSIONS.has(mission.get("id")) and missions.size() < GameSettings.TOWER_MISSION_LIMIT and not _holds(mission["id"]):
-				missions.append({"id": mission["id"], "have": clampi(int(mission.get("have", 0)), 0, GameSettings.TOWER_MISSIONS[mission["id"]]["target"])})
+				var goals: Array = GameSettings.TOWER_MISSIONS[mission["id"]]["goals"]
+				var target := maxi(1, int(mission.get("target", GameSettings.TOWER_MISSIONS[mission["id"]].get("old", goals.max() if not goals.is_empty() else 1))))
+				missions.append({"id": mission["id"], "target": target, "have": clampi(int(mission.get("have", 0)), 0, target)})
 
 	saved_run = _dictionary(GameSettings.TOWER_RUN_KEY)
 	if not TowerRules.is_good_save(saved_run):
@@ -402,6 +427,7 @@ func milestones_ready() -> Array:
 ## Everything is checked on the way in, like the rest.
 func _load_vault(saved: Dictionary) -> void:
 	box_keys = maxi(0, int(saved.get("keys", 0)))
+	respec_used = saved.get("respec") == true
 	for section: String in GameSettings.TOWER_VAULT_SECTIONS:
 		if saved.get("sections") is Array and saved["sections"].has(section):
 			vault_sections.append(section)
@@ -515,6 +541,35 @@ func choose_in_vault(id: String, number: int) -> bool:
 	return false
 
 
+## Whether the free respec can be used now. Not in a run, which its upgrades are part of.
+func can_respec() -> bool:
+	return vault_open() and not respec_used and saved_run.is_empty() and not (vault.is_empty() and power.is_empty() and vault_sections.is_empty())
+
+
+## Gives back every key spent in the Vault, once: all its upgrades go, and its
+## sections close.
+func respec_vault() -> bool:
+	if not can_respec():
+		return false
+	respec_used = true
+	use_perk_set(0)
+	if modules.set_now >= GameSettings.TOWER_MODULE_SETS:
+		modules.use_set(0)
+	modules.sets.resize(mini(modules.sets.size(), GameSettings.TOWER_MODULE_SETS))
+	perk_sets.clear()
+	for loadout in loadouts:
+		loadout.clear()
+	vault.clear()
+	vault_choice.clear()
+	power.clear()
+	vault_sections.clear()
+	rescues.assign(GameSettings.TOWER_RESCUES.keys())
+	while equipped.size() > card_room():
+		equipped.pop_back()
+	save()
+	return true
+
+
 ## Order of rescues: this one gets the first try.
 func rescue_first(id: String) -> void:
 	if vault.has("save_order"):
@@ -590,7 +645,7 @@ func _holds(id: String) -> bool:
 
 
 func mission_done(mission: Dictionary) -> bool:
-	return mission["have"] >= GameSettings.TOWER_MISSIONS[mission["id"]]["target"]
+	return mission["have"] >= mission["target"]
 
 
 func missions_ready() -> int:
@@ -600,17 +655,31 @@ func missions_ready() -> int:
 ## Seconds until new missions, and until the weekly challenge starts again.
 func next_missions_in() -> float:
 	var length := GameSettings.TOWER_MISSION_HOURS * 3600.0
-	return length - fposmod(clock.call(), length)
+	return length - fposmod(_local_time(), length)
 
 
 func week_ends_in() -> float:
-	return 604800.0 - fposmod(clock.call() - 345600.0, 604800.0) # 5 January 1970 was a Monday
+	return 604800.0 - fposmod(_local_time() - 345600.0, 604800.0) # 5 January 1970 was a Monday
+
+
+## Missions start after a few runs on tier 1. Anyone who had them already keeps them.
+func missions_open() -> bool:
+	return mission_slot >= 0 or mission_runs >= GameSettings.TOWER_MISSION_RUNS or history.size() >= GameSettings.TOWER_MISSION_RUNS or tiers_open() > 1
+
+
+## Counts a new run towards missions.
+func start_run(on_tier: int) -> void:
+	if on_tier == 1 and not missions_open():
+		mission_runs += 1
+	count_missions({"run": 1})
 
 
 ## Brings in missions that are due, and starts a new week on Monday.
 func update_missions() -> void:
-	var slot := floori(clock.call() / (GameSettings.TOWER_MISSION_HOURS * 3600.0))
-	var this_week := floori((clock.call() - 345600.0) / 604800.0)
+	if not missions_open():
+		return
+	var slot := floori(_local_time() / (GameSettings.TOWER_MISSION_HOURS * 3600.0))
+	var this_week := floori((_local_time() - 345600.0) / 604800.0)
 	if slot == mission_slot and this_week == week:
 		return
 	if this_week != week:
@@ -622,14 +691,30 @@ func update_missions() -> void:
 	for i in due * GameSettings.TOWER_MISSION_BATCH:
 		var choices := GameSettings.TOWER_MISSIONS.keys().filter(_mission_open)
 		if missions.size() < GameSettings.TOWER_MISSION_LIMIT and not choices.is_empty():
-			missions.append({"id": choices[_rng.randi_range(0, choices.size() - 1)], "have": 0})
+			missions.append(_new_mission(choices))
 	save()
 
 
 ## Whether this kind can arrive: you can do it, and don't already have one.
 func _mission_open(id: String) -> bool:
 	var info: Dictionary = GameSettings.TOWER_MISSIONS[id]
-	return not _holds(id) and best(1) >= info.get("needs_wave", 0) and (not info.has("needs_card") or copies[info["needs_card"]] > 0)
+	if _holds(id) or info["goals"].is_empty() or tiers_open() < info.get("needs_tier", 1):
+		return false
+	if info.has("needs_card") and copies[info["needs_card"]] == 0 or info.has("needs_weapon") and not ultimates.has(info["needs_weapon"]) \
+			or info.has("needs_unlock") and not unlocks.has(info["needs_unlock"]):
+		return false
+	match info.get("needs_left", ""):
+		"cards":
+			return _top_cards() < copies.size()
+		"workshop":
+			return workshop.keys().any(func(upgrade: String) -> bool: return workshop[upgrade] < GameSettings.TOWER_UPGRADES[upgrade]["max"])
+	return true
+
+
+func _new_mission(choices: Array) -> Dictionary:
+	var id: String = choices[_rng.randi_range(0, choices.size() - 1)]
+	var goals: Array = GameSettings.TOWER_MISSIONS[id]["goals"]
+	return {"id": id, "target": goals[_rng.randi_range(0, goals.size() - 1)], "have": 0}
 
 
 ## Adds what just happened to the missions it counts for: {"dart": 3, ...}.
@@ -638,15 +723,15 @@ func count_missions(happened: Dictionary) -> void:
 		var info: Dictionary = GameSettings.TOWER_MISSIONS[mission["id"]]
 		if not happened.has(info["count"]) or mission_done(mission):
 			continue
-		mission["have"] = mini(mission["have"] + int(happened[info["count"]]), info["target"])
+		mission["have"] = mini(mission["have"] + int(happened[info["count"]]), mission["target"])
 		if mission_done(mission):
-			missions_finished.append(info["text"])
+			missions_finished.append(GameSettings.tower_mission_text(mission["id"], mission["target"]))
 
 
 ## Pays for a finished mission, and opens a box if it's the 5th, 10th and so
 ## on this week. Returns the money, and "boxes" opened.
 func claim_mission(id: String) -> Dictionary:
-	var won := {"coins": 0, "gems": 0, "stones": 0, "boxes": 0, "keys": 0, "shards": 0, "kind": ""}
+	var won := {"coins": 0, "gems": 0, "stones": 0, "medals": 0, "boxes": 0, "keys": 0, "shards": 0, "kind": ""}
 	for mission in missions:
 		if mission["id"] != id or not mission_done(mission):
 			continue
@@ -654,7 +739,7 @@ func claim_mission(id: String) -> Dictionary:
 		won["coins"] = mission_coins()
 		won["gems"] = GameSettings.TOWER_MISSION_GEMS
 		if modules.opened:
-			won["shards"] = GameSettings.TOWER_MISSION_SHARDS[0] + GameSettings.TOWER_MISSION_SHARDS[1] * (tiers_open() - 1) + int(labs["mission_shards"])
+			won["shards"] = GameSettings.TOWER_REROLL_DROPS[tiers_open() - 1] + int(labs["mission_shards"])
 			won["kind"] = modules.find_shards(won["shards"], int(vault_choice.get("shard_kind", 0)))
 		won["keys"] = GameSettings.TOWER_MISSION_KEYS if vault_open() else 0
 		week_done += 1
@@ -663,64 +748,164 @@ func claim_mission(id: String) -> Dictionary:
 				won["coins"] += box["coins"] * mission_coins()
 				won["gems"] += box["gems"]
 				won["stones"] += box["stones"]
+				won["medals"] += box["medals"]
 				won["boxes"] += 1
 				won["keys"] += GameSettings.TOWER_BOX_KEYS if vault_open() else 0
 		coins += won["coins"]
 		gems += won["gems"]
 		stones += won["stones"]
+		medals += won["medals"]
 		box_keys += won["keys"]
 		save()
 		break
 	return won
 
 
-## Swaps an unfinished mission for another kind, with Swap missions. False if it can't.
+## Gems to swap a mission: none with Swap missions from the Vault.
+func swap_cost() -> int:
+	return 0 if vault.has("swap_missions") else GameSettings.TOWER_SWAP_COST
+
+
+## Whether missions can be swapped: with research, or Swap missions from the Vault.
+func can_swap() -> bool:
+	return vault.has("swap_missions") or labs["mission_swap"] > 0
+
+
+## Swaps an unfinished mission for one you don't have. False if it can't.
 func swap_mission(id: String) -> bool:
 	var choices := GameSettings.TOWER_MISSIONS.keys().filter(_mission_open)
-	if not vault.has("swap_missions") or choices.is_empty():
+	if not can_swap() or gems < swap_cost() or choices.is_empty():
 		return false
 	for mission in missions:
 		if mission["id"] == id and not mission_done(mission):
-			mission["id"] = choices[_rng.randi_range(0, choices.size() - 1)]
-			mission["have"] = 0
+			mission.merge(_new_mission(choices), true)
+			gems -= swap_cost()
 			save()
 			return true
 	return false
 
 
 func mission_coins() -> int:
-	var listed := mini(tiers_open(), GameSettings.TOWER_MISSION_COINS.size())
-	return roundi(GameSettings.TOWER_MISSION_COINS[listed - 1] * pow(GameSettings.TOWER_MISSION_COINS_LATER, tiers_open() - listed))
+	return GameSettings.TOWER_MISSION_COINS[tiers_open() - 1]
 
 
 # --- The Store ---
 
-## Which day it is on the player's own clock, counting from 1970.
+## Seconds since 1970 on the player's own clock, which every reset goes by.
+func _local_time() -> float:
+	return clock.call() + zone.call()
+
+
+## Which day it is there, counting from 1970.
 func _today() -> int:
-	return floori((clock.call() + zone.call()) / 86400.0)
+	return floori(_local_time() / 86400.0)
 
 
 func gems_ready() -> bool:
 	return gem_day != _today()
 
 
-## How many free gems wait now: a day's, or more with Gem savings.
-func free_gems() -> int:
-	if not gems_ready():
-		return 0
-	var days := 1 if gem_day < 0 else clampi(_today() - gem_day, 1, 1 + int(vault.get("gem_stack", 0)))
-	return days * GameSettings.TOWER_DAILY_GEMS
-
-
 func next_gems_in() -> float:
-	return 86400.0 - fposmod(clock.call() + zone.call(), 86400.0)
+	return 86400.0 - fposmod(_local_time(), 86400.0)
 
 
 func claim_gems() -> bool:
 	if not gems_ready():
 		return false
-	gems += free_gems()
+	gems += GameSettings.TOWER_DAILY_GEMS
 	gem_day = _today()
+	save()
+	return true
+
+
+# --- Gems during a run ---
+
+## Counts time played towards the next gem gift. Real seconds, at any game speed.
+func play_time(seconds: float) -> void:
+	if gift["day"] != _today():
+		gift["day"] = _today()
+		gift["today"] = 0
+	if gift["ready"] > int(vault.get("gem_stack", 0)) or gift["today"] >= GameSettings.TOWER_GIFT_LIMIT:
+		return
+	gift["time"] += seconds
+	if gift["time"] >= GameSettings.TOWER_GIFT_TIME:
+		gift["time"] = 0.0
+		gift["ready"] += 1
+		gift["today"] += 1
+
+
+func claim_gift() -> bool:
+	if gift["ready"] == 0:
+		return false
+	gift["ready"] -= 1
+	gems += GameSettings.TOWER_GIFT_GEMS
+	save()
+	return true
+
+
+## Whether a floating gem is due: `pressed` so far this run, the last at `last_wave`.
+func block_due(wave: int, pressed: int, last_wave: int) -> bool:
+	if pressed >= GameSettings.TOWER_BLOCK_LIMIT:
+		return false
+	var waited: float = clock.call() - block_time
+	if pressed == 0:
+		return wave >= GameSettings.TOWER_BLOCK_FIRST[0] and waited >= GameSettings.TOWER_BLOCK_FIRST[1]
+	return wave - last_wave >= GameSettings.TOWER_BLOCK_NEXT[0] and waited >= GameSettings.TOWER_BLOCK_NEXT[1]
+
+
+func press_block() -> void:
+	block_time = clock.call()
+	gems += GameSettings.TOWER_BLOCK_GEMS
+
+
+# --- The Medal shop ---
+
+func _trade_length() -> float:
+	return 604800.0 * GameSettings.TOWER_TRADE_WEEKS
+
+
+## Seconds until the prices start again.
+func trades_end_in() -> float:
+	return _trade_length() - fposmod(_local_time() - 345600.0, _trade_length())
+
+
+func trades_made(id: String) -> int:
+	return trades.get(id, 0) if trade_turn == floori((_local_time() - 345600.0) / _trade_length()) else 0
+
+
+func trade_price(id: String) -> int:
+	return GameSettings.TOWER_TRADE_PRICES[mini(trades_made(id), GameSettings.TOWER_TRADE_PRICES.size() - 1)]
+
+
+## Swaps medals for gems, stones or shards of one kind. False if it can't.
+func trade(id: String, kind := "") -> bool:
+	var price := trade_price(id)
+	if medals < price or id == "shards" and not (modules.opened and modules.shards.has(kind)):
+		return false
+	var turn := floori((_local_time() - 345600.0) / _trade_length())
+	if turn != trade_turn:
+		trade_turn = turn
+		trades.clear()
+	medals -= price
+	trades[id] = trades.get(id, 0) + 1
+	var amount: int = GameSettings.TOWER_TRADES[id]["amount"]
+	match id:
+		"gems":
+			gems += amount
+		"stones":
+			stones += amount
+		"shards":
+			modules.shards[kind] += amount
+	save()
+	return true
+
+
+## The first visit to the Workshop pays a few coins. Returns whether it did.
+func claim_welcome() -> bool:
+	if welcomed:
+		return false
+	welcomed = true
+	coins += GameSettings.TOWER_WELCOME_COINS
 	save()
 	return true
 

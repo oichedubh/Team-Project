@@ -186,6 +186,8 @@ func refresh() -> void:
 	milestones_button.text = "MILESTONES" if ready == 0 else "MILESTONES (%d)" % ready
 	var done := progress.missions_ready()
 	missions_button.text = "MISSIONS\n%d/%d" % [progress.missions.size(), GameSettings.TOWER_MISSION_LIMIT] if done == 0 else "MISSIONS\n%d done" % done
+	if not progress.missions_open():
+		missions_button.text = "MISSIONS\nafter %d runs" % GameSettings.TOWER_MISSION_RUNS
 	TowerUI.neon_if_new(missions_button, Color(0.8, 0.8, 0.9) if done == 0 else TowerUI.LIME)
 	if milestone_box.visible:
 		_refresh_milestones(progress, ready)

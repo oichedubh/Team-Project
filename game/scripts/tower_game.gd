@@ -104,11 +104,14 @@ var hide_button: Button
 var barrage_button: Button
 var orb_row: HBoxContainer # moves the Extra orb card's orbs, once researched
 var orb_label: Label
+var gift_button: Button # the gem gift
+var block_button: Button # the floating gem
 var card_buttons := {} # card id -> its button on the field
 var workshop_card: Control
 var slot_label: Label
 var continue_button: Button
 var start_button: Button
+var ask_box: Control # yes or no: a big purchase, or something that can't be undone
 var new_run_box: Control
 var new_run_text: Label
 var weapon_box: Control
@@ -128,6 +131,11 @@ var over_text: Label
 var over_note: Label
 
 var _banked := 0 # coins from this run already added to `coins`
+var _blocks := 0 # floating gems pressed this run...
+var _block_wave := 0 # ...and the wave of the last
+var _block_time := 0.0
+var _ask_then := Callable()
+var _ask_from: Control # what had the focus
 var _end_timer := 0.0
 var _banner_timer := 0.0
 var _new_best := false
@@ -193,6 +201,7 @@ func _save_run() -> void:
 	progress.saved_run["banked"] = _banked
 	progress.saved_run["new_best"] = _new_best
 	progress.saved_run["pace"] = speed()
+	progress.saved_run["blocks"] = [_blocks, _block_wave]
 	progress.save()
 
 
@@ -225,6 +234,7 @@ func _start_run() -> void:
 	_empty_field()
 	_new_best = false
 	progress.modules.new_run()
+	progress.start_run(rules.tier)
 	_enter_run("Wave 1" if progress.bests.max() > 0 else "Your tower shoots by itself. Spend cash below to keep it standing.")
 
 
@@ -235,6 +245,10 @@ func _continue_run() -> void:
 	rules.load_run(progress.saved_run)
 	_banked = int(progress.saved_run.get("banked", 0))
 	_new_best = bool(progress.saved_run.get("new_best", false))
+	var blocks: Variant = progress.saved_run.get("blocks")
+	if blocks is Array and blocks.size() == 2:
+		_blocks = int(blocks[0])
+		_block_wave = int(blocks[1])
 	speed_index = maxi(0, speeds().find(float(progress.saved_run.get("pace", 1.0))))
 	_enter_run("Back to wave %d" % rules.wave)
 
@@ -264,6 +278,9 @@ func _give_up() -> void:
 func _show_workshop(open_tab := tab) -> void:
 	tab = open_tab
 	_leave_field(State.WORKSHOP)
+	if progress.claim_welcome():
+		Sound.play("away_fanfare")
+		_show_banner("Welcome to the Workshop: +%d coins" % GameSettings.TOWER_WELCOME_COINS)
 
 
 func _show_menu() -> void:
@@ -326,6 +343,8 @@ func _empty_field() -> void:
 	rules.gear = progress.modules.effects()
 	rules.new_run()
 	_banked = 0
+	_blocks = 0
+	_block_wave = 0
 	board.clear_effects()
 
 
@@ -338,6 +357,7 @@ func _set_state(new_state: State) -> void:
 	pause_box.visible = state == State.PAUSED
 	over_box.visible = state == State.OVER and _end_timer <= 0.0
 	new_run_box.visible = false
+	ask_box.visible = false
 	weapon_box.visible = false
 	perk_box.visible = false
 	info_box.visible = false
@@ -400,13 +420,15 @@ func _resume() -> void:
 func _process(delta: float) -> void:
 	_check_research()
 	_check_missions()
-	if state == State.PAUSED or perk_box.visible or info_box.visible or (tip_box.visible and state == State.PLAYING): # these stop the clock
+	if state == State.PAUSED or ask_box.visible and state == State.PLAYING or perk_box.visible or info_box.visible or (tip_box.visible and state == State.PLAYING): # these stop the clock
 		return
 	var game_delta := delta * speed()
 	if state == State.PLAYING:
 		var events := rules.step(game_delta)
 		board.add_effects()
 		_react(events)
+		progress.play_time(delta)
+		_block_time += delta
 		_save_timer -= delta
 		if _save_timer <= 0.0 and state == State.PLAYING:
 			_save_run()
@@ -515,14 +537,13 @@ func _beat_overlord(stones: int) -> void:
 		_save_run() # so the Overlord can't be beaten twice for twice the gems
 
 
-## Fleets drop shards, and they and elites can leave a module.
+## Fleets can drop both kinds of shards, and they and elites can leave a module.
 func _beat_special(kind: String) -> void:
 	var fleet: bool = GameSettings.TOWER_ENEMIES[kind]["group"] == "fleet"
 	if fleet:
-		var amount: int = GameSettings.TOWER_FLEET_SHARDS[0] + GameSettings.TOWER_FLEET_SHARDS[1] * (rules.tier - 1)
-		var found: String = progress.modules.find_shards(amount)
-		_show_banner("%s beaten: +%d %s shards" % [kind.capitalize(), amount, GameSettings.TOWER_MODULE_KINDS[found]["name"]])
-	_find(progress.modules.drop(rules.tier, rules.wave, 1.0 if fleet else GameSettings.TOWER_DROP_SHARE))
+		var found: Dictionary = progress.modules.fleet_shards(rules.tier, rules.wave)
+		_show_banner("%s beaten%s" % [kind.capitalize(), "!" if found.is_empty() else ": +%d %s shards" % [found["shards"], GameSettings.TOWER_MODULE_KINDS[found["kind"]]["name"]]])
+	_find(progress.modules.drop(rules.tier, rules.wave, 1.0 if fleet else GameSettings.TOWER_DROP_SHARE, 0.0, fleet))
 	if not fleet and rules.has_mastery("deep_pockets"):
 		_find(progress.modules.scavenge(rules.tier, rules.mastery("deep_pockets")))
 	if fleet and not rules.over:
@@ -680,10 +701,92 @@ func _buy(index: int) -> void:
 
 
 func _buy_part(id: String, part: String) -> void:
+	if progress.part_level(id, part) >= GameSettings.tower_ultimate_max(id, part):
+		return
+	spend("stones", GameSettings.tower_ultimate_cost(id, part, progress.part_level(id, part)), _buy_part_now.bind(id, part))
+
+
+func _buy_part_now(id: String, part: String) -> void:
 	if progress.buy_part(id, part):
 		Sound.play("upgrade_ding")
 		_empty_field()
 	_refresh()
+
+
+# --- Asking first ---
+
+func ask(title: String, text: String, yes: String, action: Callable) -> void:
+	_ask_then = action
+	_ask_from = get_viewport().gui_get_focus_owner()
+	ask_box.get_node("%Title").text = title
+	ask_box.get_node("%Text").text = text
+	ask_box.get_node("%Yes").text = yes
+	ask_box.show()
+	ask_box.get_node("%Cancel").grab_focus.call_deferred()
+
+
+## Does it at once, unless it's a big purchase and Settings says to ask.
+## `money` is gems or stones.
+func spend(money: String, price: int, action: Callable) -> void:
+	var held: int = progress.gems if money == "gems" else progress.stones
+	if price < GameSettings.TOWER_ASK_FROM[money] or price > held or str(Prefs.get_value(GameSettings.TOWER_ASK_KEY, true)) != "true":
+		action.call() # which says so if there isn't enough
+		return
+	ask("Spend %s %s?" % [GameSettings.tower_number(price), money], "You have %s, and will have %s left.\nYou can stop this question in Settings, under Display." % [GameSettings.tower_number(held), GameSettings.tower_number(held - price)], "Spend", action)
+
+
+func _ask_yes() -> void:
+	var action := _ask_then
+	_close_ask()
+	action.call()
+
+
+func _close_ask() -> void:
+	ask_box.hide()
+	_ask_then = Callable()
+	if is_instance_valid(_ask_from) and _ask_from.is_visible_in_tree():
+		_ask_from.grab_focus.call_deferred()
+
+
+# --- Gems on the field ---
+
+## The floating gem, the gem gift, or both.
+func _collect_gems() -> void:
+	if state != State.PLAYING:
+		return
+	var got := 0
+	if gift_button.visible and progress.claim_gift():
+		got += GameSettings.TOWER_GIFT_GEMS
+	if block_button.visible:
+		got += _press_block()
+	_say_gems(got)
+
+
+func _press_block() -> int:
+	progress.press_block()
+	progress.count_missions({"block": 1})
+	_blocks += 1
+	_block_wave = rules.wave
+	return GameSettings.TOWER_BLOCK_GEMS
+
+
+func _say_gems(got: int) -> void:
+	if got == 0:
+		return
+	Sound.play("upgrade_ding")
+	_show_banner("+%d gems" % got)
+	_save_run() # so they can't be had twice
+	_focus_upgrades.call_deferred()
+	_refresh()
+
+
+func _refresh_gems() -> void:
+	gift_button.visible = state in [State.PLAYING, State.PAUSED] and progress.gift["ready"] > 0
+	gift_button.get_meta("count").text = "×%d" % progress.gift["ready"] if progress.gift["ready"] > 1 else ""
+	block_button.visible = state in [State.PLAYING, State.PAUSED] and progress.block_due(rules.wave, _blocks, _block_wave)
+	if block_button.visible: # it drifts round the field
+		var middle := Vector2(TowerUI.WIDTH / 2.0, field.size.y * 0.46)
+		block_button.position = middle + Vector2(cos(_block_time * 0.25) * 190.0, sin(_block_time * 0.25) * field.size.y * 0.16) - block_button.size / 2.0
 
 
 func _toggle_weapon(id: String) -> void:
@@ -801,6 +904,10 @@ func _offer_weapons() -> void:
 
 
 func _pick_weapon(index: int) -> void:
+	spend("stones", progress.weapon_cost(), _pick_weapon_now.bind(index))
+
+
+func _pick_weapon_now(index: int) -> void:
 	var id: String = progress.offer_weapons()[index]
 	if not progress.buy_weapon(id):
 		weapon_box.get_node("%Text").text = "You need %s stones for one, and have %s." % [GameSettings.tower_number(progress.weapon_cost()), GameSettings.tower_number(progress.stones)]
@@ -822,6 +929,11 @@ func _close_weapon_box() -> void:
 func _input(event: InputEvent) -> void:
 	if menu.settings_open():
 		return # the Settings window handles its own keys
+	if ask_box.visible:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			_close_ask()
+		return
 	var asks: bool = event.is_action_pressed("item_options") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_T)
 	if tip_box.visible:
 		if asks or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
@@ -901,6 +1013,8 @@ func _input(event: InputEvent) -> void:
 			_use_card("nuke")
 		elif event.physical_keycode == KEY_J:
 			_barrage()
+		elif event.physical_keycode == KEY_K:
+			_collect_gems()
 		elif event.physical_keycode == KEY_BRACKETLEFT:
 			_shift_orbs(-1)
 		elif event.physical_keycode == KEY_BRACKETRIGHT:
@@ -1002,6 +1116,7 @@ func _refresh_run() -> void:
 	for card: String in card_buttons:
 		card_buttons[card].visible = state in [State.PLAYING, State.PAUSED] and rules.can_use(card)
 	barrage_button.visible = state in [State.PLAYING, State.PAUSED] and rules.weapons.can_barrage(rules)
+	_refresh_gems()
 	orb_row.visible = state in [State.PLAYING, State.PAUSED] and rules.has_adjuster()
 	if orb_row.visible:
 		orb_label.text = "Orbs\n%s" % GameSettings.tower_format(rules.extra_reach(), "range")
@@ -1272,6 +1387,8 @@ func _build_screen() -> void:
 	phone.add_child(new_run_box)
 	_build_weapon_box()
 	_build_perk_box()
+	ask_box = _make_popup("", "", [["Yes", _ask_yes], ["Cancel", _close_ask]])
+	phone.add_child(ask_box)
 
 
 func _add_screen(script: GDScript) -> Control:
@@ -1307,7 +1424,7 @@ func _place_board() -> void:
 ## What the keys do here, shown beside the phone when there's room.
 func _keys_text() -> String:
 	if state in [State.PLAYING, State.PAUSED, State.OVER]:
-		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nJ   Seeker barrage\n[ / ]   move Extra orbs\nH   hide maxed\nEsc or Start   pause"
+		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nJ   Seeker barrage\nK   collect gems\n[ / ]   move Extra orbs\nH   hide maxed\nEsc or Start   pause"
 	if state == State.WORKSHOP:
 		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
 	return "Q / E or LB / RB   change tier\nEsc or B   all games" if state == State.MENU else "Esc or B   back"
@@ -1377,6 +1494,24 @@ func _build_run() -> void:
 	TowerUI.neon(barrage_button, TowerUI.LIME)
 	TowerUI.put_on(barrage_button, TowerIcon.new("seeker", Color.WHITE, 30))
 	uses.add_child(barrage_button)
+	gift_button = _small_button("", "Gem gift (K)\n%d gems, about every %d minutes you play." % [GameSettings.TOWER_GIFT_GEMS, roundi(GameSettings.TOWER_GIFT_TIME / 60.0)], func() -> void:
+		if state == State.PLAYING and progress.claim_gift():
+			_say_gems(GameSettings.TOWER_GIFT_GEMS), "GemGift")
+	gift_button.custom_minimum_size = Vector2(48, 44)
+	TowerUI.neon(gift_button, GEM)
+	TowerUI.put_on(gift_button, TowerIcon.new("gift", GEM, 30))
+	var waiting := _label("", 13, Color.WHITE)
+	waiting.position = Vector2(26, 24)
+	gift_button.add_child(waiting)
+	gift_button.set_meta("count", waiting)
+	uses.add_child(gift_button)
+	block_button = _small_button("", "Floating gem (K)\nPress it for %d gems." % GameSettings.TOWER_BLOCK_GEMS, func() -> void:
+		if state == State.PLAYING:
+			_say_gems(_press_block()), "FloatingGem")
+	block_button.size = Vector2(44, 44)
+	TowerUI.neon(block_button, GEM)
+	TowerUI.put_on(block_button, TowerIcon.new("gem", GEM, 30))
+	phone.add_child(block_button)
 
 	orb_row = HBoxContainer.new()
 	orb_row.add_theme_constant_override("separation", 4)
@@ -1468,7 +1603,7 @@ func _build_run() -> void:
 	wave_bar.size = Vector2(TILE_WIDTH - 20, 10)
 	wave_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wave.add_child(wave_bar)
-	run_parts.append_array([field, money, perk_button, boss_bar, pause, uses, speeds_row, tower, wave])
+	run_parts.append_array([field, money, perk_button, boss_bar, pause, uses, block_button, speeds_row, tower, wave])
 
 
 func _build_weapon_box() -> void:

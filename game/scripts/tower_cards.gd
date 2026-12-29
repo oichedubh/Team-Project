@@ -59,8 +59,11 @@ func open() -> void:
 
 
 func _buy(count: int) -> void:
-	if not game.progress.cards_open():
-		return # the message says why
+	if game.progress.cards_open(): # if not, the message says why
+		game.spend("gems", GameSettings.TOWER_CARD_GEMS * count, _buy_now.bind(count))
+
+
+func _buy_now(count: int) -> void:
 	var found: Array[Dictionary] = game.progress.buy_cards(count)
 	if found.is_empty():
 		message.text = "Every card is at its top level." if game.progress.card_chances().is_empty() else "Not enough gems. Overlords and milestones give them."
@@ -119,6 +122,11 @@ func _equip() -> void:
 
 func _master() -> void:
 	var id: String = card_box.get_meta("card")
+	if game.progress.mastery_problem(id) == "":
+		game.spend("stones", GameSettings.TOWER_MASTERY[id], _master_now.bind(id))
+
+
+func _master_now(id: String) -> void:
 	if game.progress.master(id):
 		Sound.play("away_fanfare")
 		message.text = "%s is mastered. The Lab can make it stronger." % GameSettings.TOWER_CARDS[id]["name"]
@@ -234,6 +242,10 @@ func close_rename() -> void:
 
 
 func _buy_slot() -> void:
+	game.spend("gems", game.progress.card_slot_cost(), _buy_slot_now)
+
+
+func _buy_slot_now() -> void:
 	if game.progress.buy_card_slot():
 		refresh()
 	else:

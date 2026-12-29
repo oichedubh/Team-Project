@@ -17,6 +17,7 @@ var sections := {} # section -> heading, open (its button) and grid
 var buttons := {} # upgrade id -> its tile
 var list: ScrollContainer
 var back_button: Button
+var respec_button: Button
 
 var box: Control # about one upgrade
 var box_facts: Label
@@ -178,9 +179,27 @@ func _keys(count: int) -> String:
 	return "%s key%s" % [GameSettings.tower_number(count), "" if count == 1 else "s"]
 
 
+func _ask_respec() -> void:
+	if not game.progress.saved_run.is_empty():
+		game._show_banner("Finish your run first")
+	elif game.progress.can_respec():
+		game.ask("Start the Vault again?", "You get back every key you've spent. All your Vault upgrades go, and its sections close, until you buy them again.\n\nThis works only once, ever.", "Get my keys back", _respec)
+
+
+func _respec() -> void:
+	if game.progress.respec_vault():
+		Sound.play("away_fanfare")
+		game._empty_field()
+		game._show_banner("You have %s to spend" % _keys(game.progress.keys()))
+	refresh()
+	tabs[tab].grab_focus.call_deferred()
+
+
 func refresh() -> void:
 	var progress: TowerProgress = game.progress
 	game.fill_header(header)
+	respec_button.visible = not progress.respec_used
+	respec_button.modulate.a = 1.0 if progress.can_respec() else 0.45
 	keys_label.text = GameSettings.tower_number(progress.keys())
 	for id: String in tabs:
 		TowerUI.neon_if_new(tabs[id], TowerUI.LIME if id == tab else TowerUI.BLUE, 1.0 if id == tab else 0.6)
@@ -260,6 +279,11 @@ func _build() -> void:
 		if small:
 			grid.columns = 3
 		grid.add_child(button)
+
+	respec_button = game._small_button("Get all your keys back (works once)", "Undoes everything in the Vault, so you can choose again", _ask_respec, "Respec")
+	respec_button.custom_minimum_size = Vector2(0, 50)
+	TowerUI.neon(respec_button, TowerUI.PINK, 0.7)
+	column.add_child(respec_button)
 
 	box = game._make_popup("", "", [["Buy", _buy]], close_box)
 	add_child(box)

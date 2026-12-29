@@ -335,10 +335,12 @@ func barrage(rules: TowerRules) -> bool:
 	return true
 
 
-## `critical` can come from the Ultimate crit card.
-func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event]) -> void:
+## `critical` can come from the Ultimate crit card. `mission` counts it if it beats the enemy.
+func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event], mission := "") -> void:
 	var critical := rules.cards.has("ultimate_crit") and rules._rng.randf() < rules.card_value("ultimate_crit") + rules.mastery("ultimate_crit")
 	rules._damage_enemy(enemy, strike * light(rules, enemy) * (rules.value("crit_factor") if critical else 1.0), critical, events)
+	if mission != "" and enemy["health"] <= 0.0:
+		rules._note(mission)
 
 
 ## Slow charge adds damage for each second of `charge`, and Charge jump more
@@ -354,7 +356,7 @@ func _blast(rules: TowerRules, at: Vector2, charge: float, events: Array[TowerRu
 			caught.append(enemy)
 			var hits: int = enemy.get("mine_hits", 0)
 			enemy["mine_hits"] = hits + 1
-			_hit(rules, enemy, strike * (1.0 + growth * (charge + rules.lab_amount("spark_jump") * hits)), events)
+			_hit(rules, enemy, strike * (1.0 + growth * (charge + rules.lab_amount("spark_jump") * hits)), events, "spark_mine")
 			if int(rules.labs.get("spark_stun", 0)) > 0:
 				enemy["held"] = maxf(enemy.get("held", 0.0), GameSettings.TOWER_MINE_HOLD * (0.5 if rules._group(enemy) == "fleet" else 1.0))
 	return caught
@@ -387,7 +389,7 @@ func _seeker_hit(rules: TowerRules, seeker: Dictionary, events: Array[TowerRules
 	just_pops.append({"pos": seeker["pos"], "size": maxf(12.0, reach)})
 	for enemy: Dictionary in rules.enemies.duplicate():
 		if is_same(enemy, target) or reach > 0.0 and enemy["pos"].distance_to(seeker["pos"]) <= reach + enemy["size"]:
-			_hit(rules, enemy, seeker["damage"] * (1.0 + amplify * enemy.get("seekers", 0)), events)
+			_hit(rules, enemy, seeker["damage"] * (1.0 + amplify * enemy.get("seekers", 0)), events, "seekers")
 	target["seekers"] = target.get("seekers", 0) + 1
 
 
@@ -469,7 +471,7 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 		var times: float = 1.0 + rules.lab_amount("reaper_amplify") * enemy.get("marks", 0)
 		var spent_by := times * light(rules, enemy) # bonuses make the pool last longer
 		enemy["marked"] = true
-		_hit(rules, enemy, minf(state["pool"] * times, full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events)
+		_hit(rules, enemy, minf(state["pool"] * times, full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events, "reaper")
 		state["pool"] = maxf(0.0, state["pool"] - (full - maxf(0.0, enemy["health"])) / spent_by)
 		if enemy["health"] > 0.0: # it took everything
 			state["pool"] = 0.0
@@ -513,6 +515,8 @@ func _step_mire(rules: TowerRules, delta: float, events: Array[TowerRules.Event]
 		if in_mire(rules, enemy):
 			var before: int = enemy.get("mire_hits", 0) # which also marks it as poisoned
 			enemy["mire_hits"] = before + 1
+			if before == 0:
+				rules._note("mire")
 			_hit(rules, enemy, strike * (growth * before if before > 0 else 1.0) * mire_rend(rules, enemy), events)
 
 
@@ -554,6 +558,7 @@ func _arc_hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array
 		strike *= 1.0 + rules.lab_amount("arc_splitter") * enemy.get("arcs", 0)
 		enemy["arcs"] = enemy.get("arcs", 0) + 1
 	var before: float = enemy["health"]
+	rules._note("arc")
 	_hit(rules, enemy, strike, events)
 	if enemy["health"] > 0.0 and has_plus(rules, "arc") and enemy.get("claps", 0) < GameSettings.TOWER_THUNDERCLAPS and rules._rng.randf() < amount(rules, "arc", "chance"):
 		enemy["claps"] = enemy.get("claps", 0) + 1
@@ -741,6 +746,16 @@ func well_reach(rules: TowerRules) -> float:
 ## Gold rush: what cash and coins from an enemy are multiplied by.
 func rush_on(rules: TowerRules) -> bool:
 	return time_left("goldrush") > 0.0 and is_on(rules, "goldrush")
+
+
+## Counts a beaten enemy for the missions about weapons.
+func count_kill(rules: TowerRules, enemy: Dictionary) -> void:
+	if rush_on(rules):
+		rules._note("rush")
+	if in_field(rules, enemy):
+		rules._note("slowed")
+	if in_light(rules, enemy):
+		rules._note("lit")
 
 
 ## Counts what an enemy paid during Gold rush, for Gold streak.

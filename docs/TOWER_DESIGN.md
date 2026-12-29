@@ -97,33 +97,59 @@ Anyone who used the Lab or Lab speed research before these rules keeps them.
 
 ## Daily missions
 
-Small jobs that pay coins and gems. From Ciaran's screenshot, with the rest looked up.
+Small jobs that pay coins, gems and, once they're open, keys and module shards. From Ciaran's screenshot and page.
 
-- 2 new missions arrive at 00:00, 08:00 and 16:00 Greenwich time, even while the game is closed. You can hold 8, all different. They stay until you claim them.
-- Each pays 3 gems, and coins by the highest tier you've opened: 25, 100, 1,000, 10,000, 25,000 or 80,000 for tiers 1 to 6. Each tier after that pays 2.5 times the last (our estimate).
-- **Weekly challenge:** every 5th mission you claim opens a box, up to 35. It starts again at 00:00 on Monday, Greenwich time.
+- They start once you've started 3 runs on tier 1. Anyone who had them already keeps them.
+- 2 new missions arrive at 00:00, 08:00 and 16:00, even while the game is closed. You can hold 8, all different. None arrive while you have 8, so after 3 days away they're full. They stay until you claim them.
+- **Weekly challenge:** every 5th mission you claim opens a box, up to 35. It starts again at 00:00 on Monday.
+- **The clock:** missions, the week, the Medal shop's prices and daily gems all go by the clock of the player's own computer or phone.
+- Each pays 3 gems, and coins by the highest tier you've opened: 25, 100, 1K, 10K, 25K, 80K, 250K, 500K, 1M, 3M, 5M, 8M, 15M, 30M, 75M, 150M, 300M, 500M, 750M, 1.25B, 2B, 10B, 50B and 100B for tiers 1 to 24.
+- **Swapping:** *Swap missions* research (tier 4, wave 30) lets you swap an unfinished mission for one you don't have, for 5 gems. The Vault's Swap missions makes it free, with no research.
 
-| Missions | Coins | Gems | Stones |
-|----------|-------|------|--------|
-| 5 | ×3 | 10 | |
-| 10 | ×4 | 25 | |
-| 15 | ×5 | 35 | |
-| 20 | ×7 | 45 | |
-| 25 | ×10 | 55 | 10 |
-| 30 | ×15 | 65 | 15 |
-| 35 | ×20 | 85 | 20 |
+| Missions | Coins | Gems | Medals | Stones |
+|----------|-------|------|--------|--------|
+| 5 | ×3 | 10 | | |
+| 10 | ×4 | 15 | 10 | |
+| 15 | ×5 | 20 | 15 | |
+| 20 | ×7 | 25 | 20 | |
+| 25 | ×10 | 30 | 25 | 10 |
+| 30 | ×15 | 35 | 30 | 15 |
+| 35 | ×20 | 50 | 35 | 20 |
 
 Coins are that many times what one mission pays.
 
-| Mission | From |
-|---------|------|
-| Buy 1 Workshop upgrade; buy 10 upgrades during runs; beat 35 Darts; survive 30 waves in total | looked up |
-| Catch 4 Overlords with Energy net; beat 150 enemies with Death ray (once you have the card) | looked up |
-| Beat 300 enemies, 20 Brutes, 3 Overlords or 20 Spitters; buy 1 card; start 1 piece of research | our own |
+One of the goals is picked at random.
 
-**Swapped:** medals in the boxes became gems, one for one, because nothing here uses medals. Once modules are open, each mission also pays module shards (see Modules). **Left out:** guild tokens, and missions about skins, tournaments and ads.
+| Mission | Goals | Needs |
+|---------|-------|-------|
+| Beat Overlords | 1, 2, 3, 4, 5 | |
+| Beat Drifters | 50, 75, 100, 150, 200 | |
+| Beat Darts | 20, 35, 50 | tier 2 |
+| Beat Brutes | 20, 35, 50 | tier 3 |
+| Beat Spitters | 2, 4, 6 | tier 4 |
+| Press floating gems | 1, 2, 3 | |
+| Survive waves in total | 30, 50, 70 | |
+| Start a run | 1 | |
+| Critical hits | 100, 150, 200 | tier 4 |
+| Bounce shots | 100, 150, 200 | Bounce shot open |
+| Super critical hits | 10, 20, 30 | Super critical open |
+| Knock back enemies | 40, 60, 80 | Knockback open |
+| Beat enemies with orbs, or with Land mines | 60, 80, 100, 120 | each open |
+| Skip enemy levels | 3, 5, 7, 10 | Enemy level skips open |
+| Buy a Workshop upgrade | 1 | something left to buy |
+| Buy upgrades during runs | 10, 20, 30 | something left to buy |
+| Hit enemies with Storm arc | 25, 40, 60, 80 | that weapon |
+| Beat enemies with Reaper wave, with Spark mines, or in Searchlights | 15, 25, 35, 50 | that weapon |
+| Poison enemies with Mire | 60, 100, 150, 200 | that weapon |
+| Beat enemies with Seekers | 25, 40, 60, 80 | that weapon |
+| Beat enemies during Gold rush, or slowed by Time field | 50, 75, 100, 150 | that weapon |
+| Skip waves | 3, 5, 7, 10 | Wave skip card |
+| Beat enemies with Death ray | 50, 75, 100, 150 | that card |
+| Catch Overlords with Energy net | 1, 2, 3, 4, 5 | that card |
+| Beat enemies in Demon mode | 40, 60, 80, 100 | that card |
+| Buy a card | 1 | a card below its top level |
 
-**Sources:** [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Daily_Missions) and [towerstats.org](https://towerstats.org/guide/events/). The Fandom page Ciaran linked couldn't be opened. The two sites disagree on the gems at 15 and 20 missions (15 and 20, or 20 and 25, before our medal swap); the higher ones are used. The first only gives examples of missions, not a full list.
+**Our own estimates:** a skipped enemy level counts once for attack and once for health. An enemy is poisoned the first time the Mire hurts it. **Left out:** missions about skins and tournaments, and guild tokens. Two old kinds of ours (beat 300 enemies, start research) don't arrive any more, but a save that holds one keeps it.
 
 ## The Store
 
@@ -142,20 +168,53 @@ The three coin packs multiply to ×9. Ciaran wants them at full strength, with n
 
 **Swapped:** the bundle's 375 medals are gems, and the pack that turned off adverts is the Bonus pack, because there are no adverts. **Left out:** the stone packs, which are cut off in the screenshot and whose sizes couldn't be found.
 
+### Medal shop
+
+Medals come from the weekly boxes, 135 a week, and never run out of date. In the Store they buy:
+
+| For | You get |
+|-----|---------|
+| Gems | 150 |
+| Stones | 15 |
+| Module shards, of a kind you pick (once modules are open) | 250 |
+
+The first trade costs 40 medals, then 65, 90, 130, 175, 230, and 380 for each one after. Gems, stones and shards each have their own count, and the four kinds of shards share one. **Our own estimate:** prices start again every other Monday.
+
 ## Money
 
 | Money | Comes from | Buys | After the run |
 |-------|-----------|------|---------------|
-| **Cash** ($) | beating enemies, surviving waves, interest | upgrades for this run | gone |
-| **Coins** | from every enemy and survived waves | permanent upgrades and unlocks in the **Workshop**, research in the **Lab** | kept |
-| **Gems** | 5 from every Overlord, milestones, missions, the Store | **cards**, card slots, more labs, rushing research | kept |
-| **Stones** | the Overlord on every 50th wave (one for each tier), late milestones, weekly boxes, the Holiday bundle | **ultimate weapons** | kept |
+| **Cash** ($) | $80 to start, beating enemies, the end of each wave from wave 2 (Cash / wave, then interest) | upgrades for this run | gone |
+| **Coins** | most enemies, the start of each wave from wave 2, missions, milestones, 50 on your first visit to the Workshop | permanent upgrades and unlocks in the **Workshop**, research in the **Lab** | kept |
+| **Gems** | 5 from every Overlord, gem gifts, floating gems, milestones, missions, the Store | **cards**, card slots, more labs, modules, rushing research, swapping missions | kept |
+| **Stones** | the Overlord on every 50th wave (one for each tier), milestones, weekly boxes, the Medal shop, the Holiday bundle | **ultimate weapons**, card mastery, assist slots | kept |
+| **Medals** | weekly boxes | the **Medal shop** | kept |
+| **Keys** | milestones, missions and weekly boxes | the **Vault** | kept |
+
+- **Cash from an enemy** is its number in the table below × the wave's value × Cash bonus and the rest. The wave's value is $1, and $1 more every 10 waves. From wave 200 it's $20, and $1 more every 20 waves.
+- **Late enemies:** one that's beaten 3 or more waves after it came pays half its coins. The page says "late"; the 3 waves are our own estimate.
+- **A skipped wave** pays Cash / wave, interest and Coins / wave, and 1.1 times what the last wave's enemies paid.
+- **Gem gift:** 6 gems about every 10 minutes you play, at any game speed. One waits at a time (5 with the Vault's Gem stack), and 60 a day at most. In the original these come from adverts. Here there are none.
+- **Floating gem:** press it for 2 gems. The first in a run comes from wave 10, if it's 11 minutes since you last pressed one. After that it takes 30 minutes and 400 waves, up to 10 a run. **Our own estimate:** those minutes go on while the game is closed.
+- **Big purchases ask first:** 200 gems or 100 stones and up. Settings > Display turns that off.
+- 5 gems from every Overlord isn't on Ciaran's page. It's ours, and stays. Daily gems stay at 50, as he asked before (the page says 20).
+
+**How fast stones come in.** Playing 2 hours a day at ×5 is about 7,200 waves a week.
+
+| Tier | From Overlords | Boxes and medals | A week | Top level for all weapon parts (263,502 stones) |
+|------|----------------|------------------|--------|------|
+| 1 | 144 | 67 | 211 | 24 years |
+| 5 | 720 | 67 | 787 | 6 and a half years |
+| 10 | 1,440 | 67 | 1,507 | 3 and a half years |
+| 14 | 2,016 | 67 | 2,083 | 2 and a half years |
+
+That leaves out what's paid once: 750 from the Holiday bundle and 13,605 from all the milestones. Buying the weapons (13,355), their pluses (162,740) and card mastery (27,500) comes on top.
 
 Nothing is for sale for real money. Workshop levels are where every later run starts. They don't make cash prices go up.
 
 ## Enemies
 
-Health, speed, coins, cash and spawn rules are from the enemy table and descriptions Ciaran sent. The names and looks are our own. "×1" means the same as a Drifter; speed 1 is 46 pixels a second. Coins and cash are before bonuses, and every enemy drops its coins.
+Health, speed, coins, cash and spawn rules are from the enemy table and descriptions Ciaran sent. The names and looks are our own. "×1" means the same as a Drifter; speed 1 is 46 pixels a second. Coins and cash are before bonuses, and every enemy but a Drifter drops coins.
 
 ### Normal enemies
 
@@ -163,10 +222,10 @@ Their shares of a wave always add up to 100%. At most 120 are on screen at once.
 
 | Enemy (in the table) | Looks like | From wave | Health | Speed | Coins | Cash | What it does |
 |-------|-----------|-----------|--------|-------|-------|------|--------------|
-| **Drifter** (Basic) | orange square | 1 | ×1 | ×1 | 1 | ×1 | nothing special |
-| **Dart** (Fast) | yellow arrowhead | 3 | ×1 | ×2.1, rising to ×3.9 from wave 750 | 2 | ×1.5 | fast |
-| **Brute** (Tank) | purple hexagon | 6 | ×5 | ×0.6 | 4 | ×3 | slow and tough |
-| **Spitter** (Ranged) | green triangle | 12 | ×1 | ×1.2 | 2 | ×1.5 | stops at a distance and shoots |
+| **Drifter** (Basic) | orange square | 1 | ×1 | ×1 | 0 | ×1 | nothing special |
+| **Dart** (Fast) | yellow arrowhead | 2 | ×1 | ×2.1, rising to ×3.9 from wave 750 | 2 | ×1.5 | fast |
+| **Brute** (Tank) | purple hexagon | 5 | ×5 | ×0.6 | 4 | ×3 | slow and tough |
+| **Spitter** (Ranged) | green triangle | 11 | ×1 | ×1.2 | 2 | ×1.5 | stops at a distance and shoots |
 | **Bulwark** (Protector) | teal shield in a ring | 80, on tier 2 and up | ×0.6 | ×0.4 | 3 | ×1.5 | everything in its ring, itself included, takes 40% less damage and can't be destroyed outright by Extra orb, Death ray or Nuke |
 
 Only one Bulwark comes in a wave, then none for 10 waves (9 from tier 4, 8 from tier 7, 7 from tier 10). At most 10 are on screen.
@@ -217,7 +276,9 @@ Waves 50, 114, 226, 250, 451, 502, 525 and 870 are Ciaran's balance targets. The
 | Wave | Health | Hit | Drifter speed | Dart speed | Drifter / Dart / Brute / Spitter | Enemies |
 |------|--------|-----|---------------|------------|----------------------------------|---------|
 | 1 | 2 | 1 | 1.00 | 2.10 | 100 / 0 / 0 / 0% | 8 |
-| 10 | 22 | 8 | 1.01 | 2.11 | 98 / 1 / 1 / 0% | 10 |
+| 10 | 8 | 3 | 1.01 | 2.11 | 90 / 6 / 4 / 0% | 10 |
+| 20 | 30 | 10 | | | | |
+| 35 | 150 | 35 | | | | |
 | 50 | 477 | 81 | 1.03 | 2.16 | 82 / 8 / 7 / 3% | 17 |
 | 114 | 6,190 | 544 | 1.08 | 2.63 | 74 / 10 / 10 / 6% | 22 |
 | 226 | 84,290 | 3,360 | 1.17 | 3.20 | 69 / 11 / 13 / 7% | 26 |
@@ -227,7 +288,7 @@ Waves 50, 114, 226, 250, 451, 502, 525 and 870 are Ciaran's balance targets. The
 | 525 | 5,514,500 | 45,030 | 1.38 | 4.73 | 62 / 13 / 16 / 9% | 32 |
 | 870 | 179,790,000 | 267,440 | - | - | - | - |
 
-Past wave 870 health and hits rise along a curve to wave 4500, from the tier 24 screenshot. Past wave 525 speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
+The numbers between wave 2 and wave 50 are our own. They're gentler than before, because Drifters don't pay coins any more and a new player would never get past wave 10. Past wave 870 health and hits rise along a curve to wave 4500, from the tier 24 screenshot. Past wave 525 speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
 
 ## The Workshop
 
@@ -610,12 +671,14 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 - Everything costs 72,632 keys: 995 for Harmony (what's in the game), 11,505 for Power and 60,132 for Enemies. With every mission done, that's about 2 years. Harmony takes 1 to 2 weeks, and Power about 4 months more, or less with milestones from higher tiers.
 - Keys are counted from the milestones you've claimed, so ones claimed before there was a Vault pay as well.
 
+**Starting again:** once per save, you can get back every key you've spent. All upgrades go and all sections close, and it asks first. **Our own estimate:** the keys for opening sections come back too.
+
 **Gameplay, open from the start**
 
 | Upgrade | Keys | What it does |
 |---|---|---|
 | **Auto restart** | 20 | Starts a new run by itself when the tower falls. Give up in the pause menu still stops. |
-| **Gem savings** | 10, 20, 40, 60 | Each level keeps one more day of free gems for you, if you miss a day. At the top, 5 days' worth wait in the Store. |
+| **Gem stack** | 10, 20, 40, 60 | Each level lets one more gem gift wait for you, up to 5. |
 | **Damage limit** | 25 | A bolt can't take more than this share of an enemy's full health. It lets orbs and other things finish them. Off during Intro sprint. |
 | **Loadouts** | 20 | Three loadouts. Each remembers which set of cards, modules and perks you use, and switches to all of them at once. |
 | **Perk sets** | 20 | Three more sets of choices on the Perks screen. |
@@ -647,7 +710,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 |---|---|---|
 | **Shatter Rares** | 5 | Turns new Rare modules into shards as soon as you get them. You can't get them back. |
 | **Mission shards** | 10 | Which kind of module shards daily missions pay. |
-| **Swap missions** | 15 | A button on each daily mission swaps it for another, as often as you like. |
+| **Swap missions** | 15 | Swap daily missions for free, with no research needed. |
 | **Cheaper rerolls** | 5, 10, 15, 20, 25, 30, 35, 40 | Each level takes 2.5% off the price of rerolling a module. |
 | **Module sets** | 20 | Three more sets of equipped modules. |
 
@@ -733,7 +796,6 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 - Any limit on Interest still applies.
 
 - **Damage limit** works on bolts, as a share of an enemy's full health. It's set in the Vault, not during a run.
-- **Gem savings** keeps the free daily gems, because there are no ads here.
 - **Automatic Demon mode** and **Nuke** act once a run, because we have no research that recharges them (the page has no numbers for it).
 - Sizes (Gravity well, Mire, Orbs) have a few steps to choose from instead of a slider.
 - Loadouts can't be used during a run.
@@ -811,8 +873,10 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 - **Slots have the levels**, up to 300, for shards of that kind and coins. A module counts only as many as its rarity allows. Restore gives everything back.
 - **Sub-effects:** a common starts with 1, the rest with 2. More open at slot levels 41, 101, 141, 161, 201 and 241. Reroll shards change them; each one you lock makes that dearer (10 up to 3,000). Auto goes on until it gets the effect and rarity you pick.
 - **Merging** raises the rarity, with Ciaran's recipes: a rare as far as Legendary+, an epic as far as Ancestral with 5 stars. It uses up the least useful modules first, never favourites or ones in use, and always asks.
-- **Shattering** turns modules into shards. Research lets you undo a merge for 20 gems.
-- **Where shards come from:** each daily mission, fleets and shattering. Overlords and fleets have a 15% chance of reroll shards, 2% of a common module and 0.5% of a rare one, with a rest of 5 waves. Elites and recovery packages have a quarter of that.
+- **Shattering** turns modules into shards: 1,000 for a natural epic, whatever its rarity now, once you have another of it at its top. Research lets you undo a merge for 20 gems.
+- **Module shards** come from daily missions (3 on tier 2, rising to 105 on tier 24, and up to 50 more with research), shattering, the Medal shop, and fleets: a 20% chance of 5 to 25 of a random kind. **Our own estimate:** fleets leave 10% more for each 1,000 waves past the tier's first fleet.
+- **Reroll shards** come from Overlords, a 15% chance with a rest of 5 waves, by the run's tier; from fleets, an 80% chance of 1,080 up to tier 14, rising to 2,750 on tier 24; and from elites, only with Scavenger.
+- **Modules** come from draws, and from Overlords and fleets: a 2% chance of a common one, with a rest of 5 waves, and 0.5% of a rare one. Elites and recovery packages have a quarter of that.
 - **Two sets** of equipped modules, with Card presets research.
 - **350** at most.
 
@@ -863,6 +927,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Change tier (main menu) | the < and > buttons, or Q / E | LB / RB |
 | Demon mode, Nuke | their buttons, or F and G | d-pad or stick, then A |
 | Perks | the Perks button, or P; then click one, or 1 to 4 | d-pad or stick, then A |
+| Collect the gem gift and the floating gem | press them, or K | d-pad or stick, then A |
 | Hide or show upgrades at their top level (in a run, the Workshop and the Lab; remembered) | the Hide maxed button, or H outside the Lab | d-pad or stick, then A |
 | Draw, equip, merge and reroll modules | click on the Modules screen | d-pad or stick, then A |
 | Wave information | the wave box, or I | d-pad or stick, then A |

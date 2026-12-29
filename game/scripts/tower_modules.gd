@@ -264,12 +264,17 @@ func new_run() -> void:
 
 
 ## What a beaten Overlord or fleet leaves: {"rerolls": n, "module": item}, both
-## optional. Elites and recovery packages leave things less often: `share`.
-func drop(tier: int, wave: int, share := 1.0, more_commons := 0.0) -> Dictionary:
+## optional. Elites and recovery packages leave modules less often (`share`),
+## and no reroll shards.
+func drop(tier: int, wave: int, share := 1.0, more_commons := 0.0, fleet := false) -> Dictionary:
 	var left := {}
 	if not opened:
 		return left
-	if wave - reroll_wave > GameSettings.TOWER_DROP_REST and rng.randf() < GameSettings.TOWER_DROP_REROLL * share:
+	if fleet:
+		if rng.randf() < GameSettings.TOWER_FLEET_REROLLS[0]:
+			left["rerolls"] = GameSettings.tower_fleet_rerolls(tier)
+			rerolls += left["rerolls"]
+	elif share == 1.0 and wave - reroll_wave > GameSettings.TOWER_DROP_REST and rng.randf() < GameSettings.TOWER_DROP_REROLL:
 		reroll_wave = wave
 		left["rerolls"] = GameSettings.TOWER_REROLL_DROPS[tier - 1] + int(labs.get("reroll_shards", 0))
 		rerolls += left["rerolls"]
@@ -295,6 +300,15 @@ func scavenge(tier: int, chance: float) -> Dictionary:
 	var amount: int = GameSettings.TOWER_REROLL_DROPS[tier - 1] + int(labs.get("reroll_shards", 0))
 	rerolls += amount
 	return {"rerolls": amount}
+
+
+## Module shards from a fleet, by chance: {"shards": n, "kind": kind} or nothing.
+func fleet_shards(tier: int, wave: int) -> Dictionary:
+	if not opened or rng.randf() >= GameSettings.TOWER_FLEET_SHARDS[0]:
+		return {}
+	var past := maxi(0, wave - GameSettings.TOWER_FLEET_WAVE + GameSettings.TOWER_FLEET_SOONER * (tier - 1))
+	var amount := roundi(rng.randi_range(GameSettings.TOWER_FLEET_SHARDS[1], GameSettings.TOWER_FLEET_SHARDS[2]) * (1.0 + GameSettings.TOWER_FLEET_SHARDS_MORE * past / 1000.0))
+	return {"shards": amount, "kind": find_shards(amount)}
 
 
 ## Shards of a random kind, or kind number `which`. Returns the kind.
@@ -495,7 +509,7 @@ func shatter_value(item: Dictionary) -> int:
 		return 0
 	var amount := 0
 	if GameSettings.TOWER_MODULES[item["id"]]["rarity"] == "epic":
-		if item["rarity"] == 3 and has_five_stars(item["id"]):
+		if items.any(func(other: Dictionary) -> bool: return other["id"] == item["id"] and other["uid"] != item["uid"] and other["rarity"] == GameSettings.TOWER_MERGE_TOPS["epic"]):
 			amount = GameSettings.TOWER_SHATTER_EPIC
 	elif item["rarity"] < GameSettings.TOWER_SHATTER.size():
 		amount = GameSettings.TOWER_SHATTER[item["rarity"]]

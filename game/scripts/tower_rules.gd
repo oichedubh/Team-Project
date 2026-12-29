@@ -328,8 +328,8 @@ func buy(id: String) -> bool:
 	return true
 
 
-func _note(what: String) -> void:
-	did[what] = did.get(what, 0) + 1
+func _note(what: String, times := 1) -> void:
+	did[what] = did.get(what, 0) + times
 
 
 func _add_level(id: String) -> void:
@@ -623,6 +623,8 @@ func _step_land_mines(delta: float, events: Array[Event]) -> void:
 			_damage_enemy(enemy, mine_strike() * weapons.light(self, enemy), false, events)
 			if enemy["health"] > 0.0:
 				_stun(enemy)
+			else:
+				_note("land_mine")
 
 
 func mine_reach() -> float:
@@ -651,6 +653,7 @@ func _orb_touch(enemy: Dictionary, events: Array[Event]) -> void:
 	enemy["gilded"] = true # for Gilded orbs
 	if _is_simple(enemy):
 		_destroy(enemy, events)
+		_note("orb")
 	elif has_special("leaden_orbit") and _can_touch(enemy, "orb"):
 		var before: float = enemy.get("weight", 0.0)
 		enemy["weight"] = minf(GameSettings.TOWER_ORBIT_MOST, before + special("leaden_orbit") / 100.0)
@@ -1024,8 +1027,11 @@ func _step_wave(delta: float, events: Array[Event]) -> void:
 			if kind == "boss":
 				events.append(Event.BOSS_ARRIVED)
 	if wave_time >= wave_length():
+		var sprinting := is_sprinting()
 		_survived_wave(events)
 		_begin_wave(_next_wave(events))
+		if not sprinting:
+			_pay_coins()
 		events.append(Event.WAVE_STARTED)
 
 
@@ -1078,7 +1084,9 @@ func _next_wave(events: Array[Event]) -> int:
 
 ## What a skipped wave pays.
 func _skip_wave(last_cash: float, last_coins: float, events: Array[Event]) -> void:
-	_pay_wave()
+	_note("wave_skip")
+	_pay_cash()
+	_pay_coins()
 	_skip_levels()
 	cash += last_cash
 	cash_total += last_cash
@@ -1091,7 +1099,7 @@ func _skip_wave(last_cash: float, last_coins: float, events: Array[Event]) -> vo
 func _survived_wave(events: Array[Event]) -> void:
 	events.append(Event.WAVE_SURVIVED)
 	_note("waves")
-	_pay_wave()
+	_pay_cash()
 	_skip_levels()
 	last_free_upgrades.clear()
 	_free_upgrades(events)
@@ -1114,11 +1122,13 @@ func _skip_levels() -> void:
 		skip_attack_part += value("skip_attack")
 		var whole := floori(skip_attack_part + 0.000001)
 		skipped_attack += whole
+		_note("level_skip", whole)
 		skip_attack_part -= whole
 	if is_open("skip_health") or gear["plus"].has("skip_health"):
 		skip_health_part += value("skip_health")
 		var whole := floori(skip_health_part + 0.000001)
 		skipped_health += whole
+		_note("level_skip", whole)
 		skip_health_part -= whole
 
 
@@ -1159,17 +1169,21 @@ func is_interest_full() -> bool:
 	return (cash + value("wave_cash") * value("cash_bonus")) * value("interest") >= most_interest()
 
 
-## The cash, interest and coins for getting past a wave.
-func _pay_wave() -> void:
+## The cash and then the interest for getting to the end of a wave, from wave 2.
+func _pay_cash() -> void:
+	if wave < 2:
+		return
 	var paid := value("wave_cash") * value("cash_bonus")
 	cash += paid
 	var interest := minf(cash * value("interest"), most_interest()) # counts what was just paid
 	cash += interest
-	wave_earned_cash += paid
 	cash_total += paid + interest
-	if not is_sprinting():
-		coins_earned += value("wave_coins") * coin_rate()
-		wave_earned_coins += value("wave_coins") * coin_rate()
+
+
+## The coins for getting to a new wave.
+func _pay_coins() -> void:
+	coins_earned += value("wave_coins") * coin_rate()
+	wave_earned_coins += value("wave_coins") * coin_rate()
 
 
 ## Puts an enemy just outside a random point on the edge of the play area.
@@ -1185,7 +1199,7 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 		"kind": kind, "pos": at, "health": full, "max_health": full,
 		"damage": enemy_damage() * float(info["damage"]),
 		"speed": GameSettings.tower_enemy_speed(kind, wave) * perks.factor("enemy_speed"), "size": float(info["size"]), "stop": float(info["stop"]),
-		"cash": float(info["cash"]) * GameSettings.TOWER_ENEMY_CASH * (1.0 + GameSettings.TOWER_CASH_GROWTH * (wave - 1)),
+		"cash": float(info["cash"]) * GameSettings.tower_enemy_cash(wave), "wave": wave,
 		"hit_timer": 0.0, "incoming": 0.0, "flash": 0.0,
 	}
 	enemy["health"] *= 1.0 + foe(kind, "health")
@@ -1477,6 +1491,9 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 		weapons.count_stolen(self)
 	_note("enemies")
 	_note(enemy["kind"])
+	if demon_time > 0.0:
+		_note("demon")
+	weapons.count_kill(self, enemy)
 	if has_special("trophy_hunter") and _group(enemy) != "normal":
 		trophy_time = special("trophy_hunter")
 	if enemy.get("splits", 0) > 0:
@@ -1514,6 +1531,8 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 		weapons.state["grown"] += 1
 		health += value("health") - full
 	coins *= (1.0 + special("lucky_dip") / 100.0 * free_last_wave)
+	if wave - int(enemy.get("wave", wave)) >= GameSettings.TOWER_LATE_WAVES:
+		coins *= GameSettings.TOWER_LATE_COINS
 	earn(earned, coins)
 	weapons.count_rush(self, enemy, earned, coins)
 	just_killed.append({"pos": enemy["pos"], "kind": enemy["kind"], "cash": earned, "coins": coins, "stones": enemy.get("stones", 0)})
@@ -1579,6 +1598,7 @@ func _bounce(bolt: Dictionary, enemy: Dictionary) -> void:
 			closest = apart
 			next = other
 	if not next.is_empty():
+		_note("bounce")
 		bolt["from"] = bolt["pos"]
 		_aim(bolt, next)
 		bolts.append(bolt)
@@ -1631,12 +1651,17 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 			_destroy(target, events)
 		else:
 			dealt = _damage_enemy(target, dealt, bolt["critical"], events, bolt["super"])
+		if bolt.get("critical", false):
+			_note("crit")
+		if bolt.get("super", false):
+			_note("super")
 		if (is_open("rend_chance") or gear["plus"].has("rend_chance") or power.has("rend_chance")) and _rng.randf() < value("rend_chance"): # it counts from the next hit
 			target["rend"] = target.get("rend", 0.0) + value("rend_factor")
 		if drain_time <= 0.0:
 			heal(dealt * value("life_steal"))
 		weapons.bolt_hit(self, target, events)
 		if target["health"] > 0.0 and _group(target) != "fleet" and target["kind"] != "lancer" and _rng.randf() < value("knockback"):
+			_note("push")
 			var away: Vector2 = target["pos"] - centre()
 			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK * value("knockback_force") \
 				/ (GameSettings.tower_enemy_mass(target["kind"], wave) * _foe_mass(target["kind"]) * target.get("mass", 1.0))
