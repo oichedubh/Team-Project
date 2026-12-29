@@ -12,16 +12,21 @@ var gems := 0 # for cards and card slots
 var stones := 0 # for ultimate weapons
 var unlocks: Array[String] = [] # groups of TOWER_UNLOCKS opened
 var weapon_choices: Array[String] = [] # the ultimate weapons on offer, until one is bought
+var pluses := {} # weapon id -> level of its "plus"
 var ultimates := {} # weapon id -> {part id: level}, for the ones owned
 var tier := 1 # picked on the main menu, for the next run
 var bests: Array[int] = [] # best wave on each tier
 var claimed: Array[int] = [] # the last milestone wave claimed on each tier
 var workshop := {} # upgrade id -> level
 var labs := {} # research id -> level
+var lab_choice := {} # research id -> a lower level to use, for ones with "adjust"
 var research: Array[Dictionary] = [] # running now: id, lab (which slot, from 0), finish (clock time), time (seconds it takes)
 var lab_slots := 1
 var copies := {} # card id -> how many found
 var equipped: Array[String] = []
+var masteries: Array[String] = [] # cards that have been mastered
+var kept_out: Array[String] = [] # upgrades kept out of the free ones, with Hands off
+var card_gift := false # whether the Cards screen has given its gems
 var card_slots := 1
 var presets: Array = [] # sets of equipped cards
 var preset_names: Array[String] = []
@@ -77,14 +82,14 @@ func save() -> void:
 		GameSettings.TOWER_COINS_KEY: coins,
 		GameSettings.TOWER_GEMS_KEY: gems,
 		GameSettings.TOWER_STONES_KEY: stones,
-		GameSettings.TOWER_UNLOCKS_KEY: unlocks,
-		GameSettings.TOWER_ULTIMATES_KEY: ultimates.merged({"version": 2, "choices": weapon_choices}),
+		GameSettings.TOWER_UNLOCKS_KEY: {"open": unlocks, "version": 4},
+		GameSettings.TOWER_ULTIMATES_KEY: ultimates.merged({"version": 2, "choices": weapon_choices, "plus": pluses}),
 		GameSettings.TOWER_BEST_KEY: bests[0],
 		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
 		GameSettings.TOWER_MILESTONES_KEY: claimed,
 		GameSettings.TOWER_WORKSHOP_KEY: workshop.merged({"version": TowerRules.LEVELS_VERSION}),
-		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 2},
-		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names},
+		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 3, "choice": lab_choice},
+		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names, "gift": card_gift, "mastered": masteries, "kept_out": kept_out},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan,
 		GameSettings.TOWER_HIDE_MAXED_KEY: hide_maxed,
@@ -108,14 +113,28 @@ func _load() -> void:
 	gems = maxi(0, int(store.get_value(GameSettings.TOWER_GEMS_KEY, 0)))
 	stones = maxi(0, int(store.get_value(GameSettings.TOWER_STONES_KEY, 0)))
 	var opened: Variant = store.get_value(GameSettings.TOWER_UNLOCKS_KEY, [])
+	# What was open from the start stays open for anyone who had played by then.
+	var from_before := []
+	if bests.max() > 0:
+		if opened is Array:
+			from_before = ["defence", "thorns", "cash", "coins", "free", "interest"]
+		elif int(opened.get("version", 0)) < 3:
+			from_before = ["cash", "coins", "free", "interest"]
+		elif int(opened.get("version", 0)) < 4:
+			from_before = ["coins", "free", "interest"]
+	if opened is Dictionary:
+		opened = opened.get("open", [])
 	for group: String in GameSettings.TOWER_UNLOCKS:
-		if opened is Array and opened.has(group) or group_ids(group).any(func(id: String) -> bool: return workshop[id] > 0):
+		if opened is Array and opened.has(group) or from_before.has(group) or group_ids(group).any(func(id: String) -> bool: return workshop[id] > 0):
 			unlocks.append(group)
 	var weapons := _dictionary(GameSettings.TOWER_ULTIMATES_KEY)
 	for id: String in GameSettings.TOWER_ULTIMATES:
 		if weapons.get(id) is Dictionary:
 			ultimates[id] = _new_weapon(id)
 			_load_levels(ultimates[id], weapons[id], func(part: String) -> int: return GameSettings.tower_ultimate_max(id, part))
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		if GameSettings.TOWER_ULTIMATES[id].has("plus") and weapons.get("plus") is Dictionary and weapons["plus"].has(id):
+			pluses[id] = clampi(int(weapons["plus"][id]), 0, GameSettings.tower_ultimate_max(id, "plus"))
 	if ultimates.has("aegis") and not weapons.has("version"):
 		# From when it started at 31% Block, with 2% a level. Never less than before.
 		var block: float = 0.31 + 0.02 * int(weapons["aegis"].get("block", 0))
@@ -132,7 +151,13 @@ func _load() -> void:
 		# so there are more of them.
 		levels["start_cash"] = int(levels.get("start_cash", 0)) * 4
 		levels["lab_speed"] = ceili(int(levels.get("lab_speed", 0)) * 2.5)
+	if int(lab.get("version", 1)) < 3: # Orb speed had 99 small levels and has 20 now
+		levels["orb_speed"] = ceili(int(levels.get("orb_speed", 0)) / 5.0)
 	_load_levels(labs, levels, func(id: String) -> int: return GameSettings.TOWER_LABS[id]["max"])
+	var chosen: Variant = lab.get("choice", {})
+	for id: String in labs:
+		if chosen is Dictionary and chosen.has(id) and GameSettings.TOWER_LABS[id].has("adjust"):
+			choose_level(id, int(chosen[id]))
 	lab_slots = clampi(int(lab.get("slots", 1)), 1, GameSettings.TOWER_LAB_SLOTS.size())
 	for job: Dictionary in lab.get("research", []):
 		if labs.has(job.get("id")) and research.size() < lab_slots:
@@ -148,6 +173,11 @@ func _load() -> void:
 			var level: int = GameSettings.TOWER_CARD_OLD_COPIES.filter(func(needed: int) -> bool: return copies[id] >= needed).size()
 			if level > 0:
 				copies[id] = mini(GameSettings.TOWER_CARD_COPIES[level - 1] + copies[id] - GameSettings.TOWER_CARD_OLD_COPIES[level - 1], GameSettings.TOWER_CARD_COPIES.back())
+	card_gift = cards.get("gift") == true
+	if cards.get("mastered") is Array:
+		masteries.assign(cards["mastered"].filter(func(id: Variant) -> bool: return GameSettings.TOWER_MASTERY.has(id) and card_level(id) == GameSettings.TOWER_CARD_COPIES.size()))
+	if cards.get("kept_out") is Array:
+		kept_out.assign(cards["kept_out"].filter(func(id: Variant) -> bool: return GameSettings.TOWER_UPGRADES.has(id)))
 	card_slots = clampi(int(cards.get("slots", 1)), 1, GameSettings.TOWER_CARD_SLOTS.size())
 	for id in cards.get("equipped", []):
 		if copies.get(id, 0) > 0 and equipped.size() < card_slots and not equipped.has(id):
@@ -571,14 +601,26 @@ func buy_weapon(id: String) -> bool:
 	return true
 
 
+## Every weapon's "plus" opens once you own them all.
+func plus_open() -> bool:
+	return ultimates.size() == GameSettings.TOWER_ULTIMATES.size()
+
+
+func part_level(id: String, part: String) -> int:
+	return pluses.get(id, 0) if part == "plus" else ultimates[id][part]
+
+
 func buy_part(id: String, part: String) -> bool:
-	if not ultimates.has(id) or ultimates[id][part] >= GameSettings.tower_ultimate_max(id, part):
+	if not ultimates.has(id) or part == "plus" and not plus_open() or part_level(id, part) >= GameSettings.tower_ultimate_max(id, part):
 		return false
-	var price := GameSettings.tower_ultimate_cost(id, part, ultimates[id][part])
+	var price := GameSettings.tower_ultimate_cost(id, part, part_level(id, part))
 	if stones < price:
 		return false
 	stones -= price
-	ultimates[id][part] += 1
+	if part == "plus":
+		pluses[id] = part_level(id, part) + 1
+	else:
+		ultimates[id][part] += 1
 	save()
 	return true
 
@@ -614,9 +656,25 @@ func job_in(lab: int) -> Dictionary:
 func research_open(id: String) -> bool:
 	if labs.get(GameSettings.TOWER_LABS[id].get("needs_lab", ""), 1) == 0 and labs[id] == 0:
 		return false
+	if GameSettings.TOWER_LABS[id].has("needs_plus") and not plus_open() or GameSettings.TOWER_LABS[id].has("needs_mastery") and not masteries.has(GameSettings.TOWER_LABS[id]["needs_mastery"]):
+		return false
 	if GameSettings.TOWER_LABS[id]["group"] == "modules" and not modules.opened:
 		return false
 	return lab_open() and (best(GameSettings.TOWER_LABS[id].get("needs_tier", 1)) >= GameSettings.TOWER_LABS[id].get("needs_wave", 0) or labs[id] > 0)
+
+
+## The level of research a run uses: the one it has reached, or a lower one
+## that the player has set.
+func used_level(id: String) -> int:
+	return mini(labs[id], lab_choice.get(id, labs[id]))
+
+
+## Sets the level to use. The one it has reached means "always the highest".
+func choose_level(id: String, level: int) -> void:
+	if level >= labs[id]:
+		lab_choice.erase(id)
+	else:
+		lab_choice[id] = maxi(0, level)
 
 
 func research_cost(id: String) -> int:
@@ -709,6 +767,23 @@ func equipped_levels() -> Dictionary:
 	return levels
 
 
+## The Cards screen opens after two runs. Anyone who used it before that rule keeps it.
+func cards_open() -> bool:
+	return history.size() >= GameSettings.TOWER_CARD_RUNS or best(1) > GameSettings.TOWER_LAB_WAVE or card_slots > 1 or copies.values().max() > 0
+
+
+## Gems for the first two cards, on the first visit. Returns whether it paid.
+func claim_card_gift() -> bool:
+	if card_gift or not cards_open():
+		return false
+	card_gift = true
+	var new_here: bool = copies.values().max() == 0
+	if new_here:
+		gems += GameSettings.TOWER_CARD_GIFT
+	save()
+	return new_here
+
+
 ## Buys this many random cards with gems. Returns what add_card() says of each,
 ## or an empty list if there aren't enough gems.
 func buy_cards(count: int) -> Array[Dictionary]:
@@ -732,8 +807,8 @@ func card_chances() -> Dictionary:
 	var pools := {}
 	for id: String in GameSettings.TOWER_CARDS:
 		var info: Dictionary = GameSettings.TOWER_CARDS[id]
-		if copies[id] < GameSettings.TOWER_CARD_COPIES.back() and bests.max() >= info.get("needs_wave", 0) \
-				and (not info.has("needs_unlock") or unlocks.has(info["needs_unlock"])) and (not info.has("needs_weapon") or ultimates.has(info["needs_weapon"])):
+		var needed: Array = info.get("needs_milestone", [1, 0])
+		if copies[id] < GameSettings.TOWER_CARD_COPIES.back() and (claimed[needed[0] - 1] >= needed[1] or copies[id] > 0):
 			pools.get_or_add(info["rarity"], []).append(id)
 	var chances := {}
 	var spare := 0.0
@@ -753,6 +828,8 @@ func card_chances() -> Dictionary:
 
 ## A random card. Returns its id and the level it's now at.
 func find_card() -> Dictionary:
+	if copies.values().max() == 0:
+		return add_card(GameSettings.TOWER_FIRST_CARDS[_rng.randi_range(0, 1)])
 	var chances := card_chances()
 	var roll := _rng.randf() * 100.0
 	for id: String in chances:
@@ -858,6 +935,53 @@ func clear_plan(list: String) -> void:
 func add_history(run: Dictionary) -> void:
 	history.push_front(run)
 	history.resize(mini(history.size(), GameSettings.TOWER_HISTORY_LENGTH))
+
+
+# --- Card mastery ---
+
+func mastery_open() -> bool:
+	return claimed[GameSettings.TOWER_MASTERY_MILESTONE[0] - 1] >= GameSettings.TOWER_MASTERY_MILESTONE[1] and _top_cards() >= GameSettings.TOWER_MASTERY_CARDS
+
+
+func _top_cards() -> int:
+	return copies.keys().filter(func(id: String) -> bool: return card_level(id) == GameSettings.TOWER_CARD_COPIES.size()).size()
+
+
+## Why this card can't be mastered now, or "".
+func mastery_problem(id: String) -> String:
+	if not mastery_open():
+		return "Mastery opens once you've claimed tier %d's wave %d milestone and have %d cards at the top level (%d so far)." % (GameSettings.TOWER_MASTERY_MILESTONE + [GameSettings.TOWER_MASTERY_CARDS, _top_cards()])
+	if not saved_run.is_empty():
+		return "Finish your run first."
+	if stones < GameSettings.TOWER_MASTERY[id]:
+		return "You need %d more stones." % (GameSettings.TOWER_MASTERY[id] - stones)
+	return ""
+
+
+func master(id: String) -> bool:
+	if masteries.has(id) or card_level(id) < GameSettings.TOWER_CARD_COPIES.size() or mastery_problem(id) != "":
+		return false
+	stones -= GameSettings.TOWER_MASTERY[id]
+	masteries.append(id)
+	save()
+	return true
+
+
+## How many upgrades Hands off can keep out of the free ones.
+func room_kept_out() -> int:
+	return int(GameSettings.tower_lab_amount("m_free_upgrades", labs["m_free_upgrades"])) if masteries.has("free_upgrades") else 0
+
+
+## Keeps an upgrade out of the free ones, or lets it back in. False if there's no room.
+func keep_out(id: String) -> bool:
+	if kept_out.has(id):
+		kept_out.erase(id)
+	elif kept_out.size() < room_kept_out():
+		kept_out.append(id)
+	else:
+		return false
+	save()
+	return true
 
 
 ## Equips a card, or takes it off if it's on. False if it can't (not found, or no room).

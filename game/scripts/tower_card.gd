@@ -59,7 +59,7 @@ func show_card(card: String, progress: TowerProgress, tick: bool) -> void:
 		var from: int = GameSettings.TOWER_CARD_COPIES[level - 1] if level > 1 else 0
 		footer = "%d/%d" % [progress.copies[card] - from, GameSettings.TOWER_CARD_COPIES[level] - from]
 	else:
-		footer = "Top"
+		footer = "Mastered" if progress.masteries.has(card) else "Top"
 	queue_redraw()
 
 
@@ -71,12 +71,8 @@ func about() -> String:
 		text += " Padlocked: it can't be put on or taken off during a run."
 	if level == 0:
 		text += "\nNot found yet"
-		if info.has("needs_wave"):
-			text += ". Joins the draw at wave %d on any tier" % info["needs_wave"]
-		if info.has("needs_unlock"):
-			text += ". Joins the draw when you unlock Recovery package"
-		if info.has("needs_weapon"):
-			text += ". Joins the draw when you own %s" % GameSettings.TOWER_ULTIMATES[info["needs_weapon"]]["name"]
+		if info.has("needs_milestone"):
+			text += ". Joins the draw when you claim the milestone for wave %d on tier %d" % [info["needs_milestone"][1], info["needs_milestone"][0]]
 		text += "."
 	return text
 

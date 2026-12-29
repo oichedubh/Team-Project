@@ -52,6 +52,21 @@ func _press(id: String) -> void:
 	refresh()
 
 
+## The i on a perk, or Y or T: what it does.
+func _look(id: String) -> void:
+	var info: Dictionary = GameSettings.TOWER_PERKS[id]
+	var perks: TowerPerks = game.rules.perks
+	var words: String = perks.text(game.rules, id, 1)
+	var what := {"small": "%s PERK" % GameSettings.TOWER_PERK_KINDS[info["kind"]]["name"].to_upper(), "title": info["name"], "text": words}
+	if not info.has("tip"): # just a number, so say what of
+		what["text"] = GameSettings.TOWER_PERK_TIPS[id]
+		what["change"] = words if info["most"] == 1 else "%s » %s" % [words, perks.text(game.rules, id, info["most"])]
+	what["facts"] = [["Most in one run", str(info["most"])]]
+	if info.has("weapon") and not game.progress.ultimates.has(info["weapon"]):
+		what["note"] = "Only offered once you own %s." % GameSettings.TOWER_ULTIMATES[info["weapon"]]["name"]
+	game.tip_box.open(what, buttons[id])
+
+
 func _clear() -> void:
 	game.progress.clear_plan(list)
 	refresh()
@@ -130,4 +145,11 @@ func _build() -> void:
 			button.add_theme_font_size_override("font_size", 16)
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			buttons[id] = button
+			var corner := Control.new() # the i, in the top right corner
+			corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			corner.offset_left = -34
+			corner.offset_bottom = 34
+			button.add_child(corner)
+			TowerUI.put_on(game._name_button(corner, _look.bind(id), button), TowerIcon.new("info", Color(1, 1, 1, 0.75), 18))
 			grid.add_child(button)

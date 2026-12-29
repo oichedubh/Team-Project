@@ -282,6 +282,20 @@ func drop(tier: int, wave: int, share := 1.0) -> Dictionary:
 	return left
 
 
+## Gift wrap: a common module, if there's room.
+func gift() -> Dictionary:
+	return {"module": _random_of("common")} if opened and not is_full() else {}
+
+
+## Scavenger: reroll shards from a beaten elite, by chance.
+func scavenge(tier: int, chance: float) -> Dictionary:
+	if not opened or rng.randf() >= chance:
+		return {}
+	var amount: int = GameSettings.TOWER_REROLL_DROPS[tier - 1] + int(labs.get("reroll_shards", 0))
+	rerolls += amount
+	return {"rerolls": amount}
+
+
 ## Shards of a random kind. Returns the kind.
 func find_shards(amount: int) -> String:
 	var kind: String = KINDS[rng.randi_range(0, KINDS.size() - 1)]
@@ -549,7 +563,7 @@ func effects() -> Dictionary:
 			var amount: float = float(info["values"][sub[1]]) * float(info["to"][2])
 			if is_assist(slot):
 				amount *= assist_share(kind, "sub")
-				if sub[0] in ["orbs", "multishot_targets"] or sub[0].ends_with("/quantity"):
+				if sub[0] in ["orbs", "multishot_targets", "bounce_targets"] or sub[0].ends_with("/quantity"):
 					amount = floorf(amount + 0.0001) # there's no such thing as half an orb
 			if info["to"][0] == "times":
 				all["times"][info["to"][1]] = all["times"].get(info["to"][1], 1.0) * (1.0 + amount)

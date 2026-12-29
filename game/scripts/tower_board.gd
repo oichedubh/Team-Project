@@ -34,13 +34,13 @@ var _floats: Array[Dictionary] = [] # pos, text, colour, age
 var _beams: Array[Dictionary] = [] # pos, kind, age
 var _pulses: Array[Dictionary] = [] # pos, age
 var _arcs: Array[Dictionary] = [] # from, to, age
-var _blasts: Array[Dictionary] = [] # pos, age
+var _blasts: Array[Dictionary] = [] # pos, age, size
 var _time := 0.0
 var _hurt := 0.0
+var _near := 1.0 # things are drawn this much bigger when the view is further out
 
 
 func _ready() -> void:
-	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -73,10 +73,14 @@ func add_effects() -> void:
 		if _arcs.size() < EFFECT_LIMIT:
 			_arcs.append({"from": arc["from"], "to": arc["to"], "age": 0.0})
 	for at in rules.weapons.just_blasts:
-		_blasts.append({"pos": at, "age": 0.0})
+		_blasts.append({"pos": at, "age": 0.0, "size": rules.weapons.blast_reach(rules)})
+	for pop in rules.weapons.just_pops:
+		_blasts.append({"pos": pop["pos"], "age": 0.0, "size": pop["size"]})
+	for at in rules.just_blasts:
+		_blasts.append({"pos": at, "age": 0.0, "size": rules.mine_reach()})
 	for hit in rules.just_hit:
 		if hit["critical"]:
-			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.tower_number(hit["damage"]) + "!", CRITICAL)
+			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.tower_number(hit["damage"]) + ("!!" if hit["super"] else "!"), CRITICAL)
 	for kill in rules.just_killed:
 		var colour: Color = ENEMY_COLOURS[kill["kind"]]
 		var count := 24 if kill["kind"] == "boss" else 7
@@ -111,14 +115,16 @@ func clear_effects() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), FLOOR)
+	var wide := rules.arena()
+	_near = sqrt(wide)
+	draw_rect(Rect2(size / 2.0 - size * wide / 2.0, size * wide), FLOOR)
 	for star in _stars:
-		draw_circle(star, 1.2, STAR)
+		draw_circle(size / 2.0 + (star - size / 2.0) * wide, 1.2 * wide, STAR)
 	_draw_weapon_floor()
 	_draw_ring()
 	for bolt in rules.bolts:
 		var colour := CRITICAL if bolt["critical"] else BOLT
-		var back: Vector2 = (rules.centre() - bolt["pos"]).limit_length(14.0)
+		var back: Vector2 = (bolt["from"] - bolt["pos"]).limit_length(14.0)
 		draw_line(bolt["pos"], bolt["pos"] + back, Color(colour, 0.4), 4.0)
 		draw_circle(bolt["pos"], 5.0 if bolt["critical"] else 3.5, colour)
 	for spit in rules.spits:
@@ -129,13 +135,18 @@ func _draw() -> void:
 		var spread: float = pulse["age"] / PIECE_TIME
 		draw_arc(pulse["pos"], GameSettings.TOWER_HERALD_REACH * spread, 0, TAU, 40, Color(ENEMY_COLOURS["herald"], 0.8 * (1.0 - spread)), 3.0, true)
 	for enemy in rules.enemies:
+		_grow_at(enemy["pos"])
 		_draw_enemy(enemy)
+	draw_set_transform(Vector2.ZERO)
 	for beam in _beams:
 		var strength: float = 1.0 - beam["age"] / BEAM_TIME
 		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], 0.35 * strength), 12.0)
 		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], strength), 3.0)
+	_draw_wall()
 	_draw_weapon_shots()
+	_grow_at(rules.centre())
 	_draw_tower()
+	draw_set_transform(Vector2.ZERO)
 	if rules.weapons.is_on(rules, "aegis"):
 		_draw_shell()
 	if rules.is_super():
@@ -148,11 +159,15 @@ func _draw() -> void:
 		var ray_end := rules.centre() + Vector2.from_angle(rules.ray_angle) * rules.value("range")
 		draw_line(rules.centre(), ray_end, Color(HURT, 0.35), GameSettings.TOWER_RAY_WIDTH * 2.0, true)
 		draw_line(rules.centre(), ray_end, Color.WHITE.lerp(HURT, 0.3), GameSettings.TOWER_RAY_WIDTH * 0.6, true)
-	for orb in rules.orb_positions():
-		var turn := (orb - rules.centre()).angle()
-		draw_arc(rules.centre(), GameSettings.TOWER_ORB_REACH, turn - 0.7, turn, 16, Color(ORB, 0.3), 4.0, true)
-		draw_circle(orb, GameSettings.TOWER_ORB_SIZE + 4.0, Color(ORB, 0.25))
-		draw_circle(orb, GameSettings.TOWER_ORB_SIZE, ORB)
+	if rules.shock_shown > 0.0:
+		var spread: float = 1.0 - rules.shock_shown / GameSettings.TOWER_SHOCK_SHOWN
+		draw_arc(rules.centre(), maxf(1.0, rules.shock_reach() * spread), 0, TAU, 72, Color(ORB, 0.8 * (1.0 - spread) + 0.1), 6.0, true)
+	for orb in rules.orbs():
+		var colour: Color = ORB if orb["way"] >= 0 else COIN
+		if orb["way"] != 0:
+			draw_arc(rules.centre(), orb["reach"], orb["angle"] - 0.35 * orb["way"], orb["angle"], 16, Color(colour, 0.3), 4.0, true)
+		draw_circle(orb["pos"], GameSettings.TOWER_ORB_SIZE + 4.0, Color(colour, 0.25))
+		draw_circle(orb["pos"], GameSettings.TOWER_ORB_SIZE, colour)
 	for at in rules.moonlet_positions():
 		draw_circle(at, 8.0, Color(COIN, 0.25))
 		draw_circle(at, 5.0, COIN)
@@ -164,17 +179,42 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	for entry in _floats:
 		var fade: float = clampf(2.0 * (1.0 - entry["age"] / FLOAT_TIME), 0.0, 1.0)
+		_grow_at(entry["pos"])
 		var at: Vector2 = entry["pos"] + Vector2(-50, -24.0 * entry["age"])
 		draw_string_outline(font, at, entry["text"], HORIZONTAL_ALIGNMENT_CENTER, 100, 15, 4, Color(FLOOR, fade))
 		draw_string(font, at, entry["text"], HORIZONTAL_ALIGNMENT_CENTER, 100, 15, Color(entry["colour"], fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Draws what comes next bigger, around this point.
+func _grow_at(at: Vector2) -> void:
+	draw_set_transform(at * (1.0 - _near), 0.0, Vector2.ONE * _near)
 
 
 ## The range ring.
 func _draw_ring() -> void:
 	var reach := rules.value("range")
 	draw_circle(rules.centre(), reach, Color(RING, 0.07))
-	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.25), 6.0, true)
-	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.9), 1.8, true)
+	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.25), 6.0 * _near, true)
+	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.9), 1.8 * _near, true)
+
+
+## The Wall: a ring of stones, with a bright line round it for its health. While
+## it's broken, a faint line shows how far it's rebuilt.
+func _draw_wall() -> void:
+	if not rules.is_open("wall_health"):
+		return
+	var middle := rules.centre()
+	var reach: float = GameSettings.TOWER_WALL_REACH - 4.0
+	if rules.wall_left <= 0.0:
+		var done: float = 1.0 - rules.wall_wait / rules.value("wall_rebuild")
+		draw_arc(middle, reach, 0, TAU, 48, Color(TOWER, 0.12), 2.0, true)
+		draw_arc(middle, reach, -PI / 2, -PI / 2 + TAU * clampf(done, 0.0, 1.0), 48, Color(TOWER, 0.35), 2.0, true)
+		return
+	var left := clampf(rules.wall_left / rules.wall_full(), 0.0, 1.0)
+	for i in 20:
+		draw_arc(middle, reach, TAU * i / 20 + 0.03, TAU * (i + 1) / 20 - 0.03, 4, Color(TOWER.darkened(0.45), 0.95), 8.0, true)
+	draw_arc(middle, reach + 5.0, -PI / 2, -PI / 2 + TAU * left, 48, Color.WHITE if rules.wall_guard > 0.0 else TOWER, 2.5, true)
 
 
 ## The tower from above: an eight-sided keep with corner turrets and a bright core.
@@ -195,12 +235,13 @@ func _draw_tower() -> void:
 func _draw_weapon_floor() -> void:
 	var weapons := rules.weapons
 	var middle := rules.centre()
-	if weapons.time_left("slowfield") > 0.0 and weapons.is_on(rules, "slowfield"):
-		draw_circle(middle, rules.value("range"), Color(ORB, 0.1))
+	if weapons.field_on(rules):
+		var reach := weapons.field_reach(rules)
+		draw_circle(middle, reach, Color(ORB, 0.1))
 		for i in 12: # a clock face
 			var tick := Vector2.from_angle(TAU * i / 12)
-			draw_line(middle + tick * (rules.value("range") - 14.0), middle + tick * rules.value("range"), Color(ORB, 0.7), 3.0, true)
-		draw_line(middle, middle + Vector2.from_angle(_time * 0.6) * rules.value("range") * 0.85, Color(ORB, 0.35), 3.0, true)
+			draw_line(middle + tick * (reach - 14.0), middle + tick * reach, Color(ORB, 0.7), 3.0, true)
+		draw_line(middle, middle + Vector2.from_angle(_time * 0.6) * reach * 0.85, Color(ORB, 0.35), 3.0, true)
 	if weapons.time_left("mire") > 0.0 and weapons.is_on(rules, "mire"):
 		var reach := weapons.mire_reach(rules)
 		draw_circle(middle, reach, Color(MIRE, 0.2))
@@ -220,7 +261,7 @@ func _draw_weapon_floor() -> void:
 		for turn in weapons.light_angles(rules):
 			var beam := PackedVector2Array([middle])
 			for i in 9:
-				beam.append(middle + Vector2.from_angle(turn - half + half * i / 4.0) * 480.0)
+				beam.append(middle + Vector2.from_angle(turn - half + half * i / 4.0) * 480.0 * rules.arena())
 			draw_colored_polygon(beam, Color(CRITICAL, 0.09))
 			draw_line(middle, beam[1], Color(CRITICAL, 0.25), 1.5, true)
 			draw_line(middle, beam[9], Color(CRITICAL, 0.25), 1.5, true)
@@ -229,7 +270,12 @@ func _draw_weapon_floor() -> void:
 ## Missiles, mines, lightning and waves, over the enemies.
 func _draw_weapon_shots() -> void:
 	var weapons := rules.weapons
-	for mine: Vector2 in weapons.state["mines"]:
+	for mine in rules.land_mines:
+		var at: Vector2 = mine["pos"]
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7), at + Vector2(7, 0), at + Vector2(0, 7), at + Vector2(-7, 0)]), CASH.darkened(0.55))
+		draw_circle(at, 2.5 if mine["time"] > 2.0 or fmod(mine["time"], 0.3) > 0.15 else 4.0, CASH)
+	for each: Dictionary in weapons.state["mines"]:
+		var mine := weapons.mine_at(rules, each)
 		draw_circle(mine, 7.0, FLOOR)
 		draw_arc(mine, 7.0, 0, TAU, 14, HURT, 2.0, true)
 		draw_circle(mine, 2.5 + sin(_time * 6.0), HURT)
@@ -240,8 +286,9 @@ func _draw_weapon_shots() -> void:
 	for ring: float in weapons.state["mark_rings"]:
 		draw_arc(rules.centre(), ring, 0, TAU, 64, Color(COIN, 0.6), 2.5, true)
 	if weapons.state["ring"] > 0.0:
-		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, Color(HURT, 0.3), 14.0, true)
-		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, HURT, 4.0, true)
+		var tint := Color("5aa9ff") if weapons.state["stored"] > 1 else HURT # blue when it holds more than one use
+		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, Color(tint, 0.3), 14.0, true)
+		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, tint, 4.0, true)
 	for arc in _arcs:
 		var fade: float = 1.0 - arc["age"] / BEAM_TIME
 		var across: Vector2 = (arc["to"] - arc["from"]).orthogonal().normalized() * 9.0
@@ -251,7 +298,7 @@ func _draw_weapon_shots() -> void:
 			draw_polyline(bolt, Color(ORB, fade), 2.5, true)
 	for blast in _blasts:
 		var spread: float = blast["age"] / BEAM_TIME
-		draw_circle(blast["pos"], GameSettings.TOWER_BLAST * spread, Color(CRITICAL, 0.45 * (1.0 - spread)))
+		draw_circle(blast["pos"], blast["size"] * spread, Color(CRITICAL, 0.45 * (1.0 - spread)))
 
 
 ## The Aegis: two eight-sided shells turning against each other, brighter each
@@ -271,6 +318,9 @@ func _draw_enemy(enemy: Dictionary) -> void:
 	var radius: float = enemy["size"]
 	var colour: Color = Color.WHITE if enemy["flash"] > 0.0 else ENEMY_COLOURS[enemy["kind"]]
 	var facing := (rules.centre() - at).angle()
+	if enemy.has("shocked"): # by Storm arc
+		draw_arc(at, radius + 6.0, _time * 5.0, _time * 5.0 + 1.6, 8, Color("7df0ff"), 2.0, true)
+		draw_arc(at, radius + 6.0, _time * 5.0 + PI, _time * 5.0 + PI + 1.6, 8, Color("7df0ff"), 2.0, true)
 	match enemy["kind"]:
 		"dart":
 			_draw_shape(PackedVector2Array([
@@ -294,8 +344,8 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			for i in 3:
 				_draw_shape(_polygon(at + Vector2.from_angle(_time * 0.4 + TAU * i / 3) * radius * 0.5, radius * 0.3, 3, _time), colour)
 		"bulwark": # a round shield in its field
-			draw_circle(at, GameSettings.TOWER_BULWARK_REACH, Color(colour, 0.08))
-			draw_arc(at, GameSettings.TOWER_BULWARK_REACH, 0, TAU, 48, Color(colour, 0.45), 1.5, true)
+			draw_circle(at, GameSettings.TOWER_BULWARK_REACH / _near, Color(colour, 0.08))
+			draw_arc(at, GameSettings.TOWER_BULWARK_REACH / _near, 0, TAU, 48, Color(colour, 0.45), 1.5, true)
 			_draw_shape(_polygon(at, radius, 10, facing), colour)
 			draw_line(at + Vector2(0, -radius * 0.6).rotated(facing), at + Vector2(0, radius * 0.6).rotated(facing), colour, 3.0, true)
 		"gremlin": # a spiky imp with two eyes

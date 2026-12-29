@@ -1,6 +1,7 @@
 extends Control
 ## The Tower's Lab screen: up to 5 labs, each running one piece of research.
-## Pressing one opens Select research, the list of what can be started.
+## Pressing one opens Select research, the list of what can be started, and
+## pressing something there says what it does before it starts.
 ## Research that isn't open yet is hidden, and Hide maxed hides what's finished.
 ## tower_game.gd makes it and shows it in its LAB state; `game` is that screen,
 ## which also lends its button and box looks.
@@ -56,6 +57,55 @@ func close_box() -> bool:
 	return true
 
 
+## Pressing a piece of research: what it does and costs. Nothing starts until
+## you press Research.
+func _look(id: String) -> void:
+	var progress: TowerProgress = game.progress
+	var info: Dictionary = GameSettings.TOWER_LABS[id]
+	var level: int = progress.labs[id]
+	var what := {"small": "RESEARCH", "title": info["name"], "text": info["tip"], "facts": [["Level", "%d / %d" % [level, info["max"]]]]}
+	if level >= info["max"]:
+		what["change"] = GameSettings.tower_lab_text(id, level)
+		what["note"] = "This is at its top level."
+	else:
+		if info["max"] > 1:
+			what["title"] += " Lv.%d" % (level + 1)
+		what["change"] = _change(id, level)
+		what["price"] = GameSettings.tower_number(progress.research_cost(id))
+		what["time"] = GameSettings.tower_time_text(progress.research_time(id))
+		what["note"] = _problem(id, progress)
+		if not progress.is_researching(id):
+			what["button"] = "Research"
+			what["action"] = _research.bind(id)
+	if info.has("adjust") and level > 0:
+		what["adjust"] = _adjust.bind(id)
+	game.tip_box.open(what, buttons[id])
+
+
+## The - and + in the box: which level a run uses, up to the one reached.
+func _adjust(by: int, id: String) -> String:
+	var progress: TowerProgress = game.progress
+	if not progress.saved_run.is_empty():
+		return "In use: Lv.%d (%s)\nFixed until the run ends" % [progress.used_level(id), GameSettings.tower_lab_text(id, progress.used_level(id))]
+	if by != 0:
+		progress.choose_level(id, progress.used_level(id) + by)
+		progress.save()
+	return "In use: Lv.%d (%s)" % [progress.used_level(id), GameSettings.tower_lab_text(id, progress.used_level(id))]
+
+
+## Why this can't start now, or "".
+func _problem(id: String, progress: TowerProgress) -> String:
+	if progress.is_researching(id):
+		return "A lab is working on this now."
+	if not progress.lab_open():
+		return "Reach wave %d on tier 1 to open the Lab." % GameSettings.TOWER_LAB_WAVE
+	if progress.research.size() >= progress.lab_slots:
+		return "Every lab is busy. Rush one, or wait for it to finish."
+	if progress.coins < progress.research_cost(id):
+		return "You need %s more coins." % GameSettings.tower_number(progress.research_cost(id) - progress.coins)
+	return "" if progress.can_research(id) else "This can't start yet."
+
+
 func _research(id: String) -> void:
 	var progress: TowerProgress = game.progress
 	if progress.start_research(id):
@@ -94,7 +144,7 @@ func refresh() -> void:
 	for id: String in buttons:
 		var open := progress.research_open(id)
 		var shown: bool = open and not (progress.hide_maxed and progress.labs[id] >= GameSettings.TOWER_LABS[id]["max"])
-		locked += int(not open)
+		locked += int(not open and not GameSettings.TOWER_LABS[id].has("needs_mastery"))
 		if shown:
 			showing[GameSettings.TOWER_LABS[id]["group"]] = true
 			_refresh_research(id, progress)
@@ -339,7 +389,7 @@ func _build_list() -> void:
 
 
 func _research_button(id: String) -> Button:
-	var button: Button = game._bare_button(_research.bind(id), id)
+	var button: Button = game._bare_button(_look.bind(id), id)
 	button.custom_minimum_size = Vector2(236, 118)
 	var words := VBoxContainer.new()
 	words.name = "Words"

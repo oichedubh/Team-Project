@@ -15,7 +15,7 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 The game opens here. It shows your coins, gems and stones, a close-up of the tower, and:
 
 - **Milestones** and **Missions**: see below. The buttons say how many are ready to claim.
-- **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop and the Lab × the Coins card × the tier × Store packs).
+- **Total coin bonus**: what every coin you earn is multiplied by (the Coins card × the tier × Store packs × modules). Coins from enemies are multiplied by Coins / kill as well, and in a run the number at the bottom includes it.
 - **Difficulty**: pick a tier, and see your highest wave on it.
 - **Start battle**, or **Resume battle** when a run is saved. **New run** then sits under it, and asks before ending the saved run.
 - Tabs along the bottom for the **Workshop**, **Cards**, **Modules**, **Lab** and **Store**, a cog for **Settings**, and **All games**.
@@ -212,7 +212,7 @@ When they come was looked up on [tower-hub.com](https://www.tower-hub.com/wiki/e
 
 ### Wave table
 
-Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game fills in the waves between them smoothly.
+Waves 50, 114, 226, 250, 451, 502, 525 and 870 are Ciaran's balance targets. The game fills in the waves between them smoothly.
 
 | Wave | Health | Hit | Drifter speed | Dart speed | Drifter / Dart / Brute / Spitter | Enemies |
 |------|--------|-----|---------------|------------|----------------------------------|---------|
@@ -225,19 +225,20 @@ Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game
 | 451 | 2,539,500 | 27,620 | 1.35 | 4.33 | 62 / 13 / 16 / 9% | 32 |
 | 502 | 4,563,500 | 39,250 | 1.37 | 4.70 | 62 / 13 / 16 / 9% | 32 |
 | 525 | 5,514,500 | 45,030 | 1.38 | 4.73 | 62 / 13 / 16 / 9% | 32 |
+| 870 | 179,790,000 | 267,440 | - | - | - | - |
 
-After wave 525 health and hits rise along a curve to wave 4500, from the tier 24 screenshot, and speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
+Past wave 870 health and hits rise along a curve to wave 4500, from the tier 24 screenshot. Past wave 525 speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
 
 ## The Workshop
 
 Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock their group, in order:
 
-- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range (50 coins) and Multishot (400), the chance to shoot 3 at once.
-- **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage (an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance; Overlords lose half as much). Then Life steal (2,000) and Knockback (5,000).
-- **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
+- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range and Damage / metre (50 coins for both), then Multishot chance and Multishot targets (400 for both), then Rapid fire chance and duration (1,500 for both). Rapid fire makes the tower shoot 4 times as fast; each shot can start it, unless it's already going. Then Bounce shot chance, targets and range (10,000 for all three), then Super critical chance and factor (100M for both), then Rend armour chance and factor (500B for both). A multishot shoots at several enemies at once.
+- **Defence:** Health and Health regen. Then Defence % (ignores a share of each hit) and Defence absolute (takes a fixed amount off each hit), 75 coins for both. Then Thorn damage (500): an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance, and Overlords lose half as much. Then Life steal (2,000), then Knockback chance and force (5,000 for both), Orb speed and Orbs (15,000), Shockwave size and frequency (100,000), Land mine chance, damage and radius (400,000), Defy death (1.5M), and Wall health and rebuild (500M).
+- **Utility:** Cash bonus and Cash / wave (40 coins for both), then Coins / kill and Coins / wave (100 for both), then the Free attack, defence and utility upgrades (800 for all three), then Interest / wave (5,000), then Recovery packages (1.5M): a chance after each wave to repair the tower, by how much, and how far past full health. Then Enemy level skips (1B).
 - **Ultimate:** weapons bought with stones: see below.
 
-Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. They match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
+Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. Every Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal, Free upgrade, Interest and Package chance level is from the tables Ciaran sent: values, prices and running totals. His Critical factor table lists every 10th level, and the prices between are worked out so the running totals match to within 0.2% from level 20 on. Its price jumps at levels 101, 111, 121, 131 and 141. His Damage / metre table is the same kind: levels 1 to 79 cost the same as Range, the rest fit his running totals, and prices jump at the start of every ten levels from 101. Super critical factor is worked out the same way, and jumps from level 81. So is Rend armour: its totals match to within 0.6%, and prices jump at levels 41, 81, 121, 161, 201, 241 and 281. His Health, Health regen and Defence absolute tables list level 1 and every 100th level; values, prices and totals all match. Level 1 of Health regen shows as 0 in the table and as 0.04 a second in his screenshot, so we use 0.04. Past level 5,000 the prices of Damage, Health and Health regen jump at the start of each hundred levels, because that is what the running totals add up to. The rest match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
 
 | Upgrade | Levels | Level 1 | Top level | Coins for them all |
 |---------|--------|---------|-----------|--------------------|
@@ -245,32 +246,108 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 | Attack speed | 99 | 1.05 | 5.95 | 3.6M |
 | Critical chance | 79 | 2% | 80% | 1.41M |
 | Critical factor | 150 | ×1.3 | ×16.2 | 259B |
-| Range | 79 | our own scale | ×2 | 1.46M |
-| Multishot | 99 | 0.5% | 49.5% | 4.26M |
+| Range | 79 | 30.5 m | 69.5 m | 1.46M |
+| Damage / metre | 200 | ×0.00079 | ×0.059 | 315.6T |
+| Multishot chance | 99 | 0.5% | 49.5% | 4.26M |
+| Multishot targets | 7 | 3 | 9 | 530K |
+| Rapid fire chance | 85 | 0.4% | 34% | 2.79M |
+| Rapid fire duration | 99 | 0.65 s | 5.55 s | 4.63M |
+| Bounce shot chance | 85 | 0.8% | 68% | 3.23M |
+| Bounce shot targets | 7 | 2 | 8 | 971K |
+| Bounce shot range | 60 | 2.1 m | 8 m | 3.82T |
+| Super critical chance | 100 | 0.2% | 20% | 5.63T |
+| Super critical factor | 120 | ×1.3 | ×13.2 | 214.5T |
+| Rend armour chance, Rend armour factor | 299 | 0.2%, ×0.002 | 30%, ×0.3 | 419q each |
 | Health | 6,000 | 10 | 6.71B | 748T |
 | Health regen | 6,000 | 0.04 | 10.17B | 74.8T |
 | Defence % | 99 | 0.5% | 49.5% | 2.77M |
 | Defence absolute | 5,000 | 1 | 80.21M | 1.23T |
 | Thorn damage | 99 | 1% | 99% | 2.33M |
 | Life steal | 80 | 0.1% | 4.46% | 1.48M |
-| Knockback | 80 | 1% | 80% | 1.6M |
+| Knockback chance | 80 | 1% | 80% | 1.6M |
+| Knockback force | 40 | 0.142 | 6.08 | 184K |
+| Orb speed | 38 | 0.15 | 6.1 turns a minute | 343K |
+| Orbs | 4 | 1 | 4 | 493K |
+| Shockwave size | 35 | 0.05 | 2.35 | 600K |
+| Shockwave frequency | 40 | -0.15 s | 14 s | 974K |
+| Land mine chance | 50 | 0.6% | 30% | 15.5M |
+| Land mine damage | 200 | 10% | 2,100% | 2.45q |
+| Land mine radius | 50 | 0.02 | 1.5 | 77.5B |
+| Defy death | 75 | 0.4% | 30% | 1.72B |
+| Wall health | 1,800 | 0.1% | 200% | 3.21q |
+| Wall rebuild | 300 | -2 s | 600 s | 40.4T |
 | Cash bonus, Cash / wave | 149 | ×1.01, $4 | ×2.49, $596 | 14.82M each |
-| Coin bonus, Coins / wave | 149 | ×1.01, 2 | ×2.49, 150 | 19.47M each |
+| Coins / kill, Coins / wave | 149 | ×1.01, 2 | ×2.49, 150 | 19.47M each |
 | Free upgrades | 99 | 0.5% | 49.5% | 4.05M each |
 | Interest / wave | 99 | 0.06% | 5.94% | 7.36M |
 | Package chance | 60 | 6.4% | 30% | 321M |
 | Package repair | 300 | 14.4% | 134% | 1.33T |
+| Max recovery | 500 | ×1.53 | ×16.50 | 15.77T |
+| Enemy attack and health level skip | 699 | 0.10% | 35% | 123.43Q each |
 
 **Estimated:**
 
 - The websites only list some levels (the first 10 of most upgrades, then every 10th or 100th). The ones between follow a smooth curve.
-- Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends.
-- Every cash price inside a run: no site gives them.
-- Range in our own units.
+- Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends, the total, and the 55 coins for level 2 in Ciaran's screenshots.
+- Cash prices inside a run: no site gives them. Damage, Attack speed, Critical chance, Critical factor, Thorn damage, the three Free upgrades and Interest follow a curve through the prices in Ciaran's screenshots: the first price + rise × (levels bought in the run)^2.82. Its shape comes from six Thorn damage prices ($328 at 34% to $1.37K at 57%). The others only have one price each, and we assume Workshop levels don't count. Every other cash price is still our own guess.
+- Damage / metre between the levels Ciaran listed: a smooth curve up to level 70 that hits every listed value. Its cash price in a run, and the ones for Multishot targets, Rapid fire, Bounce shot, Super criticals, Rend armour, and everything in Defence from Knockback force on, are our own guess.
+- A metre is 4.67 pixels, so the starting 30 m is the same ring as before.
 
-The other game also makes you unlock the first Defence and Utility upgrades. Here they're open from the start.
+Defence %, Defence absolute, Thorn damage and everything in Utility but Recovery packages used to be open from the start, so a save from before that changed keeps them open.
 
-Hover over an upgrade (or stop on it with a controller) to see what it does and its next value.
+**Damage shown** = Workshop × Lab × Damage card × module × perks, plus what Berserker adds, with no rounding on the way. The perk part is (1 + 0.15 × how many) × (1 + Standard perk bonus). Berserker adds at most 7 times the rest, so 8 times in all. **Attack speed** = Workshop × Lab × card, plus module sub-effects. **Damage / metre** makes a bolt hit for damage × (1 + Damage / metre × metres), counting whole metres from the tower to the enemy, rounded down. The Lab multiplies the Workshop value, and module sub-effects add to it. It works on bolts, not ultimate weapons. The formulas are from Ciaran; relics and enhancements aren't in this game.
+
+Press an upgrade's name to see what it does, its value now and next, its level and its top level. Pressing the price buys it. See "What things do" under Screens.
+
+**Bounce shot:** when a bolt first hits, there's a chance that it bounces on to the nearest enemy within Bounce shot range (measured from edge to edge), up to as many times as Bounce shot targets says. It does its full damage each time, never hits the same enemy twice, and follows its target even if that's knocked further away. Knockback always pushes away from the tower, so a bounce can't push an enemy towards it. Ciaran's text doesn't say when the chance is rolled or what damage a bounce does, so those two are our choice. Module sub-effects are from [towerstats.org](https://towerstats.org/guide/modules/).
+
+**Super criticals:** when a shot is critical, there's a chance that it's super critical too. It then does Critical factor × Super critical factor times the damage, and its number shows with two exclamation marks. Research adds to the chance and multiplies the whole factor: 13.2 × 1.80 = ×23.76 at most. That's our reading: only Coins / kill has the formula spelled out, and we use the same one here. Bolts can be super critical; ultimate weapons can't.
+
+**Rend armour:** each bolt that hits has a chance to weaken that enemy's armour for good. Each time adds Rend armour factor to what bolts do to it, so three times at ×0.3 makes them do ×1.9. The most is 8 times (800%), or 15.5 with all the research. It counts from the next hit, which is our choice. Only bolts gain from it, not ultimate weapons, thorns or orbs.
+
+**Defence %** adds up the Workshop (49.5% at most), research (10%), the Extra defence card (11%), the perk (25% with research) and module sub-effects (8%, and as much again from an assist slot). It stops at 98%.
+
+**Thorns** work even when a hit does no damage. Enemies in a Bulwark's field take 60% less from them. A Leech drains instead of hitting, so it takes none until you research Bitter thorns: then 0.5% to 5% of Thorn damage each second. Thorns never bring Life steal.
+
+**Life steal** repairs the tower by a share of the whole damage of each bolt, including Multishot and bounces, and counting any beyond what the enemy had left.
+
+**Knockback** pushes an enemy straight away from the tower, even after a bounce. The push is 45 pixels × Knockback force ÷ the enemy's mass, so a Drifter moves 17 pixels (about 4 m) with no levels and 261 (56 m) at level 40. Fleets and Lancers never move. Prices are from Ciaran's tables. Force is 0.4 + 0.142 × level, as his text says. His rows 1 to 29 go up by 0.15 instead, which would make level 30 weaker than level 29.
+
+| Mass | Drifter, Dart, Spitter | Bulwark | Brute | Overlord | Leech, Splitter, Shard | Lancer | Fleets |
+|---|---|---|---|---|---|---|---|
+| to wave 525 | 1.05 | 2.1 | 5.1 | 13 | 200 | 500 | 1,000 |
+
+These are the same on all seven of Ciaran's screenshots, from wave 50 to 525. His text says enemies get heavier later on. **Our own estimates:** the 45 pixels, and that mass grows by 0.1% of itself a wave after wave 525 (double at wave 1,525).
+
+**Orbs** go clockwise, and destroy any normal enemy they touch, unless a Bulwark protects it. There can be 10: 4 from the Workshop, 2 from perks, 2 from an armour module and 2 from its assist slot. They circle 60 m out, even when Range is less, and half of any Range past 60 m is added to that (**our own estimate**: Ciaran's text only says it's less than all of it). The **Extra orb** card's go the other way at (Orb speed + the card's number) turns a minute, at the edge of Range. Two pieces of research add one more each, and each slows them by 5%. With the **adjuster** researched, - and + (or [ and ]) in a run move them between 60 m, or the edge of Range if that's nearer, and 1.3 times Range, but not while an Overlord is alive. With research, an orb takes up to 2% of an Overlord's full health each time it reaches it.
+
+**Shockwave** pushes everything it reaches away from the tower, except Overlords. It's never more often than every 7 seconds. **Our own estimates:** it reaches Shockwave size × Range, and pushes 15 m whatever an enemy weighs.
+
+**Land mines:** a beaten enemy may leave one where it was ([Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Land_Mine) says they come from kills). It blows up as soon as an enemy is within its radius, or when its time is up, and hits everything within it. Damage is Land mine damage × Damage × (1 + Critical factor × Critical chance) × (1 + Super critical factor × Super critical chance × Critical chance). Research adds to the Workshop's percentage. The perk (×3.5, up to 5) was looked up at [towerstats.org](https://towerstats.org/guide/perks/). **Our own estimates:** a radius of 1 is 10 m, a mine waits 10 seconds before research, and at most 60 lie about at once.
+
+**What saves the tower**, in this order: **Defy death** may ignore a hit that would destroy it. **Energy shield** blocks any hit that would do damage. **Second wind** brings it back. Demon mode and Nuke only work from their buttons, because the other game's research that sets them off by themselves isn't here.
+
+**The Wall** holds enemies back until its health is gone. Its health is a share of the tower's, 300% at most with research. While it's rebuilt it stops nothing, and when it's back it pushes everything inside out. That never takes less than 150 seconds. It only repairs itself with Wall regen research, and only goes past full with Thicker wall as well. Enemies that hit it take no Thorn damage without Wall thorns. A run starts with it up. **Our own estimates**, because neither Ciaran's text nor the websites say: it stands 13 m from the tower, shots stop at it, Defence % and Defence absolute protect it, a Lancer's beam and a Leech's drain go over it, and a Gremlin can't get past it.
+
+**Cash bonus** multiplies the cash enemies drop and Cash / wave, but not Interest. Cash / wave is paid first, so that wave's Interest counts it. Research multiplies the whole value: 2.49 × 2.98 = ×7.42 at most. That's our reading, from the formula for Coins / kill.
+
+**Coins / kill** multiplies coins from enemies. Its value is (Workshop × Lab + module sub-effect) × Coins card × the All coins and Coins or health perks, which is Ciaran's formula without relics and the rest of what this game doesn't have. The tier, Store packs, a Generator's main effect and ultimate weapons multiply it after that, without changing the number shown.
+
+**Coins / wave** is Workshop × Lab (447 at most) plus a module sub-effect, times the total coin bonus and the All coins perk. Coins / kill doesn't change it. That the Coins card does is our reading.
+
+**Free upgrades:** after each wave, each tab has its own chance to raise one of its upgrades by a level, for this run. It only picks from upgrades that are unlocked and not at their top level. Each wave that Wave skip skips gives all three another go. Past 100%, the rest is the chance of a second one, but the most you can reach is 49.5% + 10% (card) + 31.25% (perk) = 90.75%, the same as in Ciaran's text, plus up to 12% from module sub-effects.
+
+**Recovery packages** apply themselves as soon as they appear. They can lift health past full, up to Max recovery; Health regen and Life steal stop at full. Their chance is at most 30% + 4% (research) + 33% (card) + 15% (module sub-effect) = 82%. Ciaran's text says Max recovery starts at ×1.00 with +0.031 a level, but his table fits ×1.50 with +0.03, so we use the table. **Our estimate:** each level of Max recovery research adds 0.01 to it, so ×16.70 at most.
+
+**Enemy level skips** have no luck in them. After each wave, and for each one Wave skip skips, the share is added up, and every whole 100% keeps enemies' attack or health at the same level for one wave. So 50% skips every other wave. The two are separate, and module sub-effects add to them.
+
+**Interest / wave** is a share of the cash you hold after Cash / wave (× Cash bonus) is paid. Research multiplies it, and Cash bonus doesn't. One wave pays $50 at most, or up to $15,000 with Max interest research. The $ at the top turns bright green when the wave would pay the most if it ended now.
+
+**Enemies heat up:** each hit an enemy lands on the tower makes its own next one ×1.04 as hard, with no limit. A Dynamo has ×1.4 instead. A Leech takes a share of full health, so it stays the same.
+
+**A hit on the tower** loses Defence % first, then Defence absolute, as in the health formula Ciaran sent. Its last part, less damage in the Time field, isn't in this game yet.
+
+**Long ranges:** once the ring would reach past the edge, the view moves further out so it always fits, and enemies start further away, just outside it. Range research can be set to any lower level between runs, with - and + in its box. A run in progress keeps its setting. Module Range and Damage / metre use the same metres; a Gravity well's size is its width, on its own scale.
 
 ## Ultimate weapons
 
@@ -283,17 +360,50 @@ Each has 3 parts to upgrade with stones:
 | Weapon | What it does | First to top level |
 |--------|--------------|--------------------|
 | **Storm arc** | A bolt that hits can set off lightning, which leaps to the nearest enemies. | Damage ×2.00 to ×7,961, Strikes 1 to 5, Chance 5% to 27.5% |
-| **Seekers** | Launches missiles that chase enemies and blow up. | Damage ×10.00 to ×3,021, Missiles 5 to 20, Cooldown 3m 0s to 0m 20s |
-| **Reaper wave** | Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies drop half as many coins again. | Damage ×2.00 to ×9,119, Marking waves 1 to 5, Cooldown 5m 0s to 0m 50s |
-| **Time field** | Slows every enemy inside the tower's range. | Duration 5 s to 40 s, Slow 20% to 75%, Cooldown 3m 0s to 1m 0s |
-| **Spark mines** | Lays mines close round the tower. They blow up when touched. | Damage ×10.00 to ×3,021, Mines 3 to 6, Cooldown 3m 20s to 0m 50s |
+| **Seekers** | Launches missiles that chase enemies. | Damage ×10.00 to ×9,219, Missiles 5 to 20, Cooldown 3m 0s to 0m 20s |
+| **Reaper wave** | Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies take far more damage from it, drop ×1.5 coins, and add to your health. | Damage ×2.00 to ×9,119, Marking waves 1 to 5, Cooldown 5m 0s to 0m 50s |
+| **Time field** | Slows every enemy inside the tower's range. A new field replaces the old one. | Duration 5 s to 40 s, Slow 20% to 75%, Cooldown 3m 0s to 1m 0s |
+| **Spark mines** | Lays mines that circle the tower. They blow up when touched and hurt everything near. Mines still there keep their place, and new ones fill the gaps. | Damage ×10.00 to ×9,219, Mines 3 to 6, Cooldown 3m 20s to 0m 50s |
 | **Gold rush** | The tower turns gold, and every enemy it beats pays far more cash and coins. | Bonus ×5.00 to ×21.00, Duration 15 s to 53 s, Cooldown 5m 0s to 1m 40s |
-| **Mire** | A swamp round the tower hurts everything in it. | Damage ×10.00 to ×3,021, Duration 30 s to 100 s, Cooldown 2m 5s to 0m 50s |
-| **Gravity well** | Opens near the tower and drags ordinary enemies in, where they can't attack. | Size 30 m to 70 m, Duration 15 s to 38 s, Cooldown 3m 20s to 0m 50s |
-| **Searchlights** | Lights turn round the tower. Enemies in them take more damage from bolts and weapons. | Bonus ×8.00 to ×43.00, Angle 30° to 90°, Lights 1 to 4 |
+| **Mire** | A swamp round the tower hurts everything in it, more every second, and slows it by 25%. | Damage ×10.00 to ×9,219, Duration 30 s to 100 s, Cooldown 2m 5s to 0m 50s |
+| **Gravity well** | Opens near the tower and drags ordinary enemies in, out of its reach. Spitters can still fire. | Size 30 m to 70 m, Duration 15 s to 38 s, Cooldown 3m 20s to 0m 50s |
+| **Searchlights** | Lights turn round the tower. Enemies in them take more damage from everything that isn't a share of their health. | Bonus ×8.00 to ×50.00, Angle 30° to 90°, Lights 1 to 4 |
 | **Aegis** | Blocks part of every hit. It gets stronger with time, until a hit does damage. | Block 25% to 80%, Amplification 1% to 20%, Cooldown 5m 0s to 0m 50s |
 
-Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor × Critical chance). Ciaran's formula also has super critical hits, which this game doesn't have.
+Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor × Critical chance) × (1 + Super critical factor × Super critical chance × Critical chance).
+
+**A fourth upgrade** opens on a weapon once you own all ten, free at its lowest value:
+
+- **Thunderclap** (Storm arc): each strike has another go at Chance. If it works, it also does ×0.0005 to ×0.006 of the wave's enemy health, up to 100 times to each enemy.
+- **Cover fire** (Seekers): one more Seeker every 13 seconds, down to 2. Both of these have 11 levels, for 12,650 stones: Ciaran's cost table goes on to 14, but gives no values past 11.
+- **Gathering wave** (Reaper wave): each enemy a marking wave hits adds ×3 to ×108 of the weapon's damage to the last wave. 14 levels.
+- **Merry-go-round** (Time field): enemies in the field circle the tower, once every 126 seconds down to 17, and are slowed another 2.5% to 65%. 13 levels, because the table has no value for 14.
+- **Slow charge** (Spark mines): each mine adds ×0.5 to ×50.9 of the weapon's damage every second until it blows up. 14 levels.
+- **Gold streak** (Gold rush): when it ends, pays income × ((1 + 0.03% × (level + 1)) ^ enemies beaten − 1). Only enemies that arrived during it count. If a new rush starts first, the old one pays then. 14 levels.
+- **Rising bog** (Mire): its damage grows by 120% to 1,110% a second instead of 50%. 14 levels.
+- **Last gulp** (Gravity well): when a well closes, everything it's holding takes ×0.05 to ×0.75 of the health of the wave's enemies. Wells also pull faster. 14 levels.
+- **Long beam** (Searchlights): the Bonus grows with distance, by 1% to 15% of Damage / metre for each whole metre to the enemy. 14 levels.
+- The Aegis doesn't have one yet: Ciaran's page mentions it but gives no details.
+
+**Research for Storm arc:** *Storm arc shock* gives each strike a chance (2.5% to 17.5%) to shock an enemy, which then takes ×1.10 to ×1.66 damage from everything. *Weakening arc* makes an enemy hit 10% less hard for each 6% of its health lost to Storm arc, up to 3% a level. *Splitter arc* adds ×1.25 a level of the first hit's damage for each time the same Splitter or Shard has been hit before. The last two had no names in Ciaran's paste, so these are ours. **Our reading:** a shock lasts as long as the enemy does.
+
+**Research for Seekers:** a Seeker only hurts its target until *Seeker explosions*, then others within 3 m, up to 13 m with *Seeker blast size*. *Seeker amplifier* makes the next Seeker to hit the same enemy stronger by ×2.5 to ×38.5 of the basic damage for each hit before it. *Seeker barrage* is a button (J) that launches 20 at once, up to 50, once a run; *Barrage recharge* lets you use it again after 1,500 waves, down to 200. **Our own estimates:** Seekers fizzle out after 5 seconds with nothing to hit, before *Seeker flight time* adds up to 20; a radius of 1 is 10 m, as for Land mines; and the amplifier's numbers are multiples, because the text gives no unit.
+
+**Reaper wave:** the marking waves reach everything on the field. The last wave stays inside the tower's range, goes round again until its damage is spent, and only spends what each enemy's health takes. Damage from a second use is added to what's left, and the ring turns blue. Each marking wave that hit an enemy adds ×5 to what the last wave does to it. Every marked enemy you beat adds 0.05% to your health for the run, up to 500%. *Reaper amplifier* raises the ×5 to ×50, *Reaper health* the limit to 1,250%, and *Reaper coins* the coins to ×2.50. **Estimated:** the starting ×1.50 coins and 500% are worked back from the research tables, and Gathering wave's numbers are multiples of the weapon's damage, because the text gives no unit.
+
+**Research for Time field:** *Time field duration* (up to +30 s, so it can stay on all the time), *Time field range* (up to 60 m past the tower's range), and *Time field shelter*: the tower takes 10% less damage while it's on, after Defence and Flat defence, or up to 25% with *Shelter strength*. **Our reading:** Merry-go-round's slow multiplies with the main one, so together they can pass the 90% limit, and fleets get half of it. A Leech's drain ignores the shelter, as it does every defence.
+
+**Research for Spark mines:** *Spark mine blast* (up to 20 m wider), *Spark mine spin* (up to 16° a second faster), *Spark mine stun* (2.4 s, and half for fleets) and *Charge jump*, which counts a mine as charged for 5 to 50 seconds more for each time the enemy was hit by one before. Charge jump opens with the fourth upgrade, because the page gives no milestone. **Estimated:** the starting blast (about 12 m) and spin (4° a second), and that the page's radius of 1 is 10 m and its speeds are degrees a second.
+
+**Research for Gold rush:** *Gold rush bonus* (up to +3.75, before the perk's ×1.5) and *Gold rush duration* (up to +20 s).
+
+**Mire:** at Damage ×100 an enemy takes ×100, ×150, ×300, ×450 and so on, a step more each second. An enemy the Mire has hurt counts as poisoned until it's beaten, which is what Swamp fever looks for. Research: *Mire size* (up to 12 m further), *Mire stun* (a 5% chance to stop for 1 second on entering, up to 80% and 10 seconds with *Mire stun chance* and *Mire stun time*), and *Mire rend*, which adds 3% to 90% of the Rend armour on an enemy to the Mire's damage. That starts with Drifters, and *Mire rend: more enemies* adds the others in the order on Ciaran's page. **Our reading:** Rising bog replaces the 50%, the count carries on if an enemy leaves and comes back, a new Mire counts as entering again, and fleets stop for half as long. Ours always sits round the tower, so when Duration passes Cooldown it simply never stops: there's no second swamp elsewhere.
+
+**Gravity well:** it opens further out as the range grows, a little faster than the range itself. Research: *Gravity well damage* (0.2% to 2% of an enemy's full health a second, for everything in a well, and Bulwarks can't block it), *Gravity well coins* (×1.50 to ×11.00 for anything beaten in a well), *Second Gravity well* on the other side of the tower, and *Quiet Gravity well*, which stops Spitters firing out of one. With both that research and the Twin wells module there are three. **Estimated:** its distance grows 10% faster than the range, Last gulp's pull is 1.5 times as fast, and the damage reaches Overlords, elites and fleets even though the pull doesn't.
+
+**Searchlights:** *Searchlight Seekers* launches a Seeker every 19 seconds, down to 2, at Seekers' Damage, or ×14 if you don't own Seekers. *Searchlight coins* is ×1.10 to ×3.00 for anything beaten in a light. The stone prices add up to 53,486; the page says 53,236, but its rows don't. **Estimated:** how fast they turn, and Long beam's formula, bonus × (1 + share × Damage / metre × metres). [tower-hub.com](https://www.tower-hub.com/wiki/workshop/damage-per-meter) describes the effect, but we found no formula.
+
+**Aegis:** damage that gets through = hit × (1 − Block) × (1 − Amplification) ^ steps, before Defence (our reading). It takes a step each time its cooldown runs out, and one for each wave that Wave skip skips if it has already taken one in this wave. Fully upgraded and never hurt, it reaches 99.99% after 35 steps, 29 minutes and 10 seconds. **Our reading:** a hit that the defences stop completely doesn't reset it.
 
 - The Aegis starts again from its basic Block when a hit does damage. It never stops more than 99.99% of a hit.
 - Time field slows fleets half as much. Gravity well doesn't pull Overlords, elites or fleets.
@@ -301,7 +411,7 @@ Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor 
 
 The list, the first and top values and the shop's rules are Ciaran's. The steps between and the prices were looked up at [towerstats.org](https://towerstats.org/guide/ultimate-weapons/), [tower-hub.com](https://www.tower-hub.com/wiki/uw/the-dome) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Golden_Tower). The names and looks are our own.
 
-**Estimated:** the last 5 Cooldown prices of Reaper wave (they fit the right total), the Damage prices of Mire and Spark mines (the same as Seekers), one Storm arc value that looked like a misprint, how far and fast each weapon reaches in our units, and the half extra coins from marked enemies. Mire always sits round the tower.
+All the prices are from Ciaran's tables. **Estimated:** how far and fast each weapon reaches in our units.
 
 The first Aegis was a different weapon: a shell that went up for 20 seconds. Anyone who has it keeps it with at least the same Block, and it counts as the first weapon.
 
@@ -322,9 +432,53 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Main | Card presets (from wave 400) | 5 sets of equipped cards to switch between | 1 |
 | Attack | Damage, Attack speed | +0.02 | 100, 99 |
 | Attack | Critical factor | +0.03 | 99 |
-| Attack | Orb speed (tier 3, wave 80) | +0.02 | 99 |
+| Attack | Range (tier 2, wave 30) | +0.02 | 80 |
+| Attack | Damage / metre (tier 3, wave 30) | +0.02 | 99 |
+| Attack | Super critical chance (tier 5, wave 200) | +0.1% | 50 |
+| Attack | Super critical factor (tier 5, wave 200) | +0.02 | 40 |
+| Attack | Rend armour limit (tier 13, wave 10) | +25%, from 800% | 30 |
 | Defence | Health, Health regen, Defence absolute | +0.03 | 100 |
-| Utility | Cash bonus, Cash / wave, Coin bonus, Coins / wave | +0.02 | 99 |
+| Defence | Defence % (tier 5, wave 30) | +0.2% | 50 |
+| Defence | Bitter thorns (tier 2, wave 1,000) | +0.5% of Thorn damage to a draining Leech each second | 10 |
+| Defence | Orb speed (tier 3, wave 80) | +0.1 | 20 |
+| Defence | Orb hits on Overlords (tier 6, wave 750) | +0.2% of full health a hit | 10 |
+| Defence | Extra orb adjuster (tier 6, wave 50) | - and + in a run | 1 |
+| Defence | More Extra orbs (tier 6, wave 80) | +1 | 2 |
+| Defence | Shockwave size (tier 3, wave 50) | +0.05, and can be set lower between runs | 20 |
+| Defence | Land mine decay (tier 6, wave 30) | +0.5 s | 35 |
+| Defence | Land mine damage (tier 6, wave 30) | +10% | 20 |
+| Defence | Wall health (tier 8, wave 10) | +2% | 50 |
+| Defence | Wall rebuild (tier 8, wave 10) | -10 s | 20 |
+| Defence | Wall regen (tier 10, wave 70) | +10% of Health regen | 30 |
+| Defence | Wall thorns (tier 10, wave 70) | +1% of Thorn damage | 20 |
+| Defence | Unbreakable wall (tier 12, wave 10) | +1 s | 10 |
+| Defence | Thicker wall (tier 14, wave 60) | +20% past full | 60 |
+| Utility | Cash bonus, Cash / wave, Coins / kill, Coins / wave | +0.02 | 99 |
+| Utility | Interest (tier 2, wave 80) | +0.02 | 99 |
+| Ultimate | Storm arc shock (tier 7, wave 60), then Shock chance and Shock strength | 2.5% and ×1.10, then +0.5% and +0.04 | 1, 30, 14 |
+| Ultimate | Weakening arc, Splitter arc (tier 16, wave 60) | +3%, +×1.25 | 30 |
+| Ultimate | Seeker flight time, Seeker amplifier (tier 7, wave 30) | +1 s, +×1.5 | 20, 25 |
+| Ultimate | Seeker explosions (tier 7, wave 30), then Seeker blast size | 3 m, then +0.5 m | 1, 20 |
+| Ultimate | Seeker barrage (tier 8, wave 50), then Barrage size | 20 Seekers, then +5 | 1, 6 |
+| Ultimate | Barrage recharge (tier 14, wave 60) | 1,500 waves down to 200 | 7 |
+| Ultimate | Reaper health, Reaper coins, Reaper amplifier (tier 3, wave 250) | +25%, +×0.05, +×1.5 | 30, 20, 30 |
+| Ultimate | Time field duration, Time field range (tier 7, wave 90) | +1 s, +3 m | 30, 20 |
+| Ultimate | Time field shelter (tier 7, wave 90), then Shelter strength | 10%, then +0.5% | 1, 30 |
+| Ultimate | Spark mine blast, Spark mine spin, Spark mine stun (tier 7, wave 40) | +1 m, +0.8° a second, 2.4 s | 20, 20, 1 |
+| Ultimate | Charge jump (all ten weapons) | +5 s | 10 |
+| Ultimate | Gold rush bonus, Gold rush duration (tier 4, wave 200) | +×0.15, +1 s | 25, 20 |
+| Ultimate | Mire size (tier 7, wave 50) | +0.4 m | 30 |
+| Ultimate | Mire stun (tier 7, wave 50), then Mire stun chance and Mire stun time | 5% for 1 s, then +2.5% and +0.3 s | 1, 30, 30 |
+| Ultimate | Mire rend, Mire rend: more enemies (tier 16, wave 50) | +3%, one more kind | 30, 11 |
+| Ultimate | Gravity well damage, Gravity well coins (tier 5, wave 150) | +0.2%, +×0.5 | 10, 20 |
+| Ultimate | Second Gravity well (tier 5, wave 500), Quiet Gravity well (tier 14, wave 20) | opens them | 1 |
+| Ultimate | Searchlight Seekers (tier 3, wave 400), Searchlight coins (tier 7, wave 80) | 1 s sooner, +×0.1 | 18, 20 |
+| Utility | Max interest (tier 2, wave 80) | $50 to $15,000 | 15 |
+| Utility | Package after boss (tier 3, wave 200) | always one after an Overlord's wave | 1 |
+| Utility | Package repair (tier 6, wave 150) | +0.4% | 20 |
+| Utility | Max recovery (tier 6, wave 150) | +0.01 | 20 |
+| Utility | Package chance (tier 6, wave 150) | +0.2% | 20 |
+| Utility | Enemy attack and health level skip (tier 11, wave 200) | +0.1% | 20 |
 
 What a level costs, before any discount or Lab speed:
 
@@ -337,7 +491,7 @@ More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and 
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
-All 100 levels of Damage and all 99 of Lab speed are from Ciaran's tables. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
+All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables, and so are all the levels of Cash bonus, Cash / wave, Coins / kill, Coins / wave, Interest, Max interest, Recovery package, Enemy level skip, the ultimate weapons, and the orb, Shockwave, Land mine and Wall research. Level 18 of Wall thorns was cut short in the paste ("182.B"), so its 182.4B is a guess. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 
@@ -368,30 +522,82 @@ Equip cards on the Cards screen. There are 22 slots. The first is free, and the 
 | **Extra defence** | common | Adds to Defence % | +5% | +11% |
 | **Fortress** | common | Multiplies Defence absolute | ×1.30 | ×2.20 |
 | **Free upgrades** | rare | Adds to all three Free upgrade chances | +4% | +10% |
-| **Extra orb** | rare | An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.6 | 5.1 |
+| **Extra orb** | rare | An orb circles the tower the other way round from the Workshop's, at this many turns a minute plus Orb speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.6 | 5.1 |
 | **Plasma cannon** 🔒 | rare | One big shot at each Overlord, just before it comes into range, takes off this share of its full health | 30% | 54% |
 | **Critical coin** | rare | This share of Drifters carry 1 extra coin | 15% | 33% |
-| **Mine stun** | rare | Spark mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long | 1.4 s | 3.8 s |
+| **Mine stun** | rare | Land mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long | 1.4 s | 3.8 s |
 | **Wave skip** | rare | Chance after a wave to skip the next one. You're paid for it, plus 1.1 times what the last one earned, and it can happen again straight away. Overlord waves aren't skipped | 9% | 19% |
 | **Intro sprint** 🔒 | rare | Jumps ahead 10 waves at a time, up to this wave or your best on this tier. Every wave on the way has an Overlord and pays no coins | Wave 20 | Wave 100 |
 | **Recovery package** | rare | Adds to Package chance | +15% | +33% |
 | **Death ray** | epic | Every 11 seconds, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.3 s | 4.9 s |
 | **Energy net** 🔒 | epic | Holds each Overlord still for this long when it comes into range | 2.5 s | 4.3 s |
 | **Super tower** 🔒 | epic | Multiplies Damage for 15 seconds, after every 30 seconds of rest | ×2.50 | ×5.00 |
-| **Second wind** 🔒 | epic | Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long | 10 s | 40 s |
+| **Second wind** 🔒 | epic | Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long. The Wall is rebuilt too | 10 s | 40 s |
 | **Demon mode** 🔒 | epic | Once a run, press its button (or F): the tower can't be hurt and its bolts do 300 times the damage for this long. Not during Intro sprint | 180 s | 300 s |
 | **Energy shield** 🔒 | epic | Blocks one hit completely, then takes this long to recharge | 20 min | 8 min |
 | **Wave accelerator** 🔒 | epic | Shortens the breather between waves by this much | 30% | 54% |
-| **Berserker** | epic | This share of all the damage the tower has taken this run is added to its own, up to 8 times its Damage | 0.8% | 1.4% |
+| **Berserker** | epic | This share of all the damage the tower has taken this run is added to its own, up to 7 times its Damage (8 in all) | 0.8% | 1.4% |
 | **Ultimate crit** | epic | Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire | 1.00% | 3.00% |
-| **Area of effect** | epic | More damage from Seekers, Spark mines and Mire | 5% | 25% |
+| **Area of effect** | epic | More damage from Seekers, Land mines, Spark mines and Mire | 5% | 25% |
 | **Nuke** 🔒 | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint | 25% | 100% |
 
-Death ray joins the draw at wave 250, Recovery package once its Workshop upgrades are unlocked, and Mine stun once you own Spark mines.
+The Cards screen opens after your first two runs, with 40 gems on the first visit. The first card is always Damage or Attack speed.
+
+Five cards only join the draw once you claim a milestone: Recovery package (tier 2, wave 750), Mine stun (tier 7, wave 250), Nuke (tier 11, wave 10), Ultimate crit (tier 14, wave 50) and Area of effect (tier 20, wave 80). Anyone who already had one keeps it and can still draw it.
 
 The effects, values, 🔒 cards and set rules are from Ciaran's list. The slot prices were looked up at [towerstats.org](https://towerstats.org/guide/cards/) and match his total. **Our own:** what counts as "just before" Overlords come into range for Plasma cannon, and Wave skip never skipping an Overlord.
 
-One card is left out: Cells, because nothing here uses them. Lab research that boosts or recharges cards is left out too.
+One card is left out: Cells, because nothing here uses them. Lab research that boosts or recharges cards is left out too: the page gives no numbers for it.
+
+## Card mastery
+
+A card at level 7 can be mastered for stones, from its box on the Cards screen and between runs only. That adds an effect while the card is equipped, and opens 9 levels of research that make it stronger. Mastery opens once you claim tier 16's wave 100 milestone and have 30 cards at level 7.
+
+| Card | Mastery | Stones | What it does | At first | Top |
+|---|---|---|---|---|---|
+| Damage | **Sharper edge** | 750 | Multiplies Damage again. | ×1.40 | ×5.00 |
+| Attack speed | **Faster still** | 750 | Multiplies Attack speed again. | ×1.03 | ×1.30 |
+| Health | **Thicker walls** | 750 | Multiplies Health again. | ×1.20 | ×3.00 |
+| Health regen | **Quick mortar** | 750 | Multiplies Health regen again. | ×1.40 | ×5.00 |
+| Range | **Long shots** | 750 | Multiplies Damage / metre. | ×1.20 | ×3.00 |
+| Cash | **Scavenger** | 500 | Chance that a beaten elite leaves reroll shards, for modules. | 0.4% | 4% |
+| Coins | **Golden map** | 1,250 | Multiplies all your coins again. | ×1.03 | ×1.30 |
+| Slow aura | **Cold hands** | 1,000 | Enemies wait this much longer between hits. | 5% | 50% |
+| Critical chance | **Weaker spots** | 750 | Adds to Critical chance and Super critical chance, and makes Super critical factor this much bigger. | 1% | 10% |
+| Enemy balance | **Elite company** | 1,000 | Chance that each elite brings another of its kind. | 6% | 60% |
+| Extra defence | **Tougher hide** | 1,000 | Adds to Defence % again. | 0.7% | 7% |
+| Fortress | **Fast masons** | 750 | The Wall is rebuilt this much sooner. | -10 s | -100 s |
+| Free upgrades | **Hands off** | 500 | How many upgrades you can keep out of the free ones. Choose them in the Workshop, with an upgrade's small i. | 1 | 10 |
+| Extra orb | **Gilded orbs** | 750 | What the coins from enemies an orb has touched are multiplied by. | ×1.04 | ×1.40 |
+| Plasma cannon | **Elite hunter** | 1,250 | Plasma cannon also fires once at each elite, for this share of its usual shot. | 5% | 50% |
+| Critical coin | **Double coin** | 1,000 | Chance that a Drifter with an extra coin drops twice as many coins. | 10% | 100% |
+| Wave skip | **Double skip** | 1,000 | Chance that a skipped wave skips one more. | 10% | 55% |
+| Intro sprint | **Long sprint** | 1,250 | Intro sprint goes on for this many times as many waves, still only up to your best. | ×1.80 | ×18.00 |
+| Mine stun | **Seeing stars** | 1,000 | Chance that enemies a Land mine has stunned miss their hits. | 2.5% | 25% |
+| Recovery package | **Gift wrap** | 1,000 | Chance that a recovery package also brings a common module. | 0.4% | 4% |
+| Death ray | **Piercing ray** | 750 | Bulwarks, and what they protect, lose this share of their full health when the ray touches them. | 5% | 50% |
+| Energy net | **Live net** | 750 | What damage to an Overlord is multiplied by while it's in a net, and for 10 seconds after. | ×2.00 | ×20.00 |
+| Super tower | **Super weapons** | 1,000 | Super tower rests for less time, and gives 35% of its bonus to ultimate weapons. | -3 s | -30 s |
+| Second wind | **New lungs** | 1,000 | Multiplies Health regen for 400 waves after Second wind. | ×1.90 | ×10.00 |
+| Demon mode | **Old grudge** | 1,000 | Multiplies Damage for 300 waves after you use Demon mode. | ×1.50 | ×6.00 |
+| Energy shield | **Push back** | 1,000 | Each hit the shield blocks pushes every enemy back by this share of your range, clears shots out of the air and makes Lancers charge up again. | 5% | 50% |
+| Wave accelerator | **Crowded waves** | 1,000 | The mix of enemies in a wave is the one from this many times as far on. | ×1.10 | ×2.00 |
+| Berserker | **Last fury** | 750 | After Defy death saves the tower, Berserker can reach 500 times the Damage for this long. | 30 s | 300 s |
+| Ultimate crit | **Keener weapons** | 750 | Adds to the chance that ultimate weapon hits are critical. | 0.3% | 3.3% |
+| Nuke | **Fallout** | 750 | Enemies hit this much less often for 300 waves after you use Nuke. | 5% | 50% |
+| Area of effect | **Bigger bangs** | 1,000 | Land mines, Seeker explosions and Mire reach this much further. | 2.5% | 25% |
+
+**Research:** all 31 cost the same: 1.10q, 1.30q, 2.00q, 3.40q, 5.60q, 7.70q, 9.10q, 9.80q and 10.00q coins, and take 20 days 20 hours for the first level up to 104 days 4 hours for the last. Everything here is from Ciaran's page.
+
+**Left out:** the Cells mastery (so 27,500 stones in all, not the page's 28,500), and the Flame Bot part of Bigger bangs. We have neither.
+
+**Our reading, where the page doesn't say:**
+- Elite company's extra elites count towards the limit on how many are on the field.
+- Piercing ray hurts each enemy once each time the ray sweeps, and also anything a Bulwark protects, Overlords included.
+- Double skip can't skip an Overlord, like Wave skip itself.
+- Scavenger's shards are as many as an Overlord leaves on that tier.
+- Super weapons multiplies weapon damage by 35% of Super tower's number, so ×1.75 at level 7.
+- Cold hands and Fallout both make the wait between hits longer, and multiply together.
 
 ## Perks
 
@@ -409,12 +615,14 @@ Perks are picked during a run and last until it ends. **Unlock perks** research 
 | Interest | ×1.50 | 5 |
 | Free upgrade chances | +5% | 5 |
 | Defence % | +4% | 5 |
+| Bounce shot targets (once it's unlocked) | +2 | 3 |
 | Waves between perks | -20% | 3 |
-| One more orb (works without the Extra orb card) | +1 | 2 |
+| One more orb (joins the Workshop's, even if there are none) | +1 | 2 |
+| Land mine damage (once it's unlocked) | ×3.50 | 5 |
 | Borrow a weapon: a partly upgraded ultimate weapon you don't own | | 1 |
 | Top game speed | +1.00 | 1 |
 
-Perks that multiply are (1 + step × how many) × (1 + Standard perk bonus). Ones that add are step × how many × (1 + Standard perk bonus). More orbs and Borrow a weapon don't get the bonus.
+Perks that multiply are (1 + step × how many) × (1 + Standard perk bonus). Ones that add are step × how many × (1 + Standard perk bonus). Bounce shot targets, more orbs and Borrow a weapon don't get the bonus.
 
 **Ultimate weapon perks**, one of each, for weapons you own: 4 more Seekers, Mire reaches 1.5 times as far, 1 more Reaper marking wave, a second ring of Spark mines, Gold rush bonus ×1.5, Storm arc damage ×2, Time field +5 s, Gravity well +12 s, Searchlights bonus ×1.5.
 
@@ -452,7 +660,7 @@ Changes to enemies apply to the ones that arrive after you take the perk.
 
 The rules and numbers are Ciaran's. Research prices and times, and what a borrowed weapon has, were looked up at [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Perks) and [towerstats.org](https://towerstats.org/guide/perks/). **Estimated:** how much closer Spitters come (half the distance), the price of the 9th ban, and the times for two levels of Waves required that looked like misprints.
 
-**Left out:** the Land mine damage and Bounce shot perks, because this game has neither. That leaves 71 of the 79.
+All 79 are here.
 
 ## Modules
 
@@ -483,11 +691,11 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Deep ledger | Generator | Damage is multiplied by 12.5 / 25 / 50 / 100% of the number of digits in your cash, when that's more than 1. |
 | Second breath | Generator | A recovery package makes the tower shoot 50% faster for 15 / 20 / 25 / 30 seconds. Then it wears off. |
 | Watchful eye | Core | A Searchlight follows an Overlord in range, and other enemies near it take 2 / 4 / 7 / 15 times the damage from bolts and weapons. |
-| Swamp fever | Core | Hits from enemies in the Mire miss 15 / 20 / 25 / 30% of the time. Half that for Overlords. |
+| Swamp fever | Core | Hits from enemies the Mire has hurt miss 15 / 20 / 25 / 30% of the time. Half that for Overlords. |
 | Static charge | Core | Each Storm arc strike makes an enemy take 5% more damage, up to 5 / 10 / 15 / 20 times over. |
 | Three as one | Core | Reaper wave, Gold rush and Gravity well fire together, once you own all three. Their wait is the average of the three, changed by 20 / 10 / 1 / -10 seconds. |
 | Welcome mat | Core | Fires 1 / 2 / 3 / 4 Spark mines at each Overlord and fleet that comes into range, and at a quarter of elites. |
-| Twin wells | Core | Opens a second Gravity well. Enemies in a well do 60 / 65 / 75 / 90% less damage. |
+| Twin wells | Core | Opens one more Gravity well. Enemies in a well do 60 / 65 / 75 / 90% less damage. |
 
 **Assist slots** open at tier 19, wave 40, for 1,000 stones each. They hold a second module of the same kind, with a different name, at 1% of its main effect and sub-effects. Stones and research raise that. Counts such as orbs are rounded down.
 
@@ -500,9 +708,9 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 - Research prices for each level, where only the total was given. The four "main bonus" ones cost far more in the original (38.35S in all) than this game can count, so ours are 1 to 9Q a level. For the same reason no slot level costs more than 9Q.
 - Shards from missions (10, and 2 more a tier) and fleets (5, and 1 more a tier).
 - The chances for elites and packages, and how much less often an epic comes once you have it at 5 stars (half).
-- Rapid fire is 4 times faster for 0.7 seconds before sub-effects. The reach and timing of moonlets, small orbs, Watchful eye and Second breath are ours too.
+- Rapid fire sub-effects add to the Workshop's chance and duration, and work before those are unlocked. The reach and timing of moonlets, small orbs, Watchful eye and Second breath are ours too.
 
-**Left out:** the Vault, guilds, events, mail, the Guardian and featured banners; sub-effects for bounce shot, super crit, rend armour, shockwave, land mines, the wall and max recovery; and 11 unique effects that need things this game doesn't have.
+**Left out:** the Vault, guilds, events, mail, the Guardian and featured banners; the sub-effect for max recovery; and 11 unique effects. Most need things this game doesn't have. Two could be added now: one that turns some Land mines into Spark mines, and one that strengthens the Wall.
 
 ## Controls
 
@@ -517,6 +725,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Hide or show upgrades at their top level (in a run, the Workshop and the Lab; remembered) | the Hide maxed button, or H outside the Lab | d-pad or stick, then A |
 | Draw, equip, merge and reroll modules | click on the Modules screen | d-pad or stick, then A |
 | Wave information | the wave box, or I | d-pad or stick, then A |
+| What something does (upgrade, ultimate weapon, perk, module) | its name, the i on a perk or module slot, or T | Y |
 | Pause / carry on | Esc, or the menu button | Start (B also works) |
 
 ## Screens
@@ -532,6 +741,7 @@ The whole game is drawn as a tall phone-shaped screen, 540 wide and at least 960
 - **Store**, **Daily missions** and **Perks**: Esc goes back.
 - **Playing**: the field on top, upgrades below, and the money over the field. An Overlord's health shows at the top.
 - **Wave information**: press the wave box, or I, in a run. It lists every enemy's chance, health, attack, speed and mass now, and a second page shows how the run has gone. The game waits while it's open.
+- **What things do**: a box with a name, a plain description, the value now and next, and the level out of the top level. It opens from an upgrade's name, an ultimate weapon's name or picture, the name of one of its parts, and the i on a perk or a module slot. Pressing any research opens one with its price and time too, and nothing starts until you press Research. If you can't start it, the box says why. A run waits while a box is open. Modules and cards have their own boxes.
 - **Paused**: Resume, Cards and Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
 

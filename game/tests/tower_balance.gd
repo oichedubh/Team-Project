@@ -11,9 +11,9 @@ const LONGEST_RUN := 4.6 * 3600.0 # seconds at x1, about wave 474; then it moves
 # How much the player likes each upgrade: it buys the one with the lowest
 # cost divided by this.
 const LIKES := {"damage": 3.0, "attack_speed": 2.5, "health": 2.0, "regen": 1.0, "crit_chance": 1.2, "crit_factor": 1.0,
-	"range": 0.7, "multishot": 1.2, "defence": 1.2, "defence_flat": 1.8, "thorns": 0.8, "life_steal": 0.8, "knockback": 0.6,
+	"range": 0.7, "damage_metre": 1.0, "multishot": 1.2, "multishot_targets": 1.0, "rapid_chance": 1.2, "rapid_time": 1.0, "bounce_chance": 1.2, "bounce_targets": 1.0, "bounce_range": 0.5, "super_chance": 1.0, "super_factor": 1.0, "rend_chance": 1.0, "rend_factor": 1.0, "defence": 1.2, "defence_flat": 1.8, "thorns": 0.8, "life_steal": 0.8, "knockback": 0.6, "knockback_force": 0.5, "orb_speed": 1.0, "orbs": 1.5, "shock_size": 0.4, "shock_time": 0.4, "mine_chance": 0.8, "mine_damage": 0.8, "mine_radius": 0.5, "defy": 0.6, "wall_health": 0.6, "wall_rebuild": 0.3,
 	"cash_bonus": 1.2, "wave_cash": 1.2, "interest": 0.1, "coin_bonus": 0.8, "wave_coins": 0.8,
-	"free_attack": 0.6, "free_defence": 0.6, "free_utility": 0.4, "package_chance": 0.5, "recovery": 0.5}
+	"free_attack": 0.6, "free_defence": 0.6, "free_utility": 0.4, "package_chance": 0.5, "recovery": 0.5, "max_recovery": 0.3, "skip_attack": 0.8, "skip_health": 0.8}
 
 
 func _initialize() -> void:
@@ -74,7 +74,7 @@ func _initialize() -> void:
 
 ## Research first, then room for cards, then the Workshop.
 func _spend_coins(rules: TowerRules, progress: TowerProgress) -> void:
-	for id in ["damage", "health", "attack_speed", "coin_bonus", "defence_flat", "wave_coins", "crit_factor", "cash_bonus", "regen"]:
+	for id in ["damage", "health", "attack_speed", "coin_bonus", "defence_flat", "wave_coins", "crit_factor", "cash_bonus", "regen", "damage_metre"]:
 		if progress.research_cost(id) < progress.coins / 4:
 			progress.start_research(id)
 	if progress.gems >= progress.lab_slot_cost() and progress.lab_slots < 2:

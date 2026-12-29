@@ -26,8 +26,11 @@ const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
 const MODULES_SCRIPT := preload("res://scripts/tower_module_screen.gd")
 const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
 const INFO_SCRIPT := preload("res://scripts/tower_wave_info.gd")
+const TIP_SCRIPT := preload("res://scripts/tower_tip_box.gd")
 const GOLD := Color("ffe08a")
 const CASH := Color("6fe36a")
+const CASH_SIGN := Color("5fa85f") # the $ at the top of a run...
+const CASH_FULL := Color("39ff14") # ...and when interest pays the most it can
 const GEM := Color("f08cf0")
 const STONE := Color("3fe05a")
 const SOFT := Color(0.8, 0.8, 0.94)
@@ -36,7 +39,7 @@ const TAB_COLOURS := {"attack": TowerUI.BLUE, "defence": TowerUI.PINK, "utility"
 const TAB_ICONS := {"attack": "sword", "defence": "shield", "utility": "star", "ultimate": "stone"}
 const LAB_COLOUR := Color("5fe0c0")
 const TAB_NAMES := {"attack": "Attack", "defence": "Defence", "utility": "Utility", "ultimate": "Ultimate"}
-const BUTTON_COUNT := 10 # the Utility tab has the most
+const BUTTON_COUNT := 17 # the Attack tab has the most
 const TILE_WIDTH := (TowerUI.INSIDE - TowerUI.GAP) / 2.0
 const STATUS_HEIGHT := 78.0
 const STRIP_HEIGHT := 44.0
@@ -77,9 +80,11 @@ var tier_note: Label
 var enemy_health_label: Label
 var regen_label: Label
 var coin_label: Label
+var tip_box: Control # what an upgrade, weapon, perk or research does
 var info_box: Control # the waves and numbers of this run
 var board: Control
 var cash_label: Label
+var cash_sign: TowerIcon # bright green when interest pays the most it can
 var coins_label: Label
 var gems_label: Label
 var stones_label: Label
@@ -95,6 +100,9 @@ var tab_heading: Label
 var tab_buttons := {}
 var upgrade_buttons: Array[Button] = []
 var hide_button: Button
+var barrage_button: Button
+var orb_row: HBoxContainer # moves the Extra orb card's orbs, once researched
+var orb_label: Label
 var card_buttons := {} # card id -> its button on the field
 var workshop_card: Control
 var slot_label: Label
@@ -131,9 +139,13 @@ func _ready() -> void:
 	progress = TowerProgress.new(Prefs)
 	rules.workshop = progress.workshop
 	rules.labs = progress.labs
+	rules.lab_choice = progress.lab_choice
 	rules.unlocks = progress.unlocks
 	rules.ultimates = progress.ultimates
+	rules.pluses = progress.pluses
 	rules.packs = progress.packs
+	rules.masteries = progress.masteries
+	rules.kept_out = progress.kept_out
 	rules.perk_plan = progress.perk_plan
 	_go_tall(true)
 	_build_screen()
@@ -320,6 +332,7 @@ func _set_state(new_state: State) -> void:
 	weapon_box.visible = false
 	perk_box.visible = false
 	info_box.visible = false
+	tip_box.hide()
 	perks_screen.visible = state == State.PERKS
 	modules_screen.visible = state == State.MODULES
 	menu.visible = state == State.MENU
@@ -375,7 +388,7 @@ func _resume() -> void:
 func _process(delta: float) -> void:
 	_check_research()
 	_check_missions()
-	if state == State.PAUSED or perk_box.visible or info_box.visible: # these stop the clock
+	if state == State.PAUSED or perk_box.visible or info_box.visible or (tip_box.visible and state == State.PLAYING): # these stop the clock
 		return
 	var game_delta := delta * speed()
 	if state == State.PLAYING:
@@ -397,6 +410,7 @@ func _process(delta: float) -> void:
 				Sound.play("away_fanfare")
 				_show_banner(_banner_after)
 				_banner_after = ""
+	_place_board()
 	board.animate(game_delta if state == State.PLAYING else delta)
 	_refresh()
 
@@ -415,7 +429,8 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		_say_what_opened()
 	if events.has(TowerRules.Event.FREE_UPGRADE):
 		Sound.play("upgrade_ding")
-		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, " and ".join(rules.last_free_upgrades.map(func(id: String) -> String: return GameSettings.TOWER_UPGRADES[id]["name"]))])
+		var names := rules.last_free_upgrades.map(func(id: String) -> String: return GameSettings.TOWER_UPGRADES[id]["name"])
+		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, " and ".join(names) if names.size() < 4 else "upgrades: %d" % names.size()])
 	if events.has(TowerRules.Event.PACKAGE):
 		Sound.play("upgrade_ding")
 		_show_banner("Wave %d   ·   A recovery package repaired the tower" % rules.wave)
@@ -442,6 +457,9 @@ func _react(events: Array[TowerRules.Event]) -> void:
 			_beat_special(kill["kind"])
 	if events.has(TowerRules.Event.PACKAGE):
 		_find(progress.modules.drop(rules.tier, rules.wave, GameSettings.TOWER_DROP_SHARE))
+		while rules.gift_modules > 0:
+			rules.gift_modules -= 1
+			_find(progress.modules.gift())
 	if events.has(TowerRules.Event.GAME_OVER):
 		Sound.play("smoke_poof")
 		_end_run()
@@ -489,6 +507,8 @@ func _beat_special(kind: String) -> void:
 		var found: String = progress.modules.find_shards(amount)
 		_show_banner("%s beaten: +%d %s shards" % [kind.capitalize(), amount, GameSettings.TOWER_MODULE_KINDS[found]["name"]])
 	_find(progress.modules.drop(rules.tier, rules.wave, 1.0 if fleet else GameSettings.TOWER_DROP_SHARE))
+	if not fleet and rules.has_mastery("deep_pockets"):
+		_find(progress.modules.scavenge(rules.tier, rules.mastery("deep_pockets")))
 	if fleet and not rules.over:
 		_save_run()
 
@@ -586,8 +606,8 @@ func tab_items() -> Array:
 			return rules.armoury().keys()
 		var parts := []
 		for id: String in progress.ultimates:
-			for part: String in GameSettings.TOWER_ULTIMATES[id]["parts"]:
-				if not progress.hide_maxed or progress.ultimates[id][part] < GameSettings.tower_ultimate_max(id, part):
+			for part: String in GameSettings.TOWER_ULTIMATES[id]["parts"].keys() + (["plus"] if progress.plus_open() and GameSettings.TOWER_ULTIMATES[id].has("plus") else []):
+				if not progress.hide_maxed or progress.part_level(id, part) < GameSettings.tower_ultimate_max(id, part):
 					parts.append([id, part])
 		return parts
 	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool:
@@ -658,6 +678,13 @@ func _use_card(card: String) -> void:
 	if state == State.PLAYING and rules.use_card(card):
 		Sound.play("boss_war_horn" if card == "demon_mode" else "smoke_poof")
 		board.add_effects()
+		_focus_upgrades.call_deferred()
+	_refresh()
+
+
+func _barrage() -> void:
+	if state == State.PLAYING and rules.weapons.barrage(rules):
+		Sound.play("boss_war_horn")
 		_focus_upgrades.call_deferred()
 	_refresh()
 
@@ -774,6 +801,17 @@ func _close_weapon_box() -> void:
 func _input(event: InputEvent) -> void:
 	if menu.settings_open():
 		return # the Settings window handles its own keys
+	var asks: bool = event.is_action_pressed("item_options") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_T)
+	if tip_box.visible:
+		if asks or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			tip_box.close()
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if asks and focused != null and focused.has_meta("about"): # Y or T: what is this?
+		get_viewport().set_input_as_handled()
+		focused.get_meta("about").call()
+		return
 	if state == State.OVER:
 		if event.is_action_pressed("ui_cancel") and over_box.visible:
 			get_viewport().set_input_as_handled()
@@ -840,6 +878,12 @@ func _input(event: InputEvent) -> void:
 			_use_card("demon_mode")
 		elif event.physical_keycode == KEY_G:
 			_use_card("nuke")
+		elif event.physical_keycode == KEY_J:
+			_barrage()
+		elif event.physical_keycode == KEY_BRACKETLEFT:
+			_shift_orbs(-1)
+		elif event.physical_keycode == KEY_BRACKETRIGHT:
+			_shift_orbs(1)
 		elif event.physical_keycode == KEY_P:
 			_open_perks()
 		elif event.physical_keycode == KEY_I:
@@ -910,6 +954,7 @@ func _refresh_shop() -> void:
 ## The top of the screen in a run: money, the tower, the wave and what to press.
 func _refresh_run() -> void:
 	cash_label.text = GameSettings.tower_number(floorf(rules.cash))
+	cash_sign.colour = CASH_FULL if rules.is_interest_full() else CASH_SIGN
 	coins_label.text = GameSettings.tower_number(progress.coins + floori(rules.coins_earned) - _banked)
 	gems_label.text = GameSettings.tower_number(progress.gems)
 	stones_label.text = GameSettings.tower_number(progress.stones)
@@ -917,10 +962,10 @@ func _refresh_run() -> void:
 	var full := rules.value("health")
 	health_bar.max_value = full
 	health_bar.value = rules.health
-	health_label.text = "%s / %s" % [GameSettings.tower_number(minf(ceilf(rules.health), roundf(full))), GameSettings.tower_number(full)]
-	stats_label.text = GameSettings.tower_number(rules.value("damage"))
+	health_label.text = "%s / %s" % [GameSettings.tower_number(rules.health if rules.health > full + 0.5 else minf(ceilf(rules.health), roundf(full))), GameSettings.tower_number(full)]
+	stats_label.text = GameSettings.tower_number(rules.value("damage") + rules.rage())
 	regen_label.text = _value_text("regen")
-	coin_label.text = "×%s" % (("%.2f" % rules.coin_rate()) if rules.coin_rate() < 100.0 else GameSettings.tower_number(rules.coin_rate()))
+	coin_label.text = "×%s" % (("%.2f" % rules.kill_coin_rate()) if rules.kill_coin_rate() < 100.0 else GameSettings.tower_number(rules.kill_coin_rate()))
 	tier_note.text = "Tier %d" % rules.tier
 	wave_label.text = "Wave %d" % rules.wave
 	wave_bar.value = rules.wave_progress()
@@ -935,6 +980,13 @@ func _refresh_run() -> void:
 		boss_label.text = "%s / %s" % [GameSettings.tower_number(maxf(0.0, bosses[0]["health"])), GameSettings.tower_number(bosses[0]["max_health"])]
 	for card: String in card_buttons:
 		card_buttons[card].visible = state in [State.PLAYING, State.PAUSED] and rules.can_use(card)
+	barrage_button.visible = state in [State.PLAYING, State.PAUSED] and rules.weapons.can_barrage(rules)
+	orb_row.visible = state in [State.PLAYING, State.PAUSED] and rules.has_adjuster()
+	if orb_row.visible:
+		orb_label.text = "Orbs\n%s" % GameSettings.tower_format(rules.extra_reach(), "range")
+		for button: Node in orb_row.get_children():
+			if button is Button:
+				button.disabled = not rules.can_shift_orbs()
 	perk_button.visible = state in [State.PLAYING, State.PAUSED] and rules.perks.unlocked(rules)
 	if perk_button.visible:
 		var waiting: bool = not rules.perks.state["offer"].is_empty()
@@ -990,11 +1042,11 @@ func _refresh_weapon(button: Button, id: String) -> void:
 
 
 func _refresh_part(button: Button, id: String, part: String) -> void:
-	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]["parts"][part]
-	var level: int = progress.ultimates[id][part]
+	var info := GameSettings.tower_ultimate_part(id, part)
+	var level := progress.part_level(id, part)
 	var top := GameSettings.tower_ultimate_max(id, part)
 	var maxed := level >= top
-	button.visible = not (maxed and progress.hide_maxed)
+	button.visible = not (maxed and progress.hide_maxed) and (part != "plus" or progress.plus_open())
 	var price := 0 if maxed else GameSettings.tower_ultimate_cost(id, part, level)
 	var tip := "%s\nLevel %d of %d" % [info["tip"], level, top]
 	if not maxed:
@@ -1061,6 +1113,68 @@ func _short(value: float) -> String:
 	return "%.1f" % value if value < 100.0 else GameSettings.tower_number(value)
 
 
+# --- What things do ---
+
+## Opens the box about the upgrade or weapon on button `index`.
+func _about_item(index: int) -> void:
+	var items := tab_items()
+	if state not in [State.PLAYING, State.WORKSHOP] or index >= items.size():
+		return
+	if tab == "ultimate":
+		_about_weapon(items[index], upgrade_buttons[index])
+		return
+	var id: String = items[index]
+	var info: Dictionary = GameSettings.TOWER_UPGRADES[id]
+	var level := rules.level(id)
+	var what := {"title": info["name"], "text": info["tip"],
+		"change": _value_text(id) if rules.is_maxed(id) else "%s » %s" % [_value_text(id), GameSettings.tower_format(rules.value_at(id, level + 1), info["format"])],
+		"facts": [["Current level", str(level)], ["Top level", str(info["max"])]]}
+	if state == State.WORKSHOP and progress.room_kept_out() > 0: # Hands off
+		what["facts"].append(["Kept out of free upgrades", "%s (%d of %d used)" % ["Yes" if progress.kept_out.has(id) else "No", progress.kept_out.size(), progress.room_kept_out()]])
+		what["button"] = "Let it be free" if progress.kept_out.has(id) else "Keep it out"
+		what["action"] = func() -> void:
+			progress.keep_out(id)
+			_about_item(index)
+	tip_box.open(what, upgrade_buttons[index])
+
+
+## An ultimate weapon: what it does, and each of its parts now.
+func _about_weapon(id: String, back_to: Control) -> void:
+	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]
+	var levels: Array = rules.armoury()[id].values() if rules.armoury()[id] is Dictionary else rules.armoury()[id]
+	var facts := []
+	for i in info["parts"].size():
+		var part: String = info["parts"].keys()[i]
+		facts.append([info["parts"][part]["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, levels[i]), info["parts"][part]["format"])])
+	if info.has("plus") and progress.ultimates.has(id):
+		facts.append([info["plus"]["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(id, "plus", progress.part_level(id, "plus")), info["plus"]["format"]) if progress.plus_open() else "Own every weapon first"])
+	tip_box.open({"small": "ULTIMATE WEAPON", "title": info["name"], "text": info["tip"], "facts": facts}, back_to)
+
+
+func _about_part(id: String, part: String) -> void:
+	var info := GameSettings.tower_ultimate_part(id, part)
+	var level := progress.part_level(id, part)
+	var top := GameSettings.tower_ultimate_max(id, part)
+	var change := GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level), info["format"])
+	if level < top:
+		change += " » " + GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level + 1), info["format"])
+	tip_box.open({"small": GameSettings.TOWER_ULTIMATES[id]["name"].to_upper(), "title": info["name"], "text": info["tip"], "change": change,
+		"facts": [["Current level", str(level)], ["Top level", str(top)]]}, weapon_rows[id]["cells"][part])
+
+
+## An unseen button over a name, which opens the box about it. Y or T does the
+## same for `owner_button`, so the controller's frame skips this one.
+func _name_button(over: Control, action: Callable, owner_button: Button = null) -> Button:
+	var button := _bare_button(action, "About")
+	button.focus_mode = Control.FOCUS_NONE
+	TowerUI.dress(button, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.1)), TowerUI.flat(Color(1, 1, 1, 0.2)))
+	TowerUI.fill(button)
+	over.add_child(button)
+	if owner_button != null:
+		owner_button.set_meta("about", action)
+	return button
+
+
 # --- Building the screen ---
 
 func _build_screen() -> void:
@@ -1121,6 +1235,8 @@ func _build_screen() -> void:
 	phone.add_child(banner)
 	info_box = _add_screen(INFO_SCRIPT)
 	info_box.hide()
+	tip_box = _add_screen(TIP_SCRIPT)
+	tip_box.hide()
 	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Cards", _save_and_show_cards], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
 	over_box = _make_popup("The tower has fallen", "", [["Workshop", _show_workshop], ["Play again", _start_run], ["Main menu", _show_menu]])
 	over_text = over_box.get_node("%Text")
@@ -1149,9 +1265,7 @@ func _layout() -> void:
 	var in_run := state in [State.PLAYING, State.PAUSED, State.OVER]
 	var top := roundf(height * 0.51) if in_run else TowerUI.HEADER_HEIGHT + 14.0
 	field.size = Vector2(TowerUI.WIDTH, top)
-	var grown := clampf(top / GameSettings.TOWER_FIELD.y, TowerUI.WIDTH / GameSettings.TOWER_FIELD.x, 0.9)
-	board.scale = Vector2.ONE * grown
-	board.position = (field.size - GameSettings.TOWER_FIELD * grown) / 2.0
+	_place_board()
 	for part: Control in run_parts:
 		if part.has_meta("above"): # counted up from the upgrades
 			part.position.y = top - part.get_meta("above")
@@ -1161,12 +1275,19 @@ func _layout() -> void:
 	panel.size = Vector2(TowerUI.WIDTH, bottom - top)
 
 
+## Fits the field to the top half. A long range moves the view further out.
+func _place_board() -> void:
+	var grown := clampf(field.size.y / GameSettings.TOWER_FIELD.y, TowerUI.WIDTH / GameSettings.TOWER_FIELD.x, 0.9) / rules.arena()
+	board.scale = Vector2.ONE * grown
+	board.position = (field.size - GameSettings.TOWER_FIELD * grown) / 2.0
+
+
 ## What the keys do here, shown beside the phone when there's room.
 func _keys_text() -> String:
 	if state in [State.PLAYING, State.PAUSED, State.OVER]:
-		return "1 to 9 and 0   buy\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nH   hide maxed\nEsc or Start   pause"
+		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nJ   Seeker barrage\n[ / ]   move Extra orbs\nH   hide maxed\nEsc or Start   pause"
 	if state == State.WORKSHOP:
-		return "1 to 9 and 0   buy\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
+		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
 	return "Q / E or LB / RB   change tier\nEsc or B   all games" if state == State.MENU else "Esc or B   back"
 
 
@@ -1189,11 +1310,12 @@ func _build_run() -> void:
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	phone.add_child(money)
 	var made := {}
-	for entry in [["cash_sign", CASH], ["coin", GOLD], ["gem", GEM], ["stone", STONE]]:
+	for entry in [["cash_sign", CASH_SIGN], ["coin", GOLD], ["gem", GEM], ["stone", STONE]]:
 		var row := _icon_label(entry[0], entry[1], 24, 23)
 		money.add_child(row)
 		made[entry[0]] = row.get_child(1)
 	cash_label = made["cash_sign"]
+	cash_sign = cash_label.get_parent().get_child(0)
 	coins_label = made["coin"]
 	gems_label = made["gem"]
 	stones_label = made["stone"]
@@ -1223,11 +1345,32 @@ func _build_run() -> void:
 	for entry in [["demon_mode", "F"], ["nuke", "G"]]:
 		var info: Dictionary = GameSettings.TOWER_CARDS[entry[0]]
 		var button := _small_button("", "%s (%s)\n%s" % [info["name"], entry[1], info["tip"]], _use_card.bind(entry[0]), info["name"].to_pascal_case())
-		button.custom_minimum_size = Vector2(64, 44)
+		button.custom_minimum_size = Vector2(48, 44)
 		TowerUI.neon(button, TowerUI.LIME)
 		TowerUI.put_on(button, TowerIcon.new(info["icon"], Color.WHITE, 30))
 		card_buttons[entry[0]] = button
 		uses.add_child(button)
+	barrage_button = _small_button("", "Seeker barrage (J)\nLaunches a lot of Seekers at once.", _barrage, "Barrage")
+	barrage_button.custom_minimum_size = Vector2(48, 44)
+	TowerUI.neon(barrage_button, TowerUI.LIME)
+	TowerUI.put_on(barrage_button, TowerIcon.new("seeker", Color.WHITE, 30))
+	uses.add_child(barrage_button)
+
+	orb_row = HBoxContainer.new()
+	orb_row.add_theme_constant_override("separation", 4)
+	uses.add_child(orb_row)
+	for entry in [["minus", "Extra orbs nearer ([)", -1, "OrbsNearer"], [], ["add", "Extra orbs further out (])", 1, "OrbsFurther"]]:
+		if entry.is_empty():
+			orb_label = _label("", 13, Color.WHITE)
+			orb_label.custom_minimum_size = Vector2(56, 0)
+			orb_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			orb_row.add_child(orb_label)
+			continue
+		var button := _small_button("", entry[1], _shift_orbs.bind(entry[2]), entry[3])
+		button.custom_minimum_size = Vector2(38, 44)
+		TowerUI.neon(button, TowerUI.LIME, 0.8)
+		TowerUI.put_on(button, TowerIcon.new(entry[0], Color.WHITE, 22))
+		orb_row.add_child(button)
 
 	var speeds_row := HBoxContainer.new()
 	speeds_row.position.x = TowerUI.WIDTH - 210
@@ -1468,6 +1611,7 @@ func _upgrade_button(index: int) -> Button:
 	name_label.size_flags_vertical = Control.SIZE_FILL
 	row.add_child(name_label)
 	row.add_child(_cell(button, 106, 18, 15))
+	TowerUI.fill(_name_button(button, _about_item.bind(index), button), 2, 2, 114, 2)
 	_own(button, [name_label] + button.get_meta("parts"))
 	return button
 
@@ -1514,17 +1658,24 @@ func _weapon_card(id: String) -> Dictionary:
 	heading.custom_minimum_size = Vector2(0, 32)
 	heading.add_theme_stylebox_override("normal", TowerUI.flat(TowerUI.STRIP.darkened(0.25)))
 	column.add_child(heading)
+	var about := func() -> void: _about_weapon(id, weapon_rows[id]["cells"].values()[0])
+	heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	_name_button(heading, about)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	row.custom_minimum_size = Vector2(0, 84)
+	row.custom_minimum_size = Vector2(0, 92)
 	column.add_child(row)
 	var picture := CenterContainer.new()
 	picture.custom_minimum_size = Vector2(98, 0)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.add_child(TowerIcon.new(info["icon"], Color("7df0ff"), 62))
+	var over := Control.new() # a container would squeeze the button
+	over.custom_minimum_size = Vector2(90, 84)
+	picture.add_child(over)
+	_name_button(over, about)
 	row.add_child(picture)
 	var cells := {}
-	for part: String in info["parts"]:
+	for part: String in info["parts"].keys() + (["plus"] if info.has("plus") else []):
 		var button := _bare_button(_buy_part.bind(id, part), part)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		TowerUI.dress(button, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.1)), TowerUI.flat(Color(1, 1, 1, 0.2)))
@@ -1536,12 +1687,18 @@ func _weapon_card(id: String) -> Dictionary:
 		var name_label := _label("", 13, Color.WHITE)
 		name_label.name = "Name"
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.custom_minimum_size = Vector2(0, 26)
+		_name_button(name_label, _about_part.bind(id, part), button)
 		stack.add_child(name_label)
 		var cell := _cell(button, 0, 17, 14)
 		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		stack.add_child(cell)
 		_own(button, [name_label] + button.get_meta("parts"))
-		row.add_child(button)
+		if part == "plus": # on a line of its own
+			button.custom_minimum_size = Vector2(0, 84)
+			column.add_child(button)
+		else:
+			row.add_child(button)
 		cells[part] = button
 	var space := Control.new()
 	space.custom_minimum_size = Vector2(0, 0)
@@ -1715,6 +1872,12 @@ func _tick_button(text: String, tip: String, action: Callable, node_name: String
 	button.set_meta("icon", icon)
 	button.add_child(icon)
 	return button
+
+
+## The Extra orb adjuster. It waits while an Overlord is alive.
+func _shift_orbs(by: int) -> void:
+	rules.shift_orbs(by)
+	_place_board()
 
 
 func _small_button(text: String, tip: String, action: Callable, node_name: String) -> Button:

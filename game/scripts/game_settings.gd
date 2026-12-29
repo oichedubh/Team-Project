@@ -188,8 +188,11 @@ static func runestack_line_points(count: int) -> int:
 # screen shoots by itself while waves of shapes close in from every side.
 # Cash buys upgrades for this run; coins buy permanent ones in the Workshop.
 const TOWER_FIELD := Vector2(760, 592) # the play area, with the tower in the middle
+const TOWER_METRE := 140.0 / 30.0 # pixels: Range starts at 30 m
+const TOWER_VIEW_ROOM := 1.12 # a Range past the edge makes the play area bigger, with this much room round it
 const TOWER_RADIUS := 24.0
 const TOWER_BOLT_SPEED := 620.0 # pixels a second
+const TOWER_REND_MOST := 8.0 # Rend armour can raise the damage of bolts to this many times, before research
 const TOWER_BOLT_LIMIT := 60 # most bolts in the air at once
 const TOWER_START_CASH := 30.0
 const TOWER_WAVE_TIME := 26.0 # seconds of enemies arriving...
@@ -201,17 +204,20 @@ const TOWER_ENEMY_LIMIT := 120 # most normal enemies on screen at once
 # wave 50 are otherwise our own choice. Wave 4500 is from his tier 24
 # screenshot (45.66ah health and 11.51ab hits), divided by that tier's numbers.
 const TOWER_ENEMY_COUNT := [[1, 8.0], [50, 17.0], [114, 22.0], [226, 26.0], [250, 28.0], [451, 32.0], [502, 32.0], [525, 32.0]] # per wave
-const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0], [502, 4563500.0], [525, 5514500.0], [4500, 5.514e11]]
-const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0], [525, 45030.0], [4500, 2.955e7]]
+const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0], [502, 4563500.0], [525, 5514500.0], [870, 1.7979e8], [4500, 5.514e11]]
+const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0], [525, 45030.0], [870, 267440.0], [4500, 2.955e7]]
 const TOWER_SPEED_UNIT := 46.0 # pixels a second for a speed of 1
 const TOWER_ENEMY_SPEED := [[1, 1.0], [50, 1.03], [114, 1.08], [226, 1.17], [250, 1.21], [451, 1.35], [502, 1.37], [525, 1.38]]
 const TOWER_DART_SPEED := [[1, 2.1], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7], [525, 4.73]] # Darts speed up more...
 const TOWER_DART_TOP := [750, 3.9] # ...until this wave, when they are this many times as fast as a Drifter
 const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
 const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
-const TOWER_MULTISHOT := 3 # targets hit by a multishot
-const TOWER_KNOCKBACK := 45.0 # pixels, divided by the enemy's mass
-const TOWER_INTEREST_LIMIT := 40.0 # most cash one wave's interest can pay, times the wave number
+const TOWER_KNOCKBACK := 45.0 # pixels for each 1 of Knockback force, divided by the enemy's mass
+# Every mass is the same on Ciaran's screenshots of waves 50 to 525, and his text
+# says it rises later. How fast is our guess: this share of itself for each wave.
+const TOWER_MASS_FROM := 525
+const TOWER_MASS_GROWTH := 0.001
+const TOWER_INTEREST_MOST := [50, 100, 200, 300, 500, 700, 1000, 1500, 2000, 2500, 3500, 5000, 7500, 10000, 12500, 15000] # most cash one wave's interest can pay, for each level of Max interest in the Lab
 const TOWER_SPEEDS := [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0] # game speeds, changed with - and +
 const TOWER_AUTOSAVE := 10.0 # seconds between saves of a run in progress
 const TOWER_BEST_KEY := "tower_best_wave" # tier 1 only; these are all kept in settings.cfg
@@ -294,21 +300,21 @@ const TOWER_MILESTONES := [
 # have or already gives you, which pays gems instead. Higher tiers use tier
 # 18's, with TOWER_MILESTONE_COINS times the coins for each tier.
 const TOWER_TIER_MILESTONES := {
-	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 -/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
-	3: "-/c5k g10/g15 -/c7.5k c10k/c10k -/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k -/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
-	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
-	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
-	6: "c500k/c600k g20/g25 -/c900k g25/g30 -/c1.3m c1m/c2.5m s5/s10 -/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 -/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
-	7: "-/c3m g25/g30 -/c5m -/g30 -/c7m -/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
-	8: "-/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
+	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 @interest/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
+	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k @package_boss/c500k @reaper_health/c1m -/c2.5m @light_seekers/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
+	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m @rush_bonus/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
+	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 @well_damage/c3m -/c5m s5/s10 g35/g50 g45/g60 @well_second/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
+	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
+	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 @mire_size/c7m @arc_shock/s10 c5m/c10m @light_coins/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
+	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 @barrage/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
-	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 -/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
-	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 -/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
-	12: "-/c150m g45/g45 s10/s15 g50/g60 s10/s15 -/c300m s10/s15 g90/g90 s10/s15 T/g160 s15/s20 g70/g80 s15/s20 g90/g105 s15/s20 g100/g125 s15/s20 g100/g145 s15/s20 g100/g160 s20/s25 -/s30 -/s40",
+	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
+	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 @skip_attack/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
+	12: "@wall_guard/c150m g45/g45 s10/s15 g50/g60 s10/s15 -/c300m s10/s15 g90/g90 s10/s15 T/g160 s15/s20 g70/g80 s15/s20 g90/g105 s15/s20 g100/g125 s15/s20 g100/g145 s15/s20 g100/g160 s20/s25 -/s30 -/s40",
 	13: "-/c300m g50/g50 s15/s20 g60/g60 s15/s20 c300m/c600m s15/s20 g100/g100 s15/s20 T/g180 s20/s25 g100/g100 s20/s25 g100/g130 s20/s25 g115/g150 s20/s25 g130/g180 s20/s25 g150/g200 s25/s30 -/s30 -/s45",
-	14: "c1.5b/c3b -/g75 s20/s30 -/g90 -/s30 -/c6b s20/s30 g150/g150 s20/s30 T/g200 s30/s40 g150/g150 s30/s40 g200/g300 s30/s40 g150/g200 s30/s40 g200/g250 s30/s40 g200/g300 s40/s50 s50/- -/s60",
+	14: "c1.5b/c3b @well_hush/g75 s20/s30 -/g90 -/s30 @wall_over/c6b s20/s30 g150/g150 s20/s30 T/g200 s30/s40 g150/g150 s30/s40 g200/g300 s30/s40 g150/g200 s30/s40 g200/g250 s30/s40 g200/g300 s40/s50 s50/- -/s60",
 	15: "c15b/c30b g100/g100 s30/s40 g120/g120 s30/s40 c30b/c60b s30/s40 g200/g200 s30/s40 g200/g250 s40/s50 g200/g200 s40/s50 T/g400 s40/s50 g200/g250 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s75 -/s100",
-	16: "c30b/c60b g60/g60 s20/s30 -/g90 -/s30 -/c120b s25/s30 g120/g120 s25/s30 -/g150 s25/s35 g120/g120 s25/s35 T/g160 s30/s35 g150/g180 s25/s35 g150/g180 s25/s35 g150/g200 s25/s35 -/s50 -/s60",
+	16: "c30b/c60b g60/g60 s20/s30 -/g90 @mire_rend/s30 @arc_weaken/c120b s25/s30 g120/g120 s25/s30 -/g150 s25/s35 g120/g120 s25/s35 T/g160 s30/s35 g150/g180 s25/s35 g150/g180 s25/s35 g150/g200 s25/s35 -/s50 -/s60",
 	17: "c60b/c150b g80/g80 s30/s35 g100/g100 s30/s35 c100b/c300b s30/s35 g150/g150 s30/s35 g180/g180 s30/s40 g160/g180 s30/s40 T/g250 s30/s45 g200/g220 s30/s45 g220/g280 s35/s45 g220/g300 s35/s50 s80/- -/s100",
 	18: "c100b/c300b g110/g110 s35/s40 g125/g125 s30/s45 c200b/c500b s30/s45 g220/g200 s35/s40 g250/g250 s40/s55 g200/g200 s45/s50 T/g400 s40/s55 g200/g260 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s110 -/s130",
 }
@@ -319,7 +325,8 @@ const TOWER_SWAP_GEMS := [10, 5, 100] # for a dash: this many, plus this many fo
 # docs/TOWER_DESIGN.md. TOWER_PERK_WAITS is [perks already due, waves until
 # the next]. "most" is how many times a perk can be taken.
 #   standard: "times" upgrades are multiplied by (1 + step x taken) x (1 + the
-#     Standard perk bonus), and "plus" ones have step x taken x (1 + it) added.
+#     Standard perk bonus), and "plus" ones have step x taken x (1 + it) added,
+#     without the bonus for "whole" ones. "needs_open" is an upgrade that has to be unlocked first.
 #   weapon: only for an ultimate weapon you own; tower_weapons.gd applies it.
 #   trade: "good" is a multiplier the Improve trade-off perks research helps
 #     ("cut" for one that makes something smaller, by "by"), "bad" isn't.
@@ -332,6 +339,22 @@ const TOWER_PERK_KINDS := {
 	"weapon": {"name": "Ultimate weapon", "colour": Color("6fe08a")},
 	"trade": {"name": "Trade-off", "colour": Color("ff9a5c")},
 }
+# What the perks that are only a number do, for their information box.
+const TOWER_PERK_TIPS := {
+	"health": "Multiplies the tower's Health.",
+	"damage": "Multiplies the tower's Damage.",
+	"coins": "Multiplies all the coins you earn.",
+	"defence_flat": "Multiplies Defence absolute, which is taken off every hit.",
+	"cash": "Multiplies the cash enemies drop.",
+	"regen": "Multiplies the health the tower repairs each second.",
+	"interest": "Multiplies the extra cash you get for savings after each wave.",
+	"free": "Adds to the chance of a free Attack, Defence and Utility upgrade after each wave.",
+	"defence": "Adds to Defence %, the share of every hit that the tower ignores.",
+	"bounce": "A bouncing bolt hits more enemies. For this you need Bounce shot unlocked in the Workshop.",
+	"mines": "Multiplies Land mine damage. For this you need Land mines unlocked in the Workshop.",
+	"perk_waves": "Shortens the wait for every later perk.",
+	"speed": "Raises the game's top speed.",
+}
 const TOWER_PERKS := {
 	"health": {"name": "Health", "kind": "standard", "most": 5, "step": 0.2, "times": ["health"]},
 	"damage": {"name": "Damage", "kind": "standard", "most": 5, "step": 0.15, "times": ["damage"]},
@@ -342,8 +365,10 @@ const TOWER_PERKS := {
 	"interest": {"name": "Interest", "kind": "standard", "most": 5, "step": 0.5, "times": ["interest"]},
 	"free": {"name": "Free upgrade chances", "kind": "standard", "most": 5, "step": 0.05, "plus": ["free_attack", "free_defence", "free_utility"]},
 	"defence": {"name": "Defence %", "kind": "standard", "most": 5, "step": 0.04, "plus": ["defence"]},
+	"bounce": {"name": "Bounce shot targets", "kind": "standard", "most": 3, "step": 2.0, "plus": ["bounce_targets"], "whole": true, "needs_open": "bounce_targets"},
+	"mines": {"name": "Land mine damage", "kind": "standard", "most": 5, "step": 2.5, "times": ["mine_damage"], "needs_open": "mine_damage"},
 	"perk_waves": {"name": "Waves between perks", "kind": "standard", "most": 3, "step": 0.2},
-	"orb": {"name": "One more orb", "kind": "standard", "most": 2, "tip": "Another orb circles the tower, even without the Extra orb card."},
+	"orb": {"name": "One more orb", "kind": "standard", "most": 2, "tip": "Another orb circles the tower with the Workshop's, even if you have none there."},
 	"loan": {"name": "Borrow a weapon", "kind": "standard", "most": 1, "tip": "A partly upgraded ultimate weapon you don't own, for the rest of this run."},
 	"speed": {"name": "Top game speed", "kind": "standard", "most": 1, "step": 1.0},
 	"w_seekers": {"name": "4 more Seekers", "kind": "weapon", "most": 1, "weapon": "seekers", "tip": "4 more missiles in each launch."},
@@ -383,10 +408,10 @@ const TOWER_MODULE_PITY := 150 # draws without an epic, at most
 const TOWER_MODULE_LIMIT := 350
 const TOWER_MODULE_CHANCES := {"common": 68.5, "rare": 29.0, "epic": 2.5}
 const TOWER_MODULE_KINDS := { # "main" is what the main effect multiplies
-	"cannon": {"name": "Cannon", "icon": "cannon", "main": "damage", "main_name": "Damage", "colour": Color("66b3ff")},
-	"armour": {"name": "Armour", "icon": "shield", "main": "health", "main_name": "Health", "colour": Color("ff7a9a")},
-	"generator": {"name": "Generator", "icon": "coin", "main": "coins", "main_name": "All coins", "colour": Color("ffd84d")},
-	"core": {"name": "Core", "icon": "well", "main": "ultimate", "main_name": "Ultimate weapon damage", "colour": Color("6fe08a")},
+	"cannon": {"name": "Cannon", "icon": "cannon", "main": "damage", "main_name": "Damage", "tip": "Makes every bolt hit harder. Its sub-effects are for attacking.", "colour": Color("66b3ff")},
+	"armour": {"name": "Armour", "icon": "shield", "main": "health", "main_name": "Health", "tip": "Gives the tower more health. Its sub-effects are for defending.", "colour": Color("ff7a9a")},
+	"generator": {"name": "Generator", "icon": "coin", "main": "coins", "main_name": "All coins", "tip": "You earn more of every kind of coin. Its sub-effects are for cash, coins and free upgrades.", "colour": Color("ffd84d")},
+	"core": {"name": "Core", "icon": "well", "main": "ultimate", "main_name": "Ultimate weapon damage", "tip": "Makes ultimate weapons hit harder. Its sub-effects improve single weapons you own.", "colour": Color("6fe08a")},
 }
 # From common to 5 stars. "level" is as high as the slot counts, "subs" the most
 # sub-effects, "tier" which column of a sub-effect's values it can reach, and
@@ -442,9 +467,11 @@ const TOWER_LEVEL_COINS := 9e18 # the most a level costs: a bigger number than t
 # How the effects of modules work in a run.
 const TOWER_DEFENCE_MOST := 0.98
 const TOWER_SLOW_MOST := 0.9
+const TOWER_WEAPON_LABS := {"slowfield/duration": "field_time", "goldrush/bonus": "rush_bonus", "goldrush/duration": "rush_time"} # research that adds to a weapon's upgrade
+const TOWER_SPIRAL_SLOW := [0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65] # Merry-go-round's own slow, on top
 const TOWER_DEFY_MOST := 0.5
 const TOWER_LEAST_WAIT := {"mines": 37.0, "all": 5.0} # seconds an ultimate weapon always waits
-const TOWER_RAPID := [4.0, 0.7] # Rapid fire: this many times faster, for this many seconds before any sub-effect
+const TOWER_RAPID := 4.0 # Rapid fire: this many times faster
 const TOWER_TOUCH_REST := 0.5 # seconds before the same orb or moonlet effect works on an enemy again
 const TOWER_MOONLET_REACH := 62.0 # pixels from the tower
 const TOWER_MOONLET_HIT := 0.15 # of the health an enemy has left
@@ -485,11 +512,11 @@ const TOWER_MODULES := {
 	"cut_prism": {"kind": "core", "rarity": "rare", "name": "Cut prism"},
 	"warm_ember": {"kind": "core", "rarity": "rare", "name": "Warm ember"},
 	"watchful_eye": {"kind": "core", "rarity": "epic", "name": "Watchful eye", "unique": [2, 4, 7, 15], "tip": "A Searchlight follows an Overlord in range, and other enemies near it take %s times the damage from bolts and weapons."},
-	"swamp_fever": {"kind": "core", "rarity": "epic", "name": "Swamp fever", "unique": [15, 20, 25, 30], "tip": "Hits from enemies in the Mire miss %s%% of the time. Half that for Overlords."},
+	"swamp_fever": {"kind": "core", "rarity": "epic", "name": "Swamp fever", "unique": [15, 20, 25, 30], "tip": "Enemies the Mire has hurt miss %s%% of the time. Half that for Overlords."},
 	"static_charge": {"kind": "core", "rarity": "epic", "name": "Static charge", "unique": [5, 10, 15, 20], "tip": "Each Storm arc strike makes an enemy take 5%% more damage, up to %s times over."},
 	"three_as_one": {"kind": "core", "rarity": "epic", "name": "Three as one", "unique": [20, 10, 1, -10], "tip": "Reaper wave, Gold rush and Gravity well fire together, once you own all three. Their wait is the average of the three, changed by %s seconds."},
 	"welcome_mat": {"kind": "core", "rarity": "epic", "name": "Welcome mat", "unique": [1, 2, 3, 4], "tip": "Fires %s Spark mines at each Overlord and fleet that comes into range, and at a quarter of elites."},
-	"twin_wells": {"kind": "core", "rarity": "epic", "name": "Twin wells", "unique": [60, 65, 75, 90], "tip": "Opens a second Gravity well. Enemies in a well do %s%% less damage."},
+	"twin_wells": {"kind": "core", "rarity": "epic", "name": "Twin wells", "unique": [60, 65, 75, 90], "tip": "Opens one more Gravity well. Enemies in a well do %s%% less damage."},
 }
 # Sub-effects. "values" are for Common to Ancestral, with 0 where it can't be
 # that rarity. "to" says what it changes and what the value is multiplied by first:
@@ -500,12 +527,20 @@ const TOWER_MODULE_EFFECTS := {
 		"attack_speed": {"name": "Attack speed", "values": [0.3, 0.5, 0.7, 1, 3, 5], "format": "+%s", "to": ["plus", "attack_speed", 1.0]},
 		"crit_chance": {"name": "Critical chance", "values": [2, 3, 4, 6, 8, 10], "format": "+%s%%", "to": ["plus", "crit_chance", 0.01]},
 		"crit_factor": {"name": "Critical factor", "values": [2, 4, 6, 8, 12, 15], "format": "+%s", "to": ["plus", "crit_factor", 1.0]},
-		"range": {"name": "Range", "values": [2, 4, 8, 12, 20, 30], "format": "+%s m", "to": ["plus", "range", 2.5]},
-		"damage_metre": {"name": "Damage / metre", "values": [0.005, 0.01, 0.025, 0.04, 0.075, 0.15], "format": "+%s", "to": ["special", "damage_metre", 1.0]},
+		"range": {"name": "Range", "values": [2, 4, 8, 12, 20, 30], "format": "+%s m", "to": ["plus", "range", TOWER_METRE]},
+		"damage_metre": {"name": "Damage / metre", "values": [0.005, 0.01, 0.025, 0.04, 0.075, 0.15], "format": "+%s", "to": ["plus", "damage_metre", 1.0]},
 		"multishot": {"name": "Multishot chance", "values": [0, 3, 5, 7, 10, 13], "format": "+%s%%", "to": ["plus", "multishot", 0.01]},
-		"multishot_targets": {"name": "Multishot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["special", "multishot_targets", 1.0]},
-		"rapid_chance": {"name": "Rapid fire chance", "values": [0, 2, 4, 6, 9, 12], "format": "+%s%%", "to": ["special", "rapid_chance", 0.01]},
-		"rapid_time": {"name": "Rapid fire time", "values": [0, 0.4, 0.8, 1.4, 2.5, 3.5], "format": "+%s s", "to": ["special", "rapid_time", 1.0]},
+		"multishot_targets": {"name": "Multishot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["plus", "multishot_targets", 1.0]},
+		"rapid_chance": {"name": "Rapid fire chance", "values": [0, 2, 4, 6, 9, 12], "format": "+%s%%", "to": ["plus", "rapid_chance", 0.01]},
+		"rapid_time": {"name": "Rapid fire duration", "values": [0, 0.4, 0.8, 1.4, 2.5, 3.5], "format": "+%s s", "to": ["plus", "rapid_time", 1.0]},
+		"bounce_chance": {"name": "Bounce shot chance", "values": [0, 2, 3, 5, 9, 12], "format": "+%s%%", "to": ["plus", "bounce_chance", 0.01]},
+		"bounce_targets": {"name": "Bounce shot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["plus", "bounce_targets", 1.0]},
+		"bounce_range": {"name": "Bounce shot range", "values": [0, 0.5, 0.8, 1.2, 1.8, 2], "format": "+%s m", "to": ["plus", "bounce_range", TOWER_METRE]},
+		"super_chance": {"name": "Super critical chance", "values": [0, 0, 3, 5, 7, 10], "format": "+%s%%", "to": ["plus", "super_chance", 0.01]},
+		"super_factor": {"name": "Super critical factor", "values": [0, 0, 2, 3, 5, 7], "format": "+%s", "to": ["plus", "super_factor", 1.0]},
+		"rend_chance": {"name": "Rend armour chance", "values": [0, 0, 0, 2, 5, 8], "format": "+%s%%", "to": ["plus", "rend_chance", 0.01]},
+		"rend_factor": {"name": "Rend armour factor", "values": [0, 0, 0, 2, 5, 8], "format": "+%s%%", "to": ["plus", "rend_factor", 0.01]},
+		"rend_max": {"name": "Rend armour limit", "values": [0, 0, 0, 200, 300, 500], "format": "+%s%%", "to": ["special", "rend_max", 0.01]},
 	},
 	"armour": {
 		"regen": {"name": "Health regen", "values": [20, 40, 60, 100, 200, 400], "format": "+%s%%", "to": ["times", "regen", 0.01]},
@@ -514,10 +549,17 @@ const TOWER_MODULE_EFFECTS := {
 		"thorns": {"name": "Thorn damage", "values": [0, 0, 2, 4, 7, 10], "format": "+%s%%", "to": ["plus", "thorns", 0.01]},
 		"life_steal": {"name": "Life steal", "values": [0, 0, 0.3, 0.5, 1.5, 2], "format": "+%s%%", "to": ["plus", "life_steal", 0.01]},
 		"knockback": {"name": "Knockback chance", "values": [0, 0, 2, 4, 6, 9], "format": "+%s%%", "to": ["plus", "knockback", 0.01]},
-		"knock_force": {"name": "Knockback force", "values": [0, 0, 0.1, 0.4, 0.9, 1.5], "format": "+%s", "to": ["special", "knock_force", 1.0]},
-		"orb_speed": {"name": "Orb speed", "values": [0, 0, 1, 1.5, 2, 3], "format": "+%s", "to": ["special", "orb_speed", 1.0]},
-		"orbs": {"name": "Orbs", "values": [0, 0, 0, 0, 1, 2], "format": "+%s", "to": ["special", "orbs", 1.0]},
-		"defy": {"name": "Defy death", "values": [0, 0, 0, 1.5, 3.5, 5], "format": "+%s%%", "to": ["special", "defy", 0.01]},
+		"knock_force": {"name": "Knockback force", "values": [0, 0, 0.1, 0.4, 0.9, 1.5], "format": "+%s", "to": ["plus", "knockback_force", 1.0]},
+		"orb_speed": {"name": "Orb speed", "values": [0, 0, 1, 1.5, 2, 3], "format": "+%s", "to": ["plus", "orb_speed", 1.0]},
+		"orbs": {"name": "Orbs", "values": [0, 0, 0, 0, 1, 2], "format": "+%s", "to": ["plus", "orbs", 1.0]},
+		"shock_size": {"name": "Shockwave size", "values": [0, 0, 0.1, 0.3, 0.7, 1], "format": "+%s", "to": ["plus", "shock_size", 1.0]},
+		"shock_time": {"name": "Shockwave frequency", "values": [0, 0, -1, -2, -3, -4], "format": "%s s", "to": ["plus", "shock_time", 1.0]},
+		"defy": {"name": "Defy death", "values": [0, 0, 0, 1.5, 3.5, 5], "format": "+%s%%", "to": ["plus", "defy", 0.01]},
+		"mine_damage": {"name": "Land mine damage", "values": [0, 30, 50, 150, 500, 800], "format": "+%s%%", "to": ["plus", "mine_damage", 0.01]},
+		"mine_chance": {"name": "Land mine chance", "values": [0, 1.5, 3, 6, 9, 12], "format": "+%s%%", "to": ["plus", "mine_chance", 0.01]},
+		"wall_health": {"name": "Wall health", "values": [0, 0, 20, 40, 90, 120], "format": "+%s%%", "to": ["plus", "wall_health", 0.01]},
+		"wall_rebuild": {"name": "Wall rebuild", "values": [0, 0, -20, -40, -80, -100], "format": "%s s", "to": ["plus", "wall_rebuild", 1.0]},
+		"mine_radius": {"name": "Land mine radius", "values": [0, 0.1, 0.15, 0.3, 0.75, 1], "format": "+%s", "to": ["plus", "mine_radius", 1.0]},
 	},
 	"generator": {
 		"cash_bonus": {"name": "Cash bonus", "values": [0.1, 0.2, 0.3, 0.5, 1.2, 2.5], "format": "+%s", "to": ["plus", "cash_bonus", 1.0]},
@@ -530,8 +572,8 @@ const TOWER_MODULE_EFFECTS := {
 		"interest": {"name": "Interest / wave", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["plus", "interest", 0.01]},
 		"recovery": {"name": "Package repair", "values": [0, 0, 3, 5, 7, 10], "format": "+%s%%", "to": ["plus", "recovery", 0.01]},
 		"package_chance": {"name": "Package chance", "values": [0, 0, 5, 8, 11, 15], "format": "+%s%%", "to": ["plus", "package_chance", 0.01]},
-		"skip_attack": {"name": "Enemy hit level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["special", "skip_attack", 0.01]},
-		"skip_health": {"name": "Enemy health level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["special", "skip_health", 0.01]},
+		"skip_attack": {"name": "Enemy attack level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["plus", "skip_attack", 0.01]},
+		"skip_health": {"name": "Enemy health level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["plus", "skip_health", 0.01]},
 	},
 	"core": {
 		"goldrush/bonus": {"name": "Gold rush: bonus", "values": [0, 0, 1, 2, 3, 4], "format": "+×%s", "to": ["weapon", "goldrush/bonus", 1.0]},
@@ -570,7 +612,9 @@ const TOWER_MODULE_EFFECTS := {
 # (with his Lab speed and discount taken off) and looked up; what's estimated
 # is in docs/TOWER_DESIGN.md.
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
-const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "perks": "Perks", "modules": "Module"}
+const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "weapons": "Ultimate weapon", "perks": "Perks", "modules": "Module", "mastery": "Card mastery"}
+# "step" multiplies the upgrade by 1 + step x level, unless "how" is add (step
+# x level is added). "from" is what it starts at.
 const TOWER_LABS := {
 	"start_cash": {"group": "main", "name": "Starting cash", "step": 5.0, "max": 99, "format": "cash", "curve": "main", "first": [30, 15], "tip": "Every run starts with more cash."},
 	"lab_discount": {"group": "main", "name": "Lab coin discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "tip": "All research costs fewer coins."},
@@ -578,19 +622,114 @@ const TOWER_LABS := {
 	"attack_discount": {"group": "main", "name": "Attack discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 40, "needs_tier": 2, "tip": "Attack upgrades cost fewer coins in the Workshop."},
 	"defence_discount": {"group": "main", "name": "Defence discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 50, "needs_tier": 2, "tip": "Defence upgrades cost fewer coins in the Workshop."},
 	"utility_discount": {"group": "main", "name": "Utility discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 60, "needs_tier": 2, "tip": "Utility upgrades cost fewer coins in the Workshop."},
-	"orb_speed": {"group": "attack", "name": "Orb speed", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "needs_wave": 80, "needs_tier": 3, "tip": "The Extra orb card's orb circles faster."},
 	"round_stats": {"group": "main", "name": "More round stats", "step": 1.0, "max": 1, "format": "unlock", "curve": "round_stats", "first": [250000, 43200], "needs_wave": 250, "tip": "Shows more about each run when it ends, and keeps a history of your last 20."},
 	"presets": {"group": "main", "name": "Card presets", "step": 1.0, "max": 1, "format": "unlock", "curve": "presets", "first": [350000, 49964], "needs_wave": 400, "tip": "Keeps 2 sets of modules and 5 sets of equipped cards to switch between."},
 	"damage": {"group": "attack", "name": "Damage", "step": 0.02, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More damage from every bolt."},
 	"attack_speed": {"group": "attack", "name": "Attack speed", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Shots come faster."},
+	"range": {"group": "attack", "name": "Range", "step": 0.02, "max": 80, "format": "times", "curve": "main", "first": [30, 15], "needs_wave": 30, "needs_tier": 2, "adjust": true, "tip": "The tower shoots further. Between runs you can set it lower, if you'd like enemies to come closer."},
+	"damage_metre": {"group": "attack", "name": "Damage / metre", "step": 0.02, "max": 99, "format": "times", "curve": "damage_metre", "first": [40, 20], "needs_wave": 30, "needs_tier": 3, "tip": "Far-off enemies take even more extra damage."},
 	"crit_factor": {"group": "attack", "name": "Critical factor", "step": 0.03, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Critical shots hit harder."},
+	"super_chance": {"group": "attack", "name": "Super critical chance", "step": 0.001, "max": 50, "format": "percent", "how": "add", "curve": "super_chance", "first": [200000, 99960], "needs_wave": 200, "needs_tier": 5, "tip": "Added to Super critical chance."},
+	"super_factor": {"group": "attack", "name": "Super critical factor", "step": 0.02, "max": 40, "format": "times", "curve": "super_factor", "first": [200000, 99960], "needs_wave": 200, "needs_tier": 5, "tip": "Super critical shots hit harder."},
+	"rend_max": {"group": "attack", "name": "Rend armour limit", "step": 0.25, "max": 30, "format": "rend", "curve": "rend_max", "first": [200000000000, 299940], "needs_wave": 10, "needs_tier": 13, "tip": "The most that weakened armour can raise the damage of bolts to."},
 	"health": {"group": "defence", "name": "Health", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower can take more damage."},
 	"regen": {"group": "defence", "name": "Health regen", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower repairs itself faster."},
+	"leech_thorns": {"group": "defence", "name": "Bitter thorns", "step": 0.005, "max": 10, "format": "percent", "curve": "leech_thorns", "first": [4500, 97980], "needs_wave": 1000, "needs_tier": 2, "tip": "A Leech takes this share of Thorn damage each second while it drains the tower."},
+	"orb_speed": {"group": "defence", "name": "Orb speed", "step": 0.1, "max": 20, "format": "plus", "how": "add", "curve": "orb_speed", "first": [15000, 4740], "needs_wave": 80, "needs_tier": 3, "tip": "Added to Orb speed, in turns a minute."},
+	"orb_boss": {"group": "defence", "name": "Orb hits on Overlords", "step": 0.002, "max": 10, "format": "percent", "curve": "orb_boss", "first": [800000000, 99960], "needs_wave": 750, "needs_tier": 6, "tip": "Each time an orb hits an Overlord, it takes this share of its full health."},
+	"extra_adjust": {"group": "defence", "name": "Extra orb adjuster", "step": 1.0, "max": 1, "format": "unlock", "curve": "extra_orbs", "first": [1500000, 179940], "needs_wave": 50, "needs_tier": 6, "tip": "Move the Extra orb card's orbs nearer or further during a run, except while an Overlord is alive."},
+	"extra_orbs": {"group": "defence", "name": "More Extra orbs", "step": 1.0, "max": 2, "format": "count", "curve": "extra_orbs", "first": [25000000, 139980], "needs_wave": 80, "needs_tier": 6, "tip": "The Extra orb card gives another orb. Each one slows them all by 5%."},
+	"shock_size": {"group": "defence", "name": "Shockwave size", "step": 0.05, "max": 20, "format": "plus", "how": "add", "curve": "shock_size", "first": [100000, 9960], "needs_wave": 50, "needs_tier": 3, "adjust": true, "tip": "Added to Shockwave size. Between runs you can set it lower."},
+	"mine_decay": {"group": "defence", "name": "Land mine decay", "step": 0.5, "max": 35, "format": "seconds", "curve": "mines", "first": [25000, 5940], "needs_wave": 30, "needs_tier": 6, "tip": "Land mines wait longer for an enemy before they blow up by themselves."},
+	"mine_damage": {"group": "defence", "name": "Land mine damage", "step": 0.1, "max": 20, "format": "percent", "how": "add", "curve": "mines", "first": [25000, 5940], "needs_wave": 30, "needs_tier": 6, "tip": "Added to Land mine damage."},
+	"wall_health": {"group": "defence", "name": "Wall health", "step": 0.02, "max": 50, "format": "percent", "how": "add", "curve": "wall_health", "first": [1000000000, 19980], "needs_wave": 10, "needs_tier": 8, "tip": "Added to Wall health."},
+	"wall_rebuild": {"group": "defence", "name": "Wall rebuild", "step": -10.0, "max": 20, "format": "sooner", "how": "add", "curve": "wall_rebuild", "first": [1600000000, 49980], "needs_wave": 10, "needs_tier": 8, "tip": "The Wall comes back sooner."},
+	"wall_regen": {"group": "defence", "name": "Wall regen", "step": 0.1, "max": 30, "format": "percent", "curve": "wall_regen", "first": [30000000000, 99960], "needs_wave": 70, "needs_tier": 10, "tip": "The Wall repairs itself, by this share of the tower's Health regen."},
+	"wall_thorns": {"group": "defence", "name": "Wall thorns", "step": 0.01, "max": 20, "format": "percent", "curve": "wall_thorns", "first": [30000000000, 99960], "needs_wave": 70, "needs_tier": 10, "tip": "Enemies that hit the Wall take this share of Thorn damage."},
+	"wall_guard": {"group": "defence", "name": "Unbreakable wall", "step": 1.0, "max": 10, "format": "seconds", "curve": "wall_guard", "first": [300000000000, 299940], "needs_wave": 10, "needs_tier": 12, "tip": "Nothing can damage the Wall for this long after it's rebuilt."},
+	"wall_over": {"group": "defence", "name": "Thicker wall", "step": 0.2, "max": 60, "format": "percent", "curve": "wall_over", "first": [300000000000, 199980], "needs_wave": 60, "needs_tier": 14, "tip": "Wall regen can build the Wall up past its full health, by this much of it. It does nothing without Wall regen."},
+	"defence": {"group": "defence", "name": "Defence %", "step": 0.002, "max": 50, "format": "percent", "how": "add", "curve": "defence", "first": [5000, 3540], "needs_wave": 30, "needs_tier": 5, "tip": "Added to Defence %. The most that everything together can reach is 98%."},
 	"defence_flat": {"group": "defence", "name": "Defence absolute", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More is taken off every hit."},
-	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "Enemies drop more cash."},
-	"wave_cash": {"group": "utility", "name": "Cash / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More cash for each wave you survive."},
-	"coin_bonus": {"group": "utility", "name": "Coin bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "You earn more coins."},
-	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More coins for each wave you survive."},
+	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "Multiplies Cash bonus."},
+	"wave_cash": {"group": "utility", "name": "Cash / wave", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "More cash for each wave you survive."},
+	"coin_bonus": {"group": "utility", "name": "Coins / kill", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "Multiplies Coins / kill."},
+	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "More coins for each wave you survive."},
+	"interest": {"group": "utility", "name": "Interest", "step": 0.02, "max": 99, "format": "times", "curve": "interest", "first": [50, 25], "needs_wave": 80, "needs_tier": 2, "tip": "Multiplies Interest / wave."},
+	"max_interest": {"group": "utility", "name": "Max interest", "step": 1.0, "max": 15, "format": "most_interest", "curve": "max_interest", "first": [250, 2460], "needs_wave": 80, "needs_tier": 2, "tip": "The most that one wave's Interest can pay."},
+	"package_boss": {"group": "utility", "name": "Package after boss", "step": 1.0, "max": 1, "format": "unlock", "curve": "package_boss", "first": [1000000000, 699960], "needs_wave": 200, "needs_tier": 3, "tip": "A recovery package always comes after an Overlord's wave."},
+	"recovery": {"group": "utility", "name": "Package repair", "step": 0.004, "max": 20, "format": "percent", "how": "add", "curve": "recovery", "first": [20000000000, 199980], "needs_wave": 150, "needs_tier": 6, "tip": "Added to Package repair."},
+	"max_recovery": {"group": "utility", "name": "Max recovery", "step": 0.01, "max": 20, "format": "plus", "how": "add", "curve": "recovery", "first": [20000000000, 199980], "needs_wave": 150, "needs_tier": 6, "tip": "Added to Max recovery."},
+	"package_chance": {"group": "utility", "name": "Package chance", "step": 0.002, "max": 20, "format": "percent", "how": "add", "curve": "recovery", "first": [20000000000, 199980], "needs_wave": 150, "needs_tier": 6, "tip": "Added to Package chance."},
+	"skip_attack": {"group": "utility", "name": "Enemy attack level skip", "step": 0.001, "max": 20, "format": "percent", "how": "add", "curve": "skips", "first": [900000000, 59940], "needs_wave": 200, "needs_tier": 11, "tip": "Added to Enemy attack level skip."},
+	"skip_health": {"group": "utility", "name": "Enemy health level skip", "step": 0.001, "max": 20, "format": "percent", "how": "add", "curve": "skips", "first": [900000000, 59940], "needs_wave": 200, "needs_tier": 11, "tip": "Added to Enemy health level skip."},
+	"arc_shock": {"group": "weapons", "name": "Storm arc shock", "step": 1.0, "max": 1, "format": "unlock", "curve": "arc_shock", "first": [950000, 85980], "needs_wave": 60, "needs_tier": 7, "tip": "Storm arc strikes have a 2.5% chance to shock an enemy, which then takes 10% more damage from everything."},
+	"arc_shock_chance": {"group": "weapons", "name": "Shock chance", "step": 0.005, "max": 30, "format": "percent", "from": 0.025, "needs_lab": "arc_shock", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 60, "needs_tier": 7, "tip": "Storm arc shocks enemies more often."},
+	"arc_shock_power": {"group": "weapons", "name": "Shock strength", "step": 0.04, "max": 14, "format": "times", "from": 0.1, "needs_lab": "arc_shock", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 60, "needs_tier": 7, "tip": "What damage to a shocked enemy is multiplied by."},
+	"arc_weaken": {"group": "weapons", "name": "Weakening arc", "step": 0.03, "max": 30, "format": "percent", "curve": "arc_weaken", "first": [100000000000, 719940], "needs_wave": 60, "needs_tier": 16, "tip": "An enemy hits 10% less hard for every 6% of its health that Storm arc has taken. This is the most it can be."},
+	"arc_splitter": {"group": "weapons", "name": "Splitter arc", "step": 1.25, "max": 30, "format": "plain_times", "curve": "arc_weaken", "first": [100000000000, 720000], "needs_wave": 60, "needs_tier": 16, "tip": "Each time Storm arc hits the same Splitter again, it does this many times the first hit's damage on top."},
+	"seeker_time": {"group": "weapons", "name": "Seeker flight time", "step": 1.0, "max": 20, "format": "seconds", "curve": "seeker_time", "first": [250000, 71940], "needs_wave": 30, "needs_tier": 7, "tip": "Seekers with nothing to chase last longer before they fizzle out."},
+	"seeker_amplify": {"group": "weapons", "name": "Seeker amplifier", "step": 1.5, "max": 25, "format": "plus", "from": 1.0, "curve": "seeker_amplify", "first": [500000, 71940], "needs_wave": 30, "needs_tier": 7, "tip": "Each Seeker that hits an enemy adds this many times the damage to the next one that hits it."},
+	"seeker_blast": {"group": "weapons", "name": "Seeker explosions", "step": 1.0, "max": 1, "format": "unlock", "curve": "seeker_blast", "first": [900000, 79980], "needs_wave": 30, "needs_tier": 7, "tip": "Seekers also hurt other enemies within 3 metres."},
+	"seeker_radius": {"group": "weapons", "name": "Seeker blast size", "step": 0.5, "max": 20, "format": "metres", "from": 3.0, "needs_lab": "seeker_blast", "curve": "seeker_radius", "first": [800000, 139980], "needs_wave": 30, "needs_tier": 7, "tip": "Seeker explosions reach further."},
+	"barrage": {"group": "weapons", "name": "Seeker barrage", "step": 1.0, "max": 1, "format": "unlock", "curve": "barrage", "first": [1500000, 575940], "needs_wave": 50, "needs_tier": 8, "tip": "A button that launches 20 Seekers at once, once a run. You need Seekers."},
+	"barrage_size": {"group": "weapons", "name": "Barrage size", "step": 5.0, "max": 6, "format": "count", "from": 20.0, "needs_lab": "barrage", "curve": "barrage_size", "first": [750000, 72000], "needs_wave": 50, "needs_tier": 8, "tip": "More Seekers in a barrage."},
+	"barrage_again": {"group": "weapons", "name": "Barrage recharge", "step": 1.0, "max": 7, "format": "recharge", "needs_lab": "barrage", "curve": "barrage_again", "first": [550000000000, 450000], "needs_wave": 60, "needs_tier": 14, "tip": "The barrage can be used again after this many waves."},
+	"reaper_health": {"group": "weapons", "name": "Reaper health", "step": 0.25, "max": 30, "format": "percent", "from": 5.0, "curve": "reaper_health", "first": [250000, 71999], "needs_wave": 250, "needs_tier": 3, "tip": "Marked enemies can add more to your health in a run. This is the most it can add."},
+	"reaper_coins": {"group": "weapons", "name": "Reaper coins", "step": 0.05, "max": 20, "format": "times", "from": 0.5, "curve": "reaper_coins", "first": [250000, 72000], "needs_wave": 250, "needs_tier": 3, "tip": "What the coins from marked enemies are multiplied by."},
+	"reaper_amplify": {"group": "weapons", "name": "Reaper amplifier", "step": 1.5, "max": 30, "format": "plus", "from": 5.0, "curve": "reaper_amplify", "first": [100000000000, 720000], "needs_wave": 250, "needs_tier": 3, "tip": "Each marking wave that hits an enemy adds this many times the damage Reaper wave does to it."},
+	"field_time": {"group": "weapons", "name": "Time field duration", "step": 1.0, "max": 30, "format": "seconds", "curve": "field_time", "first": [250000, 71940], "needs_wave": 90, "needs_tier": 7, "tip": "Time field lasts longer. It can stay on all the time."},
+	"field_guard": {"group": "weapons", "name": "Time field shelter", "step": 1.0, "max": 1, "format": "unlock", "curve": "field_time", "first": [750000, 59940], "needs_wave": 90, "needs_tier": 7, "tip": "The tower takes 10% less damage while Time field is on."},
+	"field_guard_more": {"group": "weapons", "name": "Shelter strength", "step": 0.005, "max": 30, "format": "percent", "from": 0.1, "needs_lab": "field_guard", "curve": "field_time", "first": [250000, 71940], "needs_wave": 90, "needs_tier": 7, "tip": "How much less damage the tower takes while Time field is on."},
+	"field_range": {"group": "weapons", "name": "Time field range", "step": 3.0, "max": 20, "format": "metres", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 90, "needs_tier": 7, "tip": "Time field reaches past the tower's range."},
+	"spark_blast": {"group": "weapons", "name": "Spark mine blast", "step": 1.0, "max": 20, "format": "metres", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 40, "needs_tier": 7, "tip": "Spark mines hurt enemies further away when they blow up."},
+	"spark_spin": {"group": "weapons", "name": "Spark mine spin", "step": 0.8, "max": 20, "format": "turn_speed", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 40, "needs_tier": 7, "tip": "Spark mines circle the tower faster."},
+	"spark_stun": {"group": "weapons", "name": "Spark mine stun", "step": 1.0, "max": 1, "format": "unlock", "curve": "arc_shock_chance", "first": [250000000, 1199940], "needs_wave": 40, "needs_tier": 7, "tip": "Spark mines stop the enemies they hit for 2.4 seconds, and fleets for half as long."},
+	"spark_jump": {"group": "weapons", "name": "Charge jump", "step": 5.0, "max": 10, "format": "seconds", "curve": "spark_jump", "first": [1000000000000000, 1440000], "needs_plus": true, "tip": "A Spark mine counts as charged for this much longer, for each time the enemy has been hit by one before."},
+	"rush_bonus": {"group": "weapons", "name": "Gold rush bonus", "step": 0.15, "max": 25, "format": "plus", "curve": "rush", "first": [1000000, 144000], "needs_wave": 200, "needs_tier": 4, "tip": "Added to what Gold rush multiplies cash and coins by."},
+	"rush_time": {"group": "weapons", "name": "Gold rush duration", "step": 1.0, "max": 20, "format": "seconds", "curve": "rush", "first": [1000000, 144000], "needs_wave": 200, "needs_tier": 4, "tip": "Gold rush lasts longer."},
+	"mire_size": {"group": "weapons", "name": "Mire size", "step": 0.4, "max": 30, "format": "metres", "curve": "field_time", "first": [250000, 71940], "needs_wave": 50, "needs_tier": 7, "tip": "The Mire reaches further."},
+	"mire_stun": {"group": "weapons", "name": "Mire stun", "step": 1.0, "max": 1, "format": "unlock", "curve": "field_time", "first": [700000, 71940], "needs_wave": 50, "needs_tier": 7, "tip": "Enemies have a 5% chance to stop for 1 second when they enter the Mire."},
+	"mire_stun_chance": {"group": "weapons", "name": "Mire stun chance", "step": 0.025, "max": 30, "format": "percent", "from": 0.05, "curve": "field_time", "first": [250000, 71940], "needs_lab": "mire_stun", "needs_wave": 50, "needs_tier": 7, "tip": "Enemies are more likely to stop when they enter the Mire."},
+	"mire_stun_time": {"group": "weapons", "name": "Mire stun time", "step": 0.3, "max": 30, "format": "long_seconds", "from": 1.0, "curve": "field_time", "first": [250000, 71940], "needs_lab": "mire_stun", "needs_wave": 50, "needs_tier": 7, "tip": "How long enemies stop for when they enter the Mire."},
+	"mire_rend": {"group": "weapons", "name": "Mire rend", "step": 0.03, "max": 30, "format": "percent", "curve": "mire_rend", "first": [100000000000, 720000], "needs_wave": 50, "needs_tier": 16, "tip": "This share of the Rend armour already on a Drifter also raises the Mire's damage to it."},
+	"mire_kinds": {"group": "weapons", "name": "Mire rend: more enemies", "step": 1.0, "max": 11, "format": "mire_kinds", "curve": "mire_kinds", "first": [100000000000, 719940], "needs_wave": 50, "needs_tier": 16, "tip": "Mire rend works on one more kind of enemy."},
+	"well_damage": {"group": "weapons", "name": "Gravity well damage", "step": 0.002, "max": 10, "format": "percent", "curve": "well_damage", "first": [20000000, 143940], "needs_wave": 150, "needs_tier": 5, "tip": "Every enemy in a well loses this much of its full health each second. Bulwarks can't block it."},
+	"well_coins": {"group": "weapons", "name": "Gravity well coins", "step": 0.5, "max": 20, "format": "times", "curve": "well_coins", "first": [20000000, 143940], "needs_wave": 150, "needs_tier": 5, "tip": "What the coins from enemies beaten inside a well are multiplied by."},
+	"well_second": {"group": "weapons", "name": "Second Gravity well", "step": 1.0, "max": 1, "format": "unlock", "curve": "well_damage", "first": [15000000000, 1499940], "needs_wave": 500, "needs_tier": 5, "tip": "Another well opens on the other side of the tower."},
+	"well_hush": {"group": "weapons", "name": "Quiet Gravity well", "step": 1.0, "max": 1, "format": "unlock", "curve": "well_damage", "first": [550000000000, 2499960], "needs_wave": 20, "needs_tier": 14, "tip": "Spitters can't fire while they're in a well."},
+	"light_seekers": {"group": "weapons", "name": "Searchlight Seekers", "step": -1.0, "max": 18, "format": "every", "from": 20.0, "curve": "light_seekers", "first": [200000000, 576000], "needs_wave": 400, "needs_tier": 3, "tip": "With Searchlights on, the tower launches a Seeker this often. You don't need to own Seekers."},
+	"light_coins": {"group": "weapons", "name": "Searchlight coins", "step": 0.1, "max": 20, "format": "times", "curve": "well_coins", "first": [20000000, 143940], "needs_wave": 80, "needs_tier": 7, "tip": "What the coins from enemies beaten in a light are multiplied by."},
+	"m_keen_edge": {"group": "mastery", "name": "Sharper edge", "from": 1.4, "step": 0.4, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "keen_edge", "tip": "Multiplies Damage again."},
+	"m_quick_hands": {"group": "mastery", "name": "Faster still", "from": 1.03, "step": 0.03, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "quick_hands", "tip": "Multiplies Attack speed again."},
+	"m_thick_walls": {"group": "mastery", "name": "Thicker walls", "from": 1.2, "step": 0.2, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "thick_walls", "tip": "Multiplies Health again."},
+	"m_fresh_mortar": {"group": "mastery", "name": "Quick mortar", "from": 1.4, "step": 0.4, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "fresh_mortar", "tip": "Multiplies Health regen again."},
+	"m_spyglass": {"group": "mastery", "name": "Long shots", "from": 1.2, "step": 0.2, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "spyglass", "tip": "Multiplies Damage / metre."},
+	"m_deep_pockets": {"group": "mastery", "name": "Scavenger", "from": 0.004, "step": 0.004, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "deep_pockets", "tip": "Chance that a beaten elite leaves reroll shards, for modules."},
+	"m_treasure_map": {"group": "mastery", "name": "Golden map", "from": 1.03, "step": 0.03, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "treasure_map", "tip": "Multiplies all your coins again."},
+	"m_cold_ring": {"group": "mastery", "name": "Cold hands", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "cold_ring", "tip": "Enemies wait this much longer between hits."},
+	"m_weak_spots": {"group": "mastery", "name": "Weaker spots", "from": 0.01, "step": 0.01, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "weak_spots", "tip": "Adds to Critical chance and Super critical chance, and makes Super critical factor this much bigger."},
+	"m_enemy_balance": {"group": "mastery", "name": "Elite company", "from": 0.06, "step": 0.06, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "enemy_balance", "tip": "Chance that each elite brings another of its kind."},
+	"m_extra_defence": {"group": "mastery", "name": "Tougher hide", "from": 0.007, "step": 0.007, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "extra_defence", "tip": "Adds to Defence % again."},
+	"m_fortress": {"group": "mastery", "name": "Fast masons", "from": -10.0, "step": -10.0, "max": 9, "format": "sooner", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "fortress", "tip": "The Wall is rebuilt this much sooner."},
+	"m_free_upgrades": {"group": "mastery", "name": "Hands off", "from": 1.0, "step": 1.0, "max": 9, "format": "count", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "free_upgrades", "tip": "How many upgrades you can keep out of the free ones. Choose them in the Workshop, with an upgrade's small i."},
+	"m_extra_orb": {"group": "mastery", "name": "Gilded orbs", "from": 1.04, "step": 0.04, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "extra_orb", "tip": "What the coins from enemies an orb has touched are multiplied by."},
+	"m_plasma_cannon": {"group": "mastery", "name": "Elite hunter", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "plasma_cannon", "tip": "Plasma cannon also fires once at each elite, for this share of its usual shot."},
+	"m_critical_coin": {"group": "mastery", "name": "Double coin", "from": 0.1, "step": 0.1, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "critical_coin", "tip": "Chance that a Drifter with an extra coin drops twice as many coins."},
+	"m_wave_skip": {"group": "mastery", "name": "Double skip", "from": 0.1, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "wave_skip", "tip": "Chance that a skipped wave skips one more."},
+	"m_intro_sprint": {"group": "mastery", "name": "Long sprint", "from": 1.8, "step": 1.8, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "intro_sprint", "tip": "Intro sprint goes on for this many times as many waves, still only up to your best."},
+	"m_mine_stun": {"group": "mastery", "name": "Seeing stars", "from": 0.025, "step": 0.025, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "mine_stun", "tip": "Chance that enemies a Land mine has stunned miss their hits."},
+	"m_package_chance": {"group": "mastery", "name": "Gift wrap", "from": 0.004, "step": 0.004, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "package_chance", "tip": "Chance that a recovery package also brings a common module."},
+	"m_death_ray": {"group": "mastery", "name": "Piercing ray", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "death_ray", "tip": "Bulwarks, and what they protect, lose this share of their full health when the ray touches them."},
+	"m_energy_net": {"group": "mastery", "name": "Live net", "from": 2.0, "step": 2.0, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "energy_net", "tip": "What damage to an Overlord is multiplied by while it's in a net, and for 10 seconds after."},
+	"m_super_tower": {"group": "mastery", "name": "Super weapons", "from": -3.0, "step": -3.0, "max": 9, "format": "sooner", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "super_tower", "tip": "Super tower rests for less time, and gives 35% of its bonus to ultimate weapons."},
+	"m_second_wind": {"group": "mastery", "name": "New lungs", "from": 1.9, "step": 0.9, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "second_wind", "tip": "Multiplies Health regen for 400 waves after Second wind."},
+	"m_demon_mode": {"group": "mastery", "name": "Old grudge", "from": 1.5, "step": 0.5, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "demon_mode", "tip": "Multiplies Damage for 300 waves after you use Demon mode."},
+	"m_energy_shield": {"group": "mastery", "name": "Push back", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "energy_shield", "tip": "Each hit the shield blocks pushes every enemy back by this share of your range, clears shots out of the air and makes Lancers charge up again."},
+	"m_wave_accelerator": {"group": "mastery", "name": "Crowded waves", "from": 1.1, "step": 0.1, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "wave_accelerator", "tip": "The mix of enemies in a wave is the one from this many times as far on."},
+	"m_berserker": {"group": "mastery", "name": "Last fury", "from": 30.0, "step": 30.0, "max": 9, "format": "long_seconds", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "berserker", "tip": "After Defy death saves the tower, Berserker can reach 500 times the Damage for this long."},
+	"m_ultimate_crit": {"group": "mastery", "name": "Keener weapons", "from": 0, "step": 0, "max": 9, "format": "percent", "values": [0.003, 0.007, 0.01, 0.013, 0.017, 0.02, 0.023, 0.027, 0.03, 0.033], "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "ultimate_crit", "tip": "Adds to the chance that ultimate weapon hits are critical."},
+	"m_nuke": {"group": "mastery", "name": "Fallout", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "nuke", "tip": "Enemies hit this much less often for 300 waves after you use Nuke."},
+	"m_area_of_effect": {"group": "mastery", "name": "Bigger bangs", "from": 0.025, "step": 0.025, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "area_of_effect", "tip": "Land mines, Seeker explosions and Mire reach this much further."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -626,7 +765,7 @@ const TOWER_LABS := {
 	"primary_core": {"group": "modules", "name": "Core main bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "primary", "first": [1000000000000000000, 672000], "needs_wave": 500, "needs_tier": 23, "tip": "More from the main effect of the module in the main slot."},
 }
 # Coins and minutes for each level from level 2, by "curve", exactly as in
-# Ciaran's tables: "main" is Damage and "lab" is Lab speed.
+# Ciaran's tables: "main" is Damage, "lab" is Lab speed.
 const TOWER_LAB_TABLES := {
 	"main": {
 		"coins": [
@@ -647,6 +786,237 @@ const TOWER_LAB_TABLES := {
 		32712, 33821, 34952, 36106, 37280, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
 		50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70617,
 		72352]},
+	"damage_metre": {
+		"coins": [
+			81, 188, 408, 782, 1340, 2130, 3180, 4510, 6170, 8180, 10560, 13360, 16580, 20270,
+			24450, 29140, 34370, 40160, 46540, 53540, 61170, 69460, 78440, 88120, 98540, 109700, 121650, 134390,
+			147950, 162350, 177620, 193780, 210830, 228820, 247760, 267660, 288560, 310470, 333400, 357390, 382450, 408600,
+			435870, 464260, 493810, 524530, 556430, 589550, 623890, 659490, 696340, 734490, 773940, 814710, 856830, 900300,
+			945160, 991410, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000,
+			1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000,
+			2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000],
+		"minutes": [
+			6, 16, 31, 52, 80, 116, 159, 211, 272, 343, 423, 514, 615, 727,
+			850, 985, 1132, 1291, 1462, 1647, 1844, 2054, 2278, 2516, 2767, 3033, 3313, 3608,
+			3918, 4243, 4583, 4939, 5310, 5697, 6100, 6520, 6955, 7408, 7877, 8364, 8867, 9388,
+			9926, 10482, 11056, 11647, 12257, 12885, 13532, 14197, 14880, 15583, 16305, 17046, 17806, 18586,
+			19385, 20205, 21044, 21903, 22782, 23681, 24601, 25542, 26503, 27485, 28488, 29512, 30557, 31624,
+			32712, 33821, 34953, 36106, 37281, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
+			50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70618]},
+	"super_chance": {
+		"coins": [
+			401000, 625990, 974770, 1680000, 3130000, 5940000, 10970000, 19360000, 32540000, 52320000, 80840000, 120670000, 174800000, 246670000,
+			340200000, 459820000, 610490000, 797730000, 1030000000, 1310000000, 1640000000, 2040000000, 2520000000, 3070000000, 3720000000, 4480000000, 5340000000, 6340000000,
+			7480000000, 8770000000, 10230000000, 11870000000, 13720000000, 15780000000, 18080000000, 20640000000, 23480000000, 26610000000, 30070000000, 33870000000, 38030000000, 42600000000,
+			47580000000, 53000000000, 58910000000, 65320000000, 72260000000, 79780000000, 87900000000],
+		"minutes": [
+			2501, 3354, 4284, 5394, 6839, 8830, 11633, 15576, 21045, 28490, 38426, 51432, 68155, 89310,
+			115681, 148122, 187557, 234985, 291475, 358171, 436292, 527132, 632061, 752525, 890050, 1046236, 1222766, 1421401,
+			1643980, 1892426, 2168741, 2475009, 2813396, 3186152, 3595609, 4044184, 4534378, 5068774, 5650046, 6280949, 6964324, 7703102,
+			8500298, 9359016, 10282446, 11273868, 12336652, 13474252, 14690218]},
+	"defence": {
+		"coins": [
+			7500, 24000, 90500, 267000, 637500, 1310000, 2420000, 4110000, 6580000, 10020000, 14660000, 20760000, 28590000, 38440000,
+			50650000, 65570000, 83550000, 105010000, 130350000, 160040000, 194520000, 234290000, 279880000, 331820000, 390670000, 457020000, 531490000, 614700000,
+			707330000, 810050000, 923570000, 1050000000, 1190000000, 1340000000, 1500000000, 1680000000, 1870000000, 2090000000, 2310000000, 2560000000, 2830000000, 3110000000,
+			3420000000, 3750000000, 4100000000, 4480000000, 4880000000, 5310000000, 5760000000],
+		"minutes": [
+			111, 171, 253, 373, 546, 791, 1127, 1574, 2154, 2887, 3798, 4908, 6242, 7825,
+			9682, 11838, 14319, 17153, 20366, 23986, 28042, 32560, 37572, 43105, 49189, 55855, 63133, 71053,
+			79647, 88947, 98983, 109788, 121395, 133836, 147145, 161354, 176497, 192608, 209721, 227870, 247091, 267418,
+			288886, 311531, 335389, 360495, 386886, 414598, 443667]},
+	"orb_speed": {
+		"coins": [22500, 105740, 474530, 1500000, 3700000, 7780000, 14620000, 25250000, 40900000, 62990000, 93080000, 132970000, 184610000, 250140000, 331900000, 432430000, 554440000, 700850000, 874760000],
+		"minutes": [181, 292, 428, 610, 857, 1196, 1651, 2252, 3028, 4010, 5232, 6727, 8530, 10679, 13212, 16166, 19582, 23500, 27964]},
+	"orb_boss": {
+		"coins": [1210000000, 1670000000, 2330000000, 3370000000, 5060000000, 7730000000, 11730000000, 17510000000, 25540000000],
+		"minutes": [2167, 2680, 3227, 3838, 4549, 5405, 6452, 7746, 9345]},
+	"extra_orbs": {
+		"coins": [900000000],
+		"minutes": [8333]},
+	"shock_size": {
+		"coins": [119000, 314980, 1250000, 4020000, 10270000, 22340000, 43210000, 76610000, 127020000, 199720000, 300800000, 437210000, 616750000, 848140000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000],
+		"minutes": [401, 647, 931, 1283, 1748, 2374, 3217, 4341, 5814, 7711, 10112, 13104, 16778, 21228, 26558, 32872, 40281, 48900, 58849]},
+	"mines": {
+		"coins": [40000, 231980, 1170000, 3930000, 10180000, 22240000, 43100000, 76500000, 126910000, 199600000, 300680000, 437080000, 616620000, 848010000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000, 3930000000, 4850000000, 5920000000, 7170000000, 8610000000, 10260000000, 12140000000, 14280000000, 16700000000, 19420000000, 22470000000, 25870000000, 29660000000, 33850000000, 38490000000],
+		"minutes": [301, 513, 754, 1049, 1426, 1917, 2558, 3389, 4451, 5789, 7450, 9483, 11941, 14878, 18349, 22414, 27132, 32566, 38780, 45839, 53812, 62767, 72776, 83910, 96245, 109857, 124821, 141218, 159128, 178632, 199814, 222757, 247549, 274276]},
+	"wall_health": {
+		"coins": [
+			1200000000, 1400000000, 1600000000, 1810000000, 2020000000, 2240000000, 2460000000, 2700000000, 2940000000, 3200000000, 3470000000, 3760000000,
+			4070000000, 4410000000, 4760000000, 5140000000, 5550000000, 5990000000, 6460000000, 6970000000, 7510000000, 8090000000, 8720000000, 9390000000,
+			10100000000, 10870000000, 11690000000, 12570000000, 13500000000, 14490000000, 15550000000, 16670000000, 17860000000, 19120000000, 20460000000, 21870000000,
+			23360000000, 24940000000, 26600000000, 28360000000, 30200000000, 32140000000, 34170000000, 36310000000, 38550000000, 40900000000, 43360000000, 45930000000,
+			48610000000],
+		"minutes": [
+			337, 346, 359, 379, 405, 439, 481, 531, 590, 659, 738, 827,
+			926, 1037, 1158, 1292, 1437, 1594, 1764, 1946, 2142, 2350, 2573, 2809,
+			3059, 3323, 3601, 3895, 4203, 4526, 4864, 5218, 5588, 5973, 6375, 6793,
+			7227, 7678, 8145, 8630, 9132, 9651, 10187, 10742, 11314, 11904, 12512, 13138,
+			13783]},
+	"wall_rebuild": {
+		"coins": [
+			1910000000, 2230000000, 2610000000, 3040000000, 3550000000, 4150000000, 4860000000, 5690000000, 6650000000, 7750000000, 9020000000, 10460000000,
+			12080000000, 13890000000, 15920000000, 18160000000, 20640000000, 23360000000, 26330000000],
+		"minutes": [
+			1501, 2180, 2894, 3671, 4549, 5571, 6786, 8246, 10011, 12144, 14712, 17786,
+			21443, 25762, 30826, 36721, 43540, 51374, 60323]},
+	"wall_regen": {
+		"coins": [
+			35100000000, 40350000000, 45720000000, 51210000000, 56810000000, 62520000000, 68320000000, 74220000000, 80220000000, 86310000000, 92490000000, 98760000000,
+			105120000000, 111560000000, 118090000000, 124700000000, 131400000000, 138180000000, 145030000000, 151970000000, 158990000000, 166080000000, 173260000000, 180510000000,
+			187830000000, 195230000000, 202710000000, 210260000000, 217890000000],
+		"minutes": [
+			2001, 2356, 2798, 3452, 4515, 6254, 9021, 13250, 19464, 28278, 32519, 37397,
+			43007, 49458, 56877, 65408, 75220, 86503, 99478, 114400, 131560, 151294, 173988, 200087,
+			230100, 264615, 304307, 349953.8167, 402446]},
+	"wall_thorns": {
+		"coins": [
+			38100000000, 46350000000, 54720000000, 63210000000, 71810000000, 80520000000, 89320000000, 98220000000, 107220000000, 116310000000, 125490000000, 134760000000,
+			144120000000, 153560000000, 163090000000, 172700000000, 182400000000, 192180000000, 202030000000],
+		"minutes": [
+			2167, 2689, 3298, 4119, 5348, 7254, 10188, 14583, 20964, 29944, 42236, 58649,
+			80095, 107589, 142254, 185322, 238136, 302153, 378946]},
+	"wall_guard": {
+		"coins": [
+			351000000000, 403030000000, 455800000000, 509190000000, 563130000000, 617580000000, 672500000000, 727860000000, 783630000000],
+		"minutes": [
+			5834, 6689, 7631, 8786, 10348, 12588, 15855, 20583, 27297]},
+	"wall_over": {
+		"coins": [
+			300070000000, 300440000000, 301410000000, 303280000000, 306350000000, 310920000000, 317290000000, 325760000000, 336620000000, 350200000000, 366770000000, 386640000000,
+			410110000000, 437480000000, 469050000000, 505120000000, 545990000000, 591960000000, 643330000000, 700400000000, 763470000000, 832840000000, 908810000000, 991680000000,
+			1080000000000, 1180000000000, 1280000000000, 1400000000000, 1520000000000, 1650000000000, 1790000000000, 1940000000000, 2100000000000, 2270000000000, 2440000000000, 2630000000000,
+			2830000000000, 3040000000000, 3270000000000, 3500000000000, 3750000000000, 4010000000000, 4280000000000, 4560000000000, 4860000000000, 5170000000000, 5490000000000, 5830000000000,
+			6180000000000, 6550000000000, 6930000000000, 7330000000000, 7740000000000, 8170000000000, 8620000000000, 9080000000000, 9560000000000, 10060000000000, 10570000000000],
+		"minutes": [
+			3484, 3640, 3805, 3982, 4173, 4380, 4606, 4853, 5123, 5418, 5739, 6089,
+			6470, 6883, 7330, 7813, 8333, 8892, 9491, 10132.8333, 10817, 11547.9167, 12324, 13149,
+			14023, 14949, 15926, 16958, 18044, 19187, 20389, 21649, 22970, 24353, 25799, 27309,
+			28886, 30529, 32241, 34022, 35874, 37798, 39796, 41868, 44016, 46240, 48543, 50925,
+			53388, 55932, 58559, 61270, 64066, 66948, 69917, 72976, 76123, 79362, 82692]},
+	"cash": {
+		"coins": [
+			81, 188, 408, 782, 1350, 2130, 3180, 4520, 6180, 8180, 10570, 13360, 16590, 20280,
+			24450, 29140, 34370, 40170, 46550, 53540, 61170, 69470, 78440, 88130, 98540, 109710, 121660, 134400,
+			147960, 162360, 177630, 193790, 210840, 228830, 247770, 267670, 288570, 310480, 333410, 357400, 382460, 408610,
+			435880, 464270, 493820, 524540, 556440, 589560, 623890, 659500, 696350, 734500, 773950, 814720, 856840, 900310,
+			945160, 991420, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000,
+			1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000,
+			2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000],
+		"minutes": [
+			6, 16, 31, 52, 80, 116, 159, 211, 272, 343, 423, 514, 615, 727,
+			850, 985, 1132, 1291, 1462, 1647, 1844, 2054, 2278, 2516, 2767, 3033, 3313, 3608,
+			3918, 4243, 4583, 4939, 5310, 5697, 6100, 6520, 6955, 7408, 7877, 8364, 8867, 9388,
+			9926, 10482, 11056, 11647, 12257, 12885, 13532, 14197, 14880, 15583, 16305, 17046, 17806, 18586,
+			19385, 20205, 21044, 21903, 22782, 23681, 24601, 25542, 26503, 27485, 28488, 29512, 30557, 31624,
+			32712, 33821, 34953, 36106, 37281, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
+			50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70618]},
+	"interest": {
+		"coins": [
+			93, 221, 532, 1130, 2110, 3590, 5680, 8480, 12130, 16720, 22370, 29210, 37350, 46920,
+			58020, 70790, 85350, 101820, 120320, 140980, 163920, 189270, 217160, 247710, 281060, 317320, 356630, 399120,
+			444910, 494150, 546940, 603440, 663770, 728060, 796440, 869050, 946020, 1030000, 1110000, 1200000, 1300000, 1400000,
+			1510000, 1620000, 1730000, 1860000, 1990000, 2120000, 2260000, 2400000, 2560000, 2720000, 2880000, 3050000, 3230000, 3420000,
+			3610000, 3810000, 4020000, 4230000, 4450000, 4680000, 4920000, 5170000, 5420000, 5680000, 5960000, 6240000, 6520000, 6820000,
+			7130000, 7440000, 7770000, 8100000, 8450000, 8800000, 9170000, 9540000, 9920000, 10320000, 10720000, 11140000, 11570000, 12000000,
+			12450000, 12910000, 13380000, 13870000, 14360000, 14870000, 15380000, 15910000, 16460000, 17010000, 17580000, 18160000, 18750000, 19360000],
+		"minutes": [
+			9, 24, 45, 76, 118, 173, 242, 327, 428, 548, 687, 846, 1027, 1231,
+			1458, 1710, 1987, 2291, 2623, 2983, 3372, 3791, 4241, 4724, 5239, 5787, 6369, 6987,
+			7641, 8331, 9058, 9824, 10628, 11472, 12356, 13282, 14249, 15258, 16310, 17406, 18546, 19732,
+			20963, 22240, 23565, 24937, 26357, 27827, 29345, 30914, 32534, 34205, 35928, 37704, 39532, 41415,
+			43352, 45343, 47390, 49494, 51653, 53870, 56145, 58478, 60870, 63321, 65832, 68404, 71037, 73731,
+			76487, 79306, 82189, 85135, 88145, 91219, 94359, 97565, 100837, 104176, 107582, 111056, 114598, 118209,
+			121890, 125640, 129460, 133351, 137313, 141347, 145453, 149632, 153884, 158210, 162610, 167084, 171634, 176259]},
+	"max_interest": {
+		"coins": [
+			910, 2130, 4860, 10330, 20020, 35600, 58900, 91940, 136870, 195990, 271720, 366610, 483330, 624680],
+		"minutes": [
+			69, 128, 273, 582, 1151, 2090, 3523, 5590, 8439, 12234, 17148, 23365, 31079, 40495]},
+	"recovery": {
+		"coins": [25010000000, 30070000000, 35330000000, 40970000000, 47260000000, 54530000000, 63130000000, 73510000000, 86140000000, 101550000000, 120320000000, 143080000000, 170500000000, 203310000000, 242270000000, 288200000000, 341960000000, 404450000000, 476600000000],
+		"minutes": [3834, 4347, 4894, 5504, 6216, 7071, 8119, 9413, 11011, 12977, 15379, 18286, 21777, 25929, 30826, 36555, 43206, 50874, 59656]},
+	"skips": {
+		"coins": [1010000000, 1160000000, 1430000000, 1940000000, 2800000000, 4150000000, 6140000000, 8940000000, 12730000000, 17710000000, 24070000000, 32030000000, 41810000000, 53640000000, 67760000000, 84420000000, 103880000000, 126420000000, 152290000000],
+		"minutes": [1501, 2010, 2539, 3098, 3701, 4360, 5090, 5905, 6819, 7849, 9008, 10313, 11781, 13426, 15267, 17320, 19601, 22128, 24919]},
+	"arc_shock_chance": {
+		"coins": [560000, 1100000, 2800000, 7750000, 19540000, 43580000, 87410000, 160910000, 276620000, 449930000, 699340000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000, 11220000000, 14080000000, 17480000000, 21490000000, 26190000000, 31660000000, 37990000000, 45280000000, 53620000000, 63130000000],
+		"minutes": [1701, 2213, 2754, 3349, 4026, 4817, 5758, 6889, 8251, 9889, 11850, 14183, 16941, 20178, 23949, 28314, 33332, 39066, 45580, 52939, 61212, 70467, 80776, 92210, 104845, 118757, 134021, 150718, 168928]},
+	"arc_weaken": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 3840000000000, 5770000000000, 8650000000000, 12970000000000, 19460000000000, 29190000000000, 43790000000000, 65680000000000, 98530000000000, 147790000000000, 221680000000000, 332530000000000, 498790000000000, 748180000000000, 1120000000000000, 1680000000000000, 2530000000000000, 3790000000000000, 5680000000000000, 8520000000000000, 12780000000000000],
+		"minutes": [13440, 15052, 16859, 18882, 21148, 23685, 26528, 29711, 33276, 37270, 41742, 46751, 52361, 58645, 65682, 73564, 82392, 92279, 103353, 115755, 129646.1833, 145203, 162628, 182143, 204000, 228480, 255898, 286606.4167, 320999]},
+	"seeker_time": {
+		"coins": [285000, 496980, 1450000, 4230000, 10500000, 22580000, 43470000, 76880000, 127310000, 200030000, 301120000, 437550000, 617110000, 848510000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000],
+		"minutes": [1401, 1613, 1854, 2149, 2526, 3017, 3658, 4489, 5551, 6889, 8550, 10583, 13041, 15978, 19449, 23514, 28232, 33666, 39880]},
+	"seeker_amplify": {
+		"coins": [860000, 1450000, 3200000, 8200000, 20040000, 44130000, 88010000, 161560000, 277320000, 450680000, 700140000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000, 11220000000, 14080000000, 17480000000, 21490000000, 26190000000],
+		"minutes": [1701, 2213, 2754, 3349, 4026, 4817, 5758, 6889, 8251, 9889, 11850, 14183, 16941, 20178, 23949, 28314, 33332, 39066, 45580, 52939, 61212, 70467, 80776, 92210]},
+	"seeker_radius": {
+		"coins": [835000, 1050000, 2000000, 4780000, 11050000, 23130000, 44020000, 77430000, 127860000, 200580000, 301670000, 438100000, 617660000, 849060000, 1140000000, 1510000000, 1960000000, 2500000000, 3150000000],
+		"minutes": [2534, 2746, 2987, 3282, 3659, 4150, 4792, 5622, 6684, 8022, 9683, 11716, 14174, 17111, 20583, 24648, 29366, 34800, 41013]},
+	"barrage_size": {
+		"coins": [1660000, 2860000, 5750000, 13900000, 34080000],
+		"minutes": [2534, 3886, 5305, 6876, 8723]},
+	"barrage_again": {
+		"coins": [1050000000000, 1550000000000, 2050000000000, 2560000000000, 3070000000000, 3600000000000],
+		"minutes": [9501, 11574.6500, 14350, 20278, 35729, 73932]},
+	"reaper_health": {
+		"coins": [560000, 1100000, 2800000, 7750000, 19540000, 43580000, 87410000, 160910000, 276620000, 334620000, 347440000, 363460000, 383110000, 406870000, 435210000, 468640000, 507670000, 552830000, 604680000, 663770000, 730690000, 806040000, 890410000, 984430000, 1090000000, 1200000000, 1330000000, 1470000000, 1620000000],
+		"minutes": [1701.1500, 2213.1833, 2754.5500, 3349.3167, 4026.0833, 4817.2667, 5758.7333, 6889.5000, 8251.4833, 10368.9167, 10968.1833, 11581.9667, 12210.8833, 12855.5833, 13516.6500, 14194.6500, 14890.1667, 15603.7000, 16335.8167, 17086.9833, 17857.7167, 18648.5167, 19459.8167, 20292.1000, 21145.8167, 22021.4167, 22919.3167, 23839.9500, 24783.7333]},
+	"reaper_coins": {
+		"coins": [560000, 1100000, 2800000, 7750000, 19540000, 43580000, 87410000, 160910000, 276620000, 449930000, 699340000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000],
+		"minutes": [1701.1500, 2213.1833, 2754.5500, 3349.3167, 4026.0833, 4817.2667, 5758.7333, 6889.5000, 8251.4833, 9889.3167, 11850.1500, 14183.6167, 16941.6167, 20178.2833, 23949.8500, 28314.6500, 33332.9500, 39066.9167, 45580.6167]},
+	"reaper_amplify": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 3840000000000, 5770000000000, 8650000000000, 12970000000000, 19460000000000, 29190000000000, 43790000000000, 65680000000000, 98530000000000, 147790000000000, 221680000000000, 332530000000000, 498790000000000, 748180000000000, 1120000000000000, 1680000000000000, 2530000000000000, 3790000000000000, 5680000000000000, 8520000000000000, 12780000000000000],
+		"minutes": [13440, 15052.8000, 16859.1333, 18882.2167, 21148.1000, 23685.8667, 26528.1667, 29711.5500, 33276.9333, 37270.1667, 41742.5833, 46751.7000, 52361.9000, 58645.3333, 65682.7833, 73564.7167, 82392.4833, 92279.5833, 103353.1333, 115755.5167, 129646.1833, 145203.7167, 162628.1667, 182143.5500, 204000.7833, 228480.8667, 255898.5667, 286606.4167, 320999.1833]},
+	"field_time": {
+		"coins": [285000, 496980, 1450000, 4230000, 10500000, 22580000, 43470000, 76880000, 127310000, 200030000, 301120000, 437550000, 617110000, 848510000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000, 3930000000, 4850000000, 5920000000, 7170000000, 8610000000, 10260000000, 12150000000, 14290000000, 16700000000, 19420000000],
+		"minutes": [1401, 1613, 1854, 2149, 2526, 3017, 3658, 4489, 5551, 6889, 8550, 10583, 13041, 15978, 19449, 23514, 28232, 33666, 39880, 46939, 54912, 63867, 73876, 85010, 97345, 110957, 125921, 142318, 160228]},
+	"spark_jump": {
+		"coins": [2100000000000000, 4200000000000000, 8600000000000000, 17700000000000000, 36200000000000000, 74200000000000000, 152200000000000000, 311900000000000000, 639400000000000000],
+		"minutes": [48000, 72000, 96000, 120000, 144000, 168000, 192000, 216000, 240000]},
+	"rush": {
+		"coins": [1310000, 1850000, 3550000, 8500000, 20290000, 44330000, 88160000, 161660000, 277370000, 450680000, 700090000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000, 11220000000, 14080000000, 17480000000, 21490000000, 26190000000],
+		"minutes": [2901, 3413, 3954, 4549, 5226, 6017, 6958, 8089, 9451, 11089, 13050, 15383, 18141, 21378, 25149, 29514, 34532, 40266, 46780, 54139, 62412, 71667, 81976, 93410]},
+	"mire_rend": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 3840000000000, 5770000000000, 8650000000000, 12970000000000, 19460000000000, 29190000000000, 43790000000000, 65680000000000, 98530000000000, 147790000000000, 221680000000000, 332530000000000, 498790000000000, 748180000000000, 1120000000000000, 1680000000000000, 2530000000000000, 3790000000000000, 5680000000000000, 8520000000000000, 12780000000000000],
+		"minutes": [13439, 15052, 16859, 18882, 21148, 23685, 26528, 29711, 33276, 37270, 41742, 46751, 52361, 58645, 65682, 73564, 82392, 92279, 103353, 115755, 129646.1833, 145203, 162628, 182143, 204000, 228480, 255898, 286606.4167, 320999]},
+	"mire_kinds": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 10000000000000000, 1000000000000000000],
+		"minutes": [13440, 15052, 16859, 18882, 21148, 23685, 26528, 29711, 60000, 120000]},
+	"well_damage": {
+		"coins": [20810000, 21850000, 24050000, 29500000, 41790000, 66330000, 110660000, 184660000, 300870000],
+		"minutes": [2901, 3413, 3954, 4549, 5226, 6017, 6958, 8089, 9451]},
+	"well_coins": {
+		"coins": [21410000, 23120000, 26630000, 35837838, 58248649, 106162162, 197870270, 358875676, 623091892, 1030000000, 1640000000, 2520000000, 3750000000, 5410000000, 7630000000, 10520000000, 14240000000, 18940000000, 24800000000],
+		"minutes": [2901, 3413, 3954, 4549, 5226, 6017, 6958, 8089, 9451, 11089, 13050, 15383, 18141, 21378, 25149, 29514, 34532, 40266, 46780]},
+	"light_seekers": {
+		"coins": [200313514, 200854054, 202551351, 207502703, 219286486, 243329730, 287156757, 360659459, 476367568, 649686486, 899091892, 1246380469, 1716892188, 2339679844, 3147731875, 4178160938, 5472394380],
+		"minutes": [10101, 10613, 11154, 11749, 12426, 13217, 14158, 15289, 16651, 18289, 20250, 22583, 25341, 28578, 32349, 36714, 41732]},
+	"mastery": {
+		"coins": [1300000000000000, 2000000000000000, 3400000000000000, 5600000000000000, 7700000000000000, 9100000000000000, 9800000000000000, 10000000000000000],
+		"minutes": [45000, 60000, 75000, 90000, 105000, 120000, 135000, 150000]},
+	"leech_thorns": {
+		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
+		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
+	"rend_max": {
+		"coins": [
+			240000000000, 280010000000, 320030000000, 360100000000, 400230000000, 440450000000, 480810000000, 521350000000, 562110000000, 603150000000, 644530000000, 686310000000, 728550000000, 771330000000,
+			814730000000, 858820000000, 903700000000, 949440000000, 996160000000, 1040000000000, 1090000000000, 1140000000000, 1190000000000, 1250000000000, 1300000000000, 1360000000000, 1420000000000, 1480000000000,
+			1540000000000],
+		"minutes": [
+			5834, 6672, 7513, 8357, 9206, 10060, 10917, 11779, 12646, 13518, 14394, 15276, 16162, 17054,
+			17951, 18853, 19760, 20673, 21592, 22516, 23445, 24381, 25322, 26268, 27221, 28179, 29144, 30114,
+			31090]},
+	"super_factor": {
+		"coins": [
+			401000, 625990, 974770, 1680000, 3130000, 5940000, 10970000, 19360000, 32540000, 52320000, 80840000, 120670000, 174800000, 246670000,
+			340200000, 459820000, 610490000, 797730000, 1030000000, 1310000000, 1640000000, 2040000000, 2520000000, 3070000000, 3720000000, 4480000000, 5340000000, 6340000000,
+			7480000000, 8770000000, 10230000000, 11870000000, 13720000000, 15780000000, 18080000000, 20640000000, 23480000000, 26610000000, 30070000000],
+		"minutes": [
+			2501, 3351, 4261, 5298, 6562, 8178, 10301, 13111, 16821, 21666, 27914, 35858, 45821, 58151,
+			73229, 91458, 113274, 139138, 169541, 204999, 246061, 293298, 347314, 408738, 478229, 556471, 644181, 742098,
+			850994, 971666, 1104941, 1251671, 1412741, 1589058, 1781562, 1991218, 2219021, 2465991, 2733181]},
 	"lab": {
 		"coins": [
 			83, 211, 522, 1120, 2100, 3580, 5670, 8470, 12120, 16710, 22360, 29200, 37340, 46910,
@@ -890,6 +1260,20 @@ const TOWER_PRESET_NAME := 12 # most letters in a set's name
 const TOWER_GEMS_KEY := "tower_gems"
 const TOWER_BOSS_GEMS := 5 # from each Overlord
 const TOWER_CARD_GEMS := 20 # for one random card
+# Card mastery: a card at its top level can be mastered for these stones. That
+# adds an effect while it's equipped, and opens research that makes it stronger
+# ("m_" and the card's id in TOWER_LABS, whose level 0 is what you start with).
+const TOWER_MASTERY := {"keen_edge": 750, "quick_hands": 750, "thick_walls": 750, "fresh_mortar": 750, "spyglass": 750, "deep_pockets": 500, "treasure_map": 1250, "cold_ring": 1000, "weak_spots": 750, "enemy_balance": 1000, "extra_defence": 1000, "fortress": 750, "free_upgrades": 500, "extra_orb": 750, "plasma_cannon": 1250, "critical_coin": 1000, "wave_skip": 1000, "intro_sprint": 1250, "mine_stun": 1000, "package_chance": 1000, "death_ray": 750, "energy_net": 750, "super_tower": 1000, "second_wind": 1000, "demon_mode": 1000, "energy_shield": 1000, "wave_accelerator": 1000, "berserker": 750, "ultimate_crit": 750, "nuke": 750, "area_of_effect": 1000}
+const TOWER_MASTERY_MILESTONE := [16, 100] # tier and wave to claim first...
+const TOWER_MASTERY_CARDS := 30 # ...and this many cards at the top level
+const TOWER_MASTERY_TIMES := {"damage": "keen_edge", "attack_speed": "quick_hands", "health": "thick_walls", "regen": "fresh_mortar", "damage_metre": "spyglass", "coin_bonus": "treasure_map"}
+const TOWER_MASTERY_WAVES := {"second_wind": 400, "demon_mode": 300, "nuke": 300} # how long these last
+const TOWER_NET_AFTER := 10.0 # seconds that Live net goes on after the net
+const TOWER_SUPER_SHARE := 0.35 # of Super tower's bonus that ultimate weapons get
+const TOWER_FURY_LIMIT := 499.0 # Berserker's limit with Last fury: 500 times the Damage in all
+const TOWER_CARD_RUNS := 2 # the Cards screen opens after this many runs...
+const TOWER_CARD_GIFT := 40 # ...with this many gems
+const TOWER_FIRST_CARDS := ["keen_edge", "quick_hands"] # the first card is one of these
 const TOWER_CARD_PACK := 10 # cards in the big pack, at the same price each
 # Cards: copies of the same card raise its level (its stars). Equipped cards
 # work for a whole run. "changes" lists the upgrades a card affects: "times"
@@ -912,7 +1296,7 @@ const TOWER_CARDS := {
 	"thick_walls": {"name": "Health", "icon": "heart", "rarity": "common", "changes": ["health"], "how": "times", "values": [1.5, 2.0, 2.4, 2.8, 3.2, 3.6, 4.0], "tip": "Multiplies Health."},
 	"fresh_mortar": {"name": "Health regen", "icon": "plus", "rarity": "common", "changes": ["regen"], "how": "times", "values": [1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6], "tip": "Multiplies Health regen."},
 	"spyglass": {"name": "Range", "icon": "target", "rarity": "common", "changes": ["range"], "how": "times", "values": [1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45], "tip": "Multiplies Range."},
-	"deep_pockets": {"name": "Cash", "icon": "cash", "rarity": "common", "changes": ["cash_bonus"], "how": "times", "values": [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4], "tip": "Multiplies the cash enemies drop."},
+	"deep_pockets": {"name": "Cash", "icon": "cash", "rarity": "common", "changes": ["cash_bonus"], "how": "times", "values": [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4], "tip": "Multiplies Cash bonus."},
 	"treasure_map": {"name": "Coins", "icon": "coin", "rarity": "common", "changes": ["coin_bonus"], "how": "times", "values": [1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45], "tip": "Multiplies all the coins you earn."},
 	"cold_ring": {"name": "Slow aura", "icon": "cold", "rarity": "common", "changes": [], "how": "percent", "values": [0.13, 0.16, 0.19, 0.22, 0.25, 0.28, 0.31], "tip": "Enemies inside the tower's range move this much slower."},
 	"weak_spots": {"name": "Critical chance", "icon": "burst", "rarity": "common", "changes": ["crit_chance"], "how": "plus", "values": [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11], "tip": "Adds to Critical chance."},
@@ -920,26 +1304,47 @@ const TOWER_CARDS := {
 	"extra_defence": {"name": "Extra defence", "icon": "shield", "rarity": "common", "changes": ["defence"], "how": "plus", "values": [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11], "tip": "Adds to Defence %."},
 	"fortress": {"name": "Fortress", "icon": "keep", "rarity": "common", "changes": ["defence_flat"], "how": "times", "values": [1.3, 1.45, 1.6, 1.75, 1.9, 2.05, 2.2], "tip": "Multiplies Defence absolute."},
 	"free_upgrades": {"name": "Free upgrades", "icon": "up", "rarity": "rare", "changes": ["free_attack", "free_defence", "free_utility"], "how": "plus", "values": [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1], "tip": "Adds to all three Free upgrade chances."},
-	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
+	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower the other way round from the Workshop's orbs. It makes this many turns a minute, plus Orb speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
 	"plasma_cannon": {"name": "Plasma cannon", "locked": true, "icon": "cannon", "rarity": "rare", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "One big shot at each Overlord, just before it comes into range, takes off this share of its full health."},
 	"critical_coin": {"name": "Critical coin", "icon": "critcoin", "rarity": "rare", "changes": [], "how": "percent", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "This share of Drifters carry 1 extra coin."},
-	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_weapon": "mines", "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Spark mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
+	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_milestone": [7, 250], "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Land mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
 	"wave_skip": {"name": "Wave skip", "icon": "skip", "rarity": "rare", "changes": [], "how": "percent", "values": [0.09, 0.1, 0.11, 0.13, 0.15, 0.17, 0.19], "tip": "Chance after a wave to skip the next one. You're paid for it, plus 1.1 times what the last one earned, and it can happen again straight away. Overlord waves aren't skipped."},
 	"intro_sprint": {"name": "Intro sprint", "locked": true, "icon": "sprint", "rarity": "rare", "changes": [], "how": "wave", "values": [20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0], "tip": "Jumps ahead 10 waves at a time, up to this wave or your best on this tier. Every wave on the way has an Overlord and pays no coins."},
-	"package_chance": {"name": "Recovery package", "icon": "parcel", "rarity": "rare", "changes": ["package_chance"], "how": "plus", "needs_unlock": "recovery", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Adds to Package chance."},
-	"death_ray": {"name": "Death ray", "icon": "ray", "rarity": "epic", "changes": [], "how": "seconds", "needs_wave": 250, "values": [2.3, 2.7, 3.1, 3.5, 3.9, 4.4, 4.9], "tip": "Every 11 seconds, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
+	"package_chance": {"name": "Recovery package", "icon": "parcel", "rarity": "rare", "changes": ["package_chance"], "how": "plus", "needs_milestone": [2, 750], "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Adds to Package chance."},
+	"death_ray": {"name": "Death ray", "icon": "ray", "rarity": "epic", "changes": [], "how": "seconds", "values": [2.3, 2.7, 3.1, 3.5, 3.9, 4.4, 4.9], "tip": "Every 11 seconds, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
 	"energy_net": {"name": "Energy net", "locked": true, "icon": "net", "rarity": "epic", "changes": [], "how": "seconds", "values": [2.5, 2.8, 3.1, 3.4, 3.7, 4.0, 4.3], "tip": "Holds each Overlord still for this long when it comes into range."},
 	"super_tower": {"name": "Super tower", "locked": true, "icon": "tower", "rarity": "epic", "changes": [], "how": "times", "values": [2.5, 2.9, 3.3, 3.7, 4.1, 4.5, 5.0], "tip": "Multiplies Damage for 15 seconds, after every 30 seconds of rest."},
-	"second_wind": {"name": "Second wind", "locked": true, "icon": "wind", "rarity": "epic", "changes": [], "how": "seconds", "values": [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0], "tip": "Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long."},
+	"second_wind": {"name": "Second wind", "locked": true, "icon": "wind", "rarity": "epic", "changes": [], "how": "seconds", "values": [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0], "tip": "Once a run, when the tower would fall, it gets half its health back, the Wall is rebuilt, and it can't be hurt for this long."},
 	"demon_mode": {"name": "Demon mode", "locked": true, "icon": "demon", "rarity": "epic", "changes": [], "how": "seconds", "values": [180.0, 200.0, 220.0, 240.0, 260.0, 280.0, 300.0], "tip": "Once a run, press its button (or F): the tower can't be hurt and its bolts do 300 times the damage for this long. Not during Intro sprint."},
 	"energy_shield": {"name": "Energy shield", "locked": true, "icon": "bubble", "rarity": "epic", "changes": [], "how": "minutes", "values": [20.0, 18.0, 16.0, 14.0, 12.0, 10.0, 8.0], "tip": "Blocks one hit completely, then takes this long to recharge."},
 	"wave_accelerator": {"name": "Wave accelerator", "locked": true, "icon": "fast", "rarity": "epic", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "Shortens the breather between waves by this much."},
-	"berserker": {"name": "Berserker", "icon": "rage", "rarity": "epic", "changes": [], "how": "percent1", "values": [0.008, 0.009, 0.01, 0.011, 0.012, 0.013, 0.014], "tip": "This share of all the damage the tower has taken this run is added to its own, up to 8 times its Damage."},
-	"ultimate_crit": {"name": "Ultimate crit", "icon": "critcoin", "rarity": "epic", "changes": [], "how": "percent2", "values": [0.01, 0.0133, 0.0166, 0.02, 0.0233, 0.0266, 0.03], "tip": "Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire."},
-	"area_of_effect": {"name": "Area of effect", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.25], "tip": "More damage from Seekers, Spark mines and Mire."},
-	"nuke": {"name": "Nuke", "locked": true, "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint."},
+	"berserker": {"name": "Berserker", "icon": "rage", "rarity": "epic", "changes": [], "how": "percent1", "values": [0.008, 0.009, 0.01, 0.011, 0.012, 0.013, 0.014], "tip": "This share of all the damage the tower has taken this run is added to its own, up to 7 times its Damage."},
+	"ultimate_crit": {"name": "Ultimate crit", "icon": "critcoin", "rarity": "epic", "changes": [], "how": "percent2", "needs_milestone": [14, 50], "values": [0.01, 0.0133, 0.0166, 0.02, 0.0233, 0.0266, 0.03], "tip": "Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire."},
+	"area_of_effect": {"name": "Area of effect", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "needs_milestone": [20, 80], "values": [0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.25], "tip": "More damage from Seekers, Land mines, Spark mines and Mire."},
+	"nuke": {"name": "Nuke", "locked": true, "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "needs_milestone": [11, 10], "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint."},
 }
-const TOWER_ORB_REACH := 105.0 # pixels from the tower to the orb; its speed is in radians a second
+# Orbs make value("orb_speed") turns a minute. The Workshop's are 60 m out, plus
+# this share of any Range past that (our guess: Ciaran's text only says it's
+# less than all of it). The Extra orb card's are at the edge of Range, until the
+# adjuster moves them.
+const TOWER_ORB_REACH := 60.0 * TOWER_METRE
+const TOWER_ORB_FOLLOW := 0.5
+const TOWER_EXTRA_ORB_MOST := 1.3 # times Range
+const TOWER_EXTRA_ORB_STEP := 0.05 # of Range, for each press
+const TOWER_EXTRA_ORB_DRAG := 0.05 # slower for each piece of More Extra orbs
+const TOWER_MOONLET_SPEED := 3.9 # radians a second
+# Shockwave: it reaches Shockwave size x Range. The text has no units, so that
+# and how far it pushes are our guess.
+const TOWER_SHOCK_PUSH := 15.0 * TOWER_METRE
+const TOWER_SHOCK_FASTEST := 7.0 # seconds, whatever is added up
+# The Wall: how far it is from the tower is our guess.
+const TOWER_WALL_REACH := 13.0 * TOWER_METRE
+const TOWER_WALL_SOONEST := 150.0 # seconds, whatever is added up
+# Land mines. How long they wait and what a radius of 1 means are our guess.
+const TOWER_LAND_MINE_WAIT := 10.0 # seconds, before Land mine decay research
+const TOWER_LAND_MINE_UNIT := 10.0 * TOWER_METRE
+const TOWER_LAND_MINES_MOST := 60 # lying about at once
+const TOWER_SHOCK_SHOWN := 0.5 # seconds the ring takes to spread
 const TOWER_ORB_SIZE := 11.0
 const TOWER_SKIP_PAY := 1.1 # share of the last wave's cash and coins paid for a skipped one
 const TOWER_SPRINT_JUMP := 10
@@ -952,7 +1357,7 @@ const TOWER_DEMON_DAMAGE := 300.0
 const TOWER_NUKE_GUARD := 15.0 # seconds the tower can't be hurt after a Nuke
 const TOWER_BALANCE_CHANCE := 0.8 # Enemy balance: that a Drifter brings another
 const TOWER_PLASMA_REACH := 20.0 # pixels outside the range ring where Plasma cannon fires
-const TOWER_BERSERK_LIMIT := 8.0
+const TOWER_BERSERK_LIMIT := 7.0
 const TOWER_BOSS_THORNS := 0.5 # share of Thorn damage that Overlords take
 # Enemies, from Ciaran's table and screenshots. health, damage and speed multiply
 # the wave's numbers; "cash" multiplies TOWER_ENEMY_CASH; "coins" is what each
@@ -968,20 +1373,21 @@ const TOWER_ENEMIES := {
 	"dart": {"name": "Dart", "group": "normal", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0], [525, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "fast": true, "mass": 1.05, "size": 9.0, "cash": 1.5, "coins": 2, "stop": 0.0},
 	"brute": {"name": "Brute", "group": "normal", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0], [525, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 3.0, "coins": 4, "stop": 0.0},
 	"spitter": {"name": "Spitter", "group": "normal", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0], [525, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 1.5, "coins": 2, "stop": 120.0},
-	"bulwark": {"name": "Bulwark", "group": "normal", "chance": [[79, 0.0], [80, 1.0], [500, 4.0]], "from_tier": 2, "health": 0.6, "damage": 1.0, "speed": 0.4, "mass": 5.1, "size": 13.0, "cash": 1.5, "coins": 3, "stop": 0.0},
+	"bulwark": {"name": "Bulwark", "group": "normal", "chance": [[79, 0.0], [80, 1.0], [500, 4.0]], "from_tier": 2, "health": 0.6, "damage": 1.0, "speed": 0.4, "mass": 2.1, "size": 13.0, "cash": 1.5, "coins": 3, "stop": 0.0},
 	"leech": {"name": "Leech", "group": "elite", "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 3.0, "coins": 4, "stop": 110.0},
 	"splitter": {"name": "Splitter", "group": "elite", "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 3.0, "coins": 4, "stop": 0.0},
 	"lancer": {"name": "Lancer", "group": "elite", "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 3.0, "coins": 4, "stop": 140.0, "hit_time": 30.0},
 	"shard": {"name": "Shard", "group": "elite", "health": 1.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 14.0, "cash": 0.0, "coins": 0, "stop": 0.0},
-	"gremlin": {"name": "Gremlin", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 1.0, "fast": true, "mass": 200.0, "size": 18.0, "cash": 3.0, "coins": 4, "stop": 0.0, "hit_time": 2.0, "escort": "dart"},
-	"herald": {"name": "Herald", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 0.2, "mass": 200.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 5.0, "escort": "brute"},
-	"dynamo": {"name": "Dynamo", "group": "fleet", "health": 20.0, "damage": 1.0, "speed": 0.2, "mass": 200.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 4.0, "escort": "spitter"},
+	"gremlin": {"name": "Gremlin", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 1.0, "fast": true, "mass": 1000.0, "size": 18.0, "cash": 3.0, "coins": 4, "stop": 0.0, "hit_time": 2.0, "escort": "dart"},
+	"herald": {"name": "Herald", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 0.2, "mass": 1000.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 5.0, "escort": "brute"},
+	"dynamo": {"name": "Dynamo", "group": "fleet", "health": 20.0, "damage": 1.0, "speed": 0.2, "mass": 1000.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 4.0, "escort": "spitter"},
 	"boss": {"name": "Overlord", "group": "boss", "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 5.0, "coins": 5, "stop": 0.0},
 }
 # Bulwarks: at most one a wave, then a rest of this many waves, by tier.
 const TOWER_BULWARK_REST := [[1, 10], [4, 9], [7, 8], [10, 7]]
 const TOWER_BULWARK_REACH := 80.0 # pixels its field covers...
 const TOWER_BULWARK_BLOCK := 0.4 # ...and the share of damage it takes away
+const TOWER_BULWARK_THORNS := 0.6 # ...or of Thorn damage
 # Elites: chance in percent of one in a wave, from each wave on, shared equally
 # by the three kinds; then the same for a second. Waves are for tier 1; each
 # tier brings them 10% sooner.
@@ -999,6 +1405,7 @@ const TOWER_FLEET_THORNS := 0.15 # share of Thorn damage they take, and it's of 
 const TOWER_HERALD_REACH := 130.0
 const TOWER_HERALD_BOOST := 1.15 # times the health with each pulse...
 const TOWER_HERALD_PULSES := 8 # ...up to this many
+const TOWER_HEAT := 1.04 # every hit an enemy lands makes its next one this much harder, except a Dynamo's
 const TOWER_DYNAMO_GROWTH := 1.4 # each hit is this many times the last
 # Most of each on screen at once. TOWER_ENEMY_LIMIT is for the normal ones.
 const TOWER_BOSS_LIMIT := 10
@@ -1007,91 +1414,352 @@ const TOWER_ELITE_KIND_LIMIT := 8
 const TOWER_BULWARK_LIMIT := 10
 const TOWER_TABS := {"attack": "Attack", "defence": "Defence", "utility": "Utility"}
 # Upgrades. Value = base + step x level, or a curve in TOWER_VALUES below.
-# "cost" is cash in a run, growing by "growth" with each level bought. Workshop
-# prices are in TOWER_PRICES. "unlock" is the group of TOWER_UNLOCKS it needs.
+# "cost" is cash in a run, growing by "growth" with each level bought, or by
+# "rise" x (levels bought)^TOWER_CASH_POWER, which fits the prices in Ciaran's
+# screenshots. Workshop prices are in TOWER_PRICES. "unlock" is the group of TOWER_UNLOCKS it needs.
 # "format" is how the value is written (tower_value_text).
+const TOWER_CASH_POWER := 2.82
 const TOWER_UPGRADES := {
-	"damage": {"tab": "attack", "name": "Damage", "max": 6000, "cost": 8.0, "growth": 1.075, "format": "number", "tip": "Health each bolt takes off an enemy."},
-	"attack_speed": {"tab": "attack", "name": "Attack speed", "base": 1.0, "step": 0.05, "max": 99, "cost": 12.0, "growth": 1.14, "format": "per_second", "tip": "Shots fired each second."},
-	"crit_chance": {"tab": "attack", "name": "Critical chance", "base": 0.01, "step": 0.01, "max": 79, "cost": 15.0, "growth": 1.13, "format": "percent", "tip": "Chance for a shot to be critical and hit much harder."},
-	"crit_factor": {"tab": "attack", "name": "Critical factor", "base": 1.2, "step": 0.1, "max": 150, "cost": 12.0, "growth": 1.12, "format": "times", "tip": "How much harder a critical shot hits."},
-	"range": {"tab": "attack", "name": "Range", "base": 140.0, "step": 1.772, "unlock": "range", "max": 79, "cost": 5.0, "growth": 1.068, "format": "number", "tip": "How far the tower can shoot. It's the ring round the tower."},
-	"multishot": {"tab": "attack", "name": "Multishot", "base": 0.0, "step": 0.005, "unlock": "multishot", "max": 99, "cost": 7.0, "growth": 1.04, "format": "percent", "tip": "Chance to shoot at 3 enemies at once."},
+	"damage": {"tab": "attack", "name": "Damage", "max": 6000, "cost": 8.0, "rise": 0.02984, "format": "number", "tip": "Health each bolt takes off an enemy."},
+	"attack_speed": {"tab": "attack", "name": "Attack speed", "base": 1.0, "step": 0.05, "max": 99, "cost": 12.0, "rise": 0.07643, "format": "per_second", "tip": "Shots fired each second."},
+	"crit_chance": {"tab": "attack", "name": "Critical chance", "base": 0.01, "step": 0.01, "max": 79, "cost": 15.0, "rise": 0.04792, "format": "percent", "tip": "Chance for a shot to be critical and hit much harder."},
+	"crit_factor": {"tab": "attack", "name": "Critical factor", "base": 1.2, "step": 0.1, "max": 150, "cost": 12.0, "rise": 0.03232, "format": "times", "tip": "How much harder a critical shot hits."},
+	"range": {"tab": "attack", "name": "Range", "base": 140.0, "step": TOWER_METRE * 0.5, "unlock": "range", "max": 79, "cost": 5.0, "growth": 1.068, "format": "range", "tip": "How far the tower can shoot. It's the ring round the tower."},
+	"damage_metre": {"tab": "attack", "name": "Damage / metre", "unlock": "range", "max": 200, "cost": 5.0, "growth": 1.068, "format": "per_metre", "tip": "Bolts hit harder the further away an enemy is. This is the extra for each whole metre: ×0.01 is 1% more a metre."},
+	"multishot": {"tab": "attack", "name": "Multishot chance", "base": 0.0, "step": 0.005, "unlock": "multishot", "max": 99, "cost": 7.0, "growth": 1.04, "format": "percent", "tip": "Chance to shoot at several enemies at once. Multishot targets says how many."},
+	"multishot_targets": {"tab": "attack", "name": "Multishot targets", "base": 2.0, "step": 1.0, "unlock": "multishot", "max": 7, "cost": 50.0, "growth": 3.0, "format": "number", "tip": "How many enemies a multishot shoots at, if enough are in range."},
+	"rapid_chance": {"tab": "attack", "name": "Rapid fire chance", "base": 0.0, "step": 0.004, "unlock": "rapid", "max": 85, "cost": 10.0, "growth": 1.058, "format": "percent", "tip": "Chance with each shot to start Rapid fire, which makes the tower shoot 4 times as fast for a moment."},
+	"rapid_time": {"tab": "attack", "name": "Rapid fire duration", "base": 0.6, "step": 0.05, "unlock": "rapid", "max": 99, "cost": 10.0, "growth": 1.058, "format": "short_time", "tip": "How long Rapid fire lasts."},
+	"bounce_chance": {"tab": "attack", "name": "Bounce shot chance", "base": 0.0, "step": 0.008, "unlock": "bounce", "max": 85, "cost": 10.0, "growth": 1.058, "format": "percent", "tip": "Chance for a bolt that hits an enemy to bounce on to others nearby."},
+	"bounce_targets": {"tab": "attack", "name": "Bounce shot targets", "base": 1.0, "step": 1.0, "unlock": "bounce", "max": 7, "cost": 100.0, "growth": 3.0, "format": "number", "tip": "How many more enemies a bouncing bolt can hit, one after another."},
+	"bounce_range": {"tab": "attack", "name": "Bounce shot range", "base": TOWER_METRE * 2.0, "step": TOWER_METRE * 0.1, "unlock": "bounce", "max": 60, "cost": 10.0, "growth": 1.058, "format": "range", "tip": "How far a bolt can bounce from one enemy to the next."},
+	"super_chance": {"tab": "attack", "name": "Super critical chance", "base": 0.0, "step": 0.002, "unlock": "super", "max": 100, "cost": 50.0, "growth": 1.08, "format": "percent", "tip": "Chance for a critical shot to be super critical and hit harder still."},
+	"super_factor": {"tab": "attack", "name": "Super critical factor", "base": 1.2, "step": 0.1, "unlock": "super", "max": 120, "cost": 50.0, "growth": 1.08, "format": "times", "tip": "How much harder a super critical shot hits, on top of Critical factor."},
+	"rend_chance": {"tab": "attack", "name": "Rend armour chance", "base": 0.001, "step": 0.001, "unlock": "rend", "max": 299, "cost": 100.0, "growth": 1.05, "format": "percent", "tip": "Chance with each bolt that hits to weaken the enemy's armour for good."},
+	"rend_factor": {"tab": "attack", "name": "Rend armour factor", "base": 0.001, "step": 0.001, "unlock": "rend", "max": 299, "cost": 100.0, "growth": 1.05, "format": "per_metre", "tip": "Each time armour is weakened, bolts do this much more of their damage to that enemy. It adds up, until they do 8 times as much."},
 	"health": {"tab": "defence", "name": "Health", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
-	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
-	"defence_flat": {"tab": "defence", "name": "Defence absolute", "max": 5000, "cost": 10.0, "growth": 1.11, "format": "number", "tip": "Taken off every hit, after Defence %. Stops small hits completely."},
-	"thorns": {"tab": "defence", "name": "Thorn damage", "base": 0.0, "step": 0.01, "max": 99, "cost": 20.0, "growth": 1.14, "format": "percent", "tip": "An enemy loses this share of its full health with each hit it lands on the tower, from close up or far away. Overlords lose half as much."},
-	"life_steal": {"tab": "defence", "name": "Life steal", "unlock": "life_steal", "max": 80, "cost": 12.0, "growth": 1.072, "format": "percent", "tip": "Share of the damage you deal that repairs the tower."},
-	"knockback": {"tab": "defence", "name": "Knockback", "base": 0.0, "step": 0.01, "unlock": "knockback", "max": 80, "cost": 20.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy back. Heavy enemies barely move."},
-	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop."},
-	"wave_cash": {"tab": "utility", "name": "Cash / wave", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave."},
-	"coin_bonus": {"tab": "utility", "name": "Coin bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 30.0, "growth": 1.15, "format": "times", "tip": "Multiplies the coins you earn. Coins are kept after the run."},
-	"wave_coins": {"tab": "utility", "name": "Coins / wave", "base": 1.0, "step": 1.0, "max": 149, "cost": 40.0, "growth": 1.2, "format": "number", "tip": "Coins paid each time you survive a wave."},
-	"free_attack": {"tab": "utility", "name": "Free attack upgrade", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "growth": 1.14, "format": "percent", "tip": "Chance after each wave of a random Attack upgrade for nothing."},
-	"free_defence": {"tab": "utility", "name": "Free defence upgrade", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "growth": 1.14, "format": "percent", "tip": "Chance after each wave of a random Defence upgrade for nothing."},
-	"free_utility": {"tab": "utility", "name": "Free utility upgrade", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "growth": 1.14, "format": "percent", "tip": "Chance after each wave of a random Utility upgrade for nothing."},
-	"interest": {"tab": "utility", "name": "Interest / wave", "base": 0.0, "step": 0.0006, "max": 99, "cost": 53.0, "growth": 1.25, "format": "percent", "tip": "Extra cash after each wave, as a share of the cash you've saved up. There's a limit that rises each wave."},
+	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "unlock": "defence", "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
+	"defence_flat": {"tab": "defence", "name": "Defence absolute", "unlock": "defence", "max": 5000, "cost": 10.0, "growth": 1.11, "format": "number", "tip": "Taken off every hit, after Defence %. Stops small hits completely."},
+	"thorns": {"tab": "defence", "name": "Thorn damage", "unlock": "thorns", "base": 0.0, "step": 0.01, "max": 99, "cost": 10.0, "rise": 0.015264, "format": "percent", "tip": "An enemy loses this share of its full health with each hit it lands on the tower, from close up or far away. Overlords lose half as much."},
+	"life_steal": {"tab": "defence", "name": "Life steal", "unlock": "life_steal", "max": 80, "cost": 12.0, "growth": 1.072, "format": "percent2", "tip": "Share of the damage your bolts do that repairs the tower, even when it's more than the enemy had left."},
+	"knockback": {"tab": "defence", "name": "Knockback chance", "base": 0.0, "step": 0.01, "unlock": "knockback", "max": 80, "cost": 20.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy away from the tower. Fleets and Lancers never move."},
+	"knockback_force": {"tab": "defence", "name": "Knockback force", "base": 0.4, "step": 0.142, "unlock": "knockback", "max": 40, "cost": 20.0, "growth": 1.15, "format": "decimal", "tip": "How far Knockback pushes. Heavy enemies move less, and enemies get heavier after wave 525."},
+	"orb_speed": {"tab": "defence", "name": "Orb speed", "base": 0.4, "step": 0.15, "unlock": "orbs", "max": 38, "cost": 30.0, "growth": 1.2, "format": "decimal", "tip": "How many times a minute orbs go round the tower. The Extra orb card's go this much faster too."},
+	"orbs": {"tab": "defence", "name": "Orbs", "base": 0.0, "step": 1.0, "unlock": "orbs", "max": 4, "cost": 500.0, "growth": 4.0, "format": "number", "tip": "Orbs circle the tower and destroy ordinary enemies they touch, but not Overlords, elites, fleets or anything a Bulwark protects."},
+	"shock_size": {"tab": "defence", "name": "Shockwave size", "base": 0.6, "step": 0.05, "unlock": "shock", "max": 35, "cost": 40.0, "growth": 1.2, "format": "decimal", "tip": "Every so often, a wave pushes everything near the tower away, except Overlords. It reaches this many times your Range."},
+	"shock_time": {"tab": "defence", "name": "Shockwave frequency", "base": 20.0, "step": -0.15, "unlock": "shock", "max": 40, "cost": 40.0, "growth": 1.2, "format": "short_time", "tip": "Seconds between shockwaves. Never less than 7, whatever you add."},
+	"mine_chance": {"tab": "defence", "name": "Land mine chance", "base": 0.0, "step": 0.006, "unlock": "land_mines", "max": 50, "cost": 40.0, "growth": 1.15, "format": "percent2", "tip": "Chance for a beaten enemy to leave a Land mine. It blows up when another comes near, or after a while by itself."},
+	"mine_damage": {"tab": "defence", "name": "Land mine damage", "base": 1.0, "step": 0.1, "unlock": "land_mines", "max": 200, "cost": 40.0, "growth": 1.08, "format": "percent", "tip": "What a Land mine does to everything it catches, as a share of Damage. Critical and Super critical shots are averaged in."},
+	"mine_radius": {"tab": "defence", "name": "Land mine radius", "base": 0.5, "step": 0.02, "unlock": "land_mines", "max": 50, "cost": 40.0, "growth": 1.15, "format": "decimal", "tip": "How far a Land mine reaches. 1 is 10 m."},
+	"defy": {"tab": "defence", "name": "Defy death", "base": 0.0, "step": 0.004, "unlock": "defy", "max": 75, "cost": 100.0, "growth": 1.15, "format": "percent", "tip": "Chance to ignore a hit that would destroy the tower. It's tried before Energy shield and Second wind."},
+	"wall_health": {"tab": "defence", "name": "Wall health", "base": 0.2, "step": 0.001, "unlock": "wall", "max": 1800, "cost": 200.0, "growth": 1.02, "format": "percent", "tip": "A Wall round the tower holds enemies back until it breaks. Its health is this share of the tower's."},
+	"wall_rebuild": {"tab": "defence", "name": "Wall rebuild", "base": 1200.0, "step": -2.0, "unlock": "wall", "max": 300, "cost": 200.0, "growth": 1.05, "format": "seconds", "tip": "How long a broken Wall takes to come back. Then it pushes everything inside out. Never less than 150 seconds."},
+	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "unlock": "cash", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop and Cash / wave, but not Interest."},
+	"wave_cash": {"tab": "utility", "name": "Cash / wave", "unlock": "cash", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave, times Cash bonus. It counts towards that wave's Interest."},
+	"coin_bonus": {"tab": "utility", "name": "Coins / kill", "unlock": "coins", "base": 1.0, "step": 0.01, "max": 149, "cost": 30.0, "growth": 1.15, "format": "times", "tip": "Multiplies the coins you earn from destroying enemies. Coins are kept after the run."},
+	"wave_coins": {"tab": "utility", "name": "Coins / wave", "unlock": "coins", "base": 1.0, "step": 1.0, "max": 149, "cost": 40.0, "growth": 1.2, "format": "number", "tip": "Coins paid each time you survive a wave. The Total coin bonus multiplies them."},
+	"free_attack": {"tab": "utility", "name": "Free attack upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Attack upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
+	"free_defence": {"tab": "utility", "name": "Free defence upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Defence upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
+	"free_utility": {"tab": "utility", "name": "Free utility upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Utility upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
+	"interest": {"tab": "utility", "name": "Interest / wave", "unlock": "interest", "base": 0.0, "step": 0.0006, "max": 99, "cost": 53.0, "rise": 0.02719, "format": "fine_percent", "tip": "Extra cash after each wave, as a share of what you've saved up. One wave pays $50 at most, until you research Max interest. The $ at the top turns bright green when you've reached the most."},
 	"package_chance": {"tab": "utility", "name": "Package chance", "base": 0.06, "step": 0.004, "unlock": "recovery", "max": 60, "cost": 15.0, "growth": 1.058, "format": "percent", "tip": "Chance after each wave of a recovery package, which repairs the tower."},
 	"recovery": {"tab": "utility", "name": "Package repair", "base": 0.14, "step": 0.004, "unlock": "recovery", "max": 300, "cost": 15.0, "growth": 1.058, "format": "percent", "tip": "Share of full health that a recovery package repairs."},
+	"max_recovery": {"tab": "utility", "name": "Max recovery", "base": 1.5, "step": 0.03, "unlock": "recovery", "max": 500, "cost": 15.0, "growth": 1.058, "format": "times", "tip": "How far recovery packages can lift health, as a share of full health. Health regen and Life steal stop at full health."},
+	"skip_attack": {"tab": "utility", "name": "Enemy attack level skip", "base": 0.0005, "step": 0.0005, "unlock": "skips", "max": 699, "cost": 50.0, "growth": 1.05, "format": "fine_percent", "tip": "After a wave, enemies' attack can stay at the same level. There's no luck in it: the share adds up, and each 100% skips one level. 50% skips every other wave."},
+	"skip_health": {"tab": "utility", "name": "Enemy health level skip", "base": 0.0005, "step": 0.0005, "unlock": "skips", "max": 699, "cost": 50.0, "growth": 1.05, "format": "fine_percent", "tip": "After a wave, enemies' health can stay at the same level. There's no luck in it: the share adds up, and each 100% skips one level. 50% skips every other wave."},
 }
 # Workshop numbers looked up on websites, which agree with Ciaran's
 # screenshots (sources and estimates in docs/TOWER_DESIGN.md).
 # TOWER_VALUES: these four grow faster and faster. Up to level "until" the value
 # is base + step x level + extra x (level / 100)^power; past that, "points" take over.
+# "rows" lists every level from 0, then "step" is added for each one after.
 const TOWER_VALUES := {
-	"damage": {"base": 3.12, "step": 2.8, "extra": 770.0, "power": 2.0, "until": 1000, "points": [[1000, 79803.0], [1200, 119740.0], [1500, 214840.0], [2000, 521190.0], [2500, 1.15e6],
-		[3000, 2.34e6], [3500, 4.59e6], [4000, 8.85e6], [4500, 1.655e7], [5000, 2.905e7], [5200, 3.556e7], [5500, 4.706e7], [5800, 6.074e7], [6000, 7.111e7]]},
-	"health": {"base": 5.0, "step": 5.0, "extra": 21055.0, "power": 2.7, "until": 100, "points": [[100, 21560.0], [200, 143010.0], [300, 431240.0], [400, 943900.0], [500, 1.73e6],
-		[600, 2.85e6], [700, 4.33e6], [800, 6.23e6], [900, 8.59e6], [1000, 1.144e7], [2000, 7.544e7], [3000, 2.2737e8], [4000, 4.9734e8], [5000, 9.1265e8], [5500, 2.5e9], [5800, 4.53e9], [6000, 6.71e9]]},
-	"regen": {"base": 0.0, "step": 0.04, "extra": 265.0, "power": 2.4, "until": 100, "points": [[100, 269.0], [200, 1410.0], [300, 3870.0], [400, 9020.0], [500, 17680.0],
-		[600, 40560.0], [700, 120370.0], [800, 300090.0], [900, 619260.0], [1000, 1.12e6], [2000, 2.332e7], [3000, 9.877e7], [4000, 2.5636e8], [5000, 5.2323e8], [5500, 2.34e9], [6000, 1.017e10]]},
-	"defence_flat": {"base": 0.0, "step": 1.0, "extra": 920.0, "power": 2.861, "until": 100, "points": [[100, 1020.0], [200, 5990.0], [300, 17160.0], [400, 38390.0], [500, 74220.0],
-		[600, 126840.0], [700, 198060.0], [800, 289480.0], [900, 402570.0], [1000, 538720.0], [2000, 3.65e6], [3000, 1.292e7], [4000, 3.644e7], [5000, 8.021e7]]},
-	"life_steal": {"base": 0.0, "step": 0.00097, "extra": 0.0, "power": 1.0, "until": 5, "points": [[5, 0.0048], [10, 0.0093], [20, 0.0173], [30, 0.0241], [40, 0.0299], [50, 0.0347], [60, 0.0387], [70, 0.042], [80, 0.0446]]},
+	"damage_metre": {"rows": [0.00000, 0.00079, 0.00158, 0.00235, 0.00311, 0.00385, 0.00459, 0.00531, 0.00603, 0.00673, 0.00742, 0.00810, 0.00877, 0.00943, 0.01008, 0.01072,
+		0.01135, 0.01196, 0.01257, 0.01317, 0.01376, 0.01434, 0.01491, 0.01547, 0.01602, 0.01656, 0.01709, 0.01761, 0.01813, 0.01863, 0.01913, 0.01962,
+		0.02010, 0.02057, 0.02104, 0.02149, 0.02194, 0.02238, 0.02281, 0.02323, 0.02365, 0.02406, 0.02446, 0.02485, 0.02524, 0.02562, 0.02599, 0.02636,
+		0.02671, 0.02707, 0.02741, 0.02775, 0.02808, 0.02840, 0.02872, 0.02903, 0.02934, 0.02964, 0.02993, 0.03022, 0.03050, 0.03078, 0.03105, 0.03131,
+		0.03157, 0.03182, 0.03207, 0.03231, 0.03254, 0.03277, 0.03300], "step": 0.0002},
+	"damage": {"base": 3.12, "step": 2.8, "extra": 770.0, "power": 2.0, "until": 1000, "points": [[1000, 79800.0], [1100, 97550.0], [1200, 119740.0], [1300, 146600.0], [1400, 178270.0], [1500, 214840.0], [1600, 257990.0], [1700, 309860.0], [1800, 370860.0], [1900, 441240.0],
+		[2000, 521190.0], [2100, 613220.0], [2200, 720920.0], [2300, 845270.0], [2400, 986890.0], [2500, 1.15e6], [2600, 1.33e6], [2700, 1.53e6], [2800, 1.77e6], [2900, 2.04e6],
+		[3000, 2.34e6], [3100, 2.68e6], [3200, 3.07e6], [3300, 3.52e6], [3400, 4.02e6], [3500, 4.59e6], [3600, 5.24e6], [3700, 5.97e6], [3800, 6.82e6], [3900, 7.77e6],
+		[4000, 8.85e6], [4100, 1.005e7], [4200, 1.142e7], [4300, 1.295e7], [4400, 1.466e7], [4500, 1.655e7], [4600, 1.864e7], [4700, 2.093e7], [4800, 2.342e7], [4900, 2.613e7],
+		[5000, 2.905e7], [5100, 3.219e7], [5200, 3.556e7], [5300, 3.916e7], [5400, 4.299e7], [5500, 4.706e7], [5600, 5.137e7], [5700, 5.593e7], [5800, 6.074e7], [5900, 6.58e7],
+		[6000, 7.111e7]]},
+	"health": {"base": 5.0, "step": 5.0, "extra": 21055.0, "power": 2.7, "until": 100, "points": [[100, 21560.0], [200, 143010.0], [300, 431240.0], [400, 943900.0], [500, 1730000.0], [600, 2850000.0], [700, 4330000.0], [800, 6230000.0], [900, 8590000.0], [1000, 11440000.0],
+		[1100, 14830000.0], [1200, 18790000.0], [1300, 23360000.0], [1400, 28580000.0], [1500, 34480000.0], [1600, 41100000.0], [1700, 48480000.0], [1800, 56630000.0], [1900, 65610000.0], [2000, 75440000.0],
+		[2100, 86150000.0], [2200, 97780000.0], [2300, 110350000.0], [2400, 123890000.0], [2500, 138450000.0], [2600, 154040000.0], [2700, 170700000.0], [2800, 188460000.0], [2900, 207340000.0], [3000, 227370000.0],
+		[3100, 248590000.0], [3200, 271010000.0], [3300, 294680000.0], [3400, 319610000.0], [3500, 345840000.0], [3600, 373390000.0], [3700, 402290000.0], [3800, 432560000.0], [3900, 464240000.0], [4000, 497340000.0],
+		[4100, 531900000.0], [4200, 567940000.0], [4300, 605490000.0], [4400, 644560000.0], [4500, 685200000.0], [4600, 727420000.0], [4700, 771250000.0], [4800, 816720000.0], [4900, 863840000.0], [5000, 912650000.0],
+		[5100, 1120000000.0], [5200, 1370000000.0], [5300, 1680000000.0], [5400, 2050000000.0], [5500, 2500000000.0], [5600, 3050000000.0], [5700, 3720000000.0], [5800, 4530000000.0], [5900, 5520000000.0], [6000, 6710000000.0]]},
+	"regen": {"base": 0.0, "step": 0.04, "extra": 265.0, "power": 2.4, "until": 100, "points": [[100, 269.0], [200, 1410.0], [300, 3870.0], [400, 9020.0], [500, 17680.0], [600, 40560.0], [700, 120370.0], [800, 300090.0], [900, 619260.0], [1000, 1120000.0],
+		[1100, 1820000.0], [1200, 2780000.0], [1300, 4020000.0], [1400, 5580000.0], [1500, 7480000.0], [1600, 9760000.0], [1700, 12460000.0], [1800, 15590000.0], [1900, 19210000.0], [2000, 23320000.0],
+		[2100, 27980000.0], [2200, 33190000.0], [2300, 39010000.0], [2400, 45440000.0], [2500, 52530000.0], [2600, 60300000.0], [2700, 68780000.0], [2800, 78000000.0], [2900, 87980000.0], [3000, 98770000.0],
+		[3100, 110370000.0], [3200, 122820000.0], [3300, 136160000.0], [3400, 150400000.0], [3500, 165570000.0], [3600, 181700000.0], [3700, 198820000.0], [3800, 216950000.0], [3900, 236120000.0], [4000, 256360000.0],
+		[4100, 277700000.0], [4200, 300150000.0], [4300, 323750000.0], [4400, 348530000.0], [4500, 374500000.0], [4600, 401690000.0], [4700, 430140000.0], [4800, 459860000.0], [4900, 490880000.0], [5000, 523230000.0],
+		[5100, 707800000.0], [5200, 956200000.0], [5300, 1290000000.0], [5400, 1740000000.0], [5500, 2340000000.0], [5600, 3150000000.0], [5700, 4220000000.0], [5800, 5670000000.0], [5900, 7600000000.0], [6000, 10170000000.0]]},
+	"defence_flat": {"base": 0.0, "step": 1.0, "extra": 920.0, "power": 2.861, "until": 100, "points": [[100, 1020.0], [200, 5990.0], [300, 17160.0], [400, 38390.0], [500, 74220.0], [600, 126840.0], [700, 198060.0], [800, 289480.0], [900, 402570.0], [1000, 538720.0],
+		[1100, 699240.0], [1200, 885360.0], [1300, 1100000.0], [1400, 1340000.0], [1500, 1620000.0], [1600, 1940000.0], [1700, 2300000.0], [1800, 2700000.0], [1900, 3140000.0], [2000, 3650000.0],
+		[2100, 4210000.0], [2200, 4840000.0], [2300, 5530000.0], [2400, 6290000.0], [2500, 7130000.0], [2600, 8040000.0], [2700, 9070000.0], [2800, 10220000.0], [2900, 11500000.0], [3000, 12920000.0],
+		[3100, 14500000.0], [3200, 16230000.0], [3300, 18120000.0], [3400, 20190000.0], [3500, 22430000.0], [3600, 24850000.0], [3700, 27450000.0], [3800, 30250000.0], [3900, 33240000.0], [4000, 36440000.0],
+		[4100, 39830000.0], [4200, 43430000.0], [4300, 47250000.0], [4400, 51280000.0], [4500, 55530000.0], [4600, 60010000.0], [4700, 64710000.0], [4800, 69640000.0], [4900, 74810000.0], [5000, 80210000.0]]},
+	"life_steal": {"rows": [0.0, 0.0010, 0.0020, 0.0029, 0.0039, 0.0048, 0.0057, 0.0067, 0.0075, 0.0084, 0.0093, 0.0102, 0.0110, 0.0118, 0.0126, 0.0134, 0.0142, 0.0150, 0.0158, 0.0165,
+		0.0173, 0.0180, 0.0187, 0.0194, 0.0201, 0.0208, 0.0215, 0.0222, 0.0228, 0.0235, 0.0241, 0.0247, 0.0253, 0.0259, 0.0265, 0.0271, 0.0277, 0.0282, 0.0288, 0.0293,
+		0.0299, 0.0304, 0.0309, 0.0314, 0.0319, 0.0324, 0.0329, 0.0333, 0.0338, 0.0343, 0.0347, 0.0351, 0.0356, 0.0360, 0.0364, 0.0368, 0.0372, 0.0376, 0.0380, 0.0383,
+		0.0387, 0.0391, 0.0394, 0.0398, 0.0401, 0.0404, 0.0408, 0.0411, 0.0414, 0.0417, 0.0420, 0.0423, 0.0426, 0.0428, 0.0431, 0.0434, 0.0436, 0.0439, 0.0441, 0.0444,
+		0.0446], "step": 0.0},
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
-# one starts at "first" and climbs by rise x (level - 1)^power up to level 100.
+# one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
+# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal, Knockback, Orbs, Shockwave, Land mines and Defy death are every row of
+# Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. So do those of Land mine damage past level 50, and the Wall's. The prices of Damage, Health and Health regen jump at the
+# start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
-	"damage": {"first": 30.0, "rise": 3.284, "power": 2.2, "points": [[100, 80730.0], [200, 643070.0], [300, 1.59e6], [400, 3.03e6], [500, 5.0e6], [600, 7.52e6], [700, 1.061e7], [800, 1.432e7],
-		[900, 1.864e7], [1000, 2.36e7], [1100, 2.935e7], [1350, 4.65e7], [1750, 8.35e7], [2250, 1.46e8], [2750, 2.285e8], [3250, 3.318e8], [3750, 4.569e8],
-		[4250, 6.045e8], [4750, 7.745e8], [5000, 9.5e8], [5100, 2.75e9], [5350, 2.2e10], [5650, 3.79e11], [5900, 3.3e12], [6000, 5.1e12]]},
-	"health": {"first": 30.0, "rise": 2.6089, "power": 2.24044, "points": [[100, 77220.0], [200, 610350.0], [300, 1.5e6], [400, 2.86e6], [500, 4.7e6], [600, 7.05e6], [700, 9.94e6], [800, 1.339e7], [900, 1.741e7],
-		[1000, 2.203e7], [2000, 1.0333e8], [3000, 2.5524e8], [4000, 4.8482e8], [5000, 7.9745e8], [5500, 3.945e10], [5800, 6.9395e11], [6000, 4.68e12]]},
-	"regen": {"first": 30.0, "rise": 2.6089, "power": 2.24044, "points": [[100, 77220.0], [200, 610350.0], [300, 1.5e6], [400, 2.86e6], [500, 4.7e6], [600, 7.05e6], [700, 9.94e6], [800, 1.339e7], [900, 1.741e7],
-		[1000, 2.203e7], [2000, 1.0333e8], [3000, 2.5524e8], [4000, 4.8482e8], [5000, 7.9745e8], [5500, 9.99e9], [6000, 3.88e11]]},
-	"defence_flat": {"first": 50.0, "rise": 2.4289, "power": 2.256, "points": [[100, 77240.0], [200, 610390.0], [300, 1.5e6], [400, 2.86e6], [500, 4.7e6], [600, 7.05e6], [700, 9.94e6], [800, 1.339e7], [900, 1.741e7],
-		[1000, 2.203e7], [2000, 1.0333e8], [3000, 2.5524e8], [4000, 4.8482e8], [5000, 7.9745e8]]},
-	"attack_speed": {"points": [[1, 30], [2, 56], [3, 92], [4, 140], [5, 200], [6, 274], [7, 363], [8, 467], [9, 588], [10, 725], [20, 3110], [30, 7560], [40, 14330], [50, 23610], [60, 36620], [70, 51800], [80, 73470], [90, 95810], [99, 118800]]},
-	"crit_chance": {"points": [[1, 50], [2, 76], [3, 109], [4, 153], [5, 206], [6, 271], [7, 349], [8, 439], [9, 542], [10, 659], [20, 2660], [40, 11990], [60, 30430], [79, 59180]]},
-	"crit_factor": {"points": [[1, 50], [2, 73], [3, 103], [4, 142], [5, 189], [6, 247], [7, 317], [8, 397], [9, 489], [10, 593], [20, 2280], [30, 5340], [40, 9920], [50, 16150], [60, 24820], [70, 34880], [80, 49210], [90, 63900],
-		[100, 80750], [110, 646850], [120, 6.28e6], [130, 8.828e7], [140, 1.41e9], [150, 2.624e10]]},
-	"range": {"points": [[1, 50], [2, 78], [3, 114], [4, 160], [5, 217], [6, 285], [7, 366], [8, 461], [9, 569], [10, 691], [20, 2780], [30, 6630], [40, 12460], [50, 20430], [60, 31590], [70, 44590], [79, 61400]]},
-	"multishot": {"points": [[1, 60], [2, 103], [3, 156], [4, 220], [5, 299], [6, 392], [7, 501], [8, 627], [9, 770], [10, 932], [20, 3700], [40, 16770], [60, 43100], [80, 87180], [99, 142000]]},
-	"defence": {"points": [[1, 50], [2, 76], [3, 109], [4, 151], [5, 203], [6, 266], [7, 340], [8, 426], [9, 525], [10, 636], [18, 2020], [20, 2520], [40, 11210], [60, 28280], [80, 56350], [99, 90730]]},
-	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [26, 3843], [40, 9530], [60, 23900], [80, 47200], [99, 75700]]},
-	"life_steal": {"points": [[1, 60], [2, 86], [3, 119], [4, 162], [5, 215], [6, 279], [7, 356], [8, 445], [9, 547], [10, 663], [20, 2660], [30, 6360], [40, 12000], [50, 19730], [60, 30570], [70, 43230], [80, 61320]]},
-	"knockback": {"points": [[1, 80], [2, 113], [3, 154], [4, 205], [5, 267], [6, 342], [7, 429], [8, 530], [9, 645], [10, 775], [20, 2975], [30, 7000], [40, 13100], [50, 21470], [60, 33050], [70, 46560], [80, 65700]]},
-	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310], [60, 34770], [70, 49380], [80, 70300], [90, 91980],
-		[100, 117010], [110, 157130], [120, 191730], [130, 257880], [140, 305530], [149, 352360]]},
-	"coin_bonus": {"points": [[1, 50], [2, 84], [3, 126], [4, 183], [5, 252], [6, 336], [7, 437], [8, 553], [9, 687], [10, 838], [20, 3580], [25, 5857], [30, 8841], [40, 17020], [50, 28410], [60, 44560], [70, 63660], [80, 91100], [90, 119750],
-		[100, 152970], [110, 206190], [120, 252450], [130, 340640], [140, 404780], [149, 467980]]},
-	"free_attack": {"points": [[1, 75], [2, 118], [3, 171], [4, 236], [5, 314], [6, 407], [7, 515], [8, 639], [9, 781], [10, 941], [13, 1528], [20, 3606], [30, 8572], [34, 11295], [40, 16100], [50, 26460], [60, 41100], [70, 58100], [80, 82360], [90, 107900], [99, 134300]]},
-	"interest": {"points": [[1, 125], [2, 179], [3, 245], [4, 328], [5, 431], [6, 556], [7, 705], [8, 881], [9, 1080], [10, 1320], [20, 5530], [30, 13870], [40, 27100], [50, 45850], [60, 72780], [70, 105040], [80, 151680], [90, 200990], [99, 252470]]},
-	"package_chance": {"points": [[1, 1000], [2, 1060], [3, 1160], [4, 1450], [5, 2090], [6, 3330], [7, 5470], [8, 8830], [9, 13830], [10, 20900], [20, 334630], [30, 1.66e6], [40, 5.12e6], [50, 1.218e7], [60, 2.54e7], [70, 4.605e7], [80, 8.087e7], [90, 1.272e8],
-		[100, 1.95e8], [127, 5.6e8], [178, 2.6e9], [227, 7.3e9], [276, 1.57e10], [300, 2.1e10]]},
+	"damage": {"first": 30.0, "slope": 23.1, "rise": 1.9, "power": 2.312865, "points": [[100, 80730.0], [200, 643070.0], [300, 1.59e6], [400, 3.03e6], [500, 5e6], [600, 7.52e6], [700, 1.061e7], [800, 1.432e7], [900, 1.864e7], [1000, 2.36e7],
+		[1100, 2.921e7], [1200, 3.55e7], [1300, 4.247e7], [1400, 5.014e7], [1500, 5.853e7], [1600, 6.763e7], [1700, 7.747e7], [1800, 8.805e7], [1900, 9.939e7], [2000, 1.1149e8],
+		[2100, 1.2436e8], [2200, 1.3802e8], [2300, 1.5248e8], [2400, 1.6773e8], [2500, 1.8379e8], [2600, 2.0067e8], [2700, 2.1837e8], [2800, 2.3691e8], [2900, 2.5628e8], [3000, 2.7651e8],
+		[3100, 2.9758e8], [3200, 3.1952e8], [3300, 3.4232e8], [3400, 3.6599e8], [3500, 3.9055e8], [3600, 4.1599e8], [3700, 4.4232e8], [3800, 4.6955e8], [3900, 4.9769e8], [4000, 5.2673e8],
+		[4100, 5.5669e8], [4200, 5.8756e8], [4300, 6.1937e8], [4400, 6.521e8], [4500, 6.8577e8], [4600, 7.2038e8], [4700, 7.5593e8], [4800, 7.9244e8], [4900, 8.299e8], [5000, 8.6832e8],
+		[5001, 1.73664e9], [5100, 1.82e9], [5101, 3.64e9], [5200, 3.79e9], [5201, 7.58e9], [5300, 7.92e9], [5301, 1.584e10], [5400, 1.651e10], [5401, 4.1275e10], [5500, 4.3e10],
+		[5501, 1.075e11], [5600, 1.1193e11], [5601, 2.79825e11], [5700, 2.9114e11], [5701, 7.2785e11], [5800, 7.5676e11], [5801, 1.8919e12], [5900, 1.97e12], [5901, 4.925e12], [6000, 5.1e12]]},
+	"health": {"first": 30.0, "slope": 23.1, "rise": 1.9, "power": 2.302899, "points": [[100, 77220.0], [200, 610350.0], [300, 1500000.0], [400, 2860000.0], [500, 4700000.0], [600, 7050000.0], [700, 9940000.0], [800, 13390000.0], [900, 17410000.0], [1000, 22030000.0],
+		[1100, 27240000.0], [1200, 33080000.0], [1300, 39540000.0], [1400, 46640000.0], [1500, 54400000.0], [1600, 62820000.0], [1700, 71920000.0], [1800, 81700000.0], [1900, 92170000.0], [2000, 103330000.0],
+		[2100, 115210000.0], [2200, 127810000.0], [2300, 141130000.0], [2400, 155180000.0], [2500, 169970000.0], [2600, 185500000.0], [2700, 201790000.0], [2800, 218840000.0], [2900, 236660000.0], [3000, 255240000.0],
+		[3100, 274610000.0], [3200, 294750000.0], [3300, 315690000.0], [3400, 337420000.0], [3500, 359960000.0], [3600, 383300000.0], [3700, 407450000.0], [3800, 432420000.0], [3900, 458200000.0], [4000, 484820000.0],
+		[4100, 512270000.0], [4200, 540550000.0], [4300, 569670000.0], [4400, 599640000.0], [4500, 630460000.0], [4600, 662130000.0], [4700, 694660000.0], [4800, 728060000.0], [4900, 762320000.0], [5000, 797450000.0],
+		[5001, 1594900000.0], [5100, 1670000000.0], [5101, 3340000000.0], [5200, 3480000000.0], [5201, 6960000000.0], [5300, 7260000000.0], [5301, 14520000000.0], [5400, 15150000000.0], [5401, 37875000000.0], [5500, 39450000000.0],
+		[5501, 98625000000.0], [5600, 102670000000.0], [5601, 256675000000.0], [5700, 267020000000.0], [5701, 667550000000.0], [5800, 693950000000.0], [5801, 1734875000000.0], [5900, 1800000000000.0], [5901, 4500000000000.0], [6000, 4680000000000.0]]},
+	"regen": {"first": 30.0, "slope": 23.1, "rise": 1.9, "power": 2.302899, "points": [[100, 77220], [200, 610350], [300, 1500000], [400, 2860000], [500, 4700000], [600, 7050000], [700, 9940000], [800, 13390000], [900, 17410000], [1000, 22030000],
+		[1100, 27240000], [1200, 33080000], [1300, 39540000], [1400, 46640000], [1500, 54400000], [1600, 62820000], [1700, 71920000], [1800, 81700000], [1900, 92170000], [2000, 103330000],
+		[2100, 115210000], [2200, 127810000], [2300, 141130000], [2400, 155180000], [2500, 169970000], [2600, 185500000], [2700, 201790000], [2800, 218840000], [2900, 236660000], [3000, 255240000],
+		[3100, 274610000], [3200, 294750000], [3300, 315690000], [3400, 337420000], [3500, 359960000], [3600, 383300000], [3700, 407450000], [3800, 432420000], [3900, 458200000], [4000, 484820000],
+		[4100, 512270000], [4200, 540550000], [4300, 569670000], [4400, 599640000], [4500, 630460000], [4600, 662130000], [4700, 694660000], [4800, 728060000], [4900, 762320000], [5000, 797450000],
+		[5001, 1196175000], [5100, 1250000000], [5101, 1875000000], [5200, 1960000000], [5201, 2940000000], [5300, 3060000000], [5301, 4590000000], [5400, 4790000000], [5401, 9580000000], [5500, 9990000000],
+		[5501, 19980000000], [5600, 20790000000], [5601, 41580000000], [5700, 43260000000], [5701, 86520000000], [5800, 89940000000], [5801, 179880000000], [5900, 186860000000], [5901, 373720000000], [6000, 388000000000]]},
+	"defence_flat": {"first": 50.0, "rise": 2.4289, "power": 2.256, "points": [[100, 77240], [200, 610390], [300, 1500000], [400, 2860000], [500, 4700000], [600, 7050000], [700, 9940000], [800, 13390000], [900, 17410000], [1000, 22030000],
+		[1100, 27240000], [1200, 33080000], [1300, 39540000], [1400, 46640000], [1500, 54400000], [1600, 62820000], [1700, 71920000], [1800, 81700000], [1900, 92170000], [2000, 103330000],
+		[2100, 115210000], [2200, 127810000], [2300, 141130000], [2400, 155180000], [2500, 169970000], [2600, 185500000], [2700, 201790000], [2800, 218840000], [2900, 236660000], [3000, 255240000],
+		[3100, 274610000], [3200, 294750000], [3300, 315690000], [3400, 337420000], [3500, 359960000], [3600, 383300000], [3700, 407450000], [3800, 432420000], [3900, 458200000], [4000, 484820000],
+		[4100, 512270000], [4200, 540550000], [4300, 569670000], [4400, 599640000], [4500, 630460000], [4600, 662130000], [4700, 694660000], [4800, 728060000], [4900, 762320000], [5000, 797450000]]},
+	"attack_speed": {"points": [[1, 30], [2, 56], [3, 92], [4, 140], [5, 200], [6, 274], [7, 363], [8, 467], [9, 588], [10, 725], [11, 879], [12, 1050], [13, 1240], [14, 1450], [15, 1680],
+		[16, 1920], [17, 2190], [18, 2470], [19, 2780], [20, 3110], [21, 3450], [22, 3820], [23, 4210], [24, 4620], [25, 5060], [26, 5510], [27, 5990], [28, 6490], [29, 7010], [30, 7560],
+		[31, 8130], [32, 8720], [33, 9340], [34, 9980], [35, 10640], [36, 11330], [37, 12050], [38, 12780], [39, 13550], [40, 14330], [41, 15150], [42, 15980], [43, 16850], [44, 17730], [45, 18650],
+		[46, 19590], [47, 20560], [48, 21550], [49, 22570], [50, 23610], [51, 25430], [52, 26560], [53, 27720], [54, 28900], [55, 30120], [56, 31360], [57, 32630], [58, 33930], [59, 35260], [60, 36620],
+		[61, 38010], [62, 39420], [63, 40870], [64, 42340], [65, 43840], [66, 45370], [67, 46940], [68, 48530], [69, 50150], [70, 51800], [71, 53480], [72, 55190], [73, 56930], [74, 58700], [75, 60500],
+		[76, 65450], [77, 67410], [78, 69400], [79, 71420], [80, 73470], [81, 75560], [82, 77680], [83, 79830], [84, 82010], [85, 84230], [86, 86480], [87, 88760], [88, 91080], [89, 93430], [90, 95810],
+		[91, 98230], [92, 100680], [93, 103170], [94, 105690], [95, 108240], [96, 110830], [97, 113450], [98, 116110], [99, 118800]]},
+	"crit_chance": {"points": [[1, 50], [2, 76], [3, 109], [4, 153], [5, 206], [6, 271], [7, 349], [8, 439], [9, 542], [10, 659], [11, 790], [12, 935], [13, 1100], [14, 1270], [15, 1460],
+		[16, 1670], [17, 1890], [18, 2130], [19, 2390], [20, 2660], [21, 2950], [22, 3260], [23, 3580], [24, 3930], [25, 4290], [26, 4670], [27, 5060], [28, 5480], [29, 5920], [30, 6370],
+		[31, 6840], [32, 7330], [33, 7850], [34, 8380], [35, 8930], [36, 9500], [37, 10090], [38, 10700], [39, 11330], [40, 11990], [41, 12660], [42, 13350], [43, 14070], [44, 14810], [45, 15560],
+		[46, 16340], [47, 17140], [48, 17960], [49, 18810], [50, 19670], [51, 21170], [52, 22110], [53, 23070], [54, 24050], [55, 25060], [56, 26080], [57, 27140], [58, 28210], [59, 29310], [60, 30430],
+		[61, 31580], [62, 32750], [63, 33940], [64, 35160], [65, 36400], [66, 37660], [67, 38950], [68, 40270], [69, 41610], [70, 42970], [71, 44360], [72, 45770], [73, 47210], [74, 48670], [75, 50160],
+		[76, 54260], [77, 55870], [78, 57520], [79, 59180]]},
+	"crit_factor": {"points": [[1, 50], [2, 73], [3, 103], [4, 142], [5, 189], [6, 247], [7, 317], [8, 397], [9, 489], [10, 593], [11, 708], [12, 834], [13, 973], [14, 1125], [15, 1289],
+		[16, 1458], [17, 1647], [18, 1841], [19, 2055], [20, 2280], [21, 2518], [22, 2776], [23, 3047], [24, 3331], [25, 3634], [26, 3943], [27, 4272], [28, 4613], [29, 4967], [30, 5340],
+		[31, 5729], [32, 6132], [33, 6553], [34, 6988], [35, 7435], [36, 7901], [37, 8387], [38, 8879], [39, 9397], [40, 9920], [41, 10474], [42, 11033], [43, 11619], [44, 12211], [45, 12829],
+		[46, 13460], [47, 14110], [48, 14773], [49, 15455], [50, 16150], [51, 17378], [52, 18132], [53, 18906], [54, 19692], [55, 20504], [56, 21329], [57, 22173], [58, 23036], [59, 23918], [60, 24820],
+		[61, 25744], [62, 26681], [63, 27643], [64, 28618], [65, 29613], [66, 30627], [67, 31666], [68, 32718], [69, 33790], [70, 34880], [71, 35991], [72, 37121], [73, 38270], [74, 39439], [75, 40627],
+		[76, 43928], [77, 45220], [78, 46531], [79, 47861], [80, 49210], [81, 50587], [82, 51983], [83, 53399], [84, 54833], [85, 56293], [86, 57772], [87, 59271], [88, 60795], [89, 62338], [90, 63900],
+		[91, 65490], [92, 67100], [93, 68735], [94, 70390], [95, 72063], [96, 73763], [97, 75481], [98, 77225], [99, 78988], [100, 80750], [101, 534885], [110, 646850], [111, 5282051], [120, 6280000], [121, 67327524],
+		[130, 88280000], [131, 1208404315], [140, 1410000000], [141, 22854243327], [150, 26240000000]]},
+	"range": {"points": [[1, 50], [2, 78], [3, 114], [4, 160], [5, 217], [6, 285], [7, 366], [8, 461], [9, 569], [10, 691], [11, 828], [12, 980], [13, 1150], [14, 1330], [15, 1530],
+		[16, 1740], [17, 1980], [18, 2230], [19, 2490], [20, 2780], [21, 3080], [22, 3400], [23, 3740], [24, 4090], [25, 4470], [26, 4860], [27, 5270], [28, 5710], [29, 6160], [30, 6630],
+		[31, 7120], [32, 7630], [33, 8160], [34, 8710], [35, 9290], [36, 9880], [37, 10490], [38, 11130], [39, 11780], [40, 12460], [41, 13160], [42, 13880], [43, 14620], [44, 15380], [45, 16170],
+		[46, 16980], [47, 17810], [48, 18660], [49, 19530], [50, 20430], [51, 21990], [52, 22960], [53, 23950], [54, 24970], [55, 26010], [56, 27080], [57, 28170], [58, 29280], [59, 30420], [60, 31590],
+		[61, 32780], [62, 33990], [63, 35220], [64, 36490], [65, 37770], [66, 39090], [67, 40420], [68, 41790], [69, 43170], [70, 44590], [71, 46030], [72, 47490], [73, 48980], [74, 50500], [75, 52040],
+		[76, 56290], [77, 57960], [78, 59670], [79, 61400]]},
+	"damage_metre": {"points": [[1, 50], [2, 78], [3, 114], [4, 160], [5, 217], [6, 285], [7, 366], [8, 461], [9, 569], [10, 691], [11, 828], [12, 980], [13, 1150], [14, 1330], [15, 1530],
+		[16, 1740], [17, 1980], [18, 2230], [19, 2490], [20, 2780], [21, 3080], [22, 3400], [23, 3740], [24, 4090], [25, 4470], [26, 4860], [27, 5270], [28, 5710], [29, 6160], [30, 6630],
+		[31, 7120], [32, 7630], [33, 8160], [34, 8710], [35, 9290], [36, 9880], [37, 10490], [38, 11130], [39, 11780], [40, 12460], [41, 13160], [42, 13880], [43, 14620], [44, 15380], [45, 16170],
+		[46, 16980], [47, 17810], [48, 18660], [49, 19530], [50, 20430], [51, 21990], [52, 22960], [53, 23950], [54, 24970], [55, 26010], [56, 27080], [57, 28170], [58, 29280], [59, 30420], [60, 31590],
+		[61, 32780], [62, 33990], [63, 35220], [64, 36490], [65, 37770], [66, 39090], [67, 40420], [68, 41790], [69, 43170], [70, 44590], [71, 46030], [72, 47490], [73, 48980], [74, 50500], [75, 52040],
+		[76, 56290], [77, 57960], [78, 59670], [79, 61400], [80, 63150], [90, 82270], [100, 104250], [101, 461400], [110, 558080], [111, 2852000], [120, 3390000], [121, 20790000], [130, 27320000], [131, 166800000], [140, 193700000],
+		[141, 1178000000], [150, 1360000000], [151, 9594000000], [160, 10930000000], [161, 66510000000], [170, 75200000000], [171, 459800000000], [180, 621080000000], [181, 3774000000000], [190, 4210000000000], [191, 25560000000000], [200, 28360000000000]]},
+	"multishot": {"points": [[1, 60], [2, 103], [3, 156], [4, 220], [5, 299], [6, 392], [7, 501], [8, 627], [9, 770], [10, 932], [11, 1110], [12, 1310], [13, 1540], [14, 1780], [15, 2040],
+		[16, 2330], [17, 2640], [18, 2970], [19, 3320], [20, 3700], [21, 4100], [22, 4530], [23, 4980], [24, 5450], [25, 5960], [26, 6490], [27, 7040], [28, 7620], [29, 8230], [30, 8860],
+		[31, 9530], [32, 10220], [33, 10940], [34, 11680], [35, 12460], [36, 13260], [37, 14100], [38, 14960], [39, 15850], [40, 16770], [41, 17730], [42, 18710], [43, 19720], [44, 20770], [45, 21840],
+		[46, 22950], [47, 24090], [48, 25260], [49, 26460], [50, 27700], [51, 29830], [52, 31170], [53, 32540], [54, 33950], [55, 35390], [56, 36860], [57, 38370], [58, 39910], [59, 41490], [60, 43100],
+		[61, 44750], [62, 46440], [63, 48160], [64, 49910], [65, 51710], [66, 53530], [67, 55400], [68, 57300], [69, 59240], [70, 61210], [71, 63220], [72, 65270], [73, 67360], [74, 69480], [75, 71650],
+		[76, 77540], [77, 79890], [78, 82280], [79, 84710], [80, 87180], [81, 89690], [82, 92240], [83, 94830], [84, 97460], [85, 100140], [86, 102860], [87, 105610], [88, 108410], [89, 111250], [90, 114140],
+		[91, 117060], [92, 120030], [93, 123040], [94, 126090], [95, 129190], [96, 132320], [97, 135510], [98, 138730], [99, 142000]]},
+	"rapid_chance": {"points": [[1, 120], [2, 183], [3, 257], [4, 343], [5, 444], [6, 560], [7, 693], [8, 845], [9, 1010], [10, 1200], [11, 1410], [12, 1650], [13, 1900], [14, 2170], [15, 2470],
+		[16, 2790], [17, 3140], [18, 3510], [19, 3900], [20, 4320], [21, 4760], [22, 5230], [23, 5730], [24, 6250], [25, 6810], [26, 7380], [27, 7990], [28, 8630], [29, 9290], [30, 9980],
+		[31, 10700], [32, 11450], [33, 12240], [34, 13050], [35, 13890], [36, 14760], [37, 15660], [38, 16600], [39, 17560], [40, 18560], [41, 19590], [42, 20650], [43, 21750], [44, 22870], [45, 24030],
+		[46, 25230], [47, 26460], [48, 27720], [49, 29010], [50, 30340], [51, 32650], [52, 34090], [53, 35570], [54, 37080], [55, 38630], [56, 40210], [57, 41830], [58, 43490], [59, 45190], [60, 46920],
+		[61, 48690], [62, 50500], [63, 52340], [64, 54230], [65, 56150], [66, 58110], [67, 60110], [68, 62150], [69, 64220], [70, 66340], [71, 68500], [72, 70690], [73, 72930], [74, 75200], [75, 77520],
+		[76, 83860], [77, 86380], [78, 88940], [79, 91540], [80, 94180], [81, 96870], [82, 99600], [83, 102370], [84, 105190], [85, 108050], [86, 110950], [87, 113900], [88, 116900], [89, 119930], [90, 123020],
+		[91, 126140], [92, 129310], [93, 132530], [94, 135790], [95, 139100], [96, 142450], [97, 145850], [98, 149300], [99, 152790]]},
+	"bounce_chance": {"points": [[1, 200], [2, 279], [3, 368], [4, 472], [5, 591], [6, 728], [7, 884], [8, 1060], [9, 1260], [10, 1480], [11, 1720], [12, 1990], [13, 2280], [14, 2590], [15, 2940],
+		[16, 3310], [17, 3700], [18, 4130], [19, 4580], [20, 5060], [21, 5570], [22, 6110], [23, 6680], [24, 7290], [25, 7920], [26, 8580], [27, 9280], [28, 10010], [29, 10780], [30, 11570],
+		[31, 12400], [32, 13270], [33, 14170], [34, 15100], [35, 16070], [36, 17080], [37, 18120], [38, 19200], [39, 20320], [40, 21470], [41, 22660], [42, 23890], [43, 25150], [44, 26450], [45, 27800],
+		[46, 29180], [47, 30600], [48, 32060], [49, 33560], [50, 35100], [51, 37780], [52, 39450], [53, 41160], [54, 42910], [55, 44710], [56, 46550], [57, 48430], [58, 50350], [59, 52320], [60, 54330],
+		[61, 56390], [62, 58490], [63, 60640], [64, 62830], [65, 65070], [66, 67350], [67, 69670], [68, 72050], [69, 74460], [70, 76930], [71, 79440], [72, 82000], [73, 84600], [74, 87260], [75, 89960],
+		[76, 97340], [77, 100270], [78, 103260], [79, 106290], [80, 109380], [81, 112520], [82, 115700], [83, 118940], [84, 122240], [85, 125580]]},
+	"bounce_targets": {"points": [[1, 700], [2, 3000], [3, 12000], [4, 25000], [5, 80000], [6, 200000], [7, 650000]]},
+	"bounce_range": {"points": [[1, 200], [2, 279], [3, 368], [4, 472], [5, 591], [6, 728], [7, 884], [8, 1060], [9, 1260], [10, 1480], [11, 1720], [12, 1990], [13, 2280], [14, 2590], [15, 2940],
+		[16, 3310], [17, 3700], [18, 4130], [19, 4580], [20, 5060], [21, 5570], [22, 6110], [23, 6680], [24, 7290], [25, 7920], [26, 8580], [27, 9280], [28, 10010], [29, 10780], [30, 11570],
+		[31, 12400], [32, 13270], [33, 14170], [34, 15100], [35, 16070], [36, 17080], [37, 18120], [38, 19200], [39, 20320], [40, 21470], [41, 226580], [42, 238860], [43, 251510], [44, 2650000], [45, 2780000],
+		[46, 2920000], [47, 33660000], [48, 35260000], [49, 36910000], [50, 424670000], [51, 457100000], [52, 477300000], [53, 5980000000], [54, 6230000000], [55, 77900000000], [56, 81100000000], [57, 84380000000], [58, 1140000000000], [59, 1190000000000], [60, 1230000000000]]},
+	"super_chance": {"points": [[1, 50000], [2, 125010], [3, 200230], [4, 277070], [5, 359810], [6, 457720], [7, 587580], [8, 776320], [9, 1060000], [10, 1510000], [11, 2180000], [12, 3190000],
+		[13, 4650000], [14, 6720000], [15, 9600000], [16, 13510000], [17, 18730000], [18, 25580000], [19, 34420000], [20, 45700000], [21, 59880000], [22, 77540000], [23, 99300000], [24, 125850000],
+		[25, 157990000], [26, 196570000], [27, 242560000], [28, 297010000], [29, 361090000], [30, 436050000], [31, 523280000], [32, 624270000], [33, 740650000], [34, 874170000], [35, 1030000000], [36, 1200000000],
+		[37, 1400000000], [38, 1620000000], [39, 1870000000], [40, 2150000000], [41, 2470000000], [42, 2820000000], [43, 3210000000], [44, 3640000000], [45, 4120000000], [46, 4660000000], [47, 5240000000], [48, 5890000000],
+		[49, 6600000000], [50, 7370000000], [51, 8470000000], [52, 9420000000], [53, 10470000000], [54, 11600000000], [55, 12830000000], [56, 14170000000], [57, 15610000000], [58, 17180000000], [59, 18870000000], [60, 20700000000],
+		[61, 22660000000], [62, 24780000000], [63, 27050000000], [64, 29490000000], [65, 32110000000], [66, 34910000000], [67, 37910000000], [68, 41120000000], [69, 44550000000], [70, 48200000000], [71, 52090000000], [72, 56240000000],
+		[73, 60650000000], [74, 65340000000], [75, 70320000000], [76, 79390000000], [77, 85270000000], [78, 91510000000], [79, 98110000000], [80, 105100000000], [81, 112490000000], [82, 120290000000], [83, 128530000000], [84, 137220000000],
+		[85, 146390000000], [86, 156050000000], [87, 166230000000], [88, 176930000000], [89, 188200000000], [90, 200040000000], [91, 212480000000], [92, 225540000000], [93, 239250000000], [94, 253640000000], [95, 268720000000], [96, 284520000000],
+		[97, 301070000000], [98, 318400000000], [99, 336530000000], [100, 355490000000]]},
+	"super_factor": {"points": [[1, 30000], [2, 78600], [3, 125800], [4, 174100], [5, 226200], [6, 287700], [7, 369300], [8, 487900], [9, 662300], [10, 847800], [11, 1113000], [12, 1556000],
+		[13, 2184000], [14, 3051000], [15, 4227000], [16, 5779000], [17, 7793000], [18, 10360000], [19, 13590000], [20, 17600000], [21, 22510000], [22, 28660000], [23, 36150000], [24, 45170000],
+		[25, 55940000], [26, 68700000], [27, 83710000], [28, 101200000], [29, 121600000], [30, 145090000], [31, 171600000], [32, 202500000], [33, 238000000], [34, 278400000], [35, 325300000], [36, 375800000],
+		[37, 434900000], [38, 499400000], [39, 572000000], [40, 652710000], [41, 742600000], [42, 841300000], [43, 950900000], [44, 1071000000], [45, 1204000000], [46, 1354000000], [47, 1513000000], [48, 1690000000],
+		[49, 1883000000], [50, 2090000000], [51, 2383000000], [52, 2633000000], [53, 2909000000], [54, 3205000000], [55, 3525000000], [56, 3872000000], [57, 4243000000], [58, 4645000000], [59, 5076000000], [60, 5540000000],
+		[61, 6033000000], [62, 6566000000], [63, 7133000000], [64, 7740000000], [65, 8388000000], [66, 9077000000], [67, 9811000000], [68, 10590000000], [69, 11420000000], [70, 12300000000], [71, 13240000000], [72, 14230000000],
+		[73, 15280000000], [74, 16400000000], [75, 17580000000], [76, 19770000000], [77, 21150000000], [78, 22610000000], [79, 24140000000], [80, 25760000000], [81, 30180000000], [82, 34270000000], [83, 38860000000], [84, 43990000000],
+		[85, 49730000000], [86, 56130000000], [87, 63270000000], [88, 71220000000], [89, 80060000000], [90, 89880000000], [91, 210900000000], [92, 238900000000], [93, 270300000000], [94, 305400000000], [95, 344600000000], [96, 388300000000],
+		[97, 437100000000], [98, 491400000000], [99, 551800000000], [100, 618840000000], [101, 1559000000000], [102, 1756000000000], [103, 1975000000000], [104, 2220000000000], [105, 2492000000000], [106, 2794000000000], [107, 3129000000000], [108, 3501000000000],
+		[109, 3914000000000], [110, 4370000000000], [111, 10260000000000], [112, 11550000000000], [113, 12990000000000], [114, 14590000000000], [115, 16370000000000], [116, 18350000000000], [117, 20550000000000], [118, 22990000000000], [119, 25700000000000], [120, 28700000000000]]},
+	"rend_chance": {"points": [[1, 600000000], [10, 627210000], [11, 627500000], [20, 664960000], [21, 665300000], [30, 748890000], [31, 749300000], [40, 977400000], [41, 1928000000], [50, 3070000000],
+		[51, 3256000000], [60, 5600000000], [61, 5870000000], [70, 10200000000], [71, 10780000000], [80, 19090000000], [81, 40270000000], [90, 65350000000], [91, 68230000000], [100, 107130000000],
+		[101, 122600000000], [110, 182160000000], [111, 189200000000], [120, 276670000000], [121, 864900000000], [130, 1370000000000], [131, 1419000000000], [140, 1960000000000], [141, 2027000000000], [150, 2740000000000],
+		[151, 3274000000000], [160, 4350000000000], [161, 13440000000000], [170, 17500000000000], [171, 18160000000000], [180, 27970000000000], [181, 28730000000000], [190, 36390000000000], [191, 37250000000000], [200, 46700000000000],
+		[201, 143200000000000], [210, 177670000000000], [211, 182200000000000], [220, 222820000000000], [221, 228400000000000], [230, 276640000000000], [231, 282900000000000], [240, 340310000000000], [241, 1388000000000000], [250, 1660000000000000],
+		[251, 1692000000000000], [260, 2010000000000000], [261, 2053000000000000], [270, 2410000000000000], [271, 2460000000000000], [280, 2880000000000000], [281, 14670000000000000], [290, 17090000000000000], [291, 17380000000000000], [299, 19830000000000000]]},
+	"multishot_targets": {"points": [[1, 450], [2, 2000], [3, 5000], [4, 12500], [5, 40000], [6, 120000], [7, 350000]]},
+	"defence": {"points": [[1, 50], [2, 76], [3, 109], [4, 151], [5, 203], [6, 266], [7, 340], [8, 426], [9, 525], [10, 636], [11, 760], [12, 898], [13, 1050], [14, 1220], [15, 1400],
+		[16, 1590], [17, 1800], [18, 2026], [19, 2270], [20, 2520], [21, 2790], [22, 3080], [23, 3390], [24, 3710], [25, 4040], [26, 4400], [27, 4770], [28, 5160], [29, 5560], [30, 5990],
+		[31, 6430], [32, 6890], [33, 7360], [34, 7860], [35, 8370], [36, 8900], [37, 9450], [38, 10020], [39, 10600], [40, 11210], [41, 11830], [42, 12480], [43, 13140], [44, 13820], [45, 14530],
+		[46, 15250], [47, 15990], [48, 16750], [49, 17530], [50, 18330], [51, 19720], [52, 20590], [53, 21480], [54, 22380], [55, 23310], [56, 24260], [57, 25240], [58, 26230], [59, 27240], [60, 28280],
+		[61, 29340], [62, 30420], [63, 31520], [64, 32640], [65, 33790], [66, 34950], [67, 36140], [68, 37360], [69, 38590], [70, 39850], [71, 41130], [72, 42430], [73, 43750], [74, 45100], [75, 46470],
+		[76, 50260], [77, 51740], [78, 53260], [79, 54790], [80, 56350], [81, 57930], [82, 59540], [83, 61180], [84, 62840], [85, 64520], [86, 66230], [87, 67960], [88, 69720], [89, 71500], [90, 73310],
+		[91, 75140], [92, 77000], [93, 78890], [94, 80800], [95, 82730], [96, 84690], [97, 86680], [98, 88690], [99, 90730]]},
+	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [11, 706], [12, 828], [13, 961], [14, 1110], [15, 1260],
+		[16, 1430], [17, 1620], [18, 1810], [19, 2020], [20, 2240], [21, 2470], [22, 2720], [23, 2980], [24, 3260], [25, 3540], [26, 3846], [27, 4160], [28, 4490], [29, 4840], [30, 5200],
+		[31, 5570], [32, 5960], [33, 6360], [34, 6780], [35, 7220], [36, 7660], [37, 8130], [38, 8610], [39, 9100], [40, 9610], [41, 10140], [42, 10680], [43, 11240], [44, 11810], [45, 12400],
+		[46, 13000], [47, 13620], [48, 14260], [49, 14920], [50, 15590], [51, 16760], [52, 17480], [53, 18220], [54, 18980], [55, 19760], [56, 20550], [57, 21360], [58, 22190], [59, 23040], [60, 23900],
+		[61, 24780], [62, 25680], [63, 26590], [64, 27530], [65, 28480], [66, 29450], [67, 30440], [68, 31440], [69, 32470], [70, 33510], [71, 34570], [72, 35650], [73, 36750], [74, 37870], [75, 39000],
+		[76, 42160], [77, 43390], [78, 44640], [79, 45920], [80, 47210], [81, 48520], [82, 49850], [83, 51190], [84, 52570], [85, 53950], [86, 55370], [87, 56790], [88, 58250], [89, 59720], [90, 61210],
+		[91, 62720], [92, 64250], [93, 65800], [94, 67380], [95, 68970], [96, 70590], [97, 72220], [98, 73880], [99, 75550]]},
+	"life_steal": {"points": [[1, 60], [2, 86], [3, 119], [4, 162], [5, 215], [6, 279], [7, 356], [8, 445], [9, 547], [10, 663], [11, 793], [12, 937], [13, 1100], [14, 1270], [15, 1460],
+		[16, 1670], [17, 1890], [18, 2130], [19, 2380], [20, 2660], [21, 2950], [22, 3250], [23, 3580], [24, 3920], [25, 4280], [26, 4660], [27, 5060], [28, 5470], [29, 5910], [30, 6360],
+		[31, 6840], [32, 7330], [33, 7840], [34, 8380], [35, 8930], [36, 9500], [37, 10100], [38, 10710], [39, 11350], [40, 12000], [41, 12680], [42, 13370], [43, 14090], [44, 14830], [45, 15590],
+		[46, 16380], [47, 17180], [48, 18010], [49, 18860], [50, 19730], [51, 21240], [52, 22180], [53, 23150], [54, 24140], [55, 25150], [56, 26190], [57, 27250], [58, 28330], [59, 29440], [60, 30570],
+		[61, 31730], [62, 32900], [63, 34110], [64, 35340], [65, 36590], [66, 37870], [67, 39170], [68, 40500], [69, 41850], [70, 43230], [71, 44630], [72, 46060], [73, 47510], [74, 48990], [75, 50500],
+		[76, 54630], [77, 56260], [78, 57920], [79, 59610], [80, 61320]]},
+	"knockback": {"points": [[1, 80], [2, 113], [3, 154], [4, 205], [5, 267], [6, 342], [7, 429], [8, 530], [9, 645], [10, 775], [11, 920], [12, 1080], [13, 1260], [14, 1450], [15, 1660],
+		[16, 1890], [17, 2130], [18, 2390], [19, 2670], [20, 2970], [21, 3290], [22, 3620], [23, 3970], [24, 4350], [25, 4740], [26, 5150], [27, 5590], [28, 6040], [29, 6510], [30, 7000],
+		[31, 7520], [32, 8050], [33, 8610], [34, 9190], [35, 9790], [36, 10410], [37, 11050], [38, 11720], [39, 12400], [40, 13110], [41, 13840], [42, 14600], [43, 15370], [44, 16170], [45, 17000],
+		[46, 17840], [47, 18710], [48, 19610], [49, 20520], [50, 21460], [51, 23100], [52, 24120], [53, 25160], [54, 26230], [55, 27320], [56, 28440], [57, 29590], [58, 30750], [59, 31950], [60, 33170],
+		[61, 34420], [62, 35690], [63, 36990], [64, 38310], [65, 39670], [66, 41040], [67, 42450], [68, 43880], [69, 45340], [70, 46820], [71, 48340], [72, 49870], [73, 51440], [74, 53030], [75, 54660],
+		[76, 59120], [77, 60880], [78, 62670], [79, 64490], [80, 66330]]},
+	"knockback_force": {"points": [[1, 80], [2, 113], [3, 154], [4, 206], [5, 269], [6, 346], [7, 436], [8, 540], [9, 659], [10, 794], [11, 945], [12, 1110], [13, 1300], [14, 1500], [15, 1720],
+		[16, 1960], [17, 2220], [18, 2500], [19, 2790], [20, 3110], [21, 3450], [22, 3800], [23, 4180], [24, 4580], [25, 5000], [26, 5440], [27, 5900], [28, 6390], [29, 6900], [30, 7430],
+		[31, 7980], [32, 8550], [33, 9150], [34, 9780], [35, 10420], [36, 11090], [37, 11790], [38, 12500], [39, 13250], [40, 14010]]},
+	"orb_speed": {"points": [[1, 125], [2, 163], [3, 214], [4, 283], [5, 374], [6, 490], [7, 635], [8, 811], [9, 1020], [10, 1270], [11, 1550], [12, 1870], [13, 2240], [14, 2650], [15, 3110],
+		[16, 3610], [17, 4170], [18, 4770], [19, 5430], [20, 6140], [21, 6910], [22, 7730], [23, 8610], [24, 9560], [25, 10560], [26, 11630], [27, 12760], [28, 13950], [29, 15210], [30, 16540],
+		[31, 17930], [32, 19400], [33, 20940], [34, 22550], [35, 24230], [36, 25990], [37, 27820], [38, 29730]]},
+	"orbs": {"points": [[1, 3000], [2, 20000], [3, 120000], [4, 350000]]},
+	"shock_size": {"points": [[1, 250], [2, 314], [3, 397], [4, 512], [5, 667], [6, 874], [7, 1140], [8, 1470], [9, 1880], [10, 2370], [11, 2960], [12, 3630], [13, 4410], [14, 5310], [15, 6310],
+		[16, 7440], [17, 8700], [18, 10090], [19, 11620], [20, 13300], [21, 15130], [22, 17110], [23, 19260], [24, 21580], [25, 24070], [26, 26740], [27, 29590], [28, 32630], [29, 35860], [30, 39290],
+		[31, 42930], [32, 46770], [33, 50830], [34, 55100], [35, 59600]]},
+	"shock_time": {"points": [[1, 250], [2, 314], [3, 397], [4, 512], [5, 667], [6, 874], [7, 1140], [8, 1470], [9, 1880], [10, 2370], [11, 2960], [12, 3630], [13, 4410], [14, 5310], [15, 6310],
+		[16, 7440], [17, 8700], [18, 10090], [19, 11620], [20, 13300], [21, 15130], [22, 17110], [23, 19260], [24, 21580], [25, 24070], [26, 26740], [27, 29590], [28, 32630], [29, 35860], [30, 39290],
+		[31, 42930], [32, 46770], [33, 50830], [34, 55100], [35, 59600], [36, 64330], [37, 69290], [38, 74480], [39, 79920], [40, 85600]]},
+	"mine_chance": {"points": [[1, 500], [2, 755], [3, 1050], [4, 1410], [5, 1910], [6, 2590], [7, 3500], [8, 4710], [9, 6260], [10, 8240], [11, 10690], [12, 13680], [13, 17280], [14, 21550], [15, 26560],
+		[16, 32380], [17, 39090], [18, 46740], [19, 55420], [20, 65190], [21, 76140], [22, 88320], [23, 101830], [24, 116730], [25, 133100], [26, 151010], [27, 170550], [28, 191800], [29, 214820], [30, 239710],
+		[31, 266540], [32, 295390], [33, 326350], [34, 359490], [35, 394900], [36, 432660], [37, 472850], [38, 515560], [39, 560870], [40, 608870], [41, 659630], [42, 713260], [43, 769820], [44, 829420], [45, 892120],
+		[46, 958040], [47, 1030000], [48, 1100000], [49, 1180000], [50, 1260000]]},
+	"mine_damage": {"points": [[1, 500], [2, 755], [3, 1050], [4, 1410], [5, 1910], [6, 2590], [7, 3500], [8, 4710], [9, 6260], [10, 8240], [11, 10690], [12, 13680], [13, 17280], [14, 21550], [15, 26560],
+		[16, 32380], [17, 39090], [18, 46740], [19, 55420], [20, 65190], [21, 76140], [22, 88320], [23, 101830], [24, 116730], [25, 133100], [26, 151010], [27, 170550], [28, 191800], [29, 214820], [30, 239710],
+		[31, 266540], [32, 295390], [33, 326350], [34, 359490], [35, 394900], [36, 432660], [37, 472850], [38, 515560], [39, 560870], [40, 608870], [41, 659630], [42, 713260], [43, 769820], [44, 829420], [45, 892120],
+		[46, 958040], [47, 1030000], [48, 1100000], [49, 1180000], [50, 1260000], [51, 1381000], [60, 2330000], [61, 2459000], [70, 3850000], [71, 4030000], [80, 6220000], [81, 6473000], [90, 9100000], [91, 18860000], [100, 25570000],
+		[101, 71840000], [110, 93900000], [111, 289200000], [120, 372950000], [121, 1347000000], [130, 1890000000], [131, 7757000000], [140, 9610000000], [141, 39330000000], [150, 48000000000], [151, 228100000000], [160, 274160000000], [161, 1122000000000], [170, 1330000000000], [171, 5472000000000],
+		[180, 7750000000000], [181, 31570000000000], [190, 36900000000000], [191, 188300000000000], [200, 217610000000000]]},
+	"mine_radius": {"points": [[1, 500], [2, 805], [3, 1150], [4, 1600], [5, 2200], [6, 3050], [7, 4220], [8, 5800], [9, 7870], [10, 10530], [11, 13880], [12, 18010], [13, 23040], [14, 29060], [15, 36190],
+		[16, 44550], [17, 54230], [18, 65370], [19, 78080], [20, 92480], [21, 108690], [22, 126840], [23, 147060], [24, 169470], [25, 194210], [26, 221410], [27, 251190], [28, 283710], [29, 319090], [30, 357470],
+		[31, 399000], [32, 443810], [33, 492050], [34, 543860], [35, 599390], [36, 6590000], [37, 7220000], [38, 7900000], [39, 86160000], [40, 93800000], [41, 101900000], [42, 110470000], [43, 1200000000], [44, 1290000000], [45, 1390000000],
+		[46, 1500000000], [47, 16110000000], [48, 17280000000], [49, 18520000000], [50, 19820000000]]},
+	"defy": {"points": [[1, 1000], [2, 1510], [3, 2080], [4, 2900], [5, 4230], [6, 6430], [7, 9960], [8, 15370], [9, 23300], [10, 34470], [11, 49690], [12, 69860], [13, 95960], [14, 129050], [15, 170280],
+		[16, 220880], [17, 282170], [18, 355530], [19, 442440], [20, 544450], [21, 663200], [22, 800390], [23, 957830], [24, 1140000], [25, 1340000], [26, 1570000], [27, 1830000], [28, 2120000], [29, 2440000], [30, 2790000],
+		[31, 3190000], [32, 3620000], [33, 4100000], [34, 4620000], [35, 5180000], [36, 5800000], [37, 6470000], [38, 7200000], [39, 7990000], [40, 8840000], [41, 9760000], [42, 10740000], [43, 11800000], [44, 12930000], [45, 14140000],
+		[46, 15440000], [47, 16820000], [48, 18290000], [49, 19850000], [50, 21510000], [51, 23970000], [52, 25890000], [53, 27930000], [54, 30080000], [55, 32350000], [56, 34750000], [57, 37280000], [58, 39940000], [59, 42740000], [60, 45690000],
+		[61, 48780000], [62, 52030000], [63, 55440000], [64, 59000000], [65, 62740000], [66, 66650000], [67, 70740000], [68, 75010000], [69, 79470000], [70, 84120000], [71, 88970000], [72, 94030000], [73, 99300000], [74, 104790000], [75, 110500000]]},
+	"wall_health": {"first": 8000000.0, "rise": 107773.2157, "power": 1.1756, "points": [[100, 31910000], [150, 62360000], [200, 111040000], [201, 214700000], [300, 398700000], [301, 398700000], [400, 665110000], [401, 1324000000], [500, 2090000000], [501, 2091000000], [600, 3140000000], [601, 6265000000], [700, 9020000000], [701, 9020000000], [800, 12520000000],
+		[801, 25100000000], [900, 33730000000], [901, 33790000000], [1000, 44290000000], [1001, 88820000000], [1100, 113820000000], [1101, 114000000000], [1200, 143510000000], [1201, 287700000000], [1300, 356030000000], [1301, 356600000000], [1400, 435370000000], [1401, 1306000000000], [1500, 1580000000000], [1501, 1582000000000],
+		[1600, 1880000000000], [1601, 5723000000000], [1700, 6680000000000], [1701, 19980000000000], [1800, 23480000000000]]},
+	"wall_rebuild": {"points": [[1, 16000000], [2, 16770000], [3, 17550000], [4, 18350000], [5, 19150000], [6, 19960000], [7, 20770000], [8, 21580000], [9, 22390000], [10, 23210000], [11, 23690000], [20, 31370000], [21, 31970000], [30, 39980000], [31, 39980000],
+		[40, 49450000], [41, 51510000], [50, 60280000], [51, 125600000], [60, 150510000], [61, 151900000], [70, 182210000], [71, 186900000], [80, 231800000], [81, 235300000], [90, 281180000], [91, 285400000], [100, 341300000], [101, 749500000], [110, 894470000],
+		[111, 914200000], [120, 1080000000], [121, 1102000000], [130, 1470000000], [131, 1488000000], [140, 1770000000], [141, 1793000000], [150, 2120000000], [151, 7498000000], [160, 8790000000], [161, 8946000000], [170, 10440000000], [171, 10690000000], [180, 14930000000], [181, 15170000000],
+		[190, 17560000000], [191, 17830000000], [200, 20540000000], [201, 62420000000], [210, 71710000000], [211, 73070000000], [220, 83060000000], [221, 84390000000], [230, 95760000000], [231, 96290000000], [240, 109900000000], [241, 112500000000], [250, 125590000000], [251, 509100000000], [260, 571700000000],
+		[261, 578800000000], [270, 648060000000], [271, 655000000000], [280, 731870000000], [281, 741300000000], [290, 823550000000], [291, 833400000000], [300, 923560000000]]},
+	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310],
+		[51, 24030], [60, 34770], [61, 35470], [70, 49380], [71, 52180], [80, 70300], [81, 72400], [90, 91980], [91, 93450], [100, 117010], [101, 129300], [110, 157130], [111, 160700], [120, 191730], [121, 196000],
+		[130, 257880], [131, 263000], [140, 305530], [141, 310300], [149, 352360]]},
+	"coin_bonus": {"points": [[1, 50], [2, 84], [3, 126], [4, 183], [5, 252], [6, 336], [7, 437], [8, 553], [9, 687], [10, 838], [11, 1014], [20, 3580], [25, 5857], [30, 8841], [40, 17020], [50, 28410],
+		[51, 30620], [60, 44560], [61, 46370], [70, 63660], [71, 65680], [80, 91100], [81, 94730], [90, 119750], [91, 121700], [100, 152970], [101, 168400], [110, 206190], [111, 212100], [120, 252450], [121, 257900],
+		[130, 340640], [131, 346000], [140, 404780], [141, 412600], [149, 467980]]},
+	"free_attack": {"points": [[1, 75], [2, 118], [3, 171], [4, 236], [5, 314], [6, 407], [7, 515], [8, 639], [9, 781], [10, 941], [11, 1117], [12, 1317], [13, 1532], [14, 1767], [15, 2027],
+		[16, 2302], [17, 2602], [18, 2922], [19, 3267], [20, 3632], [21, 4022], [22, 4432], [23, 4867], [24, 5327], [25, 5812], [26, 6322], [27, 6852], [28, 7412], [29, 7997], [30, 8602],
+		[31, 9237], [32, 9902], [33, 10587], [34, 11302], [35, 12042], [36, 12812], [37, 13607], [38, 14427], [39, 15277], [40, 16157], [41, 17067], [42, 17997], [43, 18962], [44, 19957], [45, 20977],
+		[46, 22027], [47, 23112], [48, 24222], [49, 25357], [50, 26527], [51, 28562], [52, 29827], [53, 31127], [54, 32457], [55, 33817], [56, 35212], [57, 36637], [58, 38097], [59, 39587], [60, 41112],
+		[61, 42667], [62, 44252], [63, 45877], [64, 47532], [65, 49222], [66, 50942], [67, 52697], [68, 54487], [69, 56312], [70, 58167], [71, 60062], [72, 61987], [73, 63947], [74, 65942], [75, 67972],
+		[76, 73542], [77, 75747], [78, 77992], [79, 80272], [80, 82587], [81, 84942], [82, 87332], [83, 89762], [84, 92232], [85, 94737], [86, 97282], [87, 99862], [88, 102482], [89, 105142], [90, 107837],
+		[91, 110572], [92, 113352], [93, 116162], [94, 119017], [95, 121912], [96, 124842], [97, 127812], [98, 130822], [99, 133872]]},
+	"interest": {"points": [[1, 125], [2, 179], [3, 245], [4, 328], [5, 431], [6, 556], [7, 705], [8, 881], [9, 1080], [10, 1320], [11, 1580], [12, 1880], [13, 2200], [14, 2570], [15, 2970],
+		[16, 3400], [17, 3870], [18, 4390], [19, 4940], [20, 5530], [21, 6160], [22, 6840], [23, 7560], [24, 8320], [25, 9130], [26, 9980], [27, 10880], [28, 11830], [29, 12820], [30, 13870],
+		[31, 14960], [32, 16100], [33, 17290], [34, 18530], [35, 19830], [36, 21180], [37, 22580], [38, 24030], [39, 25540], [40, 27100], [41, 28720], [42, 30390], [43, 32120], [44, 33910], [45, 35750],
+		[46, 37650], [47, 39610], [48, 41630], [49, 43710], [50, 45850], [51, 49490], [52, 51820], [53, 54210], [54, 56670], [55, 59190], [56, 61780], [57, 64430], [58, 67140], [59, 69930], [60, 72780],
+		[61, 75690], [62, 78680], [63, 81730], [64, 84850], [65, 88040], [66, 91300], [67, 94630], [68, 98030], [69, 101500], [70, 105040], [71, 108650], [72, 112340], [73, 116100], [74, 119920], [75, 123830],
+		[76, 134190], [77, 138450], [78, 142780], [79, 147190], [80, 151680], [81, 156250], [82, 160890], [83, 165620], [84, 170430], [85, 175320], [86, 180290], [87, 185340], [88, 190470], [89, 195690], [90, 200990],
+		[91, 206370], [92, 211840], [93, 217390], [94, 223020], [95, 228740], [96, 234540], [97, 240430], [98, 246410], [99, 252470]]},
+	"recovery": {"points": [[1, 1000], [2, 1060], [3, 1160], [4, 1450], [5, 2090], [6, 3330], [7, 5470], [8, 8830], [9, 13830], [10, 20900], [11, 30520], [12, 43240], [13, 59630], [14, 80310], [15, 105940],
+		[16, 137240], [17, 174950], [18, 219850], [19, 272790], [20, 334630], [21, 406270], [22, 488670], [23, 582820], [24, 689730], [25, 810480], [26, 946160], [27, 1100000], [28, 1270000], [29, 1450000], [30, 1660000],
+		[31, 1890000], [32, 2140000], [33, 2410000], [34, 2710000], [35, 3040000], [36, 3390000], [37, 3780000], [38, 4190000], [39, 4640000], [40, 5120000], [41, 5630000], [42, 6190000], [43, 6780000], [44, 7420000], [45, 8090000],
+		[46, 8810000], [47, 9580000], [48, 10400000], [49, 11260000], [50, 12180000], [51, 13550000], [52, 14600000], [53, 15720000], [54, 16900000], [55, 18150000], [56, 19460000], [57, 20830000], [58, 22280000], [59, 23810000], [60, 25400000],
+		[61, 27090000], [70, 46050000], [71, 48680000], [80, 80870000], [81, 84690000], [90, 127200000], [91, 133600000], [100, 190640000], [101, 214100000], [110, 296780000], [111, 307200000], [120, 414280000], [121, 428900000], [130, 630480000], [131, 648000000],
+		[140, 837310000], [141, 861900000], [150, 1090000000], [151, 1296000000], [160, 1620000000], [161, 1659000000], [170, 2040000000], [171, 2104000000], [180, 3070000000], [181, 3137000000], [190, 3780000000], [191, 3849000000], [200, 4600000000], [201, 4682000000], [210, 5540000000],
+		[211, 5639000000], [220, 6610000000], [221, 6722000000], [230, 7840000000], [231, 7965000000], [240, 9220000000], [241, 9363000000], [250, 10770000000], [251, 10940000000], [260, 12510000000], [261, 12680000000], [270, 14450000000], [271, 14660000000], [280, 16590000000], [281, 17470000000],
+		[290, 18970000000], [291, 18970000000], [300, 21590000000], [301, 21590000000], [310, 24460000000], [311, 24460000000], [320, 27610000000], [321, 28410000000], [330, 31050000000], [331, 31250000000], [340, 34790000000], [341, 35190000000], [350, 38850000000], [351, 38850000000], [360, 43250000000],
+		[361, 43980000000], [370, 48010000000], [371, 48890000000], [380, 53150000000], [381, 53380000000], [390, 58680000000], [391, 59430000000], [400, 64620000000], [401, 65060000000], [410, 70990000000], [411, 72230000000], [420, 77820000000], [421, 77820000000], [430, 85120000000], [431, 86280000000],
+		[440, 92900000000], [441, 92900000000], [450, 101210000000], [451, 102000000000], [460, 110040000000], [461, 110600000000], [470, 119430000000], [471, 120700000000], [480, 129400000000], [481, 130100000000], [490, 139970000000], [491, 142900000000], [500, 151170000000]]},
+	"skip_attack": {"points": [[1, 300000000], [2, 316001111], [3, 332002222], [4, 348003333], [5, 364004444], [6, 380005556], [7, 396006667], [8, 412007778], [9, 428008889], [10, 444010000], [11, 453000000], [20, 604080000], [21, 616600000], [30, 764320000], [31, 779300000], [40, 924860000], [41, 1882000000], [50, 2170000000], [51, 2266000000], [60, 2570000000], [61, 2607000000], [70, 2900000000], [71, 2937000000],
+		[80, 3400000000], [81, 6871000000], [90, 7520000000], [91, 7591000000], [100, 8230000000], [101, 8973000000], [110, 9670000000], [111, 9747000000], [120, 10470000000], [121, 21110000000], [130, 25230000000], [131, 25410000000], [140, 27050000000], [141, 27660000000], [150, 28890000000],
+		[151, 32340000000], [160, 35680000000], [161, 72240000000], [170, 75760000000], [171, 77410000000], [180, 97100000000], [181, 97380000000], [190, 102620000000], [191, 103700000000], [200, 108260000000], [201, 216000000000], [210, 228030000000], [211, 230200000000], [220, 239790000000], [221, 240200000000],
+		[230, 251820000000], [231, 253900000000], [240, 264130000000], [241, 530500000000], [250, 553480000000], [251, 556700000000], [260, 579340000000], [261, 582200000000], [270, 605870000000], [271, 606900000000], [280, 633110000000], [281, 1912000000000], [290, 1980000000000], [291, 1990000000000], [300, 2070000000000],
+		[301, 2076000000000], [310, 2160000000000], [311, 2166000000000], [320, 2250000000000], [321, 6777000000000], [330, 7030000000000], [331, 7058000000000], [340, 7320000000000], [341, 7349000000000], [350, 7620000000000], [351, 7646000000000], [360, 7930000000000], [361, 23870000000000], [370, 24730000000000], [371, 24830000000000],
+		[380, 25710000000000], [381, 25710000000000], [390, 26720000000000], [391, 27710000000000], [400, 27770000000000], [401, 83480000000000], [410, 86520000000000], [411, 86520000000000], [420, 89850000000000], [421, 90380000000000], [430, 93270000000000], [431, 93270000000000], [440, 96810000000000], [441, 290600000000000], [450, 301370000000000],
+		[451, 303300000000000], [460, 312650000000000], [461, 313800000000000], [470, 324290000000000], [471, 325700000000000], [480, 336280000000000], [481, 1354000000000000], [490, 1390000000000000], [491, 1396000000000000], [500, 1450000000000000], [501, 1450000000000000], [510, 1500000000000000], [511, 1504000000000000], [520, 1550000000000000], [521, 6235000000000000],
+		[530, 6430000000000000], [531, 6460000000000000], [540, 6660000000000000], [541, 6687000000000000], [550, 6900000000000000], [551, 6922000000000000], [560, 7150000000000000], [561, 28680000000000000], [570, 29590000000000000], [571, 29690000000000000], [580, 30630000000000000], [581, 31160000000000000], [590, 31700000000000000], [591, 31700000000000000], [600, 32800000000000000],
+		[601, 131800000000000000], [610, 135720000000000000], [611, 135720000000000000], [620, 140380000000000000], [621, 140800000000000000], [630, 145180000000000000], [631, 145800000000000000], [640, 150120000000000000], [641, 752100000000000000], [650, 775990000000000000], [651, 780000000000000000], [660, 802090000000000000], [661, 805100000000000000], [670, 828940000000000000], [671, 831500000000000000],
+		[680, 856530000000000000], [681, 4300000000000000000], [690, 4420000000000000000], [691, 4434000000000000000], [699, 4560000000000000000]]},
 }
 # These cost the same as another upgrade, plus this many coins.
-const TOWER_SAME_PRICE := {"wave_cash": ["cash_bonus", 0], "wave_coins": ["coin_bonus", 0], "free_defence": ["free_attack", 0], "free_utility": ["free_attack", 25], "recovery": ["package_chance", 0]}
+const TOWER_SAME_PRICE := {"rend_factor": ["rend_chance", 0], "rapid_time": ["rapid_chance", 0], "wave_cash": ["cash_bonus", 0], "wave_coins": ["coin_bonus", 0], "free_defence": ["free_attack", 0], "free_utility": ["free_attack", 25], "max_recovery": ["recovery", 0], "package_chance": ["recovery", 0], "skip_health": ["skip_attack", 0]}
 # Some upgrades have to be opened in the Workshop first. Each tab offers one
 # at a time, in this order. Range, Life steal and Recovery prices are from
 # Ciaran's screenshots; the other two were looked up.
 const TOWER_UNLOCKS := {
 	"range": {"tab": "attack", "name": "Range upgrades", "coins": 50},
 	"multishot": {"tab": "attack", "name": "Multishot upgrades", "coins": 400},
+	"rapid": {"tab": "attack", "name": "Rapid fire upgrades", "coins": 1500},
+	"bounce": {"tab": "attack", "name": "Bounce shot upgrades", "coins": 10000},
+	"super": {"tab": "attack", "name": "Super critical upgrades", "coins": 100000000},
+	"rend": {"tab": "attack", "name": "Rend armour upgrades", "coins": 500000000000},
+	"defence": {"tab": "defence", "name": "Defence upgrades", "coins": 75},
+	"thorns": {"tab": "defence", "name": "Thorn upgrades", "coins": 500},
 	"life_steal": {"tab": "defence", "name": "Life steal upgrades", "coins": 2000},
 	"knockback": {"tab": "defence", "name": "Knockback upgrades", "coins": 5000},
+	"orbs": {"tab": "defence", "name": "Orb upgrades", "coins": 15000},
+	"shock": {"tab": "defence", "name": "Shockwave upgrades", "coins": 100000},
+	"land_mines": {"tab": "defence", "name": "Land mine upgrades", "coins": 400000},
+	"defy": {"tab": "defence", "name": "Defy death", "coins": 1500000},
+	"wall": {"tab": "defence", "name": "Wall upgrades", "coins": 500000000},
+	"cash": {"tab": "utility", "name": "Cash upgrades", "coins": 40},
+	"coins": {"tab": "utility", "name": "Coin upgrades", "coins": 100},
+	"free": {"tab": "utility", "name": "Free upgrades", "coins": 800},
+	"interest": {"tab": "utility", "name": "Interest", "coins": 5000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},
+	"skips": {"tab": "utility", "name": "Enemy level skips", "coins": 1000000000},
 }
 # Ultimate weapons: bought and upgraded with stones in the Workshop. They work
 # by themselves. The starting values and first upgrade prices are from
@@ -1106,6 +1774,8 @@ const TOWER_STONE_WAVES := 50 # the Overlord on every 50th wave drops stones: on
 const TOWER_WEAPON_PRICES := [5, 50, 150, 300, 800, 1250, 1750, 2400, 3000, 3650] # stones, by how many you have
 const TOWER_WEAPON_CHOICES := 3 # offered at a time
 const TOWER_WEAPON_TOGGLES := 40 # times they can be turned on or off in a run
+# "plus" is one more thing to raise, open once you own every weapon.
+const TOWER_PLUS_STONES := [300, 375, 475, 600, 725, 925, 1150, 1450, 1800, 2200, 2650]
 const TOWER_ULTIMATES := {
 	"arc": {"name": "Storm arc", "icon": "arc", "tip": "A bolt that hits can set off lightning, which leaps to the nearest enemies.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each strike does this many times the tower's damage.",
@@ -1117,29 +1787,32 @@ const TOWER_ULTIMATES := {
 		"chance": {"name": "Chance", "format": "percent", "tip": "Chance with each bolt that hits.",
 			"values": [0.05, 0.065, 0.08, 0.095, 0.11, 0.125, 0.14, 0.155, 0.17, 0.185, 0.2, 0.215, 0.23, 0.245, 0.26, 0.275],
 			"stones": [8, 26, 44, 62, 80, 98, 116, 134, 152, 170, 188, 206, 224, 242, 260]},
-	}},
-	"seekers": {"name": "Seekers", "icon": "seeker", "tip": "Launches missiles that chase enemies and blow up.", "parts": {
+	}, "plus": {"name": "Thunderclap", "format": "tiny_times", "tip": "Each strike has another go at Chance. If it works, it also does this many times the wave's enemy health in damage, up to 100 times to each enemy.",
+		"values": [0.0005, 0.001, 0.0015, 0.002, 0.0025, 0.003, 0.0035, 0.004, 0.0045, 0.005, 0.0055, 0.006], "stones": TOWER_PLUS_STONES}},
+	"seekers": {"name": "Seekers", "icon": "seeker", "tip": "Launches missiles that chase enemies.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each blast does this many times the tower's damage.",
-			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
-			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021, 3776, 4720, 5900, 7375, 9219],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636, 2742, 2848, 2954, 3060, 3166]},
 		"quantity": {"name": "Missiles", "format": "count", "tip": "Missiles in each launch.",
 			"values": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
 			"stones": [4, 12, 35, 70, 120, 180, 275, 350, 420, 500, 600, 750, 950, 1200, 1500]},
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between launches.",
 			"values": [180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20],
 			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 750]},
-	}},
-	"reaper": {"name": "Reaper wave", "icon": "wave", "tip": "Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies drop half as many coins again.", "parts": {
+	}, "plus": {"name": "Cover fire", "format": "seconds", "tip": "Launches one more Seeker each time this many seconds pass.",
+		"values": [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2], "stones": TOWER_PLUS_STONES}},
+	"reaper": {"name": "Reaper wave", "icon": "wave", "tip": "Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies take far more damage from it, drop more coins, and each one you beat adds 0.05% to your health for the run.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "The last wave holds this many times the tower's damage, shared by everything it hits.",
 			"values": [2, 3, 5, 9, 14, 22, 32, 46, 63, 85, 113, 148, 191, 244, 309, 387, 482, 596, 723, 877, 1064, 1290, 1569, 1916, 2356, 2919, 3637, 4544, 5678, 7078, 9119],
-			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 254, 308, 374, 452, 558, 694, 880, 1126, 1432, 1813, 2269, 2800, 4081]},
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 254, 308, 374, 452, 558, 694, 880, 1126, 1432, 1813, 2269, 2800, 3406]},
 		"quantity": {"name": "Marking waves", "format": "count", "tip": "Marking waves before it, 4 seconds apart.",
 			"values": [1, 2, 3, 4, 5],
 			"stones": [200, 500, 850, 1400]},
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
-			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 248, 264, 280, 346, 512, 680, 880, 1080, 1280, 1480]},
-	}},
+			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 248, 264, 280, 346, 512, 688, 874, 1070, 1276, 1492]},
+	}, "plus": {"name": "Gathering wave", "format": "plus_times", "tip": "Each enemy that a marking wave hits adds this many times the weapon's damage to the last wave.",
+		"values": [3, 4, 6, 9, 13, 18, 24, 31, 39, 48, 58, 69, 81, 94, 108], "stones": [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700]}},
 	"slowfield": {"name": "Time field", "icon": "clock", "tip": "Slows every enemy inside the tower's range.", "parts": {
 		"duration": {"name": "Duration", "format": "seconds", "tip": "How long the field lasts.",
 			"values": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40],
@@ -1150,18 +1823,20 @@ const TOWER_ULTIMATES := {
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60],
 			"stones": [10, 31, 52, 73, 94, 115, 136, 157, 178, 199, 220, 241]},
-	}},
-	"mines": {"name": "Spark mines", "icon": "mine", "tip": "Lays mines close round the tower. They blow up when touched.", "parts": {
+	}, "plus": {"name": "Merry-go-round", "format": "turn", "tip": "Enemies in the field circle the tower, and come in more slowly still. This is how long a full turn takes.",
+		"values": [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75], "stones": [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450]}},
+	"mines": {"name": "Spark mines", "icon": "mine", "tip": "Lays mines that circle close round the tower. They blow up when touched, and hurt everything near them.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each blast does this many times the tower's damage.",
-			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
-			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021, 3776, 4720, 5900, 7375, 9219],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 254, 308, 374, 454, 540, 632, 730, 834, 944, 1060, 1182, 1312, 1448, 1592, 1742, 1898, 2060, 2228]},
 		"quantity": {"name": "Mines", "format": "count", "tip": "Mines laid each time.",
 			"values": [3, 4, 5, 6],
 			"stones": [50, 125, 250]},
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
 			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232]},
-	}},
+	}, "plus": {"name": "Slow charge", "format": "charge", "tip": "Each mine gets stronger every second until it blows up. This is how many times the weapon's damage it adds a second.",
+		"values": [0.5, 1.5, 2.9, 4.7, 6.9, 9.5, 12.5, 15.9, 19.7, 23.9, 28.5, 33.5, 38.9, 44.7, 50.9], "stones": [300, 360, 430, 510, 620, 750, 900, 1100, 1350, 1650, 2050, 2600, 3300, 4150]}},
 	"goldrush": {"name": "Gold rush", "icon": "coin", "tip": "The tower turns gold, and every enemy it beats pays far more cash and coins.", "parts": {
 		"bonus": {"name": "Bonus", "format": "times", "tip": "Multiplies the cash and coins enemies drop.",
 			"values": [5, 5.8, 6.6, 7.4, 8.2, 9.0, 9.8, 10.6, 11.4, 12.2, 13.0, 13.8, 14.6, 15.4, 16.2, 17.0, 17.8, 18.6, 19.4, 20.2, 21.0],
@@ -1172,19 +1847,21 @@ const TOWER_ULTIMATES := {
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100],
 			"stones": [10, 28, 46, 64, 82, 100, 118, 136, 154, 172, 190, 208, 226, 244, 262, 300, 368, 476, 644, 872]},
-	}},
-	"mire": {"name": "Mire", "icon": "mire", "tip": "A swamp round the tower hurts everything in it.", "parts": {
+	}, "plus": {"name": "Gold streak", "format": "fine_percent", "tip": "When Gold rush ends, you get a bonus on the cash and coins it earned. It grows by this much, on top of itself, for each enemy beaten that arrived during it.",
+		"values": [0.0003, 0.0006, 0.0009, 0.0012, 0.0015, 0.0018, 0.0021, 0.0024, 0.0027, 0.0030, 0.0033, 0.0036, 0.0039, 0.0042, 0.0045], "stones": [300, 360, 430, 510, 620, 750, 900, 1100, 1350, 1650, 2050, 2600, 3300, 4150]}},
+	"mire": {"name": "Mire", "icon": "mire", "tip": "A swamp round the tower hurts everything in it, more every second, and slows it by 25%.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each second it does this many times the tower's damage.",
-			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
-			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021, 3776, 4720, 5900, 7375, 9219],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 434, 525, 636, 772, 938, 1134, 1360, 1616, 1902, 2228, 2594, 2800, 3006, 3212, 3418]},
 		"duration": {"name": "Duration", "format": "seconds", "tip": "How long the swamp stays.",
 			"values": [30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100],
 			"stones": [10, 20, 35, 55, 100, 120, 150, 200, 260, 330, 410, 500, 600, 710]},
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [125, 120, 115, 110, 105, 100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50],
 			"stones": [8, 26, 44, 62, 80, 98, 116, 134, 152, 170, 188, 206, 224, 242, 260]},
-	}},
-	"well": {"name": "Gravity well", "icon": "well", "tip": "Opens near the tower and drags ordinary enemies in, where they can't attack.", "parts": {
+	}, "plus": {"name": "Rising bog", "format": "percent", "tip": "How much faster the Mire's damage grows with each second an enemy spends in it. It's 50% without this.",
+		"values": [1.2, 1.9, 2.6, 3.3, 4.0, 4.7, 5.4, 6.1, 6.8, 7.5, 8.2, 8.9, 9.6, 10.3, 11.1], "stones": [300, 375, 475, 600, 725, 925, 1150, 1450, 1800, 2200, 2650, 3150, 3700, 4300]}},
+	"well": {"name": "Gravity well", "icon": "well", "tip": "Opens near the tower and drags ordinary enemies in, out of reach of the tower.", "parts": {
 		"size": {"name": "Size", "format": "metres", "tip": "How far its pull reaches.",
 			"values": [30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70],
 			"stones": [5, 12, 19, 26, 34, 43, 53, 64, 76, 89, 103, 118, 134, 151, 169, 189, 211, 236, 264, 295]},
@@ -1194,18 +1871,20 @@ const TOWER_ULTIMATES := {
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
 			"stones": [10, 28, 46, 64, 82, 100, 118, 136, 154, 172, 190, 208, 226, 244, 262]},
-	}},
+	}, "plus": {"name": "Last gulp", "format": "exact_times", "tip": "When a well closes, everything it's holding takes this many times the health of the wave's enemies as damage. Wells also pull faster.",
+		"values": [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75], "stones": [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700]}},
 	"lights": {"name": "Searchlights", "icon": "light", "tip": "Lights turn round the tower. Enemies in them take more damage from bolts and weapons.", "parts": {
 		"bonus": {"name": "Bonus", "format": "times", "tip": "Multiplies the damage they take.",
-			"values": [8, 9.4, 10.8, 12.2, 13.6, 15.0, 16.4, 17.8, 19.2, 20.6, 22.0, 23.4, 24.8, 26.2, 27.6, 29.0, 30.4, 31.8, 33.2, 34.6, 36.0, 37.4, 38.8, 40.2, 41.6, 43.0],
-			"stones": [5, 13, 21, 30, 40, 52, 65, 80, 95, 112, 133, 150, 180, 220, 280, 320, 360, 420, 500, 600, 720, 850, 1000, 1175, 1400]},
+			"values": [8, 9.4, 10.8, 12.2, 13.6, 15.0, 16.4, 17.8, 19.2, 20.6, 22.0, 23.4, 24.8, 26.2, 27.6, 29.0, 30.4, 31.8, 33.2, 34.6, 36.0, 37.4, 38.8, 40.2, 41.6, 43.0, 44.4, 45.8, 47.2, 48.6, 50.0],
+			"stones": [5, 13, 21, 30, 40, 52, 65, 80, 95, 112, 133, 150, 180, 220, 280, 320, 360, 420, 500, 600, 720, 850, 1000, 1175, 1400, 1650, 1925, 2225, 2550, 2900]},
 		"angle": {"name": "Angle", "format": "degrees", "tip": "How wide each light is.",
 			"values": [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90],
 			"stones": [5, 16, 27, 38, 49, 60, 71, 82, 93, 104, 115, 126, 137, 148, 159, 170, 181, 192, 203, 214, 225, 236, 247, 258, 269, 280, 291, 302, 313, 324, 337, 352, 369, 388, 409, 432, 457, 484, 513, 544, 577, 612, 649, 688, 729, 772, 817, 864, 913, 964, 1017, 1072, 1129, 1188, 1249, 1312, 1377, 1444, 1513, 1584]},
 		"quantity": {"name": "Lights", "format": "count", "tip": "How many lights there are.",
 			"values": [1, 2, 3, 4],
 			"stones": [375, 850, 2500]},
-	}},
+	}, "plus": {"name": "Long beam", "format": "exact_times", "tip": "The Bonus also grows with distance, by this share of your Damage / metre for each whole metre to the enemy.",
+		"values": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.11, 0.12, 0.13, 0.14, 0.15], "stones": [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700]}},
 	"aegis": {"name": "Aegis", "icon": "shield", "tip": "Blocks part of every hit. It gets stronger with time, until a hit does damage.", "parts": {
 		"block": {"name": "Block", "format": "percent", "tip": "Share of every hit it stops, before Defence.",
 			"values": [0.25, 0.28, 0.31, 0.34, 0.37, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.61, 0.62, 0.63, 0.64, 0.65, 0.66, 0.67, 0.68, 0.69, 0.7, 0.71, 0.72, 0.73, 0.74, 0.75, 0.76, 0.77, 0.78, 0.79, 0.8],
@@ -1219,16 +1898,28 @@ const TOWER_ULTIMATES := {
 	}},
 }
 const TOWER_ARC_REACH := 170.0 # pixels lightning can leap
+const TOWER_ARC_WEAKEN := [0.06, 0.1] # share of health lost to Storm arc, and how much less hard the enemy hits
+const TOWER_THUNDERCLAPS := 100 # most for each enemy
+const TOWER_SEEKER_TIME := 5.0 # seconds before one fizzles out
+const TOWER_BARRAGE_WAVES := [0, 1500, 1250, 1000, 750, 500, 350, 200] # before it can be used again; 0 is never
 const TOWER_SEEKER_SPEED := 330.0
-const TOWER_BLAST := 55.0 # pixels round a Seeker or Spark mine that blows up
+const TOWER_BLAST := 55.0 # pixels round a Spark mine that blows up
 const TOWER_MINE_REACH := 62.0 # pixels from the tower to the mines
+const TOWER_MINE_SPIN := 4.0 # degrees a second that they circle it, before research
+const TOWER_MINE_HOLD := 2.4 # seconds their stun lasts
 const TOWER_MIRE_REACH := 125.0
+const TOWER_MIRE_GROWTH := 0.5 # how fast its damage grows, without the fourth upgrade
+const TOWER_MIRE_SLOW := 0.25
+const TOWER_MIRE_KINDS := ["drifter", "spitter", "dart", "brute", "bulwark", "boss", "leech", "splitter", "lancer", "gremlin", "herald", "dynamo"] # in the order that Mire rend reaches them
 const TOWER_MARK_GAP := 4.0 # seconds between marking waves
-const TOWER_MARK_COINS := 1.5
+const TOWER_MARK_HEALTH := 0.0005 # share of health that each marked enemy you beat adds
 const TOWER_REAPER_SPEED := 170.0
-const TOWER_WELL_METRE := 2.5 # pixels
+const TOWER_WELL_METRE := 2.5 # pixels: a well's size is its width
 const TOWER_WELL_PULL := 150.0
+const TOWER_WELL_HASTE := 1.5 # times that with Last gulp
+const TOWER_WELL_STRETCH := 0.1 # how much faster than the range its distance grows
 const TOWER_LIGHT_TURN := 0.5 # radians a second
+const TOWER_LIGHT_SEEKER := 14.0 # times the damage that a Searchlight Seeker does if you don't own Seekers
 const TOWER_STUN_CHANCE := 0.4 # for the Mine stun card
 const TOWER_AEGIS_LEAST := 0.0001 # share of a hit that always gets through
 
@@ -1258,6 +1949,9 @@ static func tower_number(value: float) -> String:
 static func tower_value(id: String, level: int) -> float:
 	if TOWER_VALUES.has(id):
 		var curve: Dictionary = TOWER_VALUES[id]
+		if curve.has("rows"):
+			var last: int = curve["rows"].size() - 1
+			return curve["rows"][mini(level, last)] + curve["step"] * maxi(0, level - last)
 		if level > curve["until"]:
 			return tower_curve(curve["points"], level, true)
 		return curve["base"] + curve["step"] * level + curve["extra"] * pow(level / 100.0, curve["power"])
@@ -1266,6 +1960,8 @@ static func tower_value(id: String, level: int) -> float:
 
 ## Cash for the next level, after buying this many in the run.
 static func tower_cash_cost(id: String, bought: int) -> int:
+	if TOWER_UPGRADES[id].has("rise"):
+		return ceili(TOWER_UPGRADES[id]["cost"] + TOWER_UPGRADES[id]["rise"] * pow(bought, TOWER_CASH_POWER))
 	return ceili(TOWER_UPGRADES[id]["cost"] * pow(TOWER_UPGRADES[id]["growth"], bought))
 
 
@@ -1275,22 +1971,26 @@ static func tower_coin_cost(id: String, bought: int) -> int:
 		return tower_coin_cost(TOWER_SAME_PRICE[id][0], bought) + TOWER_SAME_PRICE[id][1]
 	var prices: Dictionary = TOWER_PRICES[id]
 	if prices.has("first") and bought < 100:
-		return roundi(prices["first"] + prices["rise"] * pow(bought, prices["power"]))
+		return roundi(prices["first"] + prices.get("slope", 0.0) * bought + prices["rise"] * pow(bought, prices["power"]))
 	return roundi(tower_curve(prices["points"], bought + 1, true))
 
 
 ## An ultimate weapon's part, such as aegis and block: its value, and the
 ## stones for the next level.
 static func tower_ultimate_value(weapon: String, part: String, level: int) -> float:
-	return TOWER_ULTIMATES[weapon]["parts"][part]["values"][level]
+	return tower_ultimate_part(weapon, part)["values"][level]
+
+
+static func tower_ultimate_part(weapon: String, part: String) -> Dictionary:
+	return TOWER_ULTIMATES[weapon]["plus"] if part == "plus" else TOWER_ULTIMATES[weapon]["parts"][part]
 
 
 static func tower_ultimate_cost(weapon: String, part: String, level: int) -> int:
-	return TOWER_ULTIMATES[weapon]["parts"][part]["stones"][level]
+	return tower_ultimate_part(weapon, part)["stones"][level]
 
 
 static func tower_ultimate_max(weapon: String, part: String) -> int:
-	return TOWER_ULTIMATES[weapon]["parts"][part]["stones"].size()
+	return tower_ultimate_part(weapon, part)["stones"].size()
 
 
 ## Writes a value the way an upgrade shows it: "15", "1.08/s", "5%", "×1.20" or "$9".
@@ -1302,14 +2002,36 @@ static func tower_format(value: float, format: String) -> String:
 			if value > 0.0 and value < 0.01 - 0.00001:
 				return "%.2f%%" % (value * 100.0)
 			return ("%.1f" % (value * 100.0)).trim_suffix(".0") + "%"
+		"exact_times":
+			return "×%.2f" % value
+		"charge":
+			return "+×%.1f/s" % value
+		"turn": # radians in 2 seconds, as seconds for a full turn
+			return "%.1f s" % (TAU / value * 2.0)
+		"plus_times":
+			return "+×%d" % roundi(value)
+		"tiny_times":
+			return "×%.4f" % value
+		"fine_percent": # for upgrades with very small steps
+			return "%.2f%%" % (value * 100.0)
 		"time":
 			return "%dm %ds" % [int(value) / 60, int(value) % 60]
 		"times":
 			return "×%.2f" % value if value < 1000.0 else "×" + tower_number(value)
 		"seconds":
 			return "%d s" % value
+		"percent2":
+			return "%.2f%%" % (value * 100.0)
+		"short_time":
+			return "%.2f s" % value
 		"metres":
 			return "%d m" % value
+		"decimal":
+			return "%.2f" % value
+		"per_metre":
+			return "×" + (("%.5f" % value).rstrip("0").trim_suffix(".") if value >= 0.000005 else "0")
+		"range": # pixels
+			return ("%.1f" % (value / TOWER_METRE)).trim_suffix(".0") + " m"
 		"degrees":
 			return "%d°" % value
 		"cash":
@@ -1381,9 +2103,29 @@ static func _lab_curve(id: String, level: int, part: String) -> float:
 	return table["coins"][level - 2] if part == "coins" else table["minutes"][level - 2] * 60.0
 
 
+static func tower_lab_amount(id: String, level: int) -> float:
+	if TOWER_LABS[id].has("values"):
+		return TOWER_LABS[id]["values"][level]
+	return TOWER_LABS[id].get("from", 0.0) + TOWER_LABS[id]["step"] * level
+
+
 static func tower_lab_text(id: String, level: int) -> String:
-	var amount: float = TOWER_LABS[id]["step"] * level
+	var amount := tower_lab_amount(id, level)
 	match TOWER_LABS[id]["format"]:
+		"plain_times":
+			return "×%.2f" % amount
+		"metres":
+			return "%.1f m" % amount
+		"every":
+			return "%d s" % roundi(amount) if level > 0 else "Never"
+		"long_seconds":
+			return "%.1f s" % amount
+		"mire_kinds":
+			return "%ss" % TOWER_ENEMIES[TOWER_MIRE_KINDS[level]]["name"].replace("Leech", "Leeche")
+		"turn_speed":
+			return "+%.1f° a second" % amount
+		"recharge":
+			return "%s waves" % format_number(TOWER_BARRAGE_WAVES[level]) if level > 0 else "Once a run"
 		"cash":
 			return "+$%d" % roundi(amount)
 		"percent":
@@ -1394,6 +2136,16 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "%d waves" % -roundi(amount)
 		"count":
 			return str(roundi(amount))
+		"plus":
+			return "+%.2f" % amount
+		"seconds":
+			return "+%.1f s" % amount
+		"sooner":
+			return "%d s" % roundi(amount)
+		"most_interest":
+			return "$" + format_number(TOWER_INTEREST_MOST[level])
+		"rend":
+			return "%d%%" % roundi((TOWER_REND_MOST + amount) * 100.0)
 	return "×%.2f" % (1.0 + amount)
 
 
@@ -1460,6 +2212,8 @@ static func tower_curve(points: Array, wave: int, growing := false, carry_on := 
 	var from: Array = points[i - 1]
 	var to: Array = points[i]
 	if growing:
+		if wave == to[0]:
+			return to[1] # exactly, however big
 		var power := log(float(wave) / from[0]) / log(float(to[0]) / from[0])
 		return from[1] * pow(float(to[1]) / from[1], power)
 	var share: float = float(wave - from[0]) / (to[0] - from[0])
@@ -1473,6 +2227,12 @@ static func tower_milestone_reward(milestone: Dictionary, column: String, tier: 
 		return milestone[column]
 	if tier == TOWER_ASSIST_TIER and milestone["wave"] == TOWER_ASSIST_WAVE and column == "free":
 		return {"opens": "assist"}
+	if column == "free" and [tier, milestone["wave"]] == TOWER_MASTERY_MILESTONE:
+		return {"opens": "mastery"}
+	if column == "free":
+		for id: String in TOWER_CARDS:
+			if TOWER_CARDS[id].get("needs_milestone") == [tier, milestone["wave"]]:
+				return {"opens": id}
 	var listed: int = mini(tier, TOWER_TIER_MILESTONES.keys().max())
 	var row: PackedStringArray = TOWER_TIER_MILESTONES[listed].split(" ")
 	var cell := row[TOWER_MILESTONES.find(milestone)].split("/")[0 if column == "free" else 1]
@@ -1513,7 +2273,14 @@ static func tower_reward_text(reward: Dictionary, tier: int) -> String:
 	if reward.has("stones"):
 		return "%d stones" % reward["stones"]
 	if TOWER_LABS.has(reward["opens"]):
-		return "%s research" % TOWER_LABS[reward["opens"]]["name"]
+		var lab: Dictionary = TOWER_LABS[reward["opens"]]
+		var more := TOWER_LABS.keys().filter(func(id: String) -> bool:
+			return id != reward["opens"] and TOWER_LABS[id].get("needs_wave", 0) == lab.get("needs_wave", 0) and TOWER_LABS[id].get("needs_tier", 1) == lab.get("needs_tier", 1)).size()
+		return "%s research%s" % [lab["name"], " and %d more" % more if more > 0 else ""]
+	if TOWER_CARDS.has(reward["opens"]):
+		return "%s card joins the draw" % TOWER_CARDS[reward["opens"]]["name"]
+	if reward["opens"] == "mastery":
+		return "Opens Card mastery"
 	if reward["opens"] == "modules":
 		return "Opens Modules"
 	if reward["opens"] == "assist":
@@ -1545,6 +2312,11 @@ static func tower_enemy_speed(kind: String, wave: int) -> float:
 			var times: float = TOWER_DART_SPEED.back()[1] / TOWER_ENEMY_SPEED.back()[1]
 			pace *= lerpf(times, TOWER_DART_TOP[1], minf(1.0, float(wave - last) / (TOWER_DART_TOP[0] - last)))
 	return pace * info["speed"] * TOWER_SPEED_UNIT
+
+
+## How hard an enemy is to push back.
+static func tower_enemy_mass(kind: String, wave: int) -> float:
+	return TOWER_ENEMIES[kind]["mass"] * (1.0 + TOWER_MASS_GROWTH * maxi(0, wave - TOWER_MASS_FROM))
 
 
 ## Percent of a wave's normal enemies that are this kind. They add up to 100.

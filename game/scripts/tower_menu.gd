@@ -208,7 +208,7 @@ func _refresh_milestones(progress: TowerProgress, ready: int) -> void:
 			var icon: TowerIcon = row[column][0]
 			var text: Label = row[column][1]
 			var mark: TowerIcon = row[column][2]
-			icon.show_kind("coin" if reward.has("coins") else "gem" if reward.has("gems") else "stone" if reward.has("stones") else "battle" if reward.get("opens") == "tier" else "module" if reward.get("opens") in ["modules", "assist"] else "lab")
+			icon.show_kind("coin" if reward.has("coins") else "gem" if reward.has("gems") else "stone" if reward.has("stones") else "battle" if reward.get("opens") == "tier" else "module" if reward.get("opens") in ["modules", "assist"] else "cards" if reward.get("opens") == "mastery" or GameSettings.TOWER_CARDS.has(reward.get("opens")) else "lab")
 			icon.colour = game.GOLD if reward.has("coins") else game.GEM if reward.has("gems") else game.STONE if reward.has("stones") else game.LAB_COLOUR
 			text.text = GameSettings.tower_reward_text(reward, tier).to_upper()
 			mark.show_kind("tick" if claimed else "lock")
@@ -254,7 +254,7 @@ func _build() -> void:
 
 	bonus_label = game._label("", 19, Color.WHITE)
 	var bonus_card := _card([_centred("Total Coin Bonus", 23, TowerUI.LILAC), _coin_row(bonus_label)])
-	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from Coin bonus in the Workshop, Coins in the Lab,\nthe Coins card, Store packs, modules and the difficulty tier."
+	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from the Coins card, Store packs, modules and the difficulty tier.\nCoins from enemies are multiplied by Coins / kill as well."
 	column.add_child(bonus_card)
 
 	var picker := HBoxContainer.new()
