@@ -144,7 +144,7 @@ func refresh() -> void:
 	for id: String in buttons:
 		var open := progress.research_open(id)
 		var shown: bool = open and not (progress.hide_maxed and progress.labs[id] >= GameSettings.TOWER_LABS[id]["max"])
-		locked += int(not open)
+		locked += int(not open and not GameSettings.TOWER_LABS[id].has("needs_mastery"))
 		if shown:
 			showing[GameSettings.TOWER_LABS[id]["group"]] = true
 			_refresh_research(id, progress)

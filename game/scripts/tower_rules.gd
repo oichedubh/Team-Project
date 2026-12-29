@@ -52,6 +52,14 @@ var cash_total := 0.0
 var damage_dealt := 0.0
 var wave_earned_cash := 0.0 # this wave, for Wave skip
 var wave_earned_coins := 0.0
+var masteries: Array[String] = [] # mastered cards, shared with TowerProgress
+var kept_out: Array[String] = [] # upgrades that are never free, with Hands off
+var regen_until := 0 # the waves that New lungs, Old grudge and Fallout last until
+var grudge_until := 0
+var fallout_until := 0
+var fury_time := 0.0 # seconds of Last fury left
+var gift_modules := 0 # common modules that Gift wrap has just brought
+var _push_due := false # Energy shield has just blocked a hit, with Push back
 var second_wind_used := false
 var drain_time := 0.0 # seconds a Leech still stops repairs and Life steal
 var bulwark_wave := 0 # the last wave with a Bulwark
@@ -174,6 +182,8 @@ func value_at(id: String, at_level: int) -> float:
 			else:
 				amount += GameSettings.tower_card_value(card, cards[card])
 	amount = amount * gear["times"].get(id, 1.0) * perks.factor(id) + perks.plus.get(id, 0.0) + gear["plus"].get(id, 0.0)
+	if not masteries.is_empty():
+		amount = _mastered_value(id, amount)
 	if id == "health":
 		amount *= 1.0 + weapons.health_bonus(self)
 	elif id == "defence":
@@ -188,6 +198,38 @@ func value_at(id: String, at_level: int) -> float:
 		amount += perks.count("orb")
 	elif id == "damage" and has_special("deep_ledger"):
 		amount *= maxf(1.0, special("deep_ledger") / 100.0 * str(int(minf(cash, 9e18))).length())
+	return amount
+
+
+## Whether a card's mastery works: it's mastered and equipped.
+func has_mastery(card: String) -> bool:
+	return masteries.has(card) and cards.has(card)
+
+
+## What a card's mastery is worth, or 0 without it.
+func mastery(card: String) -> float:
+	return lab_amount("m_" + card) if has_mastery(card) else 0.0
+
+
+## An upgrade's value with the masteries that change it.
+func _mastered_value(id: String, amount: float) -> float:
+	if GameSettings.TOWER_MASTERY_TIMES.has(id) and has_mastery(GameSettings.TOWER_MASTERY_TIMES[id]):
+		amount *= mastery(GameSettings.TOWER_MASTERY_TIMES[id])
+	match id:
+		"damage":
+			if wave < grudge_until and has_mastery("demon_mode"):
+				amount *= mastery("demon_mode")
+		"regen":
+			if wave < regen_until and has_mastery("second_wind"):
+				amount *= mastery("second_wind")
+		"crit_chance", "super_chance":
+			amount += mastery("weak_spots")
+		"super_factor":
+			amount *= 1.0 + mastery("weak_spots")
+		"defence":
+			amount += mastery("extra_defence")
+		"wall_rebuild":
+			amount += mastery("fortress")
 	return amount
 
 
@@ -213,7 +255,7 @@ func card_value(card: String) -> float:
 ## What every coin earned is multiplied by: the tier, packs, modules, the Coins
 ## card and perks. Coins for enemies are multiplied by Coins / kill as well.
 func coin_rate() -> float:
-	return _base_coin_rate() * perks.factor("coins") * (card_value("treasure_map") if cards.has("treasure_map") else 1.0)
+	return _base_coin_rate() * perks.factor("coins") * (card_value("treasure_map") if cards.has("treasure_map") else 1.0) * (mastery("treasure_map") if has_mastery("treasure_map") else 1.0)
 
 
 ## What coins for destroying enemies are multiplied by. Coins / kill already
@@ -330,6 +372,8 @@ func step(delta: float) -> Array[Event]:
 
 func _step_once(delta: float, events: Array[Event]) -> void:
 	run_time += delta
+	if _push_due:
+		_push_back()
 	perks.step(self, events)
 	_step_wave(delta, events)
 	_step_enemies(delta, events)
@@ -348,9 +392,10 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	guard_time = maxf(0.0, guard_time - delta)
 	demon_time = maxf(0.0, demon_time - delta)
 	shield_wait = maxf(0.0, shield_wait - delta)
-	super_clock = fmod(super_clock + delta, GameSettings.TOWER_SUPER_TIME + GameSettings.TOWER_SUPER_REST)
+	super_clock = fmod(super_clock + delta, GameSettings.TOWER_SUPER_TIME + maxf(0.0, GameSettings.TOWER_SUPER_REST + mastery("super_tower")))
 	rapid_time = maxf(0.0, rapid_time - delta)
 	trophy_time = maxf(0.0, trophy_time - delta)
+	fury_time = maxf(0.0, fury_time - delta)
 	breath_time = maxf(0.0, breath_time - delta)
 	_step_orb(delta, events)
 	shock_shown = maxf(0.0, shock_shown - delta)
@@ -546,7 +591,7 @@ func _step_land_mines(delta: float, events: Array[Event]) -> void:
 
 
 func mine_reach() -> float:
-	return value("mine_radius") * GameSettings.TOWER_LAND_MINE_UNIT
+	return value("mine_radius") * GameSettings.TOWER_LAND_MINE_UNIT * (1.0 + mastery("area_of_effect"))
 
 
 ## What a Land mine does. Critical shots are averaged in, not rolled.
@@ -559,6 +604,7 @@ func mine_strike() -> float:
 func _stun(enemy: Dictionary) -> void:
 	if enemy["kind"] != "boss" and cards.has("mine_stun") and _rng.randf() < GameSettings.TOWER_STUN_CHANCE:
 		enemy["held"] = maxf(enemy.get("held", 0.0), card_value("mine_stun") * (0.5 if _group(enemy) == "fleet" else 1.0))
+		enemy["dazed"] = true # for Seeing stars
 
 
 func shock_reach() -> float:
@@ -567,6 +613,7 @@ func shock_reach() -> float:
 
 ## Destroys ordinary enemies. Leaden orbit weighs down the rest.
 func _orb_touch(enemy: Dictionary, events: Array[Event]) -> void:
+	enemy["gilded"] = true # for Gilded orbs
 	if _is_simple(enemy):
 		_destroy(enemy, events)
 	elif has_special("leaden_orbit") and _can_touch(enemy, "orb"):
@@ -641,12 +688,14 @@ func _step_ray(delta: float, events: Array[Event]) -> void:
 		return
 	ray_wait = maxf(0.0, ray_wait - delta)
 	if ray_wait <= 0.0:
-		var nearest := _nearest_in_range()
+		var nearest := _nearest_in_range(has_mastery("death_ray"))
 		if nearest.is_empty():
 			return # it waits for something to hit
 		ray_time = card_value("death_ray")
 		ray_wait = GameSettings.TOWER_RAY_WAIT
 		ray_angle = (nearest["pos"] - centre()).angle() - PI / 4.0
+		for enemy in enemies:
+			enemy.erase("rayed")
 		events.append(Event.RAY)
 	if ray_time <= 0.0:
 		return
@@ -654,16 +703,21 @@ func _step_ray(delta: float, events: Array[Event]) -> void:
 	ray_angle += PI / 2.0 * delta / card_value("death_ray")
 	var end := centre() + Vector2.from_angle(ray_angle) * value("range")
 	for enemy: Dictionary in enemies.duplicate():
-		if _is_simple(enemy) and Geometry2D.get_closest_point_to_segment(enemy["pos"], centre(), end).distance_to(enemy["pos"]) <= enemy["size"] + GameSettings.TOWER_RAY_WIDTH / 2.0:
+		if Geometry2D.get_closest_point_to_segment(enemy["pos"], centre(), end).distance_to(enemy["pos"]) > enemy["size"] + GameSettings.TOWER_RAY_WIDTH / 2.0:
+			continue
+		if _is_simple(enemy):
 			_destroy(enemy, events)
 			_note("ray")
+		elif has_mastery("death_ray") and not enemy.has("rayed") and is_protected(enemy): # Piercing ray, once each time
+			enemy["rayed"] = true
+			_damage_enemy(enemy, enemy["max_health"] * mastery("death_ray"), false, events, false, false)
 
 
-func _nearest_in_range() -> Dictionary:
+func _nearest_in_range(protected_too := false) -> Dictionary:
 	var nearest := {}
 	var closest := value("range")
 	for enemy in enemies:
-		if _distance(enemy) <= closest and _is_simple(enemy):
+		if _distance(enemy) <= closest and (_is_simple(enemy) or protected_too and is_protected(enemy)):
 			closest = _distance(enemy)
 			nearest = enemy
 	return nearest
@@ -674,6 +728,9 @@ func _step_overlord_cards(events: Array[Event]) -> void:
 	if not cards.has("plasma_cannon") and not cards.has("energy_net"):
 		return
 	for enemy: Dictionary in enemies.duplicate():
+		if _group(enemy) == "elite" and has_mastery("plasma_cannon") and not enemy.has("blasted") and _distance(enemy) <= value("range") + GameSettings.TOWER_PLASMA_REACH:
+			enemy["blasted"] = true
+			_damage_enemy(enemy, enemy["max_health"] * card_value("plasma_cannon") * mastery("plasma_cannon"), true, events)
 		if enemy["kind"] != "boss" or enemy.has("met"):
 			continue
 		if cards.has("plasma_cannon") and not enemy.has("blasted") and _distance(enemy) <= value("range") + GameSettings.TOWER_PLASMA_REACH:
@@ -684,6 +741,7 @@ func _step_overlord_cards(events: Array[Event]) -> void:
 			enemy["held"] = maxf(enemy.get("held", 0.0), card_value("energy_net"))
 			if cards.has("energy_net"):
 				_note("net")
+				enemy["netted"] = run_time + card_value("energy_net") + GameSettings.TOWER_NET_AFTER
 
 
 func is_super() -> bool:
@@ -706,7 +764,7 @@ func strength() -> float:
 
 ## What Berserker adds to each bolt: up to 7 times the Damage, so 8 in all.
 func rage() -> float:
-	return minf(hurt_total * card_value("berserker"), value("damage") * GameSettings.TOWER_BERSERK_LIMIT)
+	return minf(hurt_total * card_value("berserker"), value("damage") * (GameSettings.TOWER_FURY_LIMIT if fury_time > 0.0 and has_mastery("berserker") else GameSettings.TOWER_BERSERK_LIMIT))
 
 
 ## The two cards with a button. True if it worked.
@@ -717,8 +775,10 @@ func use_card(card: String) -> bool:
 		demon_used = true
 		demon_time = card_value(card)
 		guard_time = maxf(guard_time, demon_time)
+		grudge_until = wave + GameSettings.TOWER_MASTERY_WAVES[card]
 		return true
 	nuke_used = true
+	fallout_until = wave + GameSettings.TOWER_MASTERY_WAVES[card]
 	guard_time = maxf(guard_time, GameSettings.TOWER_NUKE_GUARD)
 	var hit := enemies.filter(func(enemy: Dictionary) -> bool: return enemy["kind"] != "boss" and not is_protected(enemy))
 	for i in range(hit.size() - 1, 0, -1): # shuffled with our own dice
@@ -738,6 +798,7 @@ func can_use(card: String) -> bool:
 
 func _second_wind() -> void:
 	second_wind_used = true
+	regen_until = wave + GameSettings.TOWER_MASTERY_WAVES["second_wind"]
 	health = value("health") * GameSettings.TOWER_REVIVE_HEALTH
 	guard_time = maxf(guard_time, card_value("second_wind"))
 	if is_open("wall_health"):
@@ -749,7 +810,7 @@ func _second_wind() -> void:
 const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
 const _SAVED_LATER := ["wall_left", "wall_wait", "wall_guard", "orb_angle", "extra_angle", "extra_shift", "shock_clock", "shock_shown", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
 	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins",
-	"drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave", "skip_attack_part", "skip_health_part"] # older saves don't have these
+	"regen_until", "grudge_until", "fallout_until", "fury_time", "drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave", "skip_attack_part", "skip_health_part"] # older saves don't have these
 
 
 ## Everything needed to carry this run on later. Bolts in the air are left
@@ -886,10 +947,11 @@ static func is_boss_wave(number: int, on_tier := 1) -> bool:
 ## one at a time, with a rest in between.
 func _pick_kind(number: int) -> String:
 	var roll := _rng.randf() * 100.0
+	var mix := _mix_wave(number)
 	for kind in GameSettings.TOWER_ENEMIES:
 		if GameSettings.TOWER_ENEMIES[kind]["group"] != "normal":
 			continue
-		roll -= GameSettings.tower_enemy_chance(kind, number, tier)
+		roll -= GameSettings.tower_enemy_chance(kind, mix, tier)
 		if roll < 0.0:
 			if kind == "bulwark":
 				if bulwark_wave > 0 and number - bulwark_wave < GameSettings.tower_bulwark_rest(tier) \
@@ -898,6 +960,11 @@ func _pick_kind(number: int) -> String:
 				bulwark_wave = number
 			return kind
 	return "drifter"
+
+
+## The wave whose mix of enemies comes on this one: a later one with Crowded waves.
+func _mix_wave(number: int) -> int:
+	return roundi(number * mastery("wave_accelerator")) if has_mastery("wave_accelerator") else number
 
 
 func _step_wave(delta: float, events: Array[Event]) -> void:
@@ -913,6 +980,8 @@ func _step_wave(delta: float, events: Array[Event]) -> void:
 			_spawn_timer += _spawn_gap
 		if room:
 			spawn(kind)
+			if group == "elite" and has_mastery("enemy_balance") and _has_room(kind) and _rng.randf() < mastery("enemy_balance"):
+				spawn(kind)
 			if kind == "boss":
 				events.append(Event.BOSS_ARRIVED)
 	if wave_time >= wave_length():
@@ -946,7 +1015,7 @@ func wave_length() -> float:
 
 ## The wave Intro sprint jumps ahead to, and whether it's still on its way.
 func sprint_end() -> int:
-	return mini(int(card_value("intro_sprint")), best_wave)
+	return mini(int(card_value("intro_sprint") * (mastery("intro_sprint") if has_mastery("intro_sprint") else 1.0)), best_wave)
 
 
 func is_sprinting() -> bool:
@@ -960,16 +1029,24 @@ func _next_wave(events: Array[Event]) -> int:
 	var last_cash := wave_earned_cash * GameSettings.TOWER_SKIP_PAY
 	var last_coins := wave_earned_coins * GameSettings.TOWER_SKIP_PAY
 	while cards.has("wave_skip") and wave > 1 and not is_boss_wave(next, tier) and _rng.randf() < card_value("wave_skip"):
-		_pay_wave()
-		_skip_levels()
-		cash += last_cash
-		cash_total += last_cash
-		coins_earned += last_coins
-		_free_upgrades(events)
-		events.append(Event.WAVE_SKIPPED)
-		weapons.wave_skipped(self)
+		_skip_wave(last_cash, last_coins, events)
 		next += 1
+		if has_mastery("wave_skip") and not is_boss_wave(next, tier) and _rng.randf() < mastery("wave_skip"): # Double skip
+			_skip_wave(last_cash, last_coins, events)
+			next += 1
 	return next
+
+
+## What a skipped wave pays.
+func _skip_wave(last_cash: float, last_coins: float, events: Array[Event]) -> void:
+	_pay_wave()
+	_skip_levels()
+	cash += last_cash
+	cash_total += last_cash
+	coins_earned += last_coins
+	_free_upgrades(events)
+	events.append(Event.WAVE_SKIPPED)
+	weapons.wave_skipped(self)
 
 
 func _survived_wave(events: Array[Event]) -> void:
@@ -985,6 +1062,8 @@ func _survived_wave(events: Array[Event]) -> void:
 			breath_time = special("second_breath") + GameSettings.TOWER_BREATH[1]
 		if has_special("quick_parcel"):
 			weapons.hurry(special("quick_parcel"))
+		if has_mastery("package_chance") and _rng.randf() < mastery("package_chance"):
+			gift_modules += 1
 		events.append(Event.PACKAGE)
 
 
@@ -1021,7 +1100,7 @@ func _free_upgrades(events: Array[Event]) -> void:
 		var chance := value("free_" + tab)
 		for i in int(chance) + int(_rng.randf() < fmod(chance, 1.0)):
 			var choices: Array = GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool:
-				return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and is_open(id) and not is_maxed(id))
+				return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and is_open(id) and not is_maxed(id) and not (has_mastery("free_upgrades") and kept_out.has(id)))
 			if choices.is_empty():
 				break
 			last_free_upgrades.append(choices[_rng.randi_range(0, choices.size() - 1)])
@@ -1126,7 +1205,7 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 		if enemy["hit_timer"] > 0.0:
 			continue
 		enemy["hit_timer"] = _hit_time(enemy)
-		if weapons.misses(self, enemy):
+		if weapons.misses(self, enemy) or enemy.has("dazed") and has_mastery("mine_stun") and _rng.randf() < mastery("mine_stun"):
 			continue
 		if enemy["kind"] == "lancer":
 			just_beams.append({"pos": enemy["pos"], "kind": "lancer"})
@@ -1176,7 +1255,7 @@ func _shoot_tower(enemy: Dictionary) -> void:
 func _drain_tower(events: Array[Event]) -> void:
 	if guard_time > 0.0:
 		return
-	drain_time = GameSettings.TOWER_HIT_TIME + MAX_STEP * 2.0 # until its next
+	drain_time = GameSettings.TOWER_HIT_TIME * _hit_wait() + MAX_STEP * 2.0 # until its next
 	var amount := value("health") * GameSettings.TOWER_LEECH_DRAIN
 	if amount >= health and _defies():
 		return
@@ -1213,7 +1292,22 @@ func _thorns(enemy: Dictionary, events: Array[Event], part := 1.0) -> void:
 
 
 func _hit_time(enemy: Dictionary) -> float:
-	return GameSettings.TOWER_ENEMIES[enemy["kind"]].get("hit_time", GameSettings.TOWER_HIT_TIME)
+	return GameSettings.TOWER_ENEMIES[enemy["kind"]].get("hit_time", GameSettings.TOWER_HIT_TIME) * _hit_wait()
+
+
+## How many times as long enemies wait between hits, with Cold hands and Fallout.
+func _hit_wait() -> float:
+	return (1.0 + mastery("cold_ring")) / (1.0 - (mastery("nuke") if wave < fallout_until else 0.0))
+
+
+## Push back: what Energy shield does as it blocks a hit.
+func _push_back() -> void:
+	_push_due = false
+	spits.clear()
+	for enemy in enemies:
+		enemy["pos"] += (enemy["pos"] - centre()).normalized() * value("range") * mastery("energy_shield")
+		if enemy["kind"] == "lancer":
+			enemy["hit_timer"] = _hit_time(enemy)
 
 
 func _step_spits(delta: float, events: Array[Event]) -> void:
@@ -1245,6 +1339,7 @@ func _hurt_tower(amount: float, events: Array[Event]) -> void:
 		return
 	if amount > 0.0 and cards.has("energy_shield") and shield_wait <= 0.0:
 		shield_wait = card_value("energy_shield") * 60.0
+		_push_due = has_mastery("energy_shield")
 		return
 	if amount > 0.0:
 		health -= amount
@@ -1255,7 +1350,10 @@ func _hurt_tower(amount: float, events: Array[Event]) -> void:
 
 ## Defy death: whether this deadly hit is ignored.
 func _defies() -> bool:
-	return value("defy") > 0.0 and _rng.randf() < value("defy")
+	var saved := value("defy") > 0.0 and _rng.randf() < value("defy")
+	if saved and has_mastery("berserker"):
+		fury_time = mastery("berserker")
+	return saved
 
 
 ## Returns the damage done, counting any beyond what the enemy had left.
@@ -1265,6 +1363,8 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	amount *= 1.0 + GameSettings.TOWER_SHOCK_STEP * enemy.get("shock", 0) # Static charge
 	if enemy.has("shocked"): # by Storm arc
 		amount *= 1.0 + lab_amount("arc_shock_power")
+	if enemy.get("netted", 0.0) > run_time and has_mastery("energy_net"):
+		amount *= mastery("energy_net")
 	if blockable and amount < enemy["health"] / (1.0 - GameSettings.TOWER_BULWARK_BLOCK) and is_protected(enemy):
 		amount *= 1.0 - GameSettings.TOWER_BULWARK_BLOCK # a bigger hit gets through anyway
 	damage_dealt += minf(amount, enemy["health"])
@@ -1303,6 +1403,10 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	if not is_sprinting():
 		coins = (info["coins"] + int(enemy.has("extra_coin"))) * kill_coin_rate()
 	coins *= gold
+	if enemy.has("extra_coin") and has_mastery("critical_coin") and _rng.randf() < mastery("critical_coin"):
+		coins *= 2.0
+	if enemy.has("gilded") and has_mastery("extra_orb"):
+		coins *= mastery("extra_orb")
 	if weapons.in_well(self, enemy):
 		coins *= 1.0 + lab_amount("well_coins")
 	if weapons.in_light(self, enemy):
@@ -1469,7 +1573,7 @@ func enemy_info(kind: String) -> Dictionary:
 	var chance := 0.0
 	match info["group"]:
 		"normal":
-			chance = GameSettings.tower_enemy_chance(kind, wave, tier)
+			chance = GameSettings.tower_enemy_chance(kind, _mix_wave(wave), tier)
 		"elite":
 			chance = (GameSettings.tower_elite_chance(GameSettings.TOWER_ELITES, wave, tier) + GameSettings.tower_elite_chance(GameSettings.TOWER_SECOND_ELITES, wave, tier)) / 3.0
 		"fleet":

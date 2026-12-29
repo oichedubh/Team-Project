@@ -59,7 +59,7 @@ func show_card(card: String, progress: TowerProgress, tick: bool) -> void:
 		var from: int = GameSettings.TOWER_CARD_COPIES[level - 1] if level > 1 else 0
 		footer = "%d/%d" % [progress.copies[card] - from, GameSettings.TOWER_CARD_COPIES[level] - from]
 	else:
-		footer = "Top"
+		footer = "Mastered" if progress.masteries.has(card) else "Top"
 	queue_redraw()
 
 

@@ -144,6 +144,8 @@ func _ready() -> void:
 	rules.ultimates = progress.ultimates
 	rules.pluses = progress.pluses
 	rules.packs = progress.packs
+	rules.masteries = progress.masteries
+	rules.kept_out = progress.kept_out
 	rules.perk_plan = progress.perk_plan
 	_go_tall(true)
 	_build_screen()
@@ -455,6 +457,9 @@ func _react(events: Array[TowerRules.Event]) -> void:
 			_beat_special(kill["kind"])
 	if events.has(TowerRules.Event.PACKAGE):
 		_find(progress.modules.drop(rules.tier, rules.wave, GameSettings.TOWER_DROP_SHARE))
+		while rules.gift_modules > 0:
+			rules.gift_modules -= 1
+			_find(progress.modules.gift())
 	if events.has(TowerRules.Event.GAME_OVER):
 		Sound.play("smoke_poof")
 		_end_run()
@@ -502,6 +507,8 @@ func _beat_special(kind: String) -> void:
 		var found: String = progress.modules.find_shards(amount)
 		_show_banner("%s beaten: +%d %s shards" % [kind.capitalize(), amount, GameSettings.TOWER_MODULE_KINDS[found]["name"]])
 	_find(progress.modules.drop(rules.tier, rules.wave, 1.0 if fleet else GameSettings.TOWER_DROP_SHARE))
+	if not fleet and rules.has_mastery("deep_pockets"):
+		_find(progress.modules.scavenge(rules.tier, rules.mastery("deep_pockets")))
 	if fleet and not rules.over:
 		_save_run()
 
@@ -1119,9 +1126,16 @@ func _about_item(index: int) -> void:
 	var id: String = items[index]
 	var info: Dictionary = GameSettings.TOWER_UPGRADES[id]
 	var level := rules.level(id)
-	tip_box.open({"title": info["name"], "text": info["tip"],
+	var what := {"title": info["name"], "text": info["tip"],
 		"change": _value_text(id) if rules.is_maxed(id) else "%s » %s" % [_value_text(id), GameSettings.tower_format(rules.value_at(id, level + 1), info["format"])],
-		"facts": [["Current level", str(level)], ["Top level", str(info["max"])]]}, upgrade_buttons[index])
+		"facts": [["Current level", str(level)], ["Top level", str(info["max"])]]}
+	if state == State.WORKSHOP and progress.room_kept_out() > 0: # Hands off
+		what["facts"].append(["Kept out of free upgrades", "%s (%d of %d used)" % ["Yes" if progress.kept_out.has(id) else "No", progress.kept_out.size(), progress.room_kept_out()]])
+		what["button"] = "Let it be free" if progress.kept_out.has(id) else "Keep it out"
+		what["action"] = func() -> void:
+			progress.keep_out(id)
+			_about_item(index)
+	tip_box.open(what, upgrade_buttons[index])
 
 
 ## An ultimate weapon: what it does, and each of its parts now.

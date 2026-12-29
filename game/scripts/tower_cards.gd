@@ -26,6 +26,8 @@ var card_view: TowerCard
 var card_text: Label
 var card_levels: VBoxContainer
 var equip_button: Button
+var master_button: Button
+var mastery_text: Label
 var chances_box: Control
 var chances_list: VBoxContainer
 var rename_box: Control
@@ -93,6 +95,15 @@ func _look(id: String) -> void:
 		row.get_child(1).text = GameSettings.tower_card_text(id, i + 1)
 		row.get_child(0).add_theme_color_override("font_color", Color.WHITE if here else Color(1, 1, 1, 0.35))
 		row.get_child(1).add_theme_color_override("font_color", Color("52c8ff") if here else Color(1, 1, 1, 0.35))
+	var lab := "m_" + id
+	var mastered := progress.masteries.has(id)
+	var problem := progress.mastery_problem(id)
+	mastery_text.visible = level == GameSettings.TOWER_CARD_COPIES.size()
+	mastery_text.text = "%s: %s\n%s%s" % ["Mastered" if mastered else "Mastery", GameSettings.TOWER_LABS[lab]["name"] + " " + GameSettings.tower_lab_text(lab, progress.labs[lab]), GameSettings.TOWER_LABS[lab]["tip"],
+		"" if mastered or problem == "" else "\n" + problem]
+	master_button.visible = mastery_text.visible and not mastered and progress.mastery_open()
+	master_button.text = "Master it for %s stones" % GameSettings.tower_number(GameSettings.TOWER_MASTERY[id])
+	master_button.modulate.a = 1.0 if problem == "" else 0.5
 	equip_button.visible = level > 0
 	equip_button.text = "Take off" if progress.equipped.has(id) else "Equip"
 	card_box.set_meta("card", id)
@@ -104,6 +115,15 @@ func _equip() -> void:
 	var id: String = card_box.get_meta("card")
 	close_box()
 	_toggle(id)
+
+
+func _master() -> void:
+	var id: String = card_box.get_meta("card")
+	if game.progress.master(id):
+		Sound.play("away_fanfare")
+		message.text = "%s is mastered. The Lab can make it stronger." % GameSettings.TOWER_CARDS[id]["name"]
+		refresh()
+		_look(id)
 
 
 func _show_chances() -> void:
@@ -333,9 +353,10 @@ func _build() -> void:
 		inventory[id] = card
 		grid.add_child(card)
 
-	card_box = game._make_popup("", "", [["Equip", _equip]], close_box)
+	card_box = game._make_popup("", "", [["Equip", _equip], ["Master", _master]], close_box)
 	add_child(card_box)
 	equip_button = card_box.get_node("%Equip")
+	master_button = card_box.get_node("%Master")
 	var about := HBoxContainer.new()
 	about.add_theme_constant_override("separation", 16)
 	card_view = _card(Vector2(144, 200))
@@ -363,6 +384,10 @@ func _build() -> void:
 		row.add_child(game._label("", 16, Color.WHITE))
 		card_levels.add_child(row)
 	card_box.get_node("%Text").hide()
+	mastery_text = game._label("", 16, game.SOFT)
+	mastery_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mastery_text.custom_minimum_size = Vector2(400, 0)
+	card_box.get_node("%Text").add_sibling(mastery_text)
 	card_box.get_node("%Text").add_sibling(about)
 
 	chances_box = game._make_popup("Card Chances", "Your chance of each card in the next draw", [], close_box)

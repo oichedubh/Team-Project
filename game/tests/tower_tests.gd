@@ -191,6 +191,7 @@ func _run() -> void:
 	_wave_checks()
 	_fight_checks()
 	_card_checks()
+	_mastery_checks()
 	_lab_checks()
 	_save_checks()
 	_mission_checks()
@@ -2450,6 +2451,232 @@ func _card_checks() -> void:
 	check(absf(moved[1] - moved[0] * 0.87) < 0.05, "Cold ring slows enemies in range by 13%% (%.2f, not %.2f)" % [moved[1], moved[0]])
 
 
+# --- Card mastery ---
+
+## Rules for a card at the top level and mastered, with its research at this level.
+func mastered(card: String, level := 0, more := {}) -> TowerRules:
+	var rules := quiet_rules()
+	rules.cards = {card: 7}
+	rules.cards.merge(more)
+	rules.masteries.assign([card])
+	rules.labs = {"m_" + card: level}
+	return rules
+
+
+func _mastery_checks() -> void:
+	var none: Array[TowerRules.Event] = []
+	var middle := GameSettings.TOWER_FIELD / 2.0
+	var table := {"keen_edge": [1.4, 5.0], "quick_hands": [1.03, 1.3], "thick_walls": [1.2, 3.0], "fresh_mortar": [1.4, 5.0], "spyglass": [1.2, 3.0], "deep_pockets": [0.004, 0.04], "treasure_map": [1.03, 1.3], "cold_ring": [0.05, 0.5], "weak_spots": [0.01, 0.1], "enemy_balance": [0.06, 0.6], "extra_defence": [0.007, 0.07], "fortress": [-10.0, -100.0], "free_upgrades": [1.0, 10.0], "extra_orb": [1.04, 1.4], "plasma_cannon": [0.05, 0.5], "critical_coin": [0.1, 1.0], "wave_skip": [0.1, 0.55], "intro_sprint": [1.8, 18.0], "mine_stun": [0.025, 0.25], "package_chance": [0.004, 0.04], "death_ray": [0.05, 0.5], "energy_net": [2.0, 20.0], "super_tower": [-3.0, -30.0], "second_wind": [1.9, 10.0], "demon_mode": [1.5, 6.0], "energy_shield": [0.05, 0.5], "wave_accelerator": [1.1, 2.0], "berserker": [30.0, 300.0], "ultimate_crit": [0.003, 0.033], "nuke": [0.05, 0.5], "area_of_effect": [0.025, 0.25]}
+	var right := 0
+	for id: String in table:
+		right += int(is_equal_approx(GameSettings.tower_lab_amount("m_" + id, 0), table[id][0]) and is_equal_approx(GameSettings.tower_lab_amount("m_" + id, 9), table[id][1]) and GameSettings.TOWER_LABS["m_" + id]["max"] == 9)
+	check(right == 31 and GameSettings.TOWER_MASTERY.size() == 31 and GameSettings.TOWER_MASTERY.values().reduce(func(a: int, b: int) -> int: return a + b) == 27500, "31 masteries match the page's first and last values, for 27,500 stones (%d)" % right)
+	var coins := range(9).map(func(i: int) -> int: return roundi(GameSettings.tower_lab_cost("m_nuke", i, 0) / 1e14))
+	var hours := range(9).map(func(i: int) -> int: return roundi(GameSettings.tower_lab_time("m_nuke", i, 0) / 3600.0))
+	check(coins == [11, 13, 20, 34, 56, 77, 91, 98, 100] and hours == [500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500], "their research has the page's prices and times (%s, %s hours)" % [coins, hours])
+
+	# Getting one.
+	var progress := TowerProgress.new()
+	progress.stones = 1000
+	for id: String in GameSettings.TOWER_CARDS:
+		progress.copies[id] = 80
+	check(progress.mastery_problem("nuke") != "" and not progress.master("nuke"), "mastery needs its milestone")
+	progress.reach_wave(1, 900)
+	progress.claimed[15] = 100
+	progress.copies["nuke"] = 3
+	progress.copies["berserker"] = 3
+	check(not progress.mastery_open(), "and 30 finished cards")
+	progress.copies["berserker"] = 80
+	check(progress.mastery_open() and not progress.master("nuke") and progress.stones == 1000, "a card below the top level can't be mastered")
+	progress.saved_run = {"wave": 5}
+	check(not progress.master("keen_edge"), "nor any during a run")
+	progress.saved_run = {}
+	check(not progress.research_open("m_keen_edge") and progress.master("keen_edge") and progress.stones == 250 and progress.research_open("m_keen_edge") and not progress.master("keen_edge"), "750 stones master Damage once, and open its research")
+	check(not progress.master("quick_hands"), "250 stones aren't enough for another")
+	var milestone: Dictionary = GameSettings.TOWER_MILESTONES.filter(func(each: Dictionary) -> bool: return each["wave"] == 100)[0]
+	check(GameSettings.tower_milestone_reward(milestone, "free", 16) == {"opens": "mastery"}, "tier 16's wave 100 milestone says so")
+	progress.stones = 500
+	progress.master("free_upgrades")
+	check(progress.keep_out("damage") and not progress.keep_out("health") and progress.keep_out("damage") and progress.keep_out("health") and progress.kept_out == ["health"], "Hands off keeps 1 upgrade out, and it can be swapped")
+
+	# What they do. Each is compared with the same card without its mastery.
+	var rules: TowerRules
+	for each: Array in [["keen_edge", "damage", 5.0], ["quick_hands", "attack_speed", 1.3], ["thick_walls", "health", 3.0], ["fresh_mortar", "regen", 5.0], ["spyglass", "damage_metre", 3.0], ["treasure_map", "coin_bonus", 1.3]]:
+		rules = mastered(each[0], 9)
+		rules.workshop = {each[1]: 20}
+		var with := rules.value(each[1])
+		rules.masteries.clear()
+		check(is_equal_approx(with, rules.value(each[1]) * each[2]), "%s multiplies by %.1f" % [GameSettings.TOWER_LABS["m_" + each[0]]["name"], each[2]])
+	rules = mastered("keen_edge", 9)
+	rules.cards = {}
+	check(rules.value("damage") == quiet_rules().value("damage"), "a mastery needs its card equipped")
+	rules = mastered("weak_spots", 9)
+	var all_three := [rules.value("crit_chance"), rules.value("super_chance"), rules.value("super_factor")]
+	rules.masteries.clear()
+	check(is_equal_approx(all_three[0], rules.value("crit_chance") + 0.1) and is_equal_approx(all_three[1], rules.value("super_chance") + 0.1) and is_equal_approx(all_three[2], rules.value("super_factor") * 1.1), "Weaker spots adds to both critical chances and the super factor")
+	rules = mastered("extra_defence", 9)
+	var defence := rules.value("defence")
+	rules.masteries.clear()
+	check(is_equal_approx(defence, rules.value("defence") + 0.07), "Tougher hide adds 7% Defence")
+	rules = mastered("fortress", 9)
+	var rebuild := rules.value("wall_rebuild")
+	rules.masteries.clear()
+	check(is_equal_approx(rebuild, rules.value("wall_rebuild") - 100.0) and rebuild > 0.0, "Fast masons rebuilds the Wall 100 s sooner")
+
+	rules = mastered("cold_ring", 9, {"nuke": 7})
+	rules.masteries.append("nuke")
+	rules.labs["m_nuke"] = 9
+	rules.new_run()
+	rules._to_spawn.clear()
+	var brute := rules.spawn("drifter", middle + Vector2(300, 0))
+	check(is_equal_approx(rules._hit_time(brute), GameSettings.TOWER_HIT_TIME * 1.5), "Cold hands: half as long again between hits")
+	rules.use_card("nuke")
+	check(is_equal_approx(rules._hit_time(brute), GameSettings.TOWER_HIT_TIME * 3.0), "and Fallout halves how often they hit")
+	rules.wave += 300
+	check(is_equal_approx(rules._hit_time(brute), GameSettings.TOWER_HIT_TIME * 1.5), "for 300 waves")
+
+	rules = mastered("extra_orb", 9)
+	var paid := []
+	for gilded in [false, true]:
+		var victim := rules.spawn("brute", middle + Vector2(150, 0))
+		if gilded:
+			victim["gilded"] = true
+		rules.coins_earned = 0.0
+		rules._damage_enemy(victim, 1e12, false, none)
+		paid.append(rules.coins_earned)
+	check(paid[0] > 0.0 and is_equal_approx(paid[1], paid[0] * 1.4), "Gilded orbs: 1.4 times the coins from what an orb touched")
+	rules = mastered("critical_coin", 9)
+	paid.clear()
+	for on in [true, false]:
+		if not on:
+			rules.masteries.clear()
+		var victim := rules.spawn("drifter", middle + Vector2(150, 0))
+		victim["extra_coin"] = true
+		rules.coins_earned = 0.0
+		rules._damage_enemy(victim, 1e12, false, none)
+		paid.append(rules.coins_earned)
+	check(paid[1] > 0.0 and is_equal_approx(paid[0], paid[1] * 2.0), "Double coin doubles a Drifter's coins")
+
+	rules = mastered("plasma_cannon", 9)
+	var elite := rules.spawn("leech", middle + Vector2(100, 0))
+	rules._step_overlord_cards(none)
+	rules._step_overlord_cards(none)
+	check(is_equal_approx(elite["health"], elite["max_health"] * 0.73), "Elite hunter takes 27% from an elite, once")
+	rules = mastered("energy_net", 9)
+	var boss := rules.spawn("boss", middle + Vector2(150, 0))
+	rules._step_overlord_cards(none)
+	var hurt := rules._damage_enemy(boss, 1.0, false, none)
+	rules.run_time += rules.card_value("energy_net") + 10.1
+	check(is_equal_approx(hurt, 20.0) and is_equal_approx(rules._damage_enemy(boss, 1.0, false, none), 1.0), "Live net: 20 times the damage until 10 s after the net")
+
+	rules = mastered("wave_skip", 9)
+	var one := 0
+	var doubles := 0
+	for i in 3000:
+		rules._begin_wave(2)
+		var next := rules._next_wave(none)
+		one += int(next > 3)
+		doubles += int(next > 4)
+	check(absf(float(doubles) / one - 0.63) < 0.07, "Double skip: over half of skips skip again (%d of %d)" % [doubles, one])
+	rules = mastered("intro_sprint", 9)
+	rules.best_wave = 5000
+	check(rules.sprint_end() == 1800, "Long sprint goes to wave 1,800 at most")
+	rules.best_wave = 700
+	check(rules.sprint_end() == 700, "and no further than your best")
+	rules = mastered("wave_accelerator", 9)
+	rules.wave = 100
+	var plain := quiet_rules()
+	plain.wave = 200
+	check(is_equal_approx(rules.enemy_info("brute")["chance"], plain.enemy_info("brute")["chance"]), "Crowded waves: wave 100 has wave 200's mix")
+
+	rules = mastered("enemy_balance", 9)
+	rules.wave = 100
+	rules.guard_time = 1e9
+	var elites := 0
+	for i in 200:
+		rules.enemies.clear()
+		rules._to_spawn.assign(["leech"])
+		rules._spawn_timer = 0.0
+		rules._step_wave(FRAME, none)
+		elites += rules.enemies.size()
+	check(absi(elites - 320) < 35, "Elite company: 60% of elites bring another (%d from 200)" % elites)
+
+	rules = mastered("death_ray", 9)
+	var guard := rules.spawn("bulwark", middle + Vector2(150, 0))
+	guard["speed"] = 0.0
+	guard["max_health"] = 1e12 # so its bolts don't matter
+	guard["health"] = 1e12
+	run_for(rules, 5.0)
+	check(absf(guard["health"] / 1e12 - 0.5) < 0.001, "Piercing ray takes half a Bulwark's health, once each time")
+
+	rules = mastered("super_tower", 9)
+	rules.super_clock = 14.0
+	run_for(rules, 2.0)
+	check(rules.is_super(), "Super weapons: at the top, Super tower never rests")
+	rules = mastered("second_wind", 9)
+	var regen := rules.value("regen")
+	rules.health = 0.0
+	rules.step(FRAME)
+	check(rules.second_wind_used and is_equal_approx(rules.value("regen"), regen * 10.0), "New lungs: 10 times the Health regen after Second wind")
+	rules.wave += 400
+	check(is_equal_approx(rules.value("regen"), regen), "for 400 waves")
+	rules = mastered("demon_mode", 9)
+	var damage := rules.value("damage")
+	rules.use_card("demon_mode")
+	check(is_equal_approx(rules.value("damage"), damage * 6.0), "Old grudge: 6 times the Damage after Demon mode")
+
+	rules = mastered("energy_shield", 9)
+	rules.new_run()
+	rules._to_spawn.clear()
+	rules.shield_wait = 0.0
+	var pushed := rules.spawn("drifter", middle + Vector2(100, 0))
+	pushed["speed"] = 0.0
+	rules.spits.append({"pos": middle + Vector2(200, 0), "damage": 1.0})
+	rules._hurt_tower(1e9, none)
+	rules.step(FRAME)
+	check(rules.spits.is_empty() and absf(pushed["pos"].x - middle.x - 100.0 - rules.value("range") * 0.5) < 1.0 and rules.health == rules.value("health"), "Push back moves enemies half the range and clears shots")
+
+	rules = mastered("berserker", 9)
+	rules.hurt_total = 1e15
+	var before := rules.rage() / rules.value("damage")
+	rules.fury_time = 300.0
+	check(is_equal_approx(before, 7.0) and is_equal_approx(rules.rage() / rules.value("damage"), 499.0), "Last fury: Berserker's limit goes from 8 to 500 times")
+	rules = mastered("area_of_effect", 9)
+	rules.workshop = {"mine_radius": 5}
+	var blast := rules.mine_reach()
+	var bog := rules.weapons.mire_reach(rules)
+	rules.masteries.clear()
+	check(is_equal_approx(blast, rules.mine_reach() * 1.25) and is_equal_approx(bog, rules.weapons.mire_reach(rules) * 1.25), "Bigger bangs: a quarter more reach")
+
+	rules = mastered("mine_stun", 9)
+	rules.guard_time = 0.0
+	rules.workshop = {"health": 3000}
+	rules.health = rules.value("health")
+	var dazed := rules.spawn("drifter", middle + Vector2(GameSettings.TOWER_RADIUS + 5, 0))
+	dazed["dazed"] = true
+	dazed["damage"] = 1e-6
+	var hits := 0
+	for i in 400:
+		dazed["hit_timer"] = 0.0
+		dazed["health"] = 1e12
+		var was := rules.hurt_total
+		rules._step_enemies(FRAME, none)
+		hits += int(rules.hurt_total > was)
+	check(hits > 0 and absi(hits - 300) < 40, "Seeing stars: a quarter of their hits miss (%d of 400 landed)" % hits)
+
+	var modules := TowerModules.new()
+	modules.opened = true
+	var held := modules.rerolls
+	check(modules.scavenge(3, 1.0) == {"rerolls": GameSettings.TOWER_REROLL_DROPS[2]} and modules.rerolls == held + GameSettings.TOWER_REROLL_DROPS[2] and modules.scavenge(3, 0.0).is_empty(), "Scavenger finds a tier's worth of reroll shards")
+	check(GameSettings.TOWER_MODULES[modules.gift()["module"]["id"]]["rarity"] == "common", "Gift wrap brings a common module")
+
+	rules = mastered("nuke", 0)
+	rules.fallout_until = 77
+	var again := mastered("nuke", 0)
+	again.load_run(rules.save_run())
+	check(again.fallout_until == 77, "a saved run remembers how long Fallout lasts")
+
+
 # --- The Lab ---
 
 func _lab_checks() -> void:
@@ -2633,11 +2860,21 @@ func _save_checks() -> void:
 	again = TowerProgress.new(prefs)
 	check(again.saved_run.is_empty() and again.equipped == ["keen_edge"] and again.card_slots == GameSettings.TOWER_CARD_SLOTS.size(), "and ignored, without losing the rest")
 
+	prefs.set_value(GameSettings.TOWER_CARDS_KEY, {"copies": {"keen_edge": 80, "nuke": 5}, "equipped": [], "slots": 1})
+	again = TowerProgress.new(prefs)
+	again.masteries.append("keen_edge")
+	again.masteries.append("nuke") # not at the top level
+	again.kept_out.append("damage")
+	again.save()
+	again = TowerProgress.new(prefs)
+	check(again.masteries == ["keen_edge"] and again.kept_out == ["damage"], "masteries are saved, but only for cards at the top level")
+
 	# A save from before the new Workshop, Cards and Lab.
 	prefs.set_values({GameSettings.TOWER_CARDS_KEY: {"copies": {"keen_edge": 10, "spyglass": 2}, "equipped": ["keen_edge", "spyglass"], "slots": 3},
 		GameSettings.TOWER_WORKSHOP_KEY: {"damage": 9, "range": 4, "free_upgrade": 5}, GameSettings.TOWER_BEST_KEY: 120, GameSettings.TOWER_UNLOCKS_KEY: [],
 		GameSettings.TOWER_LAB_KEY: {"levels": {"damage": 6, "start_cash": 3, "lab_speed": 2}, "slots": 2, "research": [{"id": "health", "time": 60.0, "finish": 0.0}, {"id": "regen", "time": 60.0, "finish": 0.0}]}})
 	again = TowerProgress.new(prefs)
+	check(again.masteries.is_empty() and again.kept_out.is_empty(), "an older save has no masteries")
 	check(again.card_level("keen_edge") == 4 and again.card_level("spyglass") == 1 and again.card_slots == 3 and again.equipped.size() == 2, "an older save keeps its card levels, slots and equipped cards")
 	check(again.workshop["damage"] == 9 and again.workshop["range"] == 9 and again.is_open("range") and not again.is_open("multishot") and again.workshop["free_attack"] == 10 and again.workshop["free_utility"] == 10, "its Workshop levels, with what it had bought unlocked")
 	check(again.is_open("defence") and again.is_open("defence_flat") and again.is_open("thorns"), "Defence %, Defence absolute and Thorn damage stay open in a save from when they always were")

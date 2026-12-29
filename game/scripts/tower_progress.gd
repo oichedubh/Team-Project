@@ -24,6 +24,8 @@ var research: Array[Dictionary] = [] # running now: id, lab (which slot, from 0)
 var lab_slots := 1
 var copies := {} # card id -> how many found
 var equipped: Array[String] = []
+var masteries: Array[String] = [] # cards that have been mastered
+var kept_out: Array[String] = [] # upgrades kept out of the free ones, with Hands off
 var card_gift := false # whether the Cards screen has given its gems
 var card_slots := 1
 var presets: Array = [] # sets of equipped cards
@@ -87,7 +89,7 @@ func save() -> void:
 		GameSettings.TOWER_MILESTONES_KEY: claimed,
 		GameSettings.TOWER_WORKSHOP_KEY: workshop.merged({"version": TowerRules.LEVELS_VERSION}),
 		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 3, "choice": lab_choice},
-		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names, "gift": card_gift},
+		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names, "gift": card_gift, "mastered": masteries, "kept_out": kept_out},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan,
 		GameSettings.TOWER_HIDE_MAXED_KEY: hide_maxed,
@@ -172,6 +174,10 @@ func _load() -> void:
 			if level > 0:
 				copies[id] = mini(GameSettings.TOWER_CARD_COPIES[level - 1] + copies[id] - GameSettings.TOWER_CARD_OLD_COPIES[level - 1], GameSettings.TOWER_CARD_COPIES.back())
 	card_gift = cards.get("gift") == true
+	if cards.get("mastered") is Array:
+		masteries.assign(cards["mastered"].filter(func(id: Variant) -> bool: return GameSettings.TOWER_MASTERY.has(id) and card_level(id) == GameSettings.TOWER_CARD_COPIES.size()))
+	if cards.get("kept_out") is Array:
+		kept_out.assign(cards["kept_out"].filter(func(id: Variant) -> bool: return GameSettings.TOWER_UPGRADES.has(id)))
 	card_slots = clampi(int(cards.get("slots", 1)), 1, GameSettings.TOWER_CARD_SLOTS.size())
 	for id in cards.get("equipped", []):
 		if copies.get(id, 0) > 0 and equipped.size() < card_slots and not equipped.has(id):
@@ -650,7 +656,7 @@ func job_in(lab: int) -> Dictionary:
 func research_open(id: String) -> bool:
 	if labs.get(GameSettings.TOWER_LABS[id].get("needs_lab", ""), 1) == 0 and labs[id] == 0:
 		return false
-	if GameSettings.TOWER_LABS[id].has("needs_plus") and not plus_open():
+	if GameSettings.TOWER_LABS[id].has("needs_plus") and not plus_open() or GameSettings.TOWER_LABS[id].has("needs_mastery") and not masteries.has(GameSettings.TOWER_LABS[id]["needs_mastery"]):
 		return false
 	if GameSettings.TOWER_LABS[id]["group"] == "modules" and not modules.opened:
 		return false
@@ -929,6 +935,53 @@ func clear_plan(list: String) -> void:
 func add_history(run: Dictionary) -> void:
 	history.push_front(run)
 	history.resize(mini(history.size(), GameSettings.TOWER_HISTORY_LENGTH))
+
+
+# --- Card mastery ---
+
+func mastery_open() -> bool:
+	return claimed[GameSettings.TOWER_MASTERY_MILESTONE[0] - 1] >= GameSettings.TOWER_MASTERY_MILESTONE[1] and _top_cards() >= GameSettings.TOWER_MASTERY_CARDS
+
+
+func _top_cards() -> int:
+	return copies.keys().filter(func(id: String) -> bool: return card_level(id) == GameSettings.TOWER_CARD_COPIES.size()).size()
+
+
+## Why this card can't be mastered now, or "".
+func mastery_problem(id: String) -> String:
+	if not mastery_open():
+		return "Mastery opens once you've claimed tier %d's wave %d milestone and have %d cards at the top level (%d so far)." % (GameSettings.TOWER_MASTERY_MILESTONE + [GameSettings.TOWER_MASTERY_CARDS, _top_cards()])
+	if not saved_run.is_empty():
+		return "Finish your run first."
+	if stones < GameSettings.TOWER_MASTERY[id]:
+		return "You need %d more stones." % (GameSettings.TOWER_MASTERY[id] - stones)
+	return ""
+
+
+func master(id: String) -> bool:
+	if masteries.has(id) or card_level(id) < GameSettings.TOWER_CARD_COPIES.size() or mastery_problem(id) != "":
+		return false
+	stones -= GameSettings.TOWER_MASTERY[id]
+	masteries.append(id)
+	save()
+	return true
+
+
+## How many upgrades Hands off can keep out of the free ones.
+func room_kept_out() -> int:
+	return int(GameSettings.tower_lab_amount("m_free_upgrades", labs["m_free_upgrades"])) if masteries.has("free_upgrades") else 0
+
+
+## Keeps an upgrade out of the free ones, or lets it back in. False if there's no room.
+func keep_out(id: String) -> bool:
+	if kept_out.has(id):
+		kept_out.erase(id)
+	elif kept_out.size() < room_kept_out():
+		kept_out.append(id)
+	else:
+		return false
+	save()
+	return true
 
 
 ## Equips a card, or takes it off if it's on. False if it can't (not found, or no room).

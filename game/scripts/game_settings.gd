@@ -612,7 +612,7 @@ const TOWER_MODULE_EFFECTS := {
 # (with his Lab speed and discount taken off) and looked up; what's estimated
 # is in docs/TOWER_DESIGN.md.
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
-const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "weapons": "Ultimate weapon", "perks": "Perks", "modules": "Module"}
+const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "weapons": "Ultimate weapon", "perks": "Perks", "modules": "Module", "mastery": "Card mastery"}
 # "step" multiplies the upgrade by 1 + step x level, unless "how" is add (step
 # x level is added). "from" is what it starts at.
 const TOWER_LABS := {
@@ -699,6 +699,37 @@ const TOWER_LABS := {
 	"well_hush": {"group": "weapons", "name": "Quiet Gravity well", "step": 1.0, "max": 1, "format": "unlock", "curve": "well_damage", "first": [550000000000, 2499960], "needs_wave": 20, "needs_tier": 14, "tip": "Spitters can't fire while they're in a well."},
 	"light_seekers": {"group": "weapons", "name": "Searchlight Seekers", "step": -1.0, "max": 18, "format": "every", "from": 20.0, "curve": "light_seekers", "first": [200000000, 576000], "needs_wave": 400, "needs_tier": 3, "tip": "With Searchlights on, the tower launches a Seeker this often. You don't need to own Seekers."},
 	"light_coins": {"group": "weapons", "name": "Searchlight coins", "step": 0.1, "max": 20, "format": "times", "curve": "well_coins", "first": [20000000, 143940], "needs_wave": 80, "needs_tier": 7, "tip": "What the coins from enemies beaten in a light are multiplied by."},
+	"m_keen_edge": {"group": "mastery", "name": "Sharper edge", "from": 1.4, "step": 0.4, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "keen_edge", "tip": "Multiplies Damage again."},
+	"m_quick_hands": {"group": "mastery", "name": "Faster still", "from": 1.03, "step": 0.03, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "quick_hands", "tip": "Multiplies Attack speed again."},
+	"m_thick_walls": {"group": "mastery", "name": "Thicker walls", "from": 1.2, "step": 0.2, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "thick_walls", "tip": "Multiplies Health again."},
+	"m_fresh_mortar": {"group": "mastery", "name": "Quick mortar", "from": 1.4, "step": 0.4, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "fresh_mortar", "tip": "Multiplies Health regen again."},
+	"m_spyglass": {"group": "mastery", "name": "Long shots", "from": 1.2, "step": 0.2, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "spyglass", "tip": "Multiplies Damage / metre."},
+	"m_deep_pockets": {"group": "mastery", "name": "Scavenger", "from": 0.004, "step": 0.004, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "deep_pockets", "tip": "Chance that a beaten elite leaves reroll shards, for modules."},
+	"m_treasure_map": {"group": "mastery", "name": "Golden map", "from": 1.03, "step": 0.03, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "treasure_map", "tip": "Multiplies all your coins again."},
+	"m_cold_ring": {"group": "mastery", "name": "Cold hands", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "cold_ring", "tip": "Enemies wait this much longer between hits."},
+	"m_weak_spots": {"group": "mastery", "name": "Weaker spots", "from": 0.01, "step": 0.01, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "weak_spots", "tip": "Adds to Critical chance and Super critical chance, and makes Super critical factor this much bigger."},
+	"m_enemy_balance": {"group": "mastery", "name": "Elite company", "from": 0.06, "step": 0.06, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "enemy_balance", "tip": "Chance that each elite brings another of its kind."},
+	"m_extra_defence": {"group": "mastery", "name": "Tougher hide", "from": 0.007, "step": 0.007, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "extra_defence", "tip": "Adds to Defence % again."},
+	"m_fortress": {"group": "mastery", "name": "Fast masons", "from": -10.0, "step": -10.0, "max": 9, "format": "sooner", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "fortress", "tip": "The Wall is rebuilt this much sooner."},
+	"m_free_upgrades": {"group": "mastery", "name": "Hands off", "from": 1.0, "step": 1.0, "max": 9, "format": "count", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "free_upgrades", "tip": "How many upgrades you can keep out of the free ones. Choose them in the Workshop, with an upgrade's small i."},
+	"m_extra_orb": {"group": "mastery", "name": "Gilded orbs", "from": 1.04, "step": 0.04, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "extra_orb", "tip": "What the coins from enemies an orb has touched are multiplied by."},
+	"m_plasma_cannon": {"group": "mastery", "name": "Elite hunter", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "plasma_cannon", "tip": "Plasma cannon also fires once at each elite, for this share of its usual shot."},
+	"m_critical_coin": {"group": "mastery", "name": "Double coin", "from": 0.1, "step": 0.1, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "critical_coin", "tip": "Chance that a Drifter with an extra coin drops twice as many coins."},
+	"m_wave_skip": {"group": "mastery", "name": "Double skip", "from": 0.1, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "wave_skip", "tip": "Chance that a skipped wave skips one more."},
+	"m_intro_sprint": {"group": "mastery", "name": "Long sprint", "from": 1.8, "step": 1.8, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "intro_sprint", "tip": "Intro sprint goes on for this many times as many waves, still only up to your best."},
+	"m_mine_stun": {"group": "mastery", "name": "Seeing stars", "from": 0.025, "step": 0.025, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "mine_stun", "tip": "Chance that enemies a Land mine has stunned miss their hits."},
+	"m_package_chance": {"group": "mastery", "name": "Gift wrap", "from": 0.004, "step": 0.004, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "package_chance", "tip": "Chance that a recovery package also brings a common module."},
+	"m_death_ray": {"group": "mastery", "name": "Piercing ray", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "death_ray", "tip": "Bulwarks, and what they protect, lose this share of their full health when the ray touches them."},
+	"m_energy_net": {"group": "mastery", "name": "Live net", "from": 2.0, "step": 2.0, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "energy_net", "tip": "What damage to an Overlord is multiplied by while it's in a net, and for 10 seconds after."},
+	"m_super_tower": {"group": "mastery", "name": "Super weapons", "from": -3.0, "step": -3.0, "max": 9, "format": "sooner", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "super_tower", "tip": "Super tower rests for less time, and gives 35% of its bonus to ultimate weapons."},
+	"m_second_wind": {"group": "mastery", "name": "New lungs", "from": 1.9, "step": 0.9, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "second_wind", "tip": "Multiplies Health regen for 400 waves after Second wind."},
+	"m_demon_mode": {"group": "mastery", "name": "Old grudge", "from": 1.5, "step": 0.5, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "demon_mode", "tip": "Multiplies Damage for 300 waves after you use Demon mode."},
+	"m_energy_shield": {"group": "mastery", "name": "Push back", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "energy_shield", "tip": "Each hit the shield blocks pushes every enemy back by this share of your range, clears shots out of the air and makes Lancers charge up again."},
+	"m_wave_accelerator": {"group": "mastery", "name": "Crowded waves", "from": 1.1, "step": 0.1, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "wave_accelerator", "tip": "The mix of enemies in a wave is the one from this many times as far on."},
+	"m_berserker": {"group": "mastery", "name": "Last fury", "from": 30.0, "step": 30.0, "max": 9, "format": "long_seconds", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "berserker", "tip": "After Defy death saves the tower, Berserker can reach 500 times the Damage for this long."},
+	"m_ultimate_crit": {"group": "mastery", "name": "Keener weapons", "from": 0, "step": 0, "max": 9, "format": "percent", "values": [0.003, 0.007, 0.01, 0.013, 0.017, 0.02, 0.023, 0.027, 0.03, 0.033], "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "ultimate_crit", "tip": "Adds to the chance that ultimate weapon hits are critical."},
+	"m_nuke": {"group": "mastery", "name": "Fallout", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "nuke", "tip": "Enemies hit this much less often for 300 waves after you use Nuke."},
+	"m_area_of_effect": {"group": "mastery", "name": "Bigger bangs", "from": 0.025, "step": 0.025, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "area_of_effect", "tip": "Land mines, Seeker explosions and Mire reach this much further."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -962,6 +993,9 @@ const TOWER_LAB_TABLES := {
 	"light_seekers": {
 		"coins": [200313514, 200854054, 202551351, 207502703, 219286486, 243329730, 287156757, 360659459, 476367568, 649686486, 899091892, 1246380469, 1716892188, 2339679844, 3147731875, 4178160938, 5472394380],
 		"minutes": [10101, 10613, 11154, 11749, 12426, 13217, 14158, 15289, 16651, 18289, 20250, 22583, 25341, 28578, 32349, 36714, 41732]},
+	"mastery": {
+		"coins": [1300000000000000, 2000000000000000, 3400000000000000, 5600000000000000, 7700000000000000, 9100000000000000, 9800000000000000, 10000000000000000],
+		"minutes": [45000, 60000, 75000, 90000, 105000, 120000, 135000, 150000]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1226,6 +1260,17 @@ const TOWER_PRESET_NAME := 12 # most letters in a set's name
 const TOWER_GEMS_KEY := "tower_gems"
 const TOWER_BOSS_GEMS := 5 # from each Overlord
 const TOWER_CARD_GEMS := 20 # for one random card
+# Card mastery: a card at its top level can be mastered for these stones. That
+# adds an effect while it's equipped, and opens research that makes it stronger
+# ("m_" and the card's id in TOWER_LABS, whose level 0 is what you start with).
+const TOWER_MASTERY := {"keen_edge": 750, "quick_hands": 750, "thick_walls": 750, "fresh_mortar": 750, "spyglass": 750, "deep_pockets": 500, "treasure_map": 1250, "cold_ring": 1000, "weak_spots": 750, "enemy_balance": 1000, "extra_defence": 1000, "fortress": 750, "free_upgrades": 500, "extra_orb": 750, "plasma_cannon": 1250, "critical_coin": 1000, "wave_skip": 1000, "intro_sprint": 1250, "mine_stun": 1000, "package_chance": 1000, "death_ray": 750, "energy_net": 750, "super_tower": 1000, "second_wind": 1000, "demon_mode": 1000, "energy_shield": 1000, "wave_accelerator": 1000, "berserker": 750, "ultimate_crit": 750, "nuke": 750, "area_of_effect": 1000}
+const TOWER_MASTERY_MILESTONE := [16, 100] # tier and wave to claim first...
+const TOWER_MASTERY_CARDS := 30 # ...and this many cards at the top level
+const TOWER_MASTERY_TIMES := {"damage": "keen_edge", "attack_speed": "quick_hands", "health": "thick_walls", "regen": "fresh_mortar", "damage_metre": "spyglass", "coin_bonus": "treasure_map"}
+const TOWER_MASTERY_WAVES := {"second_wind": 400, "demon_mode": 300, "nuke": 300} # how long these last
+const TOWER_NET_AFTER := 10.0 # seconds that Live net goes on after the net
+const TOWER_SUPER_SHARE := 0.35 # of Super tower's bonus that ultimate weapons get
+const TOWER_FURY_LIMIT := 499.0 # Berserker's limit with Last fury: 500 times the Damage in all
 const TOWER_CARD_RUNS := 2 # the Cards screen opens after this many runs...
 const TOWER_CARD_GIFT := 40 # ...with this many gems
 const TOWER_FIRST_CARDS := ["keen_edge", "quick_hands"] # the first card is one of these
@@ -2059,6 +2104,8 @@ static func _lab_curve(id: String, level: int, part: String) -> float:
 
 
 static func tower_lab_amount(id: String, level: int) -> float:
+	if TOWER_LABS[id].has("values"):
+		return TOWER_LABS[id]["values"][level]
 	return TOWER_LABS[id].get("from", 0.0) + TOWER_LABS[id]["step"] * level
 
 
@@ -2180,6 +2227,8 @@ static func tower_milestone_reward(milestone: Dictionary, column: String, tier: 
 		return milestone[column]
 	if tier == TOWER_ASSIST_TIER and milestone["wave"] == TOWER_ASSIST_WAVE and column == "free":
 		return {"opens": "assist"}
+	if column == "free" and [tier, milestone["wave"]] == TOWER_MASTERY_MILESTONE:
+		return {"opens": "mastery"}
 	if column == "free":
 		for id: String in TOWER_CARDS:
 			if TOWER_CARDS[id].get("needs_milestone") == [tier, milestone["wave"]]:
@@ -2230,6 +2279,8 @@ static func tower_reward_text(reward: Dictionary, tier: int) -> String:
 		return "%s research%s" % [lab["name"], " and %d more" % more if more > 0 else ""]
 	if TOWER_CARDS.has(reward["opens"]):
 		return "%s card joins the draw" % TOWER_CARDS[reward["opens"]]["name"]
+	if reward["opens"] == "mastery":
+		return "Opens Card mastery"
 	if reward["opens"] == "modules":
 		return "Opens Modules"
 	if reward["opens"] == "assist":

@@ -161,6 +161,8 @@ func _strike(rules: TowerRules, id: String, times: float) -> float:
 		* (1.0 + rules.value("super_factor") * rules.value("super_chance") * rules.value("crit_chance"))
 	if id in ["seekers", "mines", "mire"] and rules.cards.has("area_of_effect"):
 		hit *= 1.0 + rules.card_value("area_of_effect")
+	if rules.has_mastery("super_tower") and rules.is_super(): # Super weapons
+		hit *= maxf(1.0, GameSettings.TOWER_SUPER_SHARE * rules.card_value("super_tower"))
 	return hit
 
 
@@ -332,7 +334,7 @@ func barrage(rules: TowerRules) -> bool:
 
 ## `critical` can come from the Ultimate crit card.
 func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event]) -> void:
-	var critical := rules.cards.has("ultimate_crit") and rules._rng.randf() < rules.card_value("ultimate_crit")
+	var critical := rules.cards.has("ultimate_crit") and rules._rng.randf() < rules.card_value("ultimate_crit") + rules.mastery("ultimate_crit")
 	rules._damage_enemy(enemy, strike * light(rules, enemy) * (rules.value("crit_factor") if critical else 1.0), critical, events)
 
 
@@ -377,7 +379,7 @@ func _step_seekers(rules: TowerRules, delta: float, events: Array[TowerRules.Eve
 ## makes the next one on the same enemy stronger, with research.
 func _seeker_hit(rules: TowerRules, seeker: Dictionary, events: Array[TowerRules.Event]) -> void:
 	var target: Dictionary = seeker["target"]
-	var reach := rules.lab_amount("seeker_radius") * GameSettings.TOWER_METRE if int(rules.labs.get("seeker_blast", 0)) > 0 else 0.0
+	var reach := rules.lab_amount("seeker_radius") * GameSettings.TOWER_METRE * (1.0 + rules.mastery("area_of_effect")) if int(rules.labs.get("seeker_blast", 0)) > 0 else 0.0
 	var amplify := rules.lab_amount("seeker_amplify") if int(rules.labs.get("seeker_amplify", 0)) > 0 else 0.0
 	just_pops.append({"pos": seeker["pos"], "size": maxf(12.0, reach)})
 	for enemy: Dictionary in rules.enemies.duplicate():
@@ -524,7 +526,7 @@ func mire_rend(rules: TowerRules, enemy: Dictionary) -> float:
 
 
 func mire_reach(rules: TowerRules) -> float:
-	return (GameSettings.TOWER_MIRE_REACH + rules.lab_amount("mire_size") * GameSettings.TOWER_METRE) * (1.5 if rules.perks.count("w_mire") > 0 else 1.0)
+	return (GameSettings.TOWER_MIRE_REACH + rules.lab_amount("mire_size") * GameSettings.TOWER_METRE) * (1.5 if rules.perks.count("w_mire") > 0 else 1.0) * (1.0 + rules.mastery("area_of_effect"))
 
 
 # --- What the rules ask about ---

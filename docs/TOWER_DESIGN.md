@@ -532,7 +532,7 @@ Equip cards on the Cards screen. There are 22 slots. The first is free, and the 
 | **Death ray** | epic | Every 11 seconds, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.3 s | 4.9 s |
 | **Energy net** 🔒 | epic | Holds each Overlord still for this long when it comes into range | 2.5 s | 4.3 s |
 | **Super tower** 🔒 | epic | Multiplies Damage for 15 seconds, after every 30 seconds of rest | ×2.50 | ×5.00 |
-| **Second wind** 🔒 | epic | Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long | 10 s | 40 s |
+| **Second wind** 🔒 | epic | Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long. The Wall is rebuilt too | 10 s | 40 s |
 | **Demon mode** 🔒 | epic | Once a run, press its button (or F): the tower can't be hurt and its bolts do 300 times the damage for this long. Not during Intro sprint | 180 s | 300 s |
 | **Energy shield** 🔒 | epic | Blocks one hit completely, then takes this long to recharge | 20 min | 8 min |
 | **Wave accelerator** 🔒 | epic | Shortens the breather between waves by this much | 30% | 54% |
@@ -547,7 +547,57 @@ Five cards only join the draw once you claim a milestone: Recovery package (tier
 
 The effects, values, 🔒 cards and set rules are from Ciaran's list. The slot prices were looked up at [towerstats.org](https://towerstats.org/guide/cards/) and match his total. **Our own:** what counts as "just before" Overlords come into range for Plasma cannon, and Wave skip never skipping an Overlord.
 
-One card is left out: Cells, because nothing here uses them. Lab research that boosts or recharges cards is left out too.
+One card is left out: Cells, because nothing here uses them. Lab research that boosts or recharges cards is left out too: the page gives no numbers for it.
+
+## Card mastery
+
+A card at level 7 can be mastered for stones, from its box on the Cards screen and between runs only. That adds an effect while the card is equipped, and opens 9 levels of research that make it stronger. Mastery opens once you claim tier 16's wave 100 milestone and have 30 cards at level 7.
+
+| Card | Mastery | Stones | What it does | At first | Top |
+|---|---|---|---|---|---|
+| Damage | **Sharper edge** | 750 | Multiplies Damage again. | ×1.40 | ×5.00 |
+| Attack speed | **Faster still** | 750 | Multiplies Attack speed again. | ×1.03 | ×1.30 |
+| Health | **Thicker walls** | 750 | Multiplies Health again. | ×1.20 | ×3.00 |
+| Health regen | **Quick mortar** | 750 | Multiplies Health regen again. | ×1.40 | ×5.00 |
+| Range | **Long shots** | 750 | Multiplies Damage / metre. | ×1.20 | ×3.00 |
+| Cash | **Scavenger** | 500 | Chance that a beaten elite leaves reroll shards, for modules. | 0.4% | 4% |
+| Coins | **Golden map** | 1,250 | Multiplies all your coins again. | ×1.03 | ×1.30 |
+| Slow aura | **Cold hands** | 1,000 | Enemies wait this much longer between hits. | 5% | 50% |
+| Critical chance | **Weaker spots** | 750 | Adds to Critical chance and Super critical chance, and makes Super critical factor this much bigger. | 1% | 10% |
+| Enemy balance | **Elite company** | 1,000 | Chance that each elite brings another of its kind. | 6% | 60% |
+| Extra defence | **Tougher hide** | 1,000 | Adds to Defence % again. | 0.7% | 7% |
+| Fortress | **Fast masons** | 750 | The Wall is rebuilt this much sooner. | -10 s | -100 s |
+| Free upgrades | **Hands off** | 500 | How many upgrades you can keep out of the free ones. Choose them in the Workshop, with an upgrade's small i. | 1 | 10 |
+| Extra orb | **Gilded orbs** | 750 | What the coins from enemies an orb has touched are multiplied by. | ×1.04 | ×1.40 |
+| Plasma cannon | **Elite hunter** | 1,250 | Plasma cannon also fires once at each elite, for this share of its usual shot. | 5% | 50% |
+| Critical coin | **Double coin** | 1,000 | Chance that a Drifter with an extra coin drops twice as many coins. | 10% | 100% |
+| Wave skip | **Double skip** | 1,000 | Chance that a skipped wave skips one more. | 10% | 55% |
+| Intro sprint | **Long sprint** | 1,250 | Intro sprint goes on for this many times as many waves, still only up to your best. | ×1.80 | ×18.00 |
+| Mine stun | **Seeing stars** | 1,000 | Chance that enemies a Land mine has stunned miss their hits. | 2.5% | 25% |
+| Recovery package | **Gift wrap** | 1,000 | Chance that a recovery package also brings a common module. | 0.4% | 4% |
+| Death ray | **Piercing ray** | 750 | Bulwarks, and what they protect, lose this share of their full health when the ray touches them. | 5% | 50% |
+| Energy net | **Live net** | 750 | What damage to an Overlord is multiplied by while it's in a net, and for 10 seconds after. | ×2.00 | ×20.00 |
+| Super tower | **Super weapons** | 1,000 | Super tower rests for less time, and gives 35% of its bonus to ultimate weapons. | -3 s | -30 s |
+| Second wind | **New lungs** | 1,000 | Multiplies Health regen for 400 waves after Second wind. | ×1.90 | ×10.00 |
+| Demon mode | **Old grudge** | 1,000 | Multiplies Damage for 300 waves after you use Demon mode. | ×1.50 | ×6.00 |
+| Energy shield | **Push back** | 1,000 | Each hit the shield blocks pushes every enemy back by this share of your range, clears shots out of the air and makes Lancers charge up again. | 5% | 50% |
+| Wave accelerator | **Crowded waves** | 1,000 | The mix of enemies in a wave is the one from this many times as far on. | ×1.10 | ×2.00 |
+| Berserker | **Last fury** | 750 | After Defy death saves the tower, Berserker can reach 500 times the Damage for this long. | 30 s | 300 s |
+| Ultimate crit | **Keener weapons** | 750 | Adds to the chance that ultimate weapon hits are critical. | 0.3% | 3.3% |
+| Nuke | **Fallout** | 750 | Enemies hit this much less often for 300 waves after you use Nuke. | 5% | 50% |
+| Area of effect | **Bigger bangs** | 1,000 | Land mines, Seeker explosions and Mire reach this much further. | 2.5% | 25% |
+
+**Research:** all 31 cost the same: 1.10q, 1.30q, 2.00q, 3.40q, 5.60q, 7.70q, 9.10q, 9.80q and 10.00q coins, and take 20 days 20 hours for the first level up to 104 days 4 hours for the last. Everything here is from Ciaran's page.
+
+**Left out:** the Cells mastery (so 27,500 stones in all, not the page's 28,500), and the Flame Bot part of Bigger bangs. We have neither.
+
+**Our reading, where the page doesn't say:**
+- Elite company's extra elites count towards the limit on how many are on the field.
+- Piercing ray hurts each enemy once each time the ray sweeps, and also anything a Bulwark protects, Overlords included.
+- Double skip can't skip an Overlord, like Wave skip itself.
+- Scavenger's shards are as many as an Overlord leaves on that tier.
+- Super weapons multiplies weapon damage by 35% of Super tower's number, so ×1.75 at level 7.
+- Cold hands and Fallout both make the wait between hits longer, and multiply together.
 
 ## Perks
 
