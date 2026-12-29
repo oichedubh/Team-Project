@@ -19,6 +19,7 @@ const ENEMY_COLOURS := {
 	"drifter": Color("ff9a4d"), "dart": Color("ffe066"), "brute": Color("c07bff"),
 	"spitter": Color("7be05a"), "boss": Color("ff4d6d"),
 	"leech": Color("ff5ec4"), "splitter": Color("5aa9ff"), "shard": Color("5aa9ff"), "lancer": Color("e8f0ff"),
+	"bulwark": Color("4de0d0"), "gremlin": Color("c8ff3d"), "herald": Color("ffc24d"), "dynamo": Color("7f8cff"),
 }
 const PIECE_TIME := 0.5
 const FLOAT_TIME := 0.9
@@ -29,7 +30,8 @@ var rules: TowerRules
 var _stars: Array[Vector2] = []
 var _pieces: Array[Dictionary] = [] # pos, velocity, colour, age
 var _floats: Array[Dictionary] = [] # pos, text, colour, age
-var _beams: Array[Dictionary] = [] # pos, age
+var _beams: Array[Dictionary] = [] # pos, kind, age
+var _pulses: Array[Dictionary] = [] # pos, age
 var _time := 0.0
 var _hurt := 0.0
 
@@ -47,8 +49,8 @@ func _ready() -> void:
 func animate(delta: float) -> void:
 	_time += delta
 	_hurt = maxf(0.0, _hurt - delta)
-	for list: Array in [_pieces, _floats, _beams]:
-		var lasts := PIECE_TIME if is_same(list, _pieces) else FLOAT_TIME if is_same(list, _floats) else BEAM_TIME
+	for list: Array in [_pieces, _floats, _beams, _pulses]:
+		var lasts := PIECE_TIME if is_same(list, _pieces) else FLOAT_TIME if is_same(list, _floats) else BEAM_TIME if is_same(list, _beams) else PIECE_TIME
 		for i in range(list.size() - 1, -1, -1):
 			list[i]["age"] += delta
 			if list[i]["age"] >= lasts:
@@ -61,7 +63,9 @@ func animate(delta: float) -> void:
 ## Adds effects for what just happened in the rules.
 func add_effects() -> void:
 	for from in rules.just_beams:
-		_beams.append({"pos": from, "age": 0.0})
+		_beams.append({"pos": from["pos"], "kind": from["kind"], "age": 0.0})
+	for from in rules.just_pulsed:
+		_pulses.append({"pos": from, "age": 0.0})
 	for hit in rules.just_hit:
 		if hit["critical"]:
 			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.format_number(hit["damage"]) + "!", CRITICAL)
@@ -91,6 +95,7 @@ func clear_effects() -> void:
 	_pieces.clear()
 	_floats.clear()
 	_beams.clear()
+	_pulses.clear()
 	_hurt = 0.0
 	queue_redraw()
 
@@ -106,14 +111,18 @@ func _draw() -> void:
 		draw_line(bolt["pos"], bolt["pos"] + back, Color(colour, 0.4), 4.0)
 		draw_circle(bolt["pos"], 5.0 if bolt["critical"] else 3.5, colour)
 	for spit in rules.spits:
-		draw_circle(spit["pos"], 7.0, Color(ENEMY_COLOURS["spitter"], 0.3))
-		draw_circle(spit["pos"], 4.0, ENEMY_COLOURS["spitter"])
+		var spit_colour: Color = ENEMY_COLOURS[spit.get("kind", "spitter")]
+		draw_circle(spit["pos"], 7.0, Color(spit_colour, 0.3))
+		draw_circle(spit["pos"], 4.0, spit_colour)
+	for pulse in _pulses:
+		var spread: float = pulse["age"] / PIECE_TIME
+		draw_arc(pulse["pos"], GameSettings.TOWER_HERALD_REACH * spread, 0, TAU, 40, Color(ENEMY_COLOURS["herald"], 0.8 * (1.0 - spread)), 3.0, true)
 	for enemy in rules.enemies:
 		_draw_enemy(enemy)
 	for beam in _beams:
 		var strength: float = 1.0 - beam["age"] / BEAM_TIME
-		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS["lancer"], 0.35 * strength), 12.0)
-		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS["lancer"], strength), 3.0)
+		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], 0.35 * strength), 12.0)
+		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], strength), 3.0)
 	_draw_tower()
 	if rules.shell_time > 0.0:
 		_draw_shell()
@@ -207,6 +216,26 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			_draw_shape(_polygon(at, radius, 9, _time * 0.4), colour)
 			for i in 3:
 				_draw_shape(_polygon(at + Vector2.from_angle(_time * 0.4 + TAU * i / 3) * radius * 0.5, radius * 0.3, 3, _time), colour)
+		"bulwark": # a round shield in its field
+			draw_circle(at, GameSettings.TOWER_BULWARK_REACH, Color(colour, 0.08))
+			draw_arc(at, GameSettings.TOWER_BULWARK_REACH, 0, TAU, 48, Color(colour, 0.45), 1.5, true)
+			_draw_shape(_polygon(at, radius, 10, facing), colour)
+			draw_line(at + Vector2(0, -radius * 0.6).rotated(facing), at + Vector2(0, radius * 0.6).rotated(facing), colour, 3.0, true)
+		"gremlin": # a spiky imp with two eyes
+			var spikes := PackedVector2Array()
+			for i in 14:
+				spikes.append(at + Vector2.from_angle(facing + TAU * i / 14) * (radius if i % 2 == 0 else radius * 0.6))
+			_draw_shape(spikes, colour)
+			for side in [-1, 1]:
+				draw_circle(at + Vector2(radius * 0.3, radius * 0.25 * side).rotated(facing), 2.5, colour)
+		"herald": # a pennant in a ring
+			draw_arc(at, radius, 0, TAU, 32, colour, 2.0, true)
+			_draw_shape(PackedVector2Array([at + Vector2(-radius * 0.4, -radius * 0.6), at + Vector2(radius * 0.7, -radius * 0.2), at + Vector2(-radius * 0.4, radius * 0.2)]), colour)
+			draw_line(at + Vector2(-radius * 0.4, -radius * 0.6), at + Vector2(-radius * 0.4, radius * 0.7), colour, 2.5, true)
+		"dynamo": # a core with three turning coils
+			_draw_shape(_polygon(at, radius * 0.45, 8, 0.0), colour)
+			for i in 3:
+				draw_arc(at, radius, _time * 2.0 + TAU * i / 3, _time * 2.0 + TAU * i / 3 + 1.4, 12, colour, 4.0, true)
 		"shard":
 			_draw_shape(_polygon(at, radius, 3, _time * 2.0), colour)
 		"lancer": # a long needle that glows brighter as it charges

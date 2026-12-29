@@ -195,7 +195,7 @@ const TOWER_START_CASH := 30.0
 const TOWER_WAVE_TIME := 26.0 # seconds of enemies arriving...
 const TOWER_BREAK_TIME := 9.0 # ...then a breather before the next wave
 const TOWER_BOSS_EVERY := 10 # a boss leads every 10th wave
-const TOWER_ENEMY_LIMIT := 120 # most enemies on screen at once
+const TOWER_ENEMY_LIMIT := 120 # most normal enemies on screen at once
 # How enemies change by wave. Each is a list of [wave, value] points, with
 # tower_curve() filling in the waves between. Waves 50, 114, 226, 250, 451, 502 and 525 are
 # Ciaran's balance targets (and wave 2's health and damage); the points before
@@ -205,7 +205,8 @@ const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114
 const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0], [525, 45030.0]]
 const TOWER_SPEED_UNIT := 46.0 # pixels a second for a speed of 1
 const TOWER_ENEMY_SPEED := [[1, 1.0], [50, 1.03], [114, 1.08], [226, 1.17], [250, 1.21], [451, 1.35], [502, 1.37], [525, 1.38]]
-const TOWER_DART_SPEED := [[1, 2.0], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7], [525, 4.73]] # Darts speed up more
+const TOWER_DART_SPEED := [[1, 2.1], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7], [525, 4.73]] # Darts speed up more...
+const TOWER_DART_TOP := [750, 3.9] # ...until this wave, when they are this many times as fast as a Drifter
 const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
 const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
 const TOWER_MULTISHOT := 3 # targets hit by a multishot
@@ -420,13 +421,13 @@ const TOWER_CARDS := {
 	"extra_defence": {"name": "Extra defence", "icon": "shield", "rarity": "common", "changes": ["defence"], "how": "plus", "values": [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11], "tip": "Adds to Defence %."},
 	"fortress": {"name": "Fortress", "icon": "keep", "rarity": "common", "changes": ["defence_flat"], "how": "times", "values": [1.3, 1.45, 1.6, 1.75, 1.9, 2.05, 2.2], "tip": "Multiplies Defence absolute."},
 	"free_upgrades": {"name": "Free upgrades", "icon": "up", "rarity": "rare", "changes": ["free_attack", "free_defence", "free_utility"], "how": "plus", "values": [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1], "tip": "Adds to all three Free upgrade chances."},
-	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords or rare enemies."},
+	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
 	"plasma_cannon": {"name": "Plasma cannon", "icon": "cannon", "rarity": "rare", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "One big shot at each Overlord in range takes off this share of its full health."},
 	"critical_coin": {"name": "Critical coin", "icon": "critcoin", "rarity": "rare", "changes": [], "how": "percent", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Chance of extra coins from an enemy finished by a critical hit."},
 	"wave_skip": {"name": "Wave skip", "icon": "skip", "rarity": "rare", "changes": [], "how": "percent", "values": [0.09, 0.1, 0.11, 0.13, 0.15, 0.17, 0.19], "tip": "Chance after a wave to skip the next one and still be paid 1.1 times the last one's cash and coins. Overlord waves aren't skipped."},
 	"intro_sprint": {"name": "Intro sprint", "icon": "sprint", "rarity": "rare", "changes": [], "how": "wave", "values": [20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0], "tip": "Jumps ahead 10 waves at a time up to this wave. No coins or Overlords on the way, so it suits a strong tower."},
 	"package_chance": {"name": "Recovery package", "icon": "parcel", "rarity": "rare", "changes": ["package_chance"], "how": "plus", "needs_unlock": "recovery", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Adds to Package chance."},
-	"death_ray": {"name": "Death ray", "icon": "ray", "rarity": "epic", "changes": [], "how": "seconds", "needs_wave": 250, "values": [2.3, 2.7, 3.1, 3.5, 3.9, 4.4, 4.9], "tip": "Every minute, a beam sweeps a quarter circle for this long. It destroys anything it touches except Overlords."},
+	"death_ray": {"name": "Death ray", "icon": "ray", "rarity": "epic", "changes": [], "how": "seconds", "needs_wave": 250, "values": [2.3, 2.7, 3.1, 3.5, 3.9, 4.4, 4.9], "tip": "Every minute, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
 	"energy_net": {"name": "Energy net", "icon": "net", "rarity": "epic", "changes": [], "how": "seconds", "values": [2.5, 2.8, 3.1, 3.4, 3.7, 4.0, 4.3], "tip": "Holds each Overlord still for this long when it comes into range."},
 	"super_tower": {"name": "Super tower", "icon": "tower", "rarity": "epic", "changes": [], "how": "times", "values": [2.5, 2.9, 3.3, 3.7, 4.1, 4.5, 5.0], "tip": "Multiplies Damage for 15 seconds, then rests for 30."},
 	"second_wind": {"name": "Second wind", "icon": "wind", "rarity": "epic", "changes": [], "how": "seconds", "values": [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0], "tip": "Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long."},
@@ -434,7 +435,7 @@ const TOWER_CARDS := {
 	"energy_shield": {"name": "Energy shield", "icon": "bubble", "rarity": "epic", "changes": [], "how": "minutes", "values": [20.0, 18.0, 16.0, 14.0, 12.0, 10.0, 8.0], "tip": "Blocks one hit completely, then takes this long to recharge."},
 	"wave_accelerator": {"name": "Wave accelerator", "icon": "fast", "rarity": "epic", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "Shortens the breather between waves by this much."},
 	"berserker": {"name": "Berserker", "icon": "rage", "rarity": "epic", "changes": [], "how": "percent1", "values": [0.008, 0.009, 0.01, 0.011, 0.012, 0.013, 0.014], "tip": "This share of all the damage the tower has taken this run is added to its own, up to 8 times its Damage."},
-	"nuke": {"name": "Nuke", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords."},
+	"nuke": {"name": "Nuke", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects."},
 }
 const TOWER_ORB_REACH := 105.0 # pixels from the tower to the orb; its speed is in radians a second
 const TOWER_ORB_SIZE := 11.0
@@ -448,26 +449,57 @@ const TOWER_REVIVE_HEALTH := 0.5 # of full health, from Second wind
 const TOWER_DEMON_DAMAGE := 3.0
 const TOWER_BERSERK_LIMIT := 8.0
 const TOWER_BOSS_THORNS := 0.5 # share of Thorn damage that Overlords take
-# Enemies. health, damage, speed and cash multiply the wave's numbers. "chance"
-# is the share of each wave's enemies, in percent, as [wave, value] points;
-# Drifters are whatever is left over. "mass" is how hard it is to push back.
-# "stop" is how far from the tower it stops to shoot (0 means it comes right
-# up), and "hit_time" the seconds between its hits if it isn't TOWER_HIT_TIME.
-# "rare" kinds are rolled for first; the other shares split what's left.
-# coin_chance is the chance of a permanent coin; "coins" is how many.
+# Enemies, from Ciaran's table and screenshots. health, damage and speed multiply
+# the wave's numbers; "cash" multiplies TOWER_ENEMY_CASH; "coins" is what each
+# one drops, before bonuses. "chance" is the share of each wave's enemies, in
+# percent, as [wave, value] points; Drifters are whatever is left over. "mass"
+# is how hard it is to push back. "stop" is how far from the tower it stops (0
+# means it comes right up), and "hit_time" the seconds between its hits if it
+# isn't TOWER_HIT_TIME. "group" is normal, boss, elite or fleet: each arrives
+# in its own way (tower_rules.gd, _begin_wave).
+const TOWER_ENEMY_CASH := 3.0
 const TOWER_ENEMIES := {
-	"drifter": {"name": "Drifter", "chance": [], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 10.0, "cash": 3.0, "coin_chance": 0.15, "coins": 5, "stop": 0.0},
-	"dart": {"name": "Dart", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0], [525, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 9.0, "cash": 3.0, "coin_chance": 0.2, "coins": 5, "stop": 0.0},
-	"brute": {"name": "Brute", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0], [525, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 9.0, "coin_chance": 0.5, "coins": 5, "stop": 0.0},
-	"spitter": {"name": "Spitter", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0], [525, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 6.0, "coin_chance": 0.3, "coins": 5, "stop": 120.0},
-	"leech": {"name": "Leech", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 22.5, "coin_chance": 1.0, "coins": 15, "stop": 0.0},
-	"splitter": {"name": "Splitter", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 22.5, "coin_chance": 1.0, "coins": 15, "stop": 0.0},
-	"lancer": {"name": "Lancer", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 22.5, "coin_chance": 1.0, "coins": 15, "stop": 140.0, "hit_time": 2.5},
-	"shard": {"name": "Shard", "chance": [], "health": 0.5, "damage": 0.5, "speed": 1.0, "mass": 1.05, "size": 8.0, "cash": 1.5, "coin_chance": 0.0, "coins": 0, "stop": 0.0},
-	"boss": {"name": "Overlord", "chance": [], "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 60.0, "coin_chance": 1.0, "coins": 50, "stop": 0.0},
+	"drifter": {"name": "Drifter", "group": "normal", "chance": [], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 10.0, "cash": 1.0, "coins": 1, "stop": 0.0},
+	"dart": {"name": "Dart", "group": "normal", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0], [525, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "fast": true, "mass": 1.05, "size": 9.0, "cash": 1.5, "coins": 2, "stop": 0.0},
+	"brute": {"name": "Brute", "group": "normal", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0], [525, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 3.0, "coins": 4, "stop": 0.0},
+	"spitter": {"name": "Spitter", "group": "normal", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0], [525, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 1.5, "coins": 2, "stop": 120.0},
+	"bulwark": {"name": "Bulwark", "group": "normal", "chance": [[79, 0.0], [80, 1.0], [500, 4.0]], "from_tier": 2, "health": 0.6, "damage": 1.0, "speed": 0.4, "mass": 5.1, "size": 13.0, "cash": 1.5, "coins": 3, "stop": 0.0},
+	"leech": {"name": "Leech", "group": "elite", "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 3.0, "coins": 4, "stop": 110.0},
+	"splitter": {"name": "Splitter", "group": "elite", "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 3.0, "coins": 4, "stop": 0.0},
+	"lancer": {"name": "Lancer", "group": "elite", "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 3.0, "coins": 4, "stop": 140.0, "hit_time": 30.0},
+	"shard": {"name": "Shard", "group": "elite", "health": 1.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 14.0, "cash": 0.0, "coins": 0, "stop": 0.0},
+	"gremlin": {"name": "Gremlin", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 1.0, "fast": true, "mass": 200.0, "size": 18.0, "cash": 3.0, "coins": 4, "stop": 0.0, "hit_time": 2.0, "escort": "dart"},
+	"herald": {"name": "Herald", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 0.2, "mass": 200.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 5.0, "escort": "brute"},
+	"dynamo": {"name": "Dynamo", "group": "fleet", "health": 20.0, "damage": 1.0, "speed": 0.2, "mass": 200.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 4.0, "escort": "spitter"},
+	"boss": {"name": "Overlord", "group": "boss", "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 5.0, "coins": 5, "stop": 0.0},
 }
-const TOWER_LEECH_HEAL := 0.15 # share of its full health a Leech gets back with each hit
-const TOWER_SPLITTER_SHARDS := 3 # Shards a Splitter breaks into
+# Bulwarks: at most one a wave, then a rest of this many waves, by tier.
+const TOWER_BULWARK_REST := [[1, 10], [4, 9], [7, 8], [10, 7]]
+const TOWER_BULWARK_REACH := 80.0 # pixels its field covers...
+const TOWER_BULWARK_BLOCK := 0.4 # ...and the share of damage it takes away
+# Elites: chance in percent of one in a wave, from each wave on, shared equally
+# by the three kinds; then the same for a second. Waves are for tier 1; each
+# tier brings them 10% sooner.
+const TOWER_ELITES := [[500, 1], [1000, 4], [1500, 9], [2000, 16], [3000, 25], [4000, 36], [5000, 49], [6000, 64], [7000, 81], [8000, 100]]
+const TOWER_SECOND_ELITES := [[8000, 1], [9000, 4], [10000, 9], [11000, 16], [12000, 25], [13000, 36], [14000, 49], [15000, 64], [16000, 81], [17000, 100]]
+const TOWER_ELITE_TIER := 0.9
+const TOWER_LEECH_DRAIN := 0.02 # share of the tower's full health a Leech takes each second
+const TOWER_SPLITTER_SPLITS := 4 # times a Splitter and its Shards break in two. The Shards have 1, 1/4, 1/9 and 1/16 of a Drifter's health
+# Fleets: one of the three kinds with some escorts.
+const TOWER_FLEET_WAVE := 15000 # the first on tier 1...
+const TOWER_FLEET_SOONER := 250 # ...this much sooner on each tier...
+const TOWER_FLEET_EVERY := 100 # ...and then this often
+const TOWER_FLEET_ESCORTS := [10, 15]
+const TOWER_FLEET_THORNS := 0.15 # share of Thorn damage they take, and it's of the health they have left
+const TOWER_HERALD_REACH := 130.0
+const TOWER_HERALD_BOOST := 1.15 # times the health with each pulse...
+const TOWER_HERALD_PULSES := 8 # ...up to this many
+const TOWER_DYNAMO_GROWTH := 1.4 # each hit is this many times the last
+# Most of each on screen at once. TOWER_ENEMY_LIMIT is for the normal ones.
+const TOWER_BOSS_LIMIT := 10
+const TOWER_ELITE_LIMIT := 20
+const TOWER_ELITE_KIND_LIMIT := 8
+const TOWER_BULWARK_LIMIT := 10
 const TOWER_TABS := {"attack": "Attack", "defence": "Defence", "utility": "Utility"}
 # Upgrades. Value = base + step x level, or a curve in TOWER_VALUES below.
 # "cost" is cash in a run, growing by "growth" with each level bought. Workshop
@@ -769,22 +801,52 @@ static func tower_enemy_damage(wave: int) -> float:
 
 ## Pixels a second.
 static func tower_enemy_speed(kind: String, wave: int) -> float:
-	var curve := TOWER_DART_SPEED if kind == "dart" else TOWER_ENEMY_SPEED
-	return tower_curve(curve, wave, false, true) * TOWER_ENEMIES[kind]["speed"] * TOWER_SPEED_UNIT
+	var info: Dictionary = TOWER_ENEMIES[kind]
+	var pace := tower_curve(TOWER_ENEMY_SPEED, wave, false, true)
+	if info.has("fast"):
+		var last: int = TOWER_DART_SPEED.back()[0]
+		if wave <= last:
+			pace = tower_curve(TOWER_DART_SPEED, wave)
+		else:
+			var times: float = TOWER_DART_SPEED.back()[1] / TOWER_ENEMY_SPEED.back()[1]
+			pace *= lerpf(times, TOWER_DART_TOP[1], minf(1.0, float(wave - last) / (TOWER_DART_TOP[0] - last)))
+	return pace * info["speed"] * TOWER_SPEED_UNIT
 
 
-## Percent of a wave's enemies that are this kind. Rare kinds are counted
-## apart from the others, which add up to 100. Overlords come on their own
-## waves, and Shards only from Splitters.
-static func tower_enemy_chance(kind: String, wave: int) -> float:
+## Percent of a wave's normal enemies that are this kind. They add up to 100.
+static func tower_enemy_chance(kind: String, wave: int, tier := 1) -> float:
 	if kind != "drifter":
-		var points: Array = TOWER_ENEMIES[kind]["chance"]
-		return tower_curve(points, wave) if not points.is_empty() else 0.0
+		var info: Dictionary = TOWER_ENEMIES[kind]
+		return tower_curve(info["chance"], wave) if tier >= info.get("from_tier", 1) else 0.0
 	var left := 100.0
 	for other in TOWER_ENEMIES:
-		if other != "drifter" and not TOWER_ENEMIES[other].get("rare", false):
-			left -= tower_enemy_chance(other, wave)
+		if other != "drifter" and TOWER_ENEMIES[other]["group"] == "normal":
+			left -= tower_enemy_chance(other, wave, tier)
 	return left
+
+
+## Percent chance of an elite in this wave. `steps` is TOWER_ELITES or
+## TOWER_SECOND_ELITES. Each of the three kinds has a third of it.
+static func tower_elite_chance(steps: Array, wave: int, tier: int) -> int:
+	var chance := 0
+	for step: Array in steps:
+		if wave >= roundi(step[0] * pow(TOWER_ELITE_TIER, tier - 1)):
+			chance = step[1]
+	return chance
+
+
+static func tower_is_fleet_wave(wave: int, tier: int) -> bool:
+	var first := TOWER_FLEET_WAVE - TOWER_FLEET_SOONER * (tier - 1)
+	return wave >= first and (wave - first) % TOWER_FLEET_EVERY == 0
+
+
+## Waves between Bulwarks.
+static func tower_bulwark_rest(tier: int) -> int:
+	var rest := 0
+	for step: Array in TOWER_BULWARK_REST:
+		if tier >= step[0]:
+			rest = step[1]
+	return rest
 
 
 # --- Window ---

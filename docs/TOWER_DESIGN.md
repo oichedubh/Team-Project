@@ -122,7 +122,7 @@ The three coin packs multiply to ×9. Ciaran wants them at full strength, with n
 | Money | Comes from | Buys | After the run |
 |-------|-----------|------|---------------|
 | **Cash** ($) | beating enemies, surviving waves, interest | upgrades for this run | gone |
-| **Coins** | sometimes from enemies, always from Overlords and survived waves | permanent upgrades and unlocks in the **Workshop**, research in the **Lab** | kept |
+| **Coins** | from every enemy and survived waves | permanent upgrades and unlocks in the **Workshop**, research in the **Lab** | kept |
 | **Gems** | 5 from every Overlord, milestones, missions, the Store | **cards**, card slots, more labs, rushing research | kept |
 | **Stones** | the Overlord on every 50th wave (one for each tier), late milestones, weekly boxes, the Holiday bundle | **ultimate weapons** | kept |
 
@@ -130,27 +130,60 @@ Nothing is for sale for real money. Workshop levels are where every later run st
 
 ## Enemies
 
-These kinds all hit equally hard. Speed 1 is 46 pixels a second.
+Health, speed, coins, cash and spawn rules are from the enemy table and descriptions Ciaran sent. The names and looks are our own. "×1" means the same as a Drifter; speed 1 is 46 pixels a second. Coins and cash are before bonuses, and every enemy drops its coins.
 
-| Enemy | Looks like | From wave | Health | Speed | Mass | What it does |
-|-------|-----------|-----------|--------|-------|------|--------------|
-| **Drifter** | orange square | 1 | ×1 | ×1 | 1.05 | the ordinary one |
-| **Dart** | yellow arrowhead | 3 | ×1 | its own, about ×2 to ×3.2 | 1.05 | fast |
-| **Brute** | purple hexagon | 6 | ×5 | ×0.6 | 5.1 | slow and tough |
-| **Spitter** | green triangle | 12 | ×1 | ×1.2 | 1.05 | stops at a distance and shoots |
-| **Overlord** | big red star | every 10th | ×20 | ×0.4 | 13 | the boss, drops 10 coins |
+### Normal enemies
 
-Mass is how hard an enemy is to push: knockback moves it 45 pixels divided by its mass.
+Their shares of a wave always add up to 100%. At most 120 are on screen at once.
 
-### Rare late enemies
+| Enemy (in the table) | Looks like | From wave | Health | Speed | Coins | Cash | What it does |
+|-------|-----------|-----------|--------|-------|-------|------|--------------|
+| **Drifter** (Basic) | orange square | 1 | ×1 | ×1 | 1 | ×1 | nothing special |
+| **Dart** (Fast) | yellow arrowhead | 3 | ×1 | ×2.1, rising to ×3.9 from wave 750 | 2 | ×1.5 | fast |
+| **Brute** (Tank) | purple hexagon | 6 | ×5 | ×0.6 | 4 | ×3 | slow and tough |
+| **Spitter** (Ranged) | green triangle | 12 | ×1 | ×1.2 | 2 | ×1.5 | stops at a distance and shoots |
+| **Bulwark** (Protector) | teal shield in a ring | 80, on tier 2 and up | ×0.6 | ×0.4 | 3 | ×1.5 | everything in its ring, itself included, takes 40% less damage and can't be destroyed outright by Extra orb, Death ray or Nuke |
 
-Each of these starts to appear after wave 451 and is about 1 in 300 enemies (0.33%) from wave 502, so one of the three turns up about every 3 waves. They come on top of the shares in the wave table. Their health, hits, speed, mass and chance are from Ciaran's wave 502 target; what they do is our own design. All three are almost impossible to push back, and each drops 3 coins.
+Only one Bulwark comes in a wave, then none for 10 waves (9 from tier 4, 8 from tier 7, 7 from tier 10). At most 10 are on screen.
 
-| Enemy | Looks like | Health | Hit | Speed | Mass | What it does |
-|-------|-----------|--------|-----|-------|------|--------------|
-| **Leech** | pink crescent | ×2 | ×1 | ×0.4 | 200 | heals 15% of its full health each time it hits the tower |
-| **Splitter** | blue ball of triangles | ×2 | ×0.5 | ×0.6 | 200 | breaks into 3 fast little Shards when beaten (half a Drifter's health and hit each) |
-| **Lancer** | white needle | ×1 | ×2 | ×0.4 | 500 | stops at a distance, charges for 2.5 seconds, then fires a beam |
+### Overlords (Boss)
+
+A big red star with ×20 health and ×0.4 speed, worth 5 coins and ×5 cash. One leads every 10th wave. It can't be destroyed by Extra orb, Death ray or Nuke, and takes half of Thorn damage. At most 10 are on screen.
+
+### Elites
+
+At most one comes in a wave, or two much later on. They can't be destroyed by Extra orb or Death ray. Each has 4 coins and ×3 cash. At most 8 of a kind and 20 in all are on screen; Shards don't count.
+
+| Enemy (in the table) | Looks like | Health | Speed | What it does |
+|-------|-----------|--------|-------|--------------|
+| **Leech** (Vampire) | pink crescent | ×2 | ×0.4 | stops at a distance and drains 2% of the tower's full health a second, whatever its defences. Health regen and Life steal stop while it does |
+| **Lancer** (Ray) | white needle | ×1 | ×0.4 | charges for 30 seconds, then fires a beam that hits twice as hard as a Drifter. Can't be knocked back |
+| **Splitter** (Scatter) | blue ball of triangles | ×2 | ×0.6 | breaks in two, 4 times over. The Shards have 1, 1/4, 1/9 and 1/16 of a Drifter's health |
+
+Chance of an elite in a wave, shared equally by the three kinds. Waves are for tier 1; each tier brings them 10% sooner.
+
+| Chance | 1% | 4% | 9% | 16% | 25% | 36% | 49% | 64% | 81% | 100% |
+|---|---|---|---|---|---|---|---|---|---|---|
+| First elite, from wave | 500 | 1,000 | 1,500 | 2,000 | 3,000 | 4,000 | 5,000 | 6,000 | 7,000 | 8,000 |
+| Second elite, from wave | 8,000 | 9,000 | 10,000 | 11,000 | 12,000 | 13,000 | 14,000 | 15,000 | 16,000 | 17,000 |
+
+The percentages are Ciaran's, and fit the 0.33% each on the wave 502 and 525 screenshots. The waves were looked up at [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Enemies) and [tower-hub.com](https://www.tower-hub.com/wiki/enemy/enemies).
+
+### Fleets
+
+One of three kinds, with 10 to 15 escorts. All have ×20 health, 4 coins and ×3 cash. They can't be knocked back or destroyed by Extra orb or Death ray, and Thorns do only 15% of their damage, based on the health they have left.
+
+| Enemy (in the table) | Looks like | Speed | Escorts | What it does |
+|-------|-----------|-------|---------|--------------|
+| **Gremlin** (Saboteur) | lime spiky imp | as fast as a Dart | Darts | does no damage. Each hit takes a level off an ultimate weapon, and turns it off once it has none left. The levels come back when the Gremlin is beaten |
+| **Herald** (Commander) | gold pennant in a ring | ×0.2 | Brutes | gives enemies near it more health: ×1.15 a pulse, up to 8 times |
+| **Dynamo** (Overcharge) | violet core with coils | ×0.2 | Spitters | shoots from a distance. It starts as weak as wave 1, but each hit is 1.4 times the last. It fires one more shot when beaten |
+
+When they come was looked up on [tower-hub.com](https://www.tower-hub.com/wiki/enemy/fleet-enemies).
+
+**Our own estimates:** when Bulwarks start and how common they are (1% of enemies at wave 80, 4% by wave 500), the size of a Bulwark's ring and a Herald's reach, how often fleets attack or pulse, and the size of a Herald's boost, because the websites disagree.
+
+**Left out:** modules, reroll shards and elite cells, because nothing here uses them.
 
 ### Wave table
 
@@ -158,8 +191,8 @@ Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game
 
 | Wave | Health | Hit | Drifter speed | Dart speed | Drifter / Dart / Brute / Spitter | Enemies |
 |------|--------|-----|---------------|------------|----------------------------------|---------|
-| 1 | 2 | 1 | 1.00 | 2.00 | 100 / 0 / 0 / 0% | 8 |
-| 10 | 22 | 8 | 1.01 | 2.03 | 98 / 1 / 1 / 0% | 10 |
+| 1 | 2 | 1 | 1.00 | 2.10 | 100 / 0 / 0 / 0% | 8 |
+| 10 | 22 | 8 | 1.01 | 2.11 | 98 / 1 / 1 / 0% | 10 |
 | 50 | 477 | 81 | 1.03 | 2.16 | 82 / 8 / 7 / 3% | 17 |
 | 114 | 6,190 | 544 | 1.08 | 2.63 | 74 / 10 / 10 / 6% | 22 |
 | 226 | 84,290 | 3,360 | 1.17 | 3.20 | 69 / 11 / 13 / 7% | 26 |
@@ -168,7 +201,7 @@ Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game
 | 502 | 4,563,500 | 39,250 | 1.37 | 4.70 | 62 / 13 / 16 / 9% | 32 |
 | 525 | 5,514,500 | 45,030 | 1.38 | 4.73 | 62 / 13 / 16 / 9% | 32 |
 
-After wave 525 health and hits keep rising along the same curve, and speeds rise gently (a Dart gains about 0.13 every 100 waves). The mix and the number of enemies stay as they are.
+After wave 525 health and hits keep rising along the same curve, and speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
 
 ## The Workshop
 
@@ -271,13 +304,13 @@ Equip cards on the Cards screen; they work for the whole run, and a saved run ke
 | **Extra defence** | common | Adds to Defence % | +5% | +11% |
 | **Fortress** | common | Multiplies Defence absolute | ×1.30 | ×2.20 |
 | **Free upgrades** | rare | Adds to all three Free upgrade chances | +4% | +10% |
-| **Extra orb** | rare | An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords or rare enemies | 2.6 | 5.1 |
+| **Extra orb** | rare | An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.6 | 5.1 |
 | **Plasma cannon** | rare | One big shot at each Overlord in range takes off this share of its full health | 30% | 54% |
 | **Critical coin** | rare | Chance of extra coins from an enemy finished by a critical hit | 15% | 33% |
 | **Wave skip** | rare | Chance after a wave to skip the next one and still be paid 1.1 times the last one's cash and coins. Overlord waves aren't skipped | 9% | 19% |
 | **Intro sprint** | rare | Jumps ahead 10 waves at a time up to this wave. No coins or Overlords on the way, so it suits a strong tower | wave 20 | wave 100 |
 | **Recovery package** | rare | Adds to Package chance | +15% | +33% |
-| **Death ray** | epic | Every minute, a beam sweeps a quarter circle for this long. It destroys anything it touches except Overlords | 2.3 s | 4.9 s |
+| **Death ray** | epic | Every minute, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.3 s | 4.9 s |
 | **Energy net** | epic | Holds each Overlord still for this long when it comes into range | 2.5 s | 4.3 s |
 | **Super tower** | epic | Multiplies Damage for 15 seconds, then rests for 30 | ×2.50 | ×5.00 |
 | **Second wind** | epic | Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long | 10 s | 40 s |
@@ -285,7 +318,7 @@ Equip cards on the Cards screen; they work for the whole run, and a saved run ke
 | **Energy shield** | epic | Blocks one hit completely, then takes this long to recharge | 20 min | 8 min |
 | **Wave accelerator** | epic | Shortens the breather between waves by this much | 30% | 54% |
 | **Berserker** | epic | This share of all the damage the tower has taken this run is added to its own, up to 8 times its Damage | 0.8% | 1.4% |
-| **Nuke** | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords | 25% | 100% |
+| **Nuke** | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects | 25% | 100% |
 
 Death ray joins the draw at wave 250, and Recovery package once its Workshop upgrades are unlocked. Demon mode and Nuke are used with their buttons in a run (or F and G).
 
@@ -335,7 +368,7 @@ Three practice games with the current numbers, all on tier 1:
 
 | | Wave 100 | Wave 250 | Wave 451 |
 |---|---|---|---|
-| Nothing from the Store | run 5 or 6 | run 11, 14 and 17 | not in 20 runs (they got to 279, 337 and 348) |
+| Nothing from the Store | run 5 or 6 | run 13, 17 and 17 | not in 20 runs (they got to 269, 287 and 357) |
 | Everything claimed first | run 2 | run 3 or 4 | run 6 to 8 |
 
 Add `-- 1 store` to the command to try the second. The practice player doesn't do missions, so real play is a bit quicker.

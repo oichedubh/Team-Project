@@ -45,6 +45,8 @@ var damage_dealt := 0.0
 var wave_earned_cash := 0.0 # this wave, for Wave skip
 var wave_earned_coins := 0.0
 var second_wind_used := false
+var drain_time := 0.0 # seconds a Leech still stops repairs and Life steal
+var bulwark_wave := 0 # the last wave with a Bulwark
 var tier := 1 # difficulty, from 1; see TOWER_TIERS
 
 var wave := 1
@@ -67,7 +69,8 @@ var spits: Array[Dictionary] = []
 var did := {} # what happened since tower_game.gd last counted it for missions: how many of each
 var just_killed: Array[Dictionary] = [] # pos, kind, cash, coins
 var just_hit: Array[Dictionary] = [] # pos, damage, critical
-var just_beams: Array[Vector2] = [] # where Lancers fired from
+var just_beams: Array[Dictionary] = [] # pos and kind of Lancers and Leeches that fired
+var just_pulsed: Array[Vector2] = [] # where Heralds pulsed
 var last_free_upgrades: Array[String] = []
 
 var _to_spawn: Array[String] = []
@@ -105,6 +108,7 @@ func new_run() -> void:
 	just_killed.clear()
 	just_hit.clear()
 	just_beams.clear()
+	just_pulsed.clear()
 	_begin_wave(1)
 
 
@@ -172,7 +176,42 @@ func is_open(id: String) -> bool:
 
 ## The value of an Aegis part, by id: block, amplify or cooldown.
 func aegis(part: String) -> float:
-	return GameSettings.tower_ultimate_value("aegis", part, int(ultimates["aegis"].get(part, 0)))
+	return GameSettings.tower_ultimate_value("aegis", part, _aegis_levels()[part])
+
+
+## Its levels, less what Gremlins have taken: always from the highest one.
+func _aegis_levels() -> Dictionary:
+	var levels: Dictionary = {}
+	for part: String in GameSettings.TOWER_ULTIMATES["aegis"]["parts"]:
+		levels[part] = int(ultimates["aegis"].get(part, 0))
+	for i in mini(sapped(), _aegis_total()):
+		var top: String = levels.keys()[0]
+		for part: String in levels:
+			if levels[part] > levels[top]:
+				top = part
+		levels[top] -= 1
+	return levels
+
+
+func _aegis_total() -> int:
+	var total := 0
+	for part: String in ultimates["aegis"]:
+		total += int(ultimates["aegis"][part])
+	return total
+
+
+## Ultimate weapon levels held by the Gremlins on screen. They come back when
+## the Gremlin is beaten.
+func sapped() -> int:
+	var total := 0
+	for enemy in enemies:
+		total += int(enemy.get("sapped", 0))
+	return total
+
+
+## A Gremlin that hits a weapon with no levels left turns it off.
+func has_aegis() -> bool:
+	return ultimates.has("aegis") and sapped() <= _aegis_total()
 
 
 func can_buy(id: String) -> bool:
@@ -216,6 +255,7 @@ func step(delta: float) -> Array[Event]:
 	just_killed.clear()
 	just_hit.clear()
 	just_beams.clear()
+	just_pulsed.clear()
 	while delta > 0.0001 and not over:
 		var part := minf(delta, MAX_STEP)
 		delta -= part
@@ -236,7 +276,9 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 		over = true
 		events.append(Event.GAME_OVER)
 		return
-	health = minf(value("health"), health + value("regen") * delta)
+	drain_time = maxf(0.0, drain_time - delta)
+	if drain_time <= 0.0:
+		health = minf(value("health"), health + value("regen") * delta)
 	guard_time = maxf(0.0, guard_time - delta)
 	demon_time = maxf(0.0, demon_time - delta)
 	shield_wait = maxf(0.0, shield_wait - delta)
@@ -263,9 +305,22 @@ func _step_orb(delta: float, events: Array[Event]) -> void:
 			_destroy(enemy, events)
 
 
-## Neither an Overlord nor one of the rare kinds.
+func _group(enemy: Dictionary) -> String:
+	return GameSettings.TOWER_ENEMIES[enemy["kind"]]["group"]
+
+
+## Whether an Extra orb or Death ray can destroy it: not an Overlord, an
+## elite, a fleet or anything in a Bulwark's field.
 func _is_simple(enemy: Dictionary) -> bool:
-	return enemy["kind"] != "boss" and not GameSettings.TOWER_ENEMIES[enemy["kind"]].has("rare")
+	return _group(enemy) == "normal" and not is_protected(enemy)
+
+
+## In a Bulwark's field, or a Bulwark itself.
+func is_protected(enemy: Dictionary) -> bool:
+	for other in enemies:
+		if other["kind"] == "bulwark" and other["pos"].distance_to(enemy["pos"]) <= GameSettings.TOWER_BULWARK_REACH:
+			return true
+	return false
 
 
 ## Beaten outright by a card. Counts as a critical hit for Critical coin.
@@ -291,7 +346,7 @@ func _step_ray(delta: float, events: Array[Event]) -> void:
 	ray_angle += PI / 2.0 * delta / card_value("death_ray")
 	var end := centre() + Vector2.from_angle(ray_angle) * value("range")
 	for enemy: Dictionary in enemies.duplicate():
-		if enemy["kind"] != "boss" and Geometry2D.get_closest_point_to_segment(enemy["pos"], centre(), end).distance_to(enemy["pos"]) <= enemy["size"] + GameSettings.TOWER_RAY_WIDTH / 2.0:
+		if _is_simple(enemy) and Geometry2D.get_closest_point_to_segment(enemy["pos"], centre(), end).distance_to(enemy["pos"]) <= enemy["size"] + GameSettings.TOWER_RAY_WIDTH / 2.0:
 			_destroy(enemy, events)
 			_note("ray")
 
@@ -300,7 +355,7 @@ func _nearest_in_range() -> Dictionary:
 	var nearest := {}
 	var closest := value("range")
 	for enemy in enemies:
-		if enemy["kind"] != "boss" and _distance(enemy) <= closest:
+		if _distance(enemy) <= closest and _is_simple(enemy):
 			closest = _distance(enemy)
 			nearest = enemy
 	return nearest
@@ -349,7 +404,7 @@ func use_card(card: String) -> bool:
 		guard_time = maxf(guard_time, demon_time)
 		return true
 	nuke_used = true
-	var hit := enemies.filter(func(enemy: Dictionary) -> bool: return enemy["kind"] != "boss")
+	var hit := enemies.filter(func(enemy: Dictionary) -> bool: return enemy["kind"] != "boss" and not is_protected(enemy))
 	for i in range(hit.size() - 1, 0, -1): # shuffled with our own dice
 		var other := _rng.randi_range(0, i)
 		var kept: Dictionary = hit[i]
@@ -375,7 +430,8 @@ func _second_wind() -> void:
 
 const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
 const _SAVED_LATER := ["shell_time", "shell_wait", "orb_angle", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
-	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins"] # older saves don't have these
+	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins",
+	"drain_time", "bulwark_wave"] # older saves don't have these
 
 
 ## Everything needed to carry this run on later. Bolts in the air are left
@@ -476,7 +532,18 @@ func _begin_wave(number: int) -> void:
 	_to_spawn.clear()
 	for i in roundi(GameSettings.tower_wave_enemies(number) * (card_value("enemy_balance") if cards.has("enemy_balance") else 1.0)):
 		_to_spawn.append(_pick_kind(number))
+	var guests: Array[String] = []
+	if GameSettings.tower_is_fleet_wave(number, tier):
+		var fleets := GameSettings.TOWER_ENEMIES.keys().filter(func(kind: String) -> bool: return GameSettings.TOWER_ENEMIES[kind]["group"] == "fleet")
+		guests.append(fleets[_rng.randi_range(0, fleets.size() - 1)])
+		for i in _rng.randi_range(GameSettings.TOWER_FLEET_ESCORTS[0], GameSettings.TOWER_FLEET_ESCORTS[1]):
+			_to_spawn.append(GameSettings.TOWER_ENEMIES[guests[0]]["escort"])
 	_spawn_gap = GameSettings.TOWER_WAVE_TIME / _to_spawn.size()
+	for steps: Array in [GameSettings.TOWER_ELITES, GameSettings.TOWER_SECOND_ELITES]:
+		if _rng.randf() * 100.0 < GameSettings.tower_elite_chance(steps, number, tier):
+			guests.append(["leech", "splitter", "lancer"][_rng.randi_range(0, 2)])
+	for kind in guests: # at any time in the wave
+		_to_spawn.insert(_rng.randi_range(0, _to_spawn.size()), kind)
 	if is_boss_wave(number):
 		_to_spawn.push_front("boss")
 
@@ -485,17 +552,21 @@ static func is_boss_wave(number: int) -> bool:
 	return number % GameSettings.TOWER_BOSS_EVERY == 0
 
 
-## A random enemy kind for this wave, by its share of the wave: first the
-## rare kinds, then the rest.
+## A random normal enemy for this wave, by its share of the wave. Bulwarks come
+## one at a time, with a rest in between.
 func _pick_kind(number: int) -> String:
-	for rare in [true, false]:
-		var roll := _rng.randf() * 100.0
-		for kind in GameSettings.TOWER_ENEMIES:
-			if GameSettings.TOWER_ENEMIES[kind].get("rare", false) != rare:
-				continue
-			roll -= GameSettings.tower_enemy_chance(kind, number)
-			if roll < 0.0:
-				return kind
+	var roll := _rng.randf() * 100.0
+	for kind in GameSettings.TOWER_ENEMIES:
+		if GameSettings.TOWER_ENEMIES[kind]["group"] != "normal":
+			continue
+		roll -= GameSettings.tower_enemy_chance(kind, number, tier)
+		if roll < 0.0:
+			if kind == "bulwark":
+				if bulwark_wave > 0 and number - bulwark_wave < GameSettings.tower_bulwark_rest(tier) \
+						or enemies.filter(func(e: Dictionary) -> bool: return e["kind"] == "bulwark").size() >= GameSettings.TOWER_BULWARK_LIMIT:
+					return "drifter"
+				bulwark_wave = number
+			return kind
 	return "drifter"
 
 
@@ -503,18 +574,39 @@ func _step_wave(delta: float, events: Array[Event]) -> void:
 	wave_time += delta
 	_spawn_timer -= delta
 	while _spawn_timer <= 0.0 and not _to_spawn.is_empty():
-		if enemies.size() >= GameSettings.TOWER_ENEMY_LIMIT:
-			break
+		var group: String = GameSettings.TOWER_ENEMIES[_to_spawn[0]]["group"]
+		var room := _has_room(_to_spawn[0])
+		if group == "normal" and not room:
+			break # it waits its turn
 		var kind: String = _to_spawn.pop_front()
-		spawn(kind)
-		if kind == "boss":
-			events.append(Event.BOSS_ARRIVED)
-		else:
+		if group == "normal":
 			_spawn_timer += _spawn_gap
+		if room:
+			spawn(kind)
+			if kind == "boss":
+				events.append(Event.BOSS_ARRIVED)
 	if wave_time >= wave_length():
 		_survived_wave(events)
 		_begin_wave(_next_wave(events))
 		events.append(Event.WAVE_STARTED)
+
+
+## Whether another of this kind fits on screen.
+func _has_room(kind: String) -> bool:
+	var group: String = GameSettings.TOWER_ENEMIES[kind]["group"]
+	var same_group := 0
+	var same_kind := 0
+	for enemy in enemies:
+		same_group += int(_group(enemy) == group and enemy["kind"] != "shard")
+		same_kind += int(enemy["kind"] == kind)
+	match group:
+		"normal":
+			return same_group < GameSettings.TOWER_ENEMY_LIMIT
+		"elite":
+			return same_group < GameSettings.TOWER_ELITE_LIMIT and same_kind < GameSettings.TOWER_ELITE_KIND_LIMIT
+		"boss":
+			return same_group < GameSettings.TOWER_BOSS_LIMIT
+	return true
 
 
 ## Seconds in a wave, with its breather.
@@ -577,11 +669,15 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 		"kind": kind, "pos": at, "health": full, "max_health": full,
 		"damage": enemy_damage() * float(info["damage"]),
 		"speed": GameSettings.tower_enemy_speed(kind, wave), "size": float(info["size"]), "stop": float(info["stop"]),
-		"cash": float(info["cash"]) * (1.0 + GameSettings.TOWER_CASH_GROWTH * (wave - 1)),
+		"cash": float(info["cash"]) * GameSettings.TOWER_ENEMY_CASH * (1.0 + GameSettings.TOWER_CASH_GROWTH * (wave - 1)),
 		"hit_timer": 0.0, "incoming": 0.0, "flash": 0.0,
 	}
 	if kind == "boss" and wave % GameSettings.TOWER_STONE_WAVES == 0:
 		enemy["stones"] = tier
+	if kind == "splitter":
+		enemy["splits"] = GameSettings.TOWER_SPLITTER_SPLITS
+	if kind == "dynamo": # starts as weak as wave 1, but grows with each hit
+		enemy["damage"] = GameSettings.tower_enemy_damage(1) * float(GameSettings.TOWER_TIERS[tier - 1]["damage"])
 	enemies.append(enemy)
 	return enemy
 
@@ -612,22 +708,62 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 			continue
 		enemy["hit_timer"] = _hit_time(enemy)
 		if enemy["kind"] == "lancer":
-			just_beams.append(enemy["pos"])
+			just_beams.append({"pos": enemy["pos"], "kind": "lancer"})
 			_hurt_tower(enemy["damage"], events)
 			_thorns(enemy, events)
 			continue
+		if enemy["kind"] == "leech":
+			just_beams.append({"pos": enemy["pos"], "kind": "leech"})
+			_drain_tower(events)
+			_thorns(enemy, events)
+			continue
+		if enemy["kind"] == "herald":
+			_pulse(enemy)
+			continue
+		if enemy["kind"] == "gremlin":
+			enemy["sapped"] = int(enemy.get("sapped", 0)) + int(has_aegis())
+			_thorns(enemy, events)
+			continue
 		if enemy["stop"] > 0.0:
-			spits.append({"pos": enemy["pos"], "damage": enemy["damage"], "from": enemy})
+			_shoot_tower(enemy)
 			continue
 		_hurt_tower(enemy["damage"], events)
-		if enemy["kind"] == "leech":
-			enemy["health"] = minf(enemy["max_health"], enemy["health"] + enemy["max_health"] * GameSettings.TOWER_LEECH_HEAL)
 		_thorns(enemy, events)
+
+
+func _shoot_tower(enemy: Dictionary) -> void:
+	spits.append({"pos": enemy["pos"], "damage": enemy["damage"], "from": enemy, "kind": enemy["kind"]})
+
+
+## A Leech's beam: a share of the tower's full health, whatever its defences.
+func _drain_tower(events: Array[Event]) -> void:
+	if guard_time > 0.0:
+		return
+	drain_time = GameSettings.TOWER_HIT_TIME + MAX_STEP * 2.0 # until its next
+	var amount := value("health") * GameSettings.TOWER_LEECH_DRAIN
+	health -= amount
+	hurt_total += amount
+	events.append(Event.TOWER_HIT)
+
+
+## A Herald gives the enemies round it more health.
+func _pulse(herald: Dictionary) -> void:
+	just_pulsed.append(herald["pos"])
+	for enemy in enemies:
+		var pulses: int = enemy.get("pulses", 0)
+		if _group(enemy) in ["boss", "fleet"] or pulses >= GameSettings.TOWER_HERALD_PULSES \
+				or enemy["pos"].distance_to(herald["pos"]) > GameSettings.TOWER_HERALD_REACH:
+			continue
+		enemy["pulses"] = pulses + 1
+		for what in ["health", "max_health"]:
+			enemy[what] *= GameSettings.TOWER_HERALD_BOOST
 
 
 ## Thorn damage, for an enemy whose hit has just landed on the tower.
 func _thorns(enemy: Dictionary, events: Array[Event]) -> void:
 	var share := value("thorns")
+	if _group(enemy) == "fleet":
+		share *= GameSettings.TOWER_FLEET_THORNS * enemy["health"] / enemy["max_health"]
 	if enemy["kind"] == "boss":
 		share *= GameSettings.TOWER_BOSS_THORNS
 	if share > 0.0:
@@ -646,6 +782,8 @@ func _step_spits(delta: float, events: Array[Event]) -> void:
 			_hurt_tower(spit["damage"], events)
 			spits.remove_at(i)
 			if spit.has("from"): # shots in older saves don't say who fired them
+				if spit["from"]["kind"] == "dynamo":
+					spit["from"]["damage"] *= GameSettings.TOWER_DYNAMO_GROWTH
 				_thorns(spit["from"], events)
 
 
@@ -655,7 +793,7 @@ func _hurt_tower(amount: float, events: Array[Event]) -> void:
 	if cards.has("energy_shield") and shield_wait <= 0.0:
 		shield_wait = card_value("energy_shield") * 60.0
 		return
-	if ultimates.has("aegis") and shell_wait <= 0.0:
+	if has_aegis() and shell_wait <= 0.0:
 		shell_time = GameSettings.TOWER_ULTIMATES["aegis"]["time"]
 		shell_wait = shell_time + aegis("cooldown")
 		events.append(Event.SHELL_UP)
@@ -671,6 +809,8 @@ func _hurt_tower(amount: float, events: Array[Event]) -> void:
 func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Array[Event]) -> void:
 	if enemy["health"] <= 0.0:
 		return
+	if amount < enemy["health"] / (1.0 - GameSettings.TOWER_BULWARK_BLOCK) and is_protected(enemy):
+		amount *= 1.0 - GameSettings.TOWER_BULWARK_BLOCK # a bigger hit gets through anyway
 	damage_dealt += minf(amount, enemy["health"])
 	enemy["health"] -= amount
 	enemy["flash"] = 0.1
@@ -682,10 +822,20 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	kills += 1
 	_note("enemies")
 	_note(enemy["kind"])
-	if enemy["kind"] == "splitter":
+	if enemy.get("splits", 0) > 0:
 		var turn := _rng.randf() * TAU
-		for i in GameSettings.TOWER_SPLITTER_SHARDS:
-			spawn("shard", enemy["pos"] + Vector2.from_angle(turn + TAU * i / GameSettings.TOWER_SPLITTER_SHARDS) * 14.0)
+		var split: int = GameSettings.TOWER_SPLITTER_SPLITS - enemy["splits"] + 1
+		var weaker := 0.5 if split == 1 else pow(float(split - 1) / split, 2.0) # makes 1, 1/4, 1/9 and 1/16 of a Drifter
+		for side in [0.0, PI]:
+			var half := spawn("shard", enemy["pos"] + Vector2.from_angle(turn + side) * enemy["size"] * 0.8)
+			half["splits"] = enemy["splits"] - 1
+			half["size"] = enemy["size"] * 0.82
+			half["max_health"] = enemy["max_health"] * weaker
+			half["health"] = half["max_health"]
+			half["damage"] = enemy["damage"]
+			half["speed"] = enemy["speed"]
+	if enemy["kind"] == "dynamo" and enemy["pos"].distance_to(centre()) <= enemy["stop"] + 1.0:
+		_shoot_tower(enemy) # one last shot
 	var info: Dictionary = GameSettings.TOWER_ENEMIES[enemy["kind"]]
 	var earned: float = enemy["cash"] * value("cash_bonus") * (card_value("enemy_balance") if cards.has("enemy_balance") else 1.0)
 	cash += earned
@@ -693,8 +843,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	cash_total += earned
 	var coins := 0.0
 	if not is_sprinting():
-		if _rng.randf() < info["coin_chance"]:
-			coins = info["coins"] * coin_rate()
+		coins = info["coins"] * coin_rate()
 		if critical and enemy["kind"] != "boss" and cards.has("critical_coin") and _rng.randf() < card_value("critical_coin"):
 			coins += info["coins"] * coin_rate()
 	coins_earned += coins
@@ -751,9 +900,11 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 			continue
 		bolts.remove_at(i)
 		target["incoming"] -= bolt["damage"]
-		var dealt := minf(bolt["damage"], target["health"])
+		var dealt: float = target["health"]
 		_damage_enemy(target, bolt["damage"], bolt["critical"], events)
-		health = minf(value("health"), health + dealt * value("life_steal"))
-		if target["health"] > 0.0 and _rng.randf() < value("knockback"):
+		dealt -= maxf(0.0, target["health"])
+		if drain_time <= 0.0:
+			health = minf(value("health"), health + dealt * value("life_steal"))
+		if target["health"] > 0.0 and _group(target) != "fleet" and target["kind"] != "lancer" and _rng.randf() < value("knockback"):
 			var away: Vector2 = target["pos"] - centre()
 			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK / GameSettings.TOWER_ENEMIES[target["kind"]]["mass"]

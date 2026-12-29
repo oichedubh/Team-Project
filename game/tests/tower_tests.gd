@@ -201,22 +201,8 @@ func _wave_checks() -> void:
 	check(rising, "health and damage rise every wave, past 525 too")
 	check(GameSettings.tower_wave_enemies(1000) == 32 and is_equal_approx(GameSettings.tower_enemy_chance("drifter", 1000), 62), "the mix and number of enemies stay put after wave 525")
 	var dart := GameSettings.tower_enemy_speed("dart", 625) / GameSettings.TOWER_SPEED_UNIT
-	check(dart > 4.73 and dart < 5.0 and GameSettings.tower_enemy_speed("drifter", 625) > GameSettings.tower_enemy_speed("drifter", 525), "speeds keep rising gently after wave 525 (a Dart's is %.2f at 625)" % dart)
-	var rares := true
-	for row in [["leech", 2.0, 1.0, 0.4, 200.0], ["splitter", 2.0, 0.5, 0.6, 200.0], ["lancer", 1.0, 2.0, 0.4, 500.0]]:
-		var info: Dictionary = GameSettings.TOWER_ENEMIES[row[0]]
-		rares = rares and GameSettings.tower_enemy_chance(row[0], 451) == 0.0 and is_equal_approx(GameSettings.tower_enemy_chance(row[0], 502), 0.33) and is_equal_approx(GameSettings.tower_enemy_chance(row[0], 525), 0.33) \
-			and info["health"] == row[1] and info["damage"] == row[2] and info["speed"] == row[3] and info["mass"] == row[4]
-	check(rares, "Leeches, Splitters and Lancers match waves 502 and 525, and none come by wave 451")
-	var picked := {}
-	for i in 20000:
-		var kind := rules._pick_kind(502)
-		picked[kind] = picked.get(kind, 0) + 1
-	check(["leech", "splitter", "lancer"].all(func(k: String) -> bool: return picked.get(k, 0) > 30 and picked[k] < 110) and not picked.has("shard") and not picked.has("boss"), "about 1 in 300 enemies is each rare kind (%s)" % picked)
-	var early := {}
-	for i in 300:
-		early[rules._pick_kind(1)] = true
-	check(early.keys() == ["drifter"], "wave 1 only has Drifters")
+	check(dart > 4.73 and dart < 5.5 and GameSettings.tower_enemy_speed("drifter", 625) > GameSettings.tower_enemy_speed("drifter", 525), "speeds keep rising gently after wave 525 (a Dart's is %.2f at 625)" % dart)
+	_enemy_table_checks()
 
 	rules = quiet_rules()
 	rules.cash = 100
@@ -226,7 +212,193 @@ func _wave_checks() -> void:
 	check(is_equal_approx(rules.cash, 100 + 0.6), "a wave pays 0.6%% interest on 100 (%.1f)" % rules.cash)
 
 
+## Ciaran's enemy table and spawn rules.
+func _enemy_table_checks() -> void:
+	for row in [["drifter", 1.0, 1.0, 1, 1.0], ["brute", 5.0, 0.6, 4, 3.0], ["spitter", 1.0, 1.2, 2, 1.5], ["bulwark", 0.6, 0.4, 3, 1.5],
+			["boss", 20.0, 0.4, 5, 5.0], ["leech", 2.0, 0.4, 4, 3.0], ["lancer", 1.0, 0.4, 4, 3.0], ["splitter", 2.0, 0.6, 4, 3.0],
+			["dart", 1.0, 2.1, 2, 1.5], ["gremlin", 20.0, 2.1, 4, 3.0], ["herald", 20.0, 0.2, 4, 3.0], ["dynamo", 20.0, 0.2, 4, 3.0]]:
+		var info: Dictionary = GameSettings.TOWER_ENEMIES[row[0]]
+		var pace := GameSettings.tower_enemy_speed(row[0], 1) / GameSettings.tower_enemy_speed("drifter", 1)
+		check(info["health"] == row[1] and is_equal_approx(pace, row[2]) and info["coins"] == row[3] and info["cash"] == row[4], "a %s matches the enemy table" % info["name"])
+	for number in [750, 2000]:
+		check(is_equal_approx(GameSettings.tower_enemy_speed("dart", number) / GameSettings.tower_enemy_speed("drifter", number), 3.9), "a Dart is 3.9 times as fast as a Drifter on wave %d" % number)
+	for row in [[499, 1, 0, 0], [500, 1, 1, 0], [502, 1, 1, 0], [525, 1, 1, 0], [1000, 1, 4, 0], [8000, 1, 100, 1], [17000, 1, 100, 100], [449, 2, 0, 0], [450, 2, 1, 0], [295, 6, 1, 0], [10038, 6, 100, 100]]:
+		check(GameSettings.tower_elite_chance(GameSettings.TOWER_ELITES, row[0], row[1]) == row[2] and GameSettings.tower_elite_chance(GameSettings.TOWER_SECOND_ELITES, row[0], row[1]) == row[3],
+			"wave %d on tier %d has a %d%% chance of an elite and %d%% of a second" % row)
+	for number in [80, 500, 3000]:
+		var total := 0.0
+		for kind in GameSettings.TOWER_ENEMIES:
+			if GameSettings.TOWER_ENEMIES[kind]["group"] == "normal":
+				total += GameSettings.tower_enemy_chance(kind, number, 2)
+		check(is_equal_approx(total, 100.0), "the normal enemies' chances add up to 100%% on wave %d" % number)
+
+	var rules := quiet_rules()
+	var elites := {}
+	for i in 60:
+		rules._begin_wave(17001)
+		for kind in rules._to_spawn:
+			if GameSettings.TOWER_ENEMIES[kind]["group"] == "elite":
+				elites[kind] = elites.get(kind, 0) + 1
+	check(elites.size() == 3 and elites["leech"] + elites["splitter"] + elites["lancer"] == 120 and elites.values().min() > 20, "two elites come every wave by 17,000, shared by the three kinds (%s)" % elites)
+	var early := {}
+	for i in 300:
+		early[rules._pick_kind(1)] = true
+	check(early.keys() == ["drifter"], "wave 1 only has Drifters")
+
+	for tier in [1, 2, 4]:
+		rules = quiet_rules()
+		rules.tier = tier
+		var waves: Array[int] = []
+		var most := 0
+		for number in range(80, 1000):
+			rules._begin_wave(number)
+			most = maxi(most, rules._to_spawn.count("bulwark"))
+			if rules._to_spawn.has("bulwark"):
+				waves.append(number)
+		if tier == 1:
+			check(waves.is_empty(), "no Bulwarks on tier 1")
+			continue
+		var shortest := 1000
+		for i in range(1, waves.size()):
+			shortest = mini(shortest, waves[i] - waves[i - 1])
+		check(most == 1 and shortest == (10 if tier == 2 else 9), "on tier %d Bulwarks come one at a time, at least %d waves apart" % [tier, shortest])
+
+	rules = quiet_rules()
+	for i in 12:
+		rules.spawn("leech")
+	check(not rules._has_room("leech") and rules._has_room("lancer") and rules._has_room("drifter"), "8 of an elite kind fill its own limit only")
+	for i in 120:
+		rules.spawn("drifter")
+	check(not rules._has_room("drifter") and rules._has_room("lancer") and rules._has_room("boss"), "120 normal enemies leave room for the others")
+
+	check(not GameSettings.tower_is_fleet_wave(14900, 1) and GameSettings.tower_is_fleet_wave(15000, 1) and not GameSettings.tower_is_fleet_wave(15050, 1) and GameSettings.tower_is_fleet_wave(15100, 1) and GameSettings.tower_is_fleet_wave(13750, 6), "fleets come every 100 waves from 15,000, sooner on higher tiers")
+	rules = quiet_rules()
+	rules._begin_wave(15000)
+	check(rules._to_spawn.filter(func(k: String) -> bool: return GameSettings.TOWER_ENEMIES[k]["group"] == "fleet").size() == 1 and rules._to_spawn.size() >= 32 + 10 + 1 + 1, "a fleet brings escorts")
+
+
 # --- Fighting ---
+
+func _elite_checks(middle: Vector2) -> void:
+	var none: Array[TowerRules.Event] = []
+	var rules := quiet_rules()
+	rules.bought["defence"] = 99
+	rules.bought["regen"] = 500
+	var full := rules.value("health")
+	var leech := rules.spawn("leech", middle + Vector2(110, 0))
+	leech["health"] = 1e9
+	leech["max_health"] = 1e9
+	run_for(rules, 3.9)
+	check(is_equal_approx(rules.health, full * 0.92), "a Leech drains 2%% of full health a second, whatever the Defence, and stops repairs (%.3f)" % (rules.health / full))
+	rules.enemies.clear()
+	run_for(rules, 2.0)
+	check(rules.health > full * 0.93, "repairs start again once it's gone")
+
+	rules = quiet_rules()
+	var splitter := rules.spawn("splitter", middle + Vector2(100, 0))
+	var basic: float = splitter["max_health"] / 2.0
+	var healths: Array[float] = []
+	var beaten := 0
+	while not rules.enemies.is_empty() and beaten < 100:
+		if healths.is_empty() or not is_equal_approx(healths.back(), rules.enemies[0]["max_health"] / basic):
+			healths.append(rules.enemies[0]["max_health"] / basic)
+		rules._damage_enemy(rules.enemies[0], 1e9, false, none)
+		beaten += 1
+	check(beaten == 31 and healths.size() == 5, "a Splitter breaks in two 4 times, 31 pieces in all (%d)" % beaten)
+	var right := healths.size() == 5
+	for i in healths.size():
+		right = right and is_equal_approx(healths[i], [2.0, 1.0, 1 / 4.0, 1 / 9.0, 1 / 16.0][i])
+	check(right, "its Shards have 1, 1/4, 1/9 and 1/16 of a Drifter's health (%s)" % str(healths))
+
+	rules = quiet_rules()
+	rules.bought["knockback"] = 100
+	var lancer := rules.spawn("lancer", middle + Vector2(140, 0))
+	lancer["health"] = 1e9
+	lancer["hit_timer"] = 30.0
+	var events := run_for(rules, 29.5)
+	check(not events.has(TowerRules.Event.TOWER_HIT), "a Lancer charges up for 30 seconds")
+	events = run_for(rules, 1.0)
+	check(events.count(TowerRules.Event.TOWER_HIT) == 1 and is_equal_approx(lancer["pos"].distance_to(middle), 140.0), "then fires a beam, and can't be knocked back")
+	rules._to_spawn.clear()
+	check(is_equal_approx(lancer["damage"], rules.spawn("drifter")["damage"] * 2.0), "its beam hits twice as hard as a Drifter")
+
+	rules = quiet_rules()
+	rules.cards = {"death_ray": 7, "extra_orb": 7}
+	check(not rules._is_simple(rules.spawn("leech")) and not rules._is_simple(rules.spawn("boss")) and rules._is_simple(rules.spawn("brute")), "elites and Overlords can't be destroyed by Extra orb or Death ray")
+
+
+func _bulwark_checks(middle: Vector2) -> void:
+	var none: Array[TowerRules.Event] = []
+	var rules := quiet_rules()
+	rules.tier = 2
+	var bulwark := rules.spawn("bulwark", middle + Vector2(130, 0))
+	var near := rules.spawn("drifter", middle + Vector2(130, 60))
+	var far := rules.spawn("drifter", middle + Vector2(-130, 0))
+	for enemy: Dictionary in [near, far]:
+		enemy["health"] = 1000.0
+		rules._damage_enemy(enemy, 100.0, false, none)
+	check(is_equal_approx(near["health"], 940.0) and is_equal_approx(far["health"], 900.0), "enemies near a Bulwark take 40% less damage")
+	check(not rules._is_simple(near) and rules._is_simple(far), "and can't be destroyed outright")
+	rules.cards = {"nuke": 7}
+	rules.use_card("nuke")
+	check(rules.enemies.size() == 2 and rules.enemies.has(near), "a Nuke leaves them too")
+	rules._damage_enemy(bulwark, 1e9, false, none)
+	check(rules.enemies.size() == 1 and rules._is_simple(near), "beating the Bulwark ends its field")
+	near["health"] = 10.0
+	rules.spawn("bulwark", middle + Vector2(130, 0))
+	rules._damage_enemy(near, 12.0, false, none)
+	check(near["health"] > 0.0, "a hit just big enough to beat an enemy isn't enough in the field")
+
+
+func _fleet_checks(middle: Vector2) -> void:
+	var none: Array[TowerRules.Event] = []
+	var rules := quiet_rules()
+	var owned := {"aegis": {"block": 2, "amplify": 0, "cooldown": 0}}
+	rules.ultimates = owned
+	var before := rules.aegis("block")
+	var gremlin := rules.spawn("gremlin", middle + Vector2(GameSettings.TOWER_RADIUS + 18, 0))
+	gremlin["health"] = 1e9
+	rules._step_enemies(FRAME, none)
+	check(rules.sapped() == 1 and rules.aegis("block") < before and rules.health == rules.value("health"), "a Gremlin takes an ultimate weapon level and does no damage")
+	for i in 3:
+		gremlin["hit_timer"] = 0.0
+		rules._step_enemies(FRAME, none)
+	check(not rules.has_aegis() and owned["aegis"]["block"] == 2, "with no levels left the weapon is off, and the Workshop isn't touched")
+	var again := quiet_rules()
+	again.load_run(str_to_var(var_to_str(rules.save_run())))
+	check(again.sapped() == rules.sapped() and rules.sapped() == 3, "a saved run remembers it")
+	rules._damage_enemy(gremlin, 1e12, false, none)
+	check(rules.has_aegis() and is_equal_approx(rules.aegis("block"), before), "the levels come back when it's beaten")
+
+	rules = quiet_rules()
+	var herald := rules.spawn("herald", middle + Vector2(130, 0))
+	var helped := rules.spawn("brute", middle + Vector2(130, 50))
+	var plain: float = helped["max_health"]
+	for i in 10:
+		herald["hit_timer"] = 0.0
+		rules._step_enemies(0.0001, none)
+	check(is_equal_approx(helped["max_health"], plain * pow(1.15, 8)) and not herald.has("pulses"), "a Herald makes enemies near it stronger, up to 8 times")
+
+	rules = quiet_rules()
+	rules.wave = 15000
+	var dynamo := rules.spawn("dynamo", middle + Vector2(130, 0))
+	var weak: float = dynamo["damage"]
+	check(is_equal_approx(weak, GameSettings.tower_enemy_damage(1)), "a Dynamo starts with wave 1's damage")
+	rules._step_enemies(FRAME, none)
+	for i in 60:
+		rules._step_spits(FRAME, none)
+	check(is_equal_approx(dynamo["damage"], weak * 1.4) and rules.spits.is_empty(), "each hit makes its next 1.4 times as strong")
+	rules._damage_enemy(dynamo, 1e18, false, none)
+	check(rules.spits.size() == 1, "it fires one last shot when beaten")
+
+	rules = quiet_rules()
+	rules.bought["thorns"] = 20
+	var tough := rules.spawn("gremlin", middle + Vector2(GameSettings.TOWER_RADIUS + 18, 0))
+	tough["max_health"] = 1000.0
+	tough["health"] = 500.0
+	rules._thorns(tough, none)
+	check(is_equal_approx(tough["health"], 500.0 - 500.0 * 0.2 * 0.15), "Thorns do little to a fleet")
+
 
 func _fight_checks() -> void:
 	var middle := GameSettings.TOWER_FIELD / 2.0
@@ -293,7 +465,7 @@ func _fight_checks() -> void:
 	check(events.has(TowerRules.Event.TOWER_HIT) and spitter["pos"].distance_to(middle) > 100, "a Spitter stops and shoots from a distance")
 
 	# Thorns reach enemies that hit from a distance, and Overlords for half.
-	for row in [["spitter", 125, 0.2], ["lancer", 141, 0.2], ["boss", GameSettings.TOWER_RADIUS + 30, 0.1]]:
+	for row in [["spitter", 125, 0.2], ["lancer", 141, 0.2], ["leech", 111, 0.2], ["boss", GameSettings.TOWER_RADIUS + 30, 0.1]]:
 		rules = quiet_rules()
 		rules.bought["thorns"] = 20
 		var thorned := rules.spawn(row[0], middle + Vector2(row[1], 0))
@@ -301,7 +473,7 @@ func _fight_checks() -> void:
 		thorned["health"] = 1e9
 		thorned["damage"] = 0.001
 		var hits := 0
-		for i in 600:
+		for i in 2400: # a Lancer charges for 30 seconds
 			hits += Array(rules.step(FRAME)).count(TowerRules.Event.TOWER_HIT)
 			if hits > 0:
 				break
@@ -327,28 +499,9 @@ func _fight_checks() -> void:
 	shots["spits"][1]["from"] = 9
 	check(not TowerRules.is_good_save(shots), "a save whose shot points at a missing enemy is refused")
 
-	rules = quiet_rules()
-	var leech := rules.spawn("leech", middle + Vector2(GameSettings.TOWER_RADIUS + 15, 0))
-	leech["max_health"] = 1000.0
-	leech["health"] = 500.0
-	rules.step(FRAME)
-	check(is_equal_approx(leech["health"], 650.0), "a Leech heals itself by 15% when it hits the tower")
-
-	rules = quiet_rules()
-	var splitter := rules.spawn("splitter", middle + Vector2(100, 0))
-	rules._damage_enemy(splitter, 1e9, false, [] as Array[TowerRules.Event])
-	check(rules.enemies.size() == 3 and rules.enemies.all(func(e: Dictionary) -> bool: return e["kind"] == "shard"), "a Splitter breaks into 3 Shards")
-	rules._damage_enemy(rules.enemies[0], 1e9, false, [] as Array[TowerRules.Event])
-	check(rules.enemies.size() == 2, "and a Shard doesn't split again")
-
-	rules = quiet_rules()
-	var lancer := rules.spawn("lancer", middle + Vector2(141, 0))
-	lancer["health"] = 1e6
-	events = run_for(rules, 2.0)
-	check(not events.has(TowerRules.Event.TOWER_HIT), "a Lancer charges up first")
-	rules.health = rules.value("health")
-	events = run_for(rules, 1.0)
-	check(events.count(TowerRules.Event.TOWER_HIT) == 1 and lancer["pos"].distance_to(middle) > 139, "then fires a beam from a distance")
+	_elite_checks(middle)
+	_bulwark_checks(middle)
+	_fleet_checks(middle)
 
 	rules = quiet_rules()
 	rules.bought["knockback"] = 100
