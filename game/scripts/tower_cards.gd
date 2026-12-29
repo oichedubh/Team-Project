@@ -5,6 +5,8 @@ extends Control
 
 const CARD_WIDTH := 166.0
 const GAP := 12
+const HOLD_TIME := 0.6 # seconds to hold a set's button to rename it
+const ONE_ROW := 9 # more tiles than this go in two rows of smaller ones
 const LEFT := 27.0
 
 var game: Control
@@ -17,6 +19,13 @@ var active_heading: Label
 var active_cards: Array[TowerCard] = []
 var slot_button: Button
 var preset_row: HBoxContainer
+var back_button: Button
+var active_row: GridContainer
+var rename_box: Control
+var rename_field: LineEdit
+var _held := -1 # the set whose button is being held down...
+var _hold_time := 0.0 # ...and for how long
+var _renaming := 0
 var inventory := {} # card id -> TowerCard
 
 
@@ -29,7 +38,9 @@ func _ready() -> void:
 func open() -> void:
 	message.text = "Cards work for a whole run. Click one to equip it or take it off."
 	if not game.progress.saved_run.is_empty():
-		message.text = "Your saved run keeps the cards it started with. Changes here are for the next one."
+		message.text = game.progress.cards_stuck()
+		if message.text == "":
+			message.text = "Cards you change here change in your run too. Padlocked ones stay until it ends."
 	refresh()
 	buy_one.grab_focus.call_deferred()
 
@@ -53,7 +64,11 @@ func _toggle(id: String) -> void:
 	var progress: TowerProgress = game.progress
 	if id == "":
 		return
-	if progress.toggle_card(id):
+	if progress.cards_stuck() != "":
+		message.text = progress.cards_stuck()
+	elif progress.is_locked(id):
+		message.text = "%s can't change during a run." % GameSettings.TOWER_CARDS[id]["name"]
+	elif progress.toggle_card(id):
 		Sound.play("upgrade_ding")
 	elif progress.copies[id] == 0:
 		message.text = "You haven't found this card yet."
@@ -63,8 +78,43 @@ func _toggle(id: String) -> void:
 
 
 func _use_preset(number: int) -> void:
-	game.progress.use_preset(number)
+	if rename_box.visible: # it was held down to rename it
+		return
+	if not game.progress.use_preset(number):
+		message.text = game.progress.cards_stuck()
+		if message.text == "":
+			message.text = "In a run you can only switch to a set with the same padlocked cards."
 	refresh()
+
+
+func _process(delta: float) -> void:
+	if _held < 0:
+		return
+	_hold_time += delta
+	if _hold_time >= HOLD_TIME:
+		_renaming = _held
+		_held = -1
+		rename_field.text = game.progress.preset_names[_renaming]
+		rename_box.show()
+		rename_field.grab_focus()
+		rename_field.select_all()
+
+
+func _hold(number: int) -> void:
+	_held = number
+	_hold_time = 0.0
+
+
+func _rename(_text := "") -> void:
+	game.progress.rename_preset(_renaming, rename_field.text)
+	game.progress.save()
+	close_rename()
+	refresh()
+
+
+func close_rename() -> void:
+	rename_box.hide()
+	preset_row.get_child(_renaming).grab_focus.call_deferred()
 
 
 func _buy_slot() -> void:
@@ -83,20 +133,28 @@ func refresh() -> void:
 	active_heading.text = "Active  %d/%d" % [progress.equipped.size(), progress.card_slots]
 	buy_one.tooltip_text = _odds()
 	buy_ten.tooltip_text = buy_one.tooltip_text
-	# The tiles get narrower to fit as you buy slots.
+	# The tiles get smaller to fit as you buy slots.
 	var tiles := mini(progress.card_slots + 1, active_cards.size())
-	var width := minf(CARD_WIDTH, (1280 - LEFT * 2 + GAP) / tiles - GAP)
-	slot_button.custom_minimum_size.x = width
+	var gap := GAP if tiles <= ONE_ROW else 6
+	active_row.columns = tiles if tiles <= ONE_ROW else maxi(ceili(tiles / 2.0), ONE_ROW)
+	active_row.add_theme_constant_override("h_separation", gap)
+	active_row.add_theme_constant_override("v_separation", gap)
+	var width := minf(CARD_WIDTH, (1280 - LEFT * 2 + gap) / active_row.columns - gap)
+	var height := 168.0 if tiles <= ONE_ROW else 81.0
+	slot_button.custom_minimum_size = Vector2(width, height)
+	slot_button.add_theme_font_size_override("font_size", 18 if tiles <= ONE_ROW else 13)
 	for i in active_cards.size():
-		active_cards[i].custom_minimum_size.x = width
+		active_cards[i].custom_minimum_size = Vector2(width, height)
 		active_cards[i].visible = i < progress.card_slots
 		active_cards[i].show_card(progress.equipped[i] if i < progress.equipped.size() else "", progress, false)
 	var price := progress.card_slot_cost()
 	slot_button.visible = price >= 0
-	slot_button.text = "Unlock\nnew slot\n%d gems" % price
+	slot_button.text = "Unlock\nnew slot\n%s gems" % GameSettings.format_number(price)
 	_price(slot_button, progress.gems >= price)
+	back_button.visible = not progress.saved_run.is_empty()
 	preset_row.visible = progress.labs["presets"] > 0
 	for i in preset_row.get_child_count():
+		preset_row.get_child(i).text = progress.preset_names[i]
 		preset_row.get_child(i).modulate.a = 1.0 if i == progress.preset else 0.55
 	for id: String in inventory:
 		inventory[id].show_card(id, progress, progress.equipped.has(id))
@@ -122,6 +180,8 @@ func _build() -> void:
 	buy_ten = game._small_button("×%d   %d gems" % [GameSettings.TOWER_CARD_PACK, GameSettings.TOWER_CARD_PACK * GameSettings.TOWER_CARD_GEMS], "", _buy.bind(GameSettings.TOWER_CARD_PACK), "BuyTen")
 	bar.add_child(buy_one)
 	bar.add_child(buy_ten)
+	back_button = game._small_button("Back to run", "", game._continue_run, "BackToRun")
+	bar.add_child(back_button)
 	bar.add_child(game._small_button("Main menu", "", game._show_menu, "MainMenu"))
 
 	active_heading = game._label("", 22, Color.WHITE)
@@ -133,29 +193,33 @@ func _build() -> void:
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	message.clip_text = true
 	add_child(message)
-	var active := HBoxContainer.new()
-	active.position = Vector2(LEFT, 106)
-	active.add_theme_constant_override("separation", GAP)
-	add_child(active)
+	active_row = GridContainer.new()
+	active_row.position = Vector2(LEFT, 106)
+	add_child(active_row)
 	for i in GameSettings.TOWER_CARD_SLOTS.size():
 		var card := _card(168)
 		card.pressed.connect(func() -> void: _toggle(card.id))
 		active_cards.append(card)
-		active.add_child(card)
+		active_row.add_child(card)
 	slot_button = game._small_button("", "Equip one more card", _buy_slot, "BuySlot")
-	slot_button.custom_minimum_size = Vector2(CARD_WIDTH, 168)
-	slot_button.add_theme_font_size_override("font_size", 18)
-	active.add_child(slot_button)
+	for look in ["normal", "hover", "pressed"]:
+		var thin: StyleBoxFlat = slot_button.get_theme_stylebox(look).duplicate()
+		thin.set_content_margin_all(3)
+		slot_button.add_theme_stylebox_override(look, thin)
+	active_row.add_child(slot_button)
 
 	var heading: Label = game._label("Inventory", 22, Color.WHITE)
 	heading.position = Vector2(LEFT, 284)
 	add_child(heading)
 	preset_row = HBoxContainer.new()
-	preset_row.position = Vector2(LEFT + 860, 279)
+	preset_row.position = Vector2(LEFT + 626, 279)
 	preset_row.add_theme_constant_override("separation", 8)
 	add_child(preset_row)
 	for i in GameSettings.TOWER_PRESETS:
-		var button: Button = game._small_button("Set %d" % (i + 1), "Switch to this set of cards", _use_preset.bind(i), "Set%d" % (i + 1))
+		var button: Button = game._small_button("Set %d" % (i + 1), "Click to switch to this set of cards. Hold to rename it.", _use_preset.bind(i), "Set%d" % (i + 1))
+		button.button_down.connect(_hold.bind(i))
+		button.button_up.connect(func() -> void: _held = -1)
+		button.clip_text = true
 		button.add_theme_font_size_override("font_size", 16)
 		button.custom_minimum_size = Vector2(112, 32)
 		for look in ["normal", "hover", "pressed"]:
@@ -180,6 +244,17 @@ func _build() -> void:
 		card.pressed.connect(_toggle.bind(id))
 		inventory[id] = card
 		grid.add_child(card)
+
+	rename_box = game._make_popup("Rename this set", "", [["Save name", _rename], ["Cancel", close_rename]])
+	rename_field = LineEdit.new()
+	rename_field.max_length = GameSettings.TOWER_PRESET_NAME
+	rename_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rename_field.add_theme_font_size_override("font_size", 24)
+	rename_field.text_submitted.connect(_rename)
+	var text: Label = rename_box.get_node("%Text")
+	text.add_sibling(rename_field)
+	text.hide()
+	add_child(rename_box)
 
 
 func _card(height: float) -> TowerCard:

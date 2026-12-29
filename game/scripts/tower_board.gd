@@ -15,10 +15,13 @@ const COIN := Color("ffd65c")
 const SHELL := Color("6fe07a")
 const ORB := Color("9fe8ff")
 const HURT := Color("ff5470")
+const MIRE := Color("9be04a")
+const WELL := Color("b07bff")
 const ENEMY_COLOURS := {
 	"drifter": Color("ff9a4d"), "dart": Color("ffe066"), "brute": Color("c07bff"),
 	"spitter": Color("7be05a"), "boss": Color("ff4d6d"),
 	"leech": Color("ff5ec4"), "splitter": Color("5aa9ff"), "shard": Color("5aa9ff"), "lancer": Color("e8f0ff"),
+	"bulwark": Color("4de0d0"), "gremlin": Color("c8ff3d"), "herald": Color("ffc24d"), "dynamo": Color("7f8cff"),
 }
 const PIECE_TIME := 0.5
 const FLOAT_TIME := 0.9
@@ -29,7 +32,10 @@ var rules: TowerRules
 var _stars: Array[Vector2] = []
 var _pieces: Array[Dictionary] = [] # pos, velocity, colour, age
 var _floats: Array[Dictionary] = [] # pos, text, colour, age
-var _beams: Array[Dictionary] = [] # pos, age
+var _beams: Array[Dictionary] = [] # pos, kind, age
+var _pulses: Array[Dictionary] = [] # pos, age
+var _arcs: Array[Dictionary] = [] # from, to, age
+var _blasts: Array[Dictionary] = [] # pos, age
 var _time := 0.0
 var _hurt := 0.0
 
@@ -47,8 +53,8 @@ func _ready() -> void:
 func animate(delta: float) -> void:
 	_time += delta
 	_hurt = maxf(0.0, _hurt - delta)
-	for list: Array in [_pieces, _floats, _beams]:
-		var lasts := PIECE_TIME if is_same(list, _pieces) else FLOAT_TIME if is_same(list, _floats) else BEAM_TIME
+	for list: Array in [_pieces, _floats, _beams, _pulses, _arcs, _blasts]:
+		var lasts := PIECE_TIME if is_same(list, _pieces) else FLOAT_TIME if is_same(list, _floats) else PIECE_TIME if is_same(list, _pulses) else BEAM_TIME
 		for i in range(list.size() - 1, -1, -1):
 			list[i]["age"] += delta
 			if list[i]["age"] >= lasts:
@@ -61,7 +67,14 @@ func animate(delta: float) -> void:
 ## Adds effects for what just happened in the rules.
 func add_effects() -> void:
 	for from in rules.just_beams:
-		_beams.append({"pos": from, "age": 0.0})
+		_beams.append({"pos": from["pos"], "kind": from["kind"], "age": 0.0})
+	for from in rules.just_pulsed:
+		_pulses.append({"pos": from, "age": 0.0})
+	for arc in rules.weapons.just_arcs:
+		if _arcs.size() < EFFECT_LIMIT:
+			_arcs.append({"from": arc["from"], "to": arc["to"], "age": 0.0})
+	for at in rules.weapons.just_blasts:
+		_blasts.append({"pos": at, "age": 0.0})
 	for hit in rules.just_hit:
 		if hit["critical"]:
 			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.format_number(hit["damage"]) + "!", CRITICAL)
@@ -91,6 +104,9 @@ func clear_effects() -> void:
 	_pieces.clear()
 	_floats.clear()
 	_beams.clear()
+	_pulses.clear()
+	_arcs.clear()
+	_blasts.clear()
 	_hurt = 0.0
 	queue_redraw()
 
@@ -99,6 +115,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), FLOOR)
 	for star in _stars:
 		draw_circle(star, 1.2, STAR)
+	_draw_weapon_floor()
 	_draw_ring()
 	for bolt in rules.bolts:
 		var colour := CRITICAL if bolt["critical"] else BOLT
@@ -106,16 +123,21 @@ func _draw() -> void:
 		draw_line(bolt["pos"], bolt["pos"] + back, Color(colour, 0.4), 4.0)
 		draw_circle(bolt["pos"], 5.0 if bolt["critical"] else 3.5, colour)
 	for spit in rules.spits:
-		draw_circle(spit["pos"], 7.0, Color(ENEMY_COLOURS["spitter"], 0.3))
-		draw_circle(spit["pos"], 4.0, ENEMY_COLOURS["spitter"])
+		var spit_colour: Color = ENEMY_COLOURS[spit.get("kind", "spitter")]
+		draw_circle(spit["pos"], 7.0, Color(spit_colour, 0.3))
+		draw_circle(spit["pos"], 4.0, spit_colour)
+	for pulse in _pulses:
+		var spread: float = pulse["age"] / PIECE_TIME
+		draw_arc(pulse["pos"], GameSettings.TOWER_HERALD_REACH * spread, 0, TAU, 40, Color(ENEMY_COLOURS["herald"], 0.8 * (1.0 - spread)), 3.0, true)
 	for enemy in rules.enemies:
 		_draw_enemy(enemy)
 	for beam in _beams:
 		var strength: float = 1.0 - beam["age"] / BEAM_TIME
-		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS["lancer"], 0.35 * strength), 12.0)
-		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS["lancer"], strength), 3.0)
+		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], 0.35 * strength), 12.0)
+		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], strength), 3.0)
+	_draw_weapon_shots()
 	_draw_tower()
-	if rules.shell_time > 0.0:
+	if rules.weapons.is_on(rules, "aegis"):
 		_draw_shell()
 	if rules.is_super():
 		draw_arc(rules.centre(), 33.0 + sin(_time * 8.0) * 2.0, 0, TAU, 40, Color(CRITICAL, 0.8), 3.0, true)
@@ -127,11 +149,16 @@ func _draw() -> void:
 		var ray_end := rules.centre() + Vector2.from_angle(rules.ray_angle) * rules.value("range")
 		draw_line(rules.centre(), ray_end, Color(HURT, 0.35), GameSettings.TOWER_RAY_WIDTH * 2.0, true)
 		draw_line(rules.centre(), ray_end, Color.WHITE.lerp(HURT, 0.3), GameSettings.TOWER_RAY_WIDTH * 0.6, true)
-	if rules.cards.has("extra_orb"):
-		var orb := rules.orb_position()
-		draw_arc(rules.centre(), GameSettings.TOWER_ORB_REACH, rules.orb_angle - 0.7, rules.orb_angle, 16, Color(ORB, 0.3), 4.0, true)
+	for orb in rules.orb_positions():
+		var turn := (orb - rules.centre()).angle()
+		draw_arc(rules.centre(), GameSettings.TOWER_ORB_REACH, turn - 0.7, turn, 16, Color(ORB, 0.3), 4.0, true)
 		draw_circle(orb, GameSettings.TOWER_ORB_SIZE + 4.0, Color(ORB, 0.25))
 		draw_circle(orb, GameSettings.TOWER_ORB_SIZE, ORB)
+	for at in rules.moonlet_positions():
+		draw_circle(at, 8.0, Color(COIN, 0.25))
+		draw_circle(at, 5.0, COIN)
+	for small in rules.small_orbs:
+		draw_circle(small["pos"], GameSettings.TOWER_SMALL_ORBS[2], ORB)
 	for piece in _pieces:
 		var fade: float = 1.0 - piece["age"] / PIECE_TIME
 		draw_rect(Rect2(piece["pos"] - Vector2(2.5, 2.5), Vector2(5, 5)), Color(piece["colour"], fade))
@@ -157,7 +184,7 @@ func _draw_ring() -> void:
 ## The tower from above: an eight-sided keep with corner turrets and a bright core.
 func _draw_tower() -> void:
 	var middle := rules.centre()
-	var colour := HURT if _hurt > 0.0 else TOWER
+	var colour := HURT if _hurt > 0.0 else TOWER if rules.weapons.gold(rules) <= 1.0 else COIN
 	var radius := GameSettings.TOWER_RADIUS
 	draw_circle(middle, radius + 12.0, Color(colour, 0.08))
 	_draw_shape(_polygon(middle, radius, 8, PI / 8), colour)
@@ -168,10 +195,73 @@ func _draw_tower() -> void:
 	draw_circle(middle, 4.5, Color.WHITE.lerp(colour, 0.3))
 
 
-## The Aegis: two eight-sided shells turning against each other. It flickers
-## in its last 3 seconds.
+## Marks on the floor from ultimate weapons, under everything else.
+func _draw_weapon_floor() -> void:
+	var weapons := rules.weapons
+	var middle := rules.centre()
+	if weapons.time_left("slowfield") > 0.0 and weapons.is_on(rules, "slowfield"):
+		draw_circle(middle, rules.value("range"), Color(ORB, 0.1))
+		for i in 12: # a clock face
+			var tick := Vector2.from_angle(TAU * i / 12)
+			draw_line(middle + tick * (rules.value("range") - 14.0), middle + tick * rules.value("range"), Color(ORB, 0.7), 3.0, true)
+		draw_line(middle, middle + Vector2.from_angle(_time * 0.6) * rules.value("range") * 0.85, Color(ORB, 0.35), 3.0, true)
+	if weapons.time_left("mire") > 0.0 and weapons.is_on(rules, "mire"):
+		var reach := weapons.mire_reach(rules)
+		draw_circle(middle, reach, Color(MIRE, 0.2))
+		for i in 9:
+			var at := middle + Vector2.from_angle(i * 2.4) * reach * (0.35 + 0.07 * i)
+			draw_arc(at, 4.0 + 5.0 * fposmod(_time * 0.7 + i * 0.37, 1.0), 0, TAU, 12, Color(MIRE, 0.7), 1.5, true)
+	for at in weapons.wells(rules):
+		var reach := weapons.well_reach(rules)
+		draw_circle(at, reach, Color(WELL, 0.1))
+		for i in 4:
+			var ring := reach * fposmod(1.0 - _time * 0.5 + i / 4.0, 1.0)
+			draw_arc(at, ring, _time + i, _time + i + 4.5, 28, Color(WELL, 0.5), 2.0, true)
+		draw_circle(at, 13.0, Color.BLACK)
+		draw_arc(at, 13.0, 0, TAU, 24, WELL, 2.5, true)
+	if weapons.is_on(rules, "lights"):
+		var half := deg_to_rad(weapons.amount(rules, "lights", "angle")) / 2.0
+		for turn in weapons.light_angles(rules):
+			var beam := PackedVector2Array([middle])
+			for i in 9:
+				beam.append(middle + Vector2.from_angle(turn - half + half * i / 4.0) * 480.0)
+			draw_colored_polygon(beam, Color(CRITICAL, 0.09))
+			draw_line(middle, beam[1], Color(CRITICAL, 0.25), 1.5, true)
+			draw_line(middle, beam[9], Color(CRITICAL, 0.25), 1.5, true)
+
+
+## Missiles, mines, lightning and waves, over the enemies.
+func _draw_weapon_shots() -> void:
+	var weapons := rules.weapons
+	for mine: Vector2 in weapons.state["mines"]:
+		draw_circle(mine, 7.0, FLOOR)
+		draw_arc(mine, 7.0, 0, TAU, 14, HURT, 2.0, true)
+		draw_circle(mine, 2.5 + sin(_time * 6.0), HURT)
+	for seeker in weapons.seekers:
+		var facing: float = 0.0 if seeker["target"].is_empty() else (seeker["target"]["pos"] - seeker["pos"]).angle()
+		draw_line(seeker["pos"], seeker["pos"] - Vector2.from_angle(facing) * 13.0, Color(CASH, 0.4), 5.0, true)
+		draw_circle(seeker["pos"], 4.0, CASH)
+	for ring: float in weapons.state["mark_rings"]:
+		draw_arc(rules.centre(), ring, 0, TAU, 64, Color(COIN, 0.6), 2.5, true)
+	if weapons.state["ring"] > 0.0:
+		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, Color(HURT, 0.3), 14.0, true)
+		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, HURT, 4.0, true)
+	for arc in _arcs:
+		var fade: float = 1.0 - arc["age"] / BEAM_TIME
+		var across: Vector2 = (arc["to"] - arc["from"]).orthogonal().normalized() * 9.0
+		var bolt := PackedVector2Array([arc["from"], arc["from"].lerp(arc["to"], 0.3) + across, arc["from"].lerp(arc["to"], 0.6) - across, arc["to"]])
+		if arc["from"].distance_to(arc["to"]) > 1.0:
+			draw_polyline(bolt, Color(ORB, 0.35 * fade), 7.0, true)
+			draw_polyline(bolt, Color(ORB, fade), 2.5, true)
+	for blast in _blasts:
+		var spread: float = blast["age"] / BEAM_TIME
+		draw_circle(blast["pos"], GameSettings.TOWER_BLAST * spread, Color(CRITICAL, 0.45 * (1.0 - spread)))
+
+
+## The Aegis: two eight-sided shells turning against each other, brighter each
+## time it gets stronger.
 func _draw_shell() -> void:
-	var strength := 0.9 if rules.shell_time > 3.0 or fmod(_time, 0.3) < 0.2 else 0.3
+	var strength := minf(0.95, 0.45 + 0.1 * rules.weapons.state["charges"])
 	draw_circle(rules.centre(), 46.0, Color(SHELL, 0.1 * strength))
 	var outer := _polygon(rules.centre(), 48.0, 8, _time * 0.5)
 	var inner := _polygon(rules.centre(), 42.0, 8, -_time * 0.5)
@@ -207,6 +297,26 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			_draw_shape(_polygon(at, radius, 9, _time * 0.4), colour)
 			for i in 3:
 				_draw_shape(_polygon(at + Vector2.from_angle(_time * 0.4 + TAU * i / 3) * radius * 0.5, radius * 0.3, 3, _time), colour)
+		"bulwark": # a round shield in its field
+			draw_circle(at, GameSettings.TOWER_BULWARK_REACH, Color(colour, 0.08))
+			draw_arc(at, GameSettings.TOWER_BULWARK_REACH, 0, TAU, 48, Color(colour, 0.45), 1.5, true)
+			_draw_shape(_polygon(at, radius, 10, facing), colour)
+			draw_line(at + Vector2(0, -radius * 0.6).rotated(facing), at + Vector2(0, radius * 0.6).rotated(facing), colour, 3.0, true)
+		"gremlin": # a spiky imp with two eyes
+			var spikes := PackedVector2Array()
+			for i in 14:
+				spikes.append(at + Vector2.from_angle(facing + TAU * i / 14) * (radius if i % 2 == 0 else radius * 0.6))
+			_draw_shape(spikes, colour)
+			for side in [-1, 1]:
+				draw_circle(at + Vector2(radius * 0.3, radius * 0.25 * side).rotated(facing), 2.5, colour)
+		"herald": # a pennant in a ring
+			draw_arc(at, radius, 0, TAU, 32, colour, 2.0, true)
+			_draw_shape(PackedVector2Array([at + Vector2(-radius * 0.4, -radius * 0.6), at + Vector2(radius * 0.7, -radius * 0.2), at + Vector2(-radius * 0.4, radius * 0.2)]), colour)
+			draw_line(at + Vector2(-radius * 0.4, -radius * 0.6), at + Vector2(-radius * 0.4, radius * 0.7), colour, 2.5, true)
+		"dynamo": # a core with three turning coils
+			_draw_shape(_polygon(at, radius * 0.45, 8, 0.0), colour)
+			for i in 3:
+				draw_arc(at, radius, _time * 2.0 + TAU * i / 3, _time * 2.0 + TAU * i / 3 + 1.4, 12, colour, 4.0, true)
 		"shard":
 			_draw_shape(_polygon(at, radius, 3, _time * 2.0), colour)
 		"lancer": # a long needle that glows brighter as it charges
@@ -226,6 +336,9 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			_draw_shape(_polygon(at, radius * 0.4, 4, -_time), colour)
 		_:
 			_draw_shape(_polygon(at, radius, 4, _time * 0.8), colour)
+	if enemy.has("doomed"): # by Grim notice: a cross over it
+		for side in [1, -1]:
+			draw_line(at + Vector2(-5, -5 * side), at + Vector2(5, 5 * side), HURT, 2.5, true)
 	if enemy["health"] < enemy["max_health"]:
 		var width := radius * 2.0
 		var corner := at + Vector2(-radius, -radius - 9.0)

@@ -43,6 +43,7 @@ func _initialize() -> void:
 	print("Game ", game, ", with the Store" if shopping else "")
 	for run in RUNS:
 		rules.cards = progress.equipped_levels()
+		rules.best_wave = progress.best(1)
 		rules.new_run()
 		var time := 0.0
 		var next_buy := 0.0
@@ -82,9 +83,12 @@ func _spend_coins(rules: TowerRules, progress: TowerProgress) -> void:
 		progress.buy_card_slot()
 	while not progress.buy_cards(1).is_empty():
 		pass
-	progress.buy_weapon("aegis")
-	for part in ["block", "cooldown", "amplify"]:
-		progress.buy_part("aegis", part)
+	while progress.weapon_cost() >= 0 and progress.stones >= progress.weapon_cost():
+		progress.buy_weapon(progress.offer_weapons()[0])
+	for id: String in progress.ultimates:
+		for part: String in progress.ultimates[id]:
+			while progress.weapon_cost() > 150 and progress.buy_part(id, part): # saves up for the first few weapons
+				pass
 	for tab in ["attack", "defence", "utility"]:
 		if progress.next_unlock(tab) != "" and GameSettings.TOWER_UNLOCKS[progress.next_unlock(tab)]["coins"] * 2 < progress.coins:
 			progress.buy_unlock(tab)

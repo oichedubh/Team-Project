@@ -194,18 +194,19 @@ const TOWER_BOLT_LIMIT := 60 # most bolts in the air at once
 const TOWER_START_CASH := 30.0
 const TOWER_WAVE_TIME := 26.0 # seconds of enemies arriving...
 const TOWER_BREAK_TIME := 9.0 # ...then a breather before the next wave
-const TOWER_BOSS_EVERY := 10 # a boss leads every 10th wave
-const TOWER_ENEMY_LIMIT := 120 # most enemies on screen at once
+const TOWER_ENEMY_LIMIT := 120 # most normal enemies on screen at once
 # How enemies change by wave. Each is a list of [wave, value] points, with
 # tower_curve() filling in the waves between. Waves 50, 114, 226, 250, 451, 502 and 525 are
 # Ciaran's balance targets (and wave 2's health and damage); the points before
-# wave 50 are otherwise our own choice.
+# wave 50 are otherwise our own choice. Wave 4500 is from his tier 24
+# screenshot (45.66ah health and 11.51ab hits), divided by that tier's numbers.
 const TOWER_ENEMY_COUNT := [[1, 8.0], [50, 17.0], [114, 22.0], [226, 26.0], [250, 28.0], [451, 32.0], [502, 32.0], [525, 32.0]] # per wave
-const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0], [502, 4563500.0], [525, 5514500.0]]
-const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0], [525, 45030.0]]
+const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0], [502, 4563500.0], [525, 5514500.0], [4500, 5.514e11]]
+const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0], [525, 45030.0], [4500, 2.955e7]]
 const TOWER_SPEED_UNIT := 46.0 # pixels a second for a speed of 1
 const TOWER_ENEMY_SPEED := [[1, 1.0], [50, 1.03], [114, 1.08], [226, 1.17], [250, 1.21], [451, 1.35], [502, 1.37], [525, 1.38]]
-const TOWER_DART_SPEED := [[1, 2.0], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7], [525, 4.73]] # Darts speed up more
+const TOWER_DART_SPEED := [[1, 2.1], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7], [525, 4.73]] # Darts speed up more...
+const TOWER_DART_TOP := [750, 3.9] # ...until this wave, when they are this many times as fast as a Drifter
 const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
 const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
 const TOWER_MULTISHOT := 3 # targets hit by a multishot
@@ -222,17 +223,40 @@ const TOWER_RUN_KEY := "tower_run"
 const TOWER_TIERS_KEY := "tower_tiers"
 const TOWER_MILESTONES_KEY := "tower_milestones"
 # Difficulty tiers, picked on the main menu. Reaching wave TOWER_TIER_WAVE on
-# one tier opens the next. "health" and "damage" multiply every enemy's, and
-# "coins" multiplies all the coins the run earns.
+# one tier opens the next, or TOWER_LATE_TIER_WAVE from TOWER_LATE_TIER on.
+# "health" and "damage" multiply every enemy's, and "coins" multiplies all the
+# coins the run earns. The coins are Ciaran's; the others were looked up.
 const TOWER_TIER_WAVE := 100
+const TOWER_LATE_TIER := 16
+const TOWER_LATE_TIER_WAVE := 300
 const TOWER_TIERS := [
 	{"health": 1.0, "damage": 1.0, "coins": 1.0},
-	{"health": 4.0, "damage": 3.0, "coins": 1.5},
-	{"health": 12.0, "damage": 7.0, "coins": 2.0},
-	{"health": 40.0, "damage": 18.0, "coins": 2.75},
-	{"health": 130.0, "damage": 45.0, "coins": 3.5},
-	{"health": 400.0, "damage": 110.0, "coins": 5.0},
+	{"health": 20.0, "damage": 20.0, "coins": 1.8},
+	{"health": 60.0, "damage": 60.0, "coins": 2.6},
+	{"health": 120.0, "damage": 120.0, "coins": 3.4},
+	{"health": 240.0, "damage": 240.0, "coins": 4.2},
+	{"health": 480.0, "damage": 480.0, "coins": 5.0},
+	{"health": 960.0, "damage": 960.0, "coins": 5.8},
+	{"health": 1920.0, "damage": 1920.0, "coins": 6.6},
+	{"health": 5760.0, "damage": 5760.0, "coins": 7.5},
+	{"health": 42048.0, "damage": 17856.0, "coins": 8.7},
+	{"health": 2.859e6, "damage": 232128.0, "coins": 10.3},
+	{"health": 2.430e9, "damage": 1.486e7, "coins": 12.2},
+	{"health": 2.066e12, "damage": 1.634e8, "coins": 14.7},
+	{"health": 1.157e15, "damage": 1.111e9, "coins": 17.6},
+	{"health": 6.825e17, "damage": 7.556e9, "coins": 21.3},
+	{"health": 3.413e19, "damage": 6.272e10, "coins": 25.2},
+	{"health": 1.024e21, "damage": 3.763e11, "coins": 29.1},
+	{"health": 2.560e22, "damage": 1.882e12, "coins": 33.0},
+	{"health": 3.327e25, "damage": 4.892e14, "coins": 40.0},
+	{"health": 3.993e28, "damage": 1.174e17, "coins": 48.0},
+	{"health": 4.791e31, "damage": 2.818e19, "coins": 60.0},
+	{"health": 5.750e36, "damage": 6.763e23, "coins": 72.0},
+	{"health": 6.900e41, "damage": 1.623e28, "coins": 86.0},
+	{"health": 8.280e46, "damage": 3.895e32, "coins": 103.0},
 ]
+# Waves between Overlords, from each of these tiers on.
+const TOWER_BOSS_EVERY := [[1, 10], [14, 9], [15, 8], [16, 7], [17, 6], [18, 5]]
 # Milestones: one-off rewards for first reaching each wave, on every tier.
 # "free" and "bonus" are the two columns; both are free for everyone. A reward
 # is one of: coins, gems, stones, or opens (lab, tier, or a
@@ -265,21 +289,297 @@ const TOWER_MILESTONES := [
 	{"wave": 2500, "free": {"coins": 300000}, "bonus": {"stones": 10}},
 	{"wave": 4500, "free": {"coins": 500000}, "bonus": {"stones": 15}},
 ]
+# The same waves on tiers 2 to 18, as "free/bonus" for each: c is coins, g gems
+# and s stones. T opens the next tier, and @ some research. A dash is something this game doesn't
+# have or already gives you, which pays gems instead. Higher tiers use tier
+# 18's, with TOWER_MILESTONE_COINS times the coins for each tier.
+const TOWER_TIER_MILESTONES := {
+	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 -/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
+	3: "-/c5k g10/g15 -/c7.5k c10k/c10k -/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k -/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
+	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
+	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
+	6: "c500k/c600k g20/g25 -/c900k g25/g30 -/c1.3m c1m/c2.5m s5/s10 -/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 -/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
+	7: "-/c3m g25/g30 -/c5m -/g30 -/c7m -/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
+	8: "-/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
+	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
+	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 -/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
+	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 -/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
+	12: "-/c150m g45/g45 s10/s15 g50/g60 s10/s15 -/c300m s10/s15 g90/g90 s10/s15 T/g160 s15/s20 g70/g80 s15/s20 g90/g105 s15/s20 g100/g125 s15/s20 g100/g145 s15/s20 g100/g160 s20/s25 -/s30 -/s40",
+	13: "-/c300m g50/g50 s15/s20 g60/g60 s15/s20 c300m/c600m s15/s20 g100/g100 s15/s20 T/g180 s20/s25 g100/g100 s20/s25 g100/g130 s20/s25 g115/g150 s20/s25 g130/g180 s20/s25 g150/g200 s25/s30 -/s30 -/s45",
+	14: "c1.5b/c3b -/g75 s20/s30 -/g90 -/s30 -/c6b s20/s30 g150/g150 s20/s30 T/g200 s30/s40 g150/g150 s30/s40 g200/g300 s30/s40 g150/g200 s30/s40 g200/g250 s30/s40 g200/g300 s40/s50 s50/- -/s60",
+	15: "c15b/c30b g100/g100 s30/s40 g120/g120 s30/s40 c30b/c60b s30/s40 g200/g200 s30/s40 g200/g250 s40/s50 g200/g200 s40/s50 T/g400 s40/s50 g200/g250 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s75 -/s100",
+	16: "c30b/c60b g60/g60 s20/s30 -/g90 -/s30 -/c120b s25/s30 g120/g120 s25/s30 -/g150 s25/s35 g120/g120 s25/s35 T/g160 s30/s35 g150/g180 s25/s35 g150/g180 s25/s35 g150/g200 s25/s35 -/s50 -/s60",
+	17: "c60b/c150b g80/g80 s30/s35 g100/g100 s30/s35 c100b/c300b s30/s35 g150/g150 s30/s35 g180/g180 s30/s40 g160/g180 s30/s40 T/g250 s30/s45 g200/g220 s30/s45 g220/g280 s35/s45 g220/g300 s35/s50 s80/- -/s100",
+	18: "c100b/c300b g110/g110 s35/s40 g125/g125 s30/s45 c200b/c500b s30/s45 g220/g200 s35/s40 g250/g250 s40/s55 g200/g200 s45/s50 T/g400 s40/s55 g200/g260 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s110 -/s130",
+}
+const TOWER_MILESTONE_COINS := 3.0
+const TOWER_SWAP_GEMS := [10, 5, 100] # for a dash: this many, plus this many for each tier, up to the last
+# Perks: chosen every so often during a run, once Unlock perks is researched.
+# From the rules Ciaran sent; what's looked up or estimated is in
+# docs/TOWER_DESIGN.md. TOWER_PERK_WAITS is [perks already due, waves until
+# the next]. "most" is how many times a perk can be taken.
+#   standard: "times" upgrades are multiplied by (1 + step x taken) x (1 + the
+#     Standard perk bonus), and "plus" ones have step x taken x (1 + it) added.
+#   weapon: only for an ultimate weapon you own; tower_weapons.gd applies it.
+#   trade: "good" is a multiplier the Improve trade-off perks research helps
+#     ("cut" for one that makes something smaller, by "by"), "bad" isn't.
+const TOWER_PERK_WAITS := [[0, 200], [20, 250], [30, 300], [40, 350]]
+const TOWER_PERK_CHOICES := 2 # on offer at first
+const TOWER_PERK_SHARES := {"weapon": 20.0, "trade": 12.0, "standard": 68.0} # percent, for each choice
+const TOWER_PERK_NO_WEAPON := {"weapon": 0.0, "trade": 15.0, "standard": 85.0} # when no weapon perk is left
+const TOWER_PERK_KINDS := {
+	"standard": {"name": "Standard", "colour": Color("66b3ff")},
+	"weapon": {"name": "Ultimate weapon", "colour": Color("6fe08a")},
+	"trade": {"name": "Trade-off", "colour": Color("ff9a5c")},
+}
+const TOWER_PERKS := {
+	"health": {"name": "Health", "kind": "standard", "most": 5, "step": 0.2, "times": ["health"]},
+	"damage": {"name": "Damage", "kind": "standard", "most": 5, "step": 0.15, "times": ["damage"]},
+	"coins": {"name": "All coins", "kind": "standard", "most": 5, "step": 0.15, "times": ["coins"]},
+	"defence_flat": {"name": "Defence absolute", "kind": "standard", "most": 5, "step": 0.15, "times": ["defence_flat"]},
+	"cash": {"name": "Cash bonus", "kind": "standard", "most": 5, "step": 0.15, "times": ["cash_bonus"]},
+	"regen": {"name": "Health regen", "kind": "standard", "most": 5, "step": 0.75, "times": ["regen"]},
+	"interest": {"name": "Interest", "kind": "standard", "most": 5, "step": 0.5, "times": ["interest"]},
+	"free": {"name": "Free upgrade chances", "kind": "standard", "most": 5, "step": 0.05, "plus": ["free_attack", "free_defence", "free_utility"]},
+	"defence": {"name": "Defence %", "kind": "standard", "most": 5, "step": 0.04, "plus": ["defence"]},
+	"perk_waves": {"name": "Waves between perks", "kind": "standard", "most": 3, "step": 0.2},
+	"orb": {"name": "One more orb", "kind": "standard", "most": 2, "tip": "Another orb circles the tower, even without the Extra orb card."},
+	"loan": {"name": "Borrow a weapon", "kind": "standard", "most": 1, "tip": "A partly upgraded ultimate weapon you don't own, for the rest of this run."},
+	"speed": {"name": "Top game speed", "kind": "standard", "most": 1, "step": 1.0},
+	"w_seekers": {"name": "4 more Seekers", "kind": "weapon", "most": 1, "weapon": "seekers", "tip": "4 more missiles in each launch."},
+	"w_mire": {"name": "Wider Mire", "kind": "weapon", "most": 1, "weapon": "mire", "tip": "The swamp reaches 1.5 times as far."},
+	"w_reaper": {"name": "One more Reaper wave", "kind": "weapon", "most": 1, "weapon": "reaper", "tip": "1 more marking wave each time."},
+	"w_mines": {"name": "Extra set of Spark mines", "kind": "weapon", "most": 1, "weapon": "mines", "tip": "A second ring of mines, further out."},
+	"w_goldrush": {"name": "Richer Gold rush", "kind": "weapon", "most": 1, "weapon": "goldrush", "tip": "Its bonus is multiplied by 1.5."},
+	"w_arc": {"name": "Stronger Storm arc", "kind": "weapon", "most": 1, "weapon": "arc", "tip": "Its damage is doubled."},
+	"w_slowfield": {"name": "Longer Time field", "kind": "weapon", "most": 1, "weapon": "slowfield", "tip": "It lasts 5 seconds longer."},
+	"w_well": {"name": "Longer Gravity well", "kind": "weapon", "most": 1, "weapon": "well", "tip": "It lasts 12 seconds longer."},
+	"w_lights": {"name": "Brighter Searchlights", "kind": "weapon", "most": 1, "weapon": "lights", "tip": "Their bonus is multiplied by 1.5."},
+	"t_damage": {"name": "Damage or Overlords", "kind": "trade", "most": 1, "good": {"damage": 1.5}, "bad": {"boss_health": 8.0}, "tip": "Damage ×%s, but Overlords have 8 times the health."},
+	"t_coins": {"name": "Coins or health", "kind": "trade", "most": 1, "good": {"coins": 1.8}, "bad": {"health": 0.3}, "tip": "All coins ×%s, but Health is 70%% lower."},
+	"t_enemy_health": {"name": "Weak enemies, slow repairs", "kind": "trade", "most": 1, "cut": {"enemy_health": 0.5}, "bad": {"regen": 0.1, "life_steal": 0.1}, "tip": "Enemies have %s less health, but Health regen and Life steal are 90%% lower."},
+	"t_enemy_damage": {"name": "Softer fight", "kind": "trade", "most": 1, "cut": {"enemy_damage": 0.5}, "bad": {"damage": 0.5}, "tip": "Enemies do %s less damage, but the tower's Damage is halved."},
+	"t_ranged": {"name": "Close-up Spitters", "kind": "trade", "most": 1, "bad": {"ranged_stop": 0.5, "ranged_damage": 3.0}, "tip": "Spitters come closer before they shoot, but do 3 times the damage."},
+	"t_speed": {"name": "Slow but strong enemies", "kind": "trade", "most": 1, "cut": {"enemy_speed": 0.4}, "bad": {"enemy_damage": 2.5}, "tip": "Enemies are %s slower, but do 2.5 times the damage."},
+	"t_cash": {"name": "Cash for waves only", "kind": "trade", "most": 1, "good": {"wave_cash": 12.0}, "bad": {"kill_cash": 0.0}, "tip": "Cash / wave ×%s, but beaten enemies drop no cash."},
+	"t_regen": {"name": "Regen or health", "kind": "trade", "most": 1, "good": {"regen": 8.0}, "bad": {"health": 0.4}, "tip": "Health regen ×%s, but Health is 60%% lower."},
+	"t_boss": {"name": "Weak but fast Overlords", "kind": "trade", "most": 1, "cut": {"boss_health": 0.7}, "half": true, "bad": {"boss_speed": 1.5}, "tip": "Overlords have %s less health, but are 1.5 times as fast."},
+	"t_steal": {"name": "Life steal or Knockback", "kind": "trade", "most": 1, "good": {"life_steal": 2.5}, "bad": {"knockback_force": 0.3}, "tip": "Life steal ×%s, but Knockback pushes 70%% less far."},
+}
+# The levels a borrowed weapon has, in the order of its parts.
+const TOWER_LOANS := {"arc": [7, 2, 7], "seekers": [7, 6, 5], "reaper": [7, 1, 9], "slowfield": [17, 4, 6], "mines": [3, 2, 7], "goldrush": [5, 15, 7], "mire": [7, 4, 7], "well": [10, 5, 7], "lights": [14, 15, 0]}
+const TOWER_PERKS_KEY := "tower_perks"
+
+# Modules: found by drawing with tickets or gems, and from Overlords. Each of
+# the 4 kinds has a slot, and it's the slot that has levels. From the rules
+# Ciaran sent; what's looked up, estimated or left out is in
+# docs/TOWER_DESIGN.md.
+const TOWER_MODULES_KEY := "tower_modules"
+const TOWER_MODULE_WAVE := 90 # on tier 2, opens them
+const TOWER_MODULE_TICKETS := 10 # given when they open; an epic is certain in the first 10 draws
+const TOWER_MODULE_GEMS := 20 # for one draw
+const TOWER_MODULE_PITY := 150 # draws without an epic, at most
+const TOWER_MODULE_LIMIT := 350
+const TOWER_MODULE_CHANCES := {"common": 68.5, "rare": 29.0, "epic": 2.5}
+const TOWER_MODULE_KINDS := { # "main" is what the main effect multiplies
+	"cannon": {"name": "Cannon", "icon": "cannon", "main": "damage", "main_name": "Damage", "colour": Color("66b3ff")},
+	"armour": {"name": "Armour", "icon": "shield", "main": "health", "main_name": "Health", "colour": Color("ff7a9a")},
+	"generator": {"name": "Generator", "icon": "coin", "main": "coins", "main_name": "All coins", "colour": Color("ffd84d")},
+	"core": {"name": "Core", "icon": "well", "main": "ultimate", "main_name": "Ultimate weapon damage", "colour": Color("6fe08a")},
+}
+# From common to 5 stars. "level" is as high as the slot counts, "subs" the most
+# sub-effects, "tier" which column of a sub-effect's values it can reach, and
+# "main" and "coins" the main effect before levels (see tower_module_main).
+const TOWER_MODULE_RARITIES := [
+	{"name": "Common", "level": 20, "subs": 1, "tier": 0, "main": 0.012, "coins": 0.011, "core": 0.04, "colour": Color("b9bedb")},
+	{"name": "Rare", "level": 30, "subs": 2, "tier": 1, "main": 0.032, "coins": 0.013, "core": 0.06, "colour": Color("5cc8ff")},
+	{"name": "Rare+", "level": 40, "subs": 2, "tier": 1, "main": 0.052, "coins": 0.016, "core": 0.09, "colour": Color("5cc8ff")},
+	{"name": "Epic", "level": 60, "subs": 3, "tier": 2, "main": 0.072, "coins": 0.019, "core": 0.13, "colour": Color("d07bff")},
+	{"name": "Epic+", "level": 80, "subs": 3, "tier": 2, "main": 0.102, "coins": 0.023, "core": 0.16, "colour": Color("d07bff")},
+	{"name": "Legendary", "level": 100, "subs": 3, "tier": 3, "main": 0.132, "coins": 0.026, "core": 0.21, "colour": Color("ff9a3c")},
+	{"name": "Legendary+", "level": 120, "subs": 4, "tier": 3, "main": 0.162, "coins": 0.029, "core": 0.26, "colour": Color("ff9a3c")},
+	{"name": "Mythic", "level": 140, "subs": 4, "tier": 4, "main": 0.202, "coins": 0.033, "core": 0.31, "colour": Color("ff5470")},
+	{"name": "Mythic+", "level": 160, "subs": 5, "tier": 4, "main": 0.252, "coins": 0.036, "core": 0.36, "colour": Color("ff5470")},
+	{"name": "Ancestral", "level": 200, "subs": 6, "tier": 5, "main": 0.302, "coins": 0.041, "core": 0.41, "colour": Color("6fe08a")},
+	{"name": "Ancestral 1 star", "level": 220, "subs": 7, "tier": 5, "main": 0.302, "coins": 0.041, "core": 0.41, "stars": 1.04, "colour": Color("6fe08a")},
+	{"name": "Ancestral 2 stars", "level": 240, "subs": 7, "tier": 5, "main": 0.302, "coins": 0.041, "core": 0.41, "stars": 1.08, "colour": Color("6fe08a")},
+	{"name": "Ancestral 3 stars", "level": 260, "subs": 8, "tier": 5, "main": 0.302, "coins": 0.041, "core": 0.41, "stars": 1.12, "colour": Color("6fe08a")},
+	{"name": "Ancestral 4 stars", "level": 280, "subs": 8, "tier": 5, "main": 0.302, "coins": 0.041, "core": 0.41, "stars": 1.16, "colour": Color("6fe08a")},
+	{"name": "Ancestral 5 stars", "level": 300, "subs": 8, "tier": 5, "main": 0.302, "coins": 0.041, "core": 0.41, "stars": 1.2, "colour": Color("6fe08a")},
+]
+const TOWER_MODULE_GROWTH := [[1, 1.0], [80, 5.0], [100, 7.44], [120, 11.27], [127, 14.05], [200, 50.0]] # [slot level, how many times the main effect]
+const TOWER_MODULE_COIN_SHARE := 0.51 # Generators grow this much slower
+const TOWER_SUB_LEVELS := [41, 101, 141, 161, 201, 241] # slot levels that open the 3rd to 8th sub-effect
+const TOWER_SUB_TIERS := [["Common", 61.2], ["Rare", 25.0], ["Epic", 10.0], ["Legendary", 2.5], ["Mythic", 1.0], ["Ancestral", 0.3]] # and percent chances
+const TOWER_REROLL_COSTS := [10, 40, 160, 500, 1000, 1600, 2250, 3000] # reroll shards, by how many sub-effects are locked
+# What merging takes, by the rarity it starts from: [how many, of which rarity, "same" module or "any" of its kind].
+const TOWER_MERGES := {1: [2, 1, "same"], 2: [2, 2, "any"], 3: [1, 3, "same"], 4: [2, 4, "any"], 5: [1, 4, "same"], 6: [1, 6, "any"], 7: [1, 6, "any"], 8: [2, 4, "same"],
+	9: [1, 4, "same"], 10: [1, 4, "same"], 11: [1, 4, "same"], 12: [1, 4, "same"], 13: [1, 4, "same"]}
+const TOWER_MERGE_TOPS := {"common": 0, "rare": 6, "epic": 14}
+const TOWER_SHATTER := [5, 10, 30, 90] # shards for a Common, Rare, Rare+ and a merged Epic...
+const TOWER_SHATTER_EPIC := 1000 # ...and an Epic you have at 5 stars
+const TOWER_UNMERGES := {2: {"copies": 2, "rarity": 1}, 3: {"shards": 60}, 4: {"copies": 1, "rarity": 3}, 5: {"shards": 360}, 6: {"copies": 1, "rarity": 4}, 7: {"shards": 360}, 8: {"shards": 720}}
+const TOWER_UNMERGE_GEMS := 20
+const TOWER_DROP_REST := 5 # waves without another drop of the same kind
+const TOWER_DROP_REROLL := 0.15 # chance from each Overlord
+const TOWER_DROP_COMMON := 0.02
+const TOWER_DROP_RARE := 0.005
+const TOWER_REROLL_DROPS := [1, 3, 5, 8, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105] # by tier
+const TOWER_MISSION_SHARDS := [10, 2] # for a mission, and for each tier after the first
+const TOWER_FLEET_SHARDS := [5, 1]
+const TOWER_MODULE_SETS := 2
+const TOWER_FULL_WEIGHT := 0.5 # how likely an epic is next to the others once you have it at 5 stars
+# Assist slots: a second module of each kind, at a share of its strength.
+const TOWER_ASSIST_TIER := 19
+const TOWER_ASSIST_WAVE := 40
+const TOWER_ASSIST_STONES := 1000 # to open each one
+const TOWER_ASSIST_UNIQUES := [1000, 1200, 1400] # stones for a Legendary, Mythic and Ancestral unique effect
+const TOWER_ASSIST_STEP := [15, 3] # stones for the second percent, and how much more each after that costs
+const TOWER_ASSIST_MOST := {"main": 100, "sub": 70} # percent that stones go up to
+const TOWER_DROP_SHARE := 0.25 # elites and recovery packages drop modules this much less often than Overlords and fleets
+const TOWER_LEVEL_COINS := 9e18 # the most a level costs: a bigger number than this can't be counted
+# How the effects of modules work in a run.
+const TOWER_DEFENCE_MOST := 0.98
+const TOWER_SLOW_MOST := 0.9
+const TOWER_DEFY_MOST := 0.5
+const TOWER_LEAST_WAIT := {"mines": 37.0, "all": 5.0} # seconds an ultimate weapon always waits
+const TOWER_RAPID := [4.0, 0.7] # Rapid fire: this many times faster, for this many seconds before any sub-effect
+const TOWER_TOUCH_REST := 0.5 # seconds before the same orb or moonlet effect works on an enemy again
+const TOWER_MOONLET_REACH := 62.0 # pixels from the tower
+const TOWER_MOONLET_HIT := 0.15 # of the health an enemy has left
+const TOWER_ORBIT_MOST := 0.5
+const TOWER_SMALL_ORBS := [2.0, 150.0, 6.0] # seconds between them, pixels a second, size
+const TOWER_TROPHY_DAMAGE := 5.0
+const TOWER_BREATH := [0.5, 10.0] # how much faster Second breath shoots, and seconds it takes to wear off
+const TOWER_EYE_REACH := 90.0 # pixels round the Overlord
+const TOWER_SHOCK_STEP := 0.05
+const TOWER_WELCOME_ELITES := 0.25
+# "unique" is what an epic does, with its value at Epic, Legendary, Mythic and Ancestral.
+const TOWER_MODULES := {
+	"plain_barrel": {"kind": "cannon", "rarity": "common", "name": "Plain barrel"},
+	"iron_sight": {"kind": "cannon", "rarity": "common", "name": "Iron sight"},
+	"twin_barrel": {"kind": "cannon", "rarity": "rare", "name": "Twin barrel"},
+	"long_lens": {"kind": "cannon", "rarity": "rare", "name": "Long lens"},
+	"grim_notice": {"kind": "cannon", "rarity": "epic", "name": "Grim notice", "unique": [5, 8, 11, 15], "tip": "%s%% of ordinary enemies arrive marked. The first bolt to hit one destroys it."},
+	"feather_shot": {"kind": "cannon", "rarity": "epic", "name": "Feather shot", "unique": [10, 20, 30, 40], "tip": "Bolts have a 1%% chance to make an enemy %s%% lighter, so Knockback pushes it further."},
+	"trophy_hunter": {"kind": "cannon", "rarity": "epic", "name": "Trophy hunter", "unique": [5, 11, 18, 26], "tip": "Beating an Overlord, elite or fleet makes bolts do 5 times the damage for %s seconds."},
+	"tin_plate": {"kind": "armour", "rarity": "common", "name": "Tin plate"},
+	"old_bricks": {"kind": "armour", "rarity": "common", "name": "Old bricks"},
+	"steel_ribs": {"kind": "armour", "rarity": "rare", "name": "Steel ribs"},
+	"moss_mortar": {"kind": "armour", "rarity": "rare", "name": "Moss mortar"},
+	"leaden_orbit": {"kind": "armour", "rarity": "epic", "name": "Leaden orbit", "unique": [1, 1.5, 2, 2.5], "tip": "Each time an orb touches an enemy it can't destroy, that enemy gets %s%% slower and weaker, up to 50%%."},
+	"moonlets": {"kind": "armour", "rarity": "epic", "name": "Moonlets", "unique": [2, 4, 6, 8], "tip": "%s moonlets circle the tower. Each touch takes 15%% of an enemy's health, or a quarter of that from Overlords and fleets."},
+	"standing_guard": {"kind": "armour", "rarity": "epic", "name": "Standing guard", "unique": [1, 2, 3, 4], "tip": "Orbs from cards, perks or sub-effects stand still. Each fires %s small orbs every 2 seconds instead."},
+	"copper_coil": {"kind": "generator", "rarity": "rare", "name": "Copper coil"},
+	"tide_wheel": {"kind": "generator", "rarity": "rare", "name": "Tide wheel"},
+	"small_spring": {"kind": "generator", "rarity": "common", "name": "Small spring"},
+	"clay_battery": {"kind": "generator", "rarity": "common", "name": "Clay battery"},
+	"quick_parcel": {"kind": "generator", "rarity": "epic", "name": "Quick parcel", "unique": [10, 13, 17, 20], "tip": "Each recovery package takes %s seconds off the wait of every ultimate weapon but Mire."},
+	"slow_leak": {"kind": "generator", "rarity": "epic", "name": "Slow leak", "unique": [1, 1.5, 2, 2.5], "tip": "Bolts have a %s%% chance to make an enemy as weak as one from the wave before."},
+	"lucky_dip": {"kind": "generator", "rarity": "epic", "name": "Lucky dip", "unique": [3, 5, 7, 10], "tip": "Enemies drop %s%% more coins for each free upgrade the last wave gave."},
+	"deep_ledger": {"kind": "generator", "rarity": "epic", "name": "Deep ledger", "unique": [12.5, 25, 50, 100], "tip": "Damage is multiplied by %s%% of the number of digits in your cash, when that's more than 1."},
+	"second_breath": {"kind": "generator", "rarity": "epic", "name": "Second breath", "unique": [15, 20, 25, 30], "tip": "A recovery package makes the tower shoot 50%% faster for %s seconds. Then it wears off."},
+	"glass_bead": {"kind": "core", "rarity": "common", "name": "Glass bead"},
+	"dim_spark": {"kind": "core", "rarity": "common", "name": "Dim spark"},
+	"cut_prism": {"kind": "core", "rarity": "rare", "name": "Cut prism"},
+	"warm_ember": {"kind": "core", "rarity": "rare", "name": "Warm ember"},
+	"watchful_eye": {"kind": "core", "rarity": "epic", "name": "Watchful eye", "unique": [2, 4, 7, 15], "tip": "A Searchlight follows an Overlord in range, and other enemies near it take %s times the damage from bolts and weapons."},
+	"swamp_fever": {"kind": "core", "rarity": "epic", "name": "Swamp fever", "unique": [15, 20, 25, 30], "tip": "Hits from enemies in the Mire miss %s%% of the time. Half that for Overlords."},
+	"static_charge": {"kind": "core", "rarity": "epic", "name": "Static charge", "unique": [5, 10, 15, 20], "tip": "Each Storm arc strike makes an enemy take 5%% more damage, up to %s times over."},
+	"three_as_one": {"kind": "core", "rarity": "epic", "name": "Three as one", "unique": [20, 10, 1, -10], "tip": "Reaper wave, Gold rush and Gravity well fire together, once you own all three. Their wait is the average of the three, changed by %s seconds."},
+	"welcome_mat": {"kind": "core", "rarity": "epic", "name": "Welcome mat", "unique": [1, 2, 3, 4], "tip": "Fires %s Spark mines at each Overlord and fleet that comes into range, and at a quarter of elites."},
+	"twin_wells": {"kind": "core", "rarity": "epic", "name": "Twin wells", "unique": [60, 65, 75, 90], "tip": "Opens a second Gravity well. Enemies in a well do %s%% less damage."},
+}
+# Sub-effects. "values" are for Common to Ancestral, with 0 where it can't be
+# that rarity. "to" says what it changes and what the value is multiplied by first:
+# plus and times change an upgrade, weapon part of an ultimate weapon, and
+# special is looked after by tower_rules.gd.
+const TOWER_MODULE_EFFECTS := {
+	"cannon": {
+		"attack_speed": {"name": "Attack speed", "values": [0.3, 0.5, 0.7, 1, 3, 5], "format": "+%s", "to": ["plus", "attack_speed", 1.0]},
+		"crit_chance": {"name": "Critical chance", "values": [2, 3, 4, 6, 8, 10], "format": "+%s%%", "to": ["plus", "crit_chance", 0.01]},
+		"crit_factor": {"name": "Critical factor", "values": [2, 4, 6, 8, 12, 15], "format": "+%s", "to": ["plus", "crit_factor", 1.0]},
+		"range": {"name": "Range", "values": [2, 4, 8, 12, 20, 30], "format": "+%s m", "to": ["plus", "range", 2.5]},
+		"damage_metre": {"name": "Damage / metre", "values": [0.005, 0.01, 0.025, 0.04, 0.075, 0.15], "format": "+%s", "to": ["special", "damage_metre", 1.0]},
+		"multishot": {"name": "Multishot chance", "values": [0, 3, 5, 7, 10, 13], "format": "+%s%%", "to": ["plus", "multishot", 0.01]},
+		"multishot_targets": {"name": "Multishot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["special", "multishot_targets", 1.0]},
+		"rapid_chance": {"name": "Rapid fire chance", "values": [0, 2, 4, 6, 9, 12], "format": "+%s%%", "to": ["special", "rapid_chance", 0.01]},
+		"rapid_time": {"name": "Rapid fire time", "values": [0, 0.4, 0.8, 1.4, 2.5, 3.5], "format": "+%s s", "to": ["special", "rapid_time", 1.0]},
+	},
+	"armour": {
+		"regen": {"name": "Health regen", "values": [20, 40, 60, 100, 200, 400], "format": "+%s%%", "to": ["times", "regen", 0.01]},
+		"defence": {"name": "Defence %", "values": [1, 2, 3, 5, 6, 8], "format": "+%s%%", "to": ["plus", "defence", 0.01]},
+		"defence_flat": {"name": "Defence absolute", "values": [15, 25, 40, 100, 500, 1000], "format": "+%s%%", "to": ["times", "defence_flat", 0.01]},
+		"thorns": {"name": "Thorn damage", "values": [0, 0, 2, 4, 7, 10], "format": "+%s%%", "to": ["plus", "thorns", 0.01]},
+		"life_steal": {"name": "Life steal", "values": [0, 0, 0.3, 0.5, 1.5, 2], "format": "+%s%%", "to": ["plus", "life_steal", 0.01]},
+		"knockback": {"name": "Knockback chance", "values": [0, 0, 2, 4, 6, 9], "format": "+%s%%", "to": ["plus", "knockback", 0.01]},
+		"knock_force": {"name": "Knockback force", "values": [0, 0, 0.1, 0.4, 0.9, 1.5], "format": "+%s", "to": ["special", "knock_force", 1.0]},
+		"orb_speed": {"name": "Orb speed", "values": [0, 0, 1, 1.5, 2, 3], "format": "+%s", "to": ["special", "orb_speed", 1.0]},
+		"orbs": {"name": "Orbs", "values": [0, 0, 0, 0, 1, 2], "format": "+%s", "to": ["special", "orbs", 1.0]},
+		"defy": {"name": "Defy death", "values": [0, 0, 0, 1.5, 3.5, 5], "format": "+%s%%", "to": ["special", "defy", 0.01]},
+	},
+	"generator": {
+		"cash_bonus": {"name": "Cash bonus", "values": [0.1, 0.2, 0.3, 0.5, 1.2, 2.5], "format": "+%s", "to": ["plus", "cash_bonus", 1.0]},
+		"wave_cash": {"name": "Cash / wave", "values": [30, 50, 100, 200, 500, 1000], "format": "+$%s", "to": ["plus", "wave_cash", 1.0]},
+		"kill_coins": {"name": "Coins / kill", "values": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6], "format": "+%s", "to": ["special", "kill_coins", 1.0]},
+		"wave_coins": {"name": "Coins / wave", "values": [20, 35, 60, 120, 200, 350], "format": "+%s", "to": ["plus", "wave_coins", 1.0]},
+		"free_attack": {"name": "Free attack upgrade", "values": [2, 4, 6, 8, 10, 12], "format": "+%s%%", "to": ["plus", "free_attack", 0.01]},
+		"free_defence": {"name": "Free defence upgrade", "values": [2, 4, 6, 8, 10, 12], "format": "+%s%%", "to": ["plus", "free_defence", 0.01]},
+		"free_utility": {"name": "Free utility upgrade", "values": [2, 4, 6, 8, 10, 12], "format": "+%s%%", "to": ["plus", "free_utility", 0.01]},
+		"interest": {"name": "Interest / wave", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["plus", "interest", 0.01]},
+		"recovery": {"name": "Package repair", "values": [0, 0, 3, 5, 7, 10], "format": "+%s%%", "to": ["plus", "recovery", 0.01]},
+		"package_chance": {"name": "Package chance", "values": [0, 0, 5, 8, 11, 15], "format": "+%s%%", "to": ["plus", "package_chance", 0.01]},
+		"skip_attack": {"name": "Enemy hit level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["special", "skip_attack", 0.01]},
+		"skip_health": {"name": "Enemy health level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["special", "skip_health", 0.01]},
+	},
+	"core": {
+		"goldrush/bonus": {"name": "Gold rush: bonus", "values": [0, 0, 1, 2, 3, 4], "format": "+×%s", "to": ["weapon", "goldrush/bonus", 1.0]},
+		"goldrush/duration": {"name": "Gold rush: duration", "values": [0, 0, 0, 2, 4, 7], "format": "+%s s", "to": ["weapon", "goldrush/duration", 1.0]},
+		"goldrush/cooldown": {"name": "Gold rush: cooldown", "values": [0, 0, 0, -5, -8, -12], "format": "%s s", "to": ["weapon", "goldrush/cooldown", 1.0]},
+		"well/size": {"name": "Gravity well: size", "values": [2, 4, 6, 8, 10, 12], "format": "+%s m", "to": ["weapon", "well/size", 1.0]},
+		"well/duration": {"name": "Gravity well: duration", "values": [0, 0, 0, 2, 3, 4], "format": "+%s s", "to": ["weapon", "well/duration", 1.0]},
+		"well/cooldown": {"name": "Gravity well: cooldown", "values": [0, 0, 0, -2, -3, -4], "format": "%s s", "to": ["weapon", "well/cooldown", 1.0]},
+		"lights/bonus": {"name": "Searchlights: bonus", "values": [1.2, 2.5, 3.5, 10, 15, 20], "format": "+×%s", "to": ["weapon", "lights/bonus", 1.0]},
+		"lights/angle": {"name": "Searchlights: angle", "values": [0, 0, 3, 6, 11, 15], "format": "+%s°", "to": ["weapon", "lights/angle", 1.0]},
+		"slowfield/duration": {"name": "Time field: duration", "values": [0, 0, 0, 4, 7, 10], "format": "+%s s", "to": ["weapon", "slowfield/duration", 1.0]},
+		"slowfield/slow": {"name": "Time field: slow", "values": [0, 0, 3, 8, 11, 15], "format": "+%s%%", "to": ["weapon", "slowfield/slow", 0.01]},
+		"slowfield/cooldown": {"name": "Time field: cooldown", "values": [0, 0, 0, -4, -7, -10], "format": "%s s", "to": ["weapon", "slowfield/cooldown", 1.0]},
+		"reaper/damage": {"name": "Reaper wave: damage", "values": [8, 15, 25, 50, 100, 250], "format": "+×%s", "to": ["weapon", "reaper/damage", 1.0]},
+		"reaper/quantity": {"name": "Reaper wave: quantity", "values": [0, 0, 0, 1, 2, 3], "format": "+%s", "to": ["weapon", "reaper/quantity", 1.0]},
+		"reaper/cooldown": {"name": "Reaper wave: cooldown", "values": [0, 0, 0, -6, -10, -13], "format": "%s s", "to": ["weapon", "reaper/cooldown", 1.0]},
+		"seekers/damage": {"name": "Seekers: damage", "values": [8, 15, 25, 50, 100, 250], "format": "+×%s", "to": ["weapon", "seekers/damage", 1.0]},
+		"seekers/quantity": {"name": "Seekers: quantity", "values": [0, 0, 1, 2, 4, 5], "format": "+%s", "to": ["weapon", "seekers/quantity", 1.0]},
+		"seekers/cooldown": {"name": "Seekers: cooldown", "values": [0, 0, 0, -2, -4, -6], "format": "%s s", "to": ["weapon", "seekers/cooldown", 1.0]},
+		"mines/damage": {"name": "Spark mines: damage", "values": [8, 15, 25, 50, 100, 250], "format": "+×%s", "to": ["weapon", "mines/damage", 1.0]},
+		"mines/quantity": {"name": "Spark mines: quantity", "values": [0, 0, 0, 1, 2, 3], "format": "+%s", "to": ["weapon", "mines/quantity", 1.0]},
+		"mines/cooldown": {"name": "Spark mines: cooldown", "values": [0, 0, -5, -8, -10, -13], "format": "%s s", "to": ["weapon", "mines/cooldown", 1.0]},
+		"mire/damage": {"name": "Mire: damage", "values": [8, 15, 25, 50, 100, 250], "format": "+×%s", "to": ["weapon", "mire/damage", 1.0]},
+		"mire/duration": {"name": "Mire: duration", "values": [0, 0, 0, 2, 5, 10], "format": "+%s s", "to": ["weapon", "mire/duration", 1.0]},
+		"mire/cooldown": {"name": "Mire: cooldown", "values": [0, -2, -4, -6, -8, -10], "format": "%s s", "to": ["weapon", "mire/cooldown", 1.0]},
+		"arc/damage": {"name": "Storm arc: damage", "values": [8, 15, 25, 50, 100, 250], "format": "+×%s", "to": ["weapon", "arc/damage", 1.0]},
+		"arc/quantity": {"name": "Storm arc: quantity", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["weapon", "arc/quantity", 1.0]},
+		"arc/chance": {"name": "Storm arc: chance", "values": [2, 4, 6, 9, 12, 15], "format": "+%s%%", "to": ["weapon", "arc/chance", 0.01]},
+	},
+}
 # The Lab: research costs coins and takes real time, even with the game closed.
 # Each level adds "step": a share on top of the upgrade with the same id (0.02
 # is ×1.02), dollars for start_cash, and so on. "first" is the coins and
 # seconds for level 1; later levels are in the tables below. "needs_wave" opens
-# it at that milestone on tier 1. The numbers are from Ciaran's screenshots
+# it at that milestone on tier 1, or on "needs_tier". The numbers are from Ciaran's screenshots
 # (with his Lab speed and discount taken off) and looked up; what's estimated
 # is in docs/TOWER_DESIGN.md.
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
-const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility"}
+const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "perks": "Perks", "modules": "Module"}
 const TOWER_LABS := {
 	"start_cash": {"group": "main", "name": "Starting cash", "step": 5.0, "max": 99, "format": "cash", "curve": "main", "first": [30, 15], "tip": "Every run starts with more cash."},
 	"lab_discount": {"group": "main", "name": "Lab coin discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "tip": "All research costs fewer coins."},
 	"lab_speed": {"group": "main", "name": "Lab speed", "step": 0.02, "max": 99, "format": "times", "curve": "lab", "first": [40, 20], "needs_wave": 150, "tip": "New research finishes sooner."},
+	"attack_discount": {"group": "main", "name": "Attack discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 40, "needs_tier": 2, "tip": "Attack upgrades cost fewer coins in the Workshop."},
+	"defence_discount": {"group": "main", "name": "Defence discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 50, "needs_tier": 2, "tip": "Defence upgrades cost fewer coins in the Workshop."},
+	"utility_discount": {"group": "main", "name": "Utility discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 60, "needs_tier": 2, "tip": "Utility upgrades cost fewer coins in the Workshop."},
+	"orb_speed": {"group": "attack", "name": "Orb speed", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "needs_wave": 80, "needs_tier": 3, "tip": "The Extra orb card's orb circles faster."},
 	"round_stats": {"group": "main", "name": "More round stats", "step": 1.0, "max": 1, "format": "unlock", "curve": "round_stats", "first": [250000, 43200], "needs_wave": 250, "tip": "Shows more about each run when it ends, and keeps a history of your last 20."},
-	"presets": {"group": "main", "name": "Card presets", "step": 1.0, "max": 1, "format": "unlock", "curve": "presets", "first": [350000, 49964], "needs_wave": 400, "tip": "Keeps 3 sets of equipped cards to switch between."},
+	"presets": {"group": "main", "name": "Card presets", "step": 1.0, "max": 1, "format": "unlock", "curve": "presets", "first": [350000, 49964], "needs_wave": 400, "tip": "Keeps 2 sets of modules and 5 sets of equipped cards to switch between."},
 	"damage": {"group": "attack", "name": "Damage", "step": 0.02, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More damage from every bolt."},
 	"attack_speed": {"group": "attack", "name": "Attack speed", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Shots come faster."},
 	"crit_factor": {"group": "attack", "name": "Critical factor", "step": 0.03, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Critical shots hit harder."},
@@ -290,6 +590,39 @@ const TOWER_LABS := {
 	"wave_cash": {"group": "utility", "name": "Cash / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More cash for each wave you survive."},
 	"coin_bonus": {"group": "utility", "name": "Coin bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "You earn more coins."},
 	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More coins for each wave you survive."},
+	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
+	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
+	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
+	"first_perk": {"group": "perks", "name": "First perk choice", "step": 1.0, "max": 3, "format": "count", "curve": "first_perk", "first": [1000000000, 399960], "needs_lab": "unlock_perks", "needs_wave": 250, "needs_tier": 2, "tip": "You choose the perk that heads your first offer. More levels do the same for the second and third."},
+	"improve_trades": {"group": "perks", "name": "Improve trade-off perks", "step": 0.01, "max": 10, "format": "percent", "curve": "improve_trades", "first": [600000000, 89940], "needs_lab": "unlock_perks", "needs_wave": 400, "needs_tier": 2, "tip": "Makes the good half of trade-off perks better."},
+	"auto_perk": {"group": "perks", "name": "Auto pick perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "auto_perk", "first": [100000000, 429960], "needs_lab": "unlock_perks", "needs_wave": 50, "needs_tier": 4, "tip": "Perks can be picked for you."},
+	"perk_options": {"group": "perks", "name": "Perk option quantity", "step": 1.0, "max": 2, "format": "count", "curve": "perk_options", "first": [200000000, 429960], "needs_lab": "unlock_perks", "needs_wave": 80, "needs_tier": 4, "tip": "One more perk to choose from each time."},
+	"ban_perks": {"group": "perks", "name": "Ban perks", "step": 1.0, "max": 9, "format": "count", "curve": "ban_perks", "first": [10000000, 199980], "needs_lab": "unlock_perks", "needs_wave": 40, "needs_tier": 5, "tip": "Pick perks that will never be offered."},
+	"perk_ranking": {"group": "perks", "name": "Auto pick ranking", "step": 1.0, "max": 32, "format": "count", "curve": "perk_ranking", "first": [100000, 171960], "needs_lab": "auto_perk", "needs_wave": 10, "needs_tier": 6, "tip": "Put more perks in order for Auto pick to choose by."},
+	"drop_common": {"group": "modules", "name": "Common module drops", "step": 0.001, "max": 10, "format": "percent", "curve": "drop_common", "first": [6570000, 71400], "needs_wave": 70, "needs_tier": 4, "tip": "Overlords drop common modules more often."},
+	"reroll_shards": {"group": "modules", "name": "Reroll shards", "step": 1.0, "max": 100, "format": "count", "curve": "reroll_shards", "first": [58700, 2000], "needs_wave": 70, "needs_tier": 4, "tip": "More reroll shards each time an Overlord drops them."},
+	"mission_shards": {"group": "modules", "name": "Daily mission shards", "step": 1.0, "max": 50, "format": "count", "curve": "mission_shards", "first": [1200000, 120095], "needs_wave": 70, "needs_tier": 4, "tip": "More module shards from every daily mission."},
+	"unmerge": {"group": "modules", "name": "Unmerge modules", "step": 1.0, "max": 1, "format": "unlock", "curve": "unmerge", "first": [10000000, 172800], "needs_wave": 20, "needs_tier": 8, "tip": "Undo a merge for 20 gems."},
+	"module_shards": {"group": "modules", "name": "Module shard cost", "step": 0.01, "max": 30, "format": "percent", "curve": "module_shards", "first": [6750000, 27200], "needs_wave": 40, "needs_tier": 10, "tip": "Slot levels take fewer shards."},
+	"module_coins": {"group": "modules", "name": "Module coin cost", "step": 0.01, "max": 30, "format": "percent", "curve": "module_coins", "first": [6760000, 27200], "needs_wave": 40, "needs_tier": 10, "tip": "Slot levels take fewer coins."},
+	"drop_rare": {"group": "modules", "name": "Rare module drops", "step": 0.001, "max": 10, "format": "percent", "curve": "drop_rare", "first": [1120000000, 132000], "needs_wave": 40, "needs_tier": 10, "tip": "Overlords drop rare modules more often."},
+	"ban_cannon": {"group": "modules", "name": "Cannon effect bans", "step": 1.0, "max": 4, "format": "count", "curve": "ban_cannon", "first": [1000000000000, 4160000], "needs_wave": 40, "needs_tier": 10, "tip": "Pick sub-effects that Cannon modules never get from a reroll."},
+	"ban_armour": {"group": "modules", "name": "Armour effect bans", "step": 1.0, "max": 4, "format": "count", "curve": "ban_armour", "first": [1000000000000, 4160000], "needs_wave": 40, "needs_tier": 10, "tip": "Pick sub-effects that Armour modules never get from a reroll."},
+	"ban_generator": {"group": "modules", "name": "Generator effect bans", "step": 1.0, "max": 3, "format": "count", "curve": "ban_generator", "first": [10000000000000, 6240000], "needs_wave": 40, "needs_tier": 10, "tip": "Pick sub-effects that Generator modules never get from a reroll."},
+	"ban_core": {"group": "modules", "name": "Core effect bans", "step": 1.0, "max": 7, "format": "count", "curve": "ban_core", "first": [1000000000000, 2410000], "needs_wave": 40, "needs_tier": 10, "tip": "Pick sub-effects that Core modules never get from a reroll."},
+	"shatter": {"group": "modules", "name": "Shatter shards", "step": 0.2, "max": 5, "format": "percent", "curve": "shatter", "first": [10000000000000, 12319776], "needs_wave": 40, "needs_tier": 16, "tip": "More shards from shattering modules."},
+	"assist_main_cannon": {"group": "modules", "name": "Cannon assist bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "assist", "first": [250000000000000000, 932400], "needs_wave": 50, "needs_tier": 19, "tip": "The assist slot gives more of its main effect."},
+	"assist_sub_cannon": {"group": "modules", "name": "Cannon assist sub-effects", "step": 0.01, "max": 30, "format": "percent", "curve": "assist", "first": [250000000000000000, 932400], "needs_wave": 50, "needs_tier": 19, "tip": "The assist slot gives more of its sub-effects."},
+	"primary_cannon": {"group": "modules", "name": "Cannon main bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "primary", "first": [1000000000000000000, 672000], "needs_wave": 500, "needs_tier": 23, "tip": "More from the main effect of the module in the main slot."},
+	"assist_main_armour": {"group": "modules", "name": "Armour assist bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "assist", "first": [250000000000000000, 932400], "needs_wave": 50, "needs_tier": 19, "tip": "The assist slot gives more of its main effect."},
+	"assist_sub_armour": {"group": "modules", "name": "Armour assist sub-effects", "step": 0.01, "max": 30, "format": "percent", "curve": "assist", "first": [250000000000000000, 932400], "needs_wave": 50, "needs_tier": 19, "tip": "The assist slot gives more of its sub-effects."},
+	"primary_armour": {"group": "modules", "name": "Armour main bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "primary", "first": [1000000000000000000, 672000], "needs_wave": 500, "needs_tier": 23, "tip": "More from the main effect of the module in the main slot."},
+	"assist_main_generator": {"group": "modules", "name": "Generator assist bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "assist", "first": [250000000000000000, 932400], "needs_wave": 50, "needs_tier": 19, "tip": "The assist slot gives more of its main effect."},
+	"assist_sub_generator": {"group": "modules", "name": "Generator assist sub-effects", "step": 0.01, "max": 30, "format": "percent", "curve": "assist", "first": [250000000000000000, 932400], "needs_wave": 50, "needs_tier": 19, "tip": "The assist slot gives more of its sub-effects."},
+	"primary_generator": {"group": "modules", "name": "Generator main bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "primary", "first": [1000000000000000000, 672000], "needs_wave": 500, "needs_tier": 23, "tip": "More from the main effect of the module in the main slot."},
+	"assist_main_core": {"group": "modules", "name": "Core assist bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "assist", "first": [250000000000000000, 932400], "needs_wave": 50, "needs_tier": 19, "tip": "The assist slot gives more of its main effect."},
+	"assist_sub_core": {"group": "modules", "name": "Core assist sub-effects", "step": 0.01, "max": 30, "format": "percent", "curve": "assist", "first": [250000000000000000, 932400], "needs_wave": 50, "needs_tier": 19, "tip": "The assist slot gives more of its sub-effects."},
+	"primary_core": {"group": "modules", "name": "Core main bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "primary", "first": [1000000000000000000, 672000], "needs_wave": 500, "needs_tier": 23, "tip": "More from the main effect of the module in the main slot."},
 }
 # Coins and minutes for each level from level 2, by "curve", exactly as in
 # Ciaran's tables: "main" is Damage and "lab" is Lab speed.
@@ -330,6 +663,169 @@ const TOWER_LAB_TABLES := {
 			35504, 37101, 38741, 40424, 42151, 43922, 45738, 47599, 49505, 51458, 53456, 55501, 57593, 59732,
 			61919, 64154, 66438, 68770, 71152, 73583, 76064, 78595, 81177, 83810, 86494, 89230, 92018, 94858,
 			97751, 100698, 103697, 106751, 109858, 113020, 116237, 119509, 122836, 126219, 129659, 133154, 136707, 140316]},
+	"waves_required": {
+		"coins": [
+		220000, 940000, 5260000, 20980000, 63100000, 156220000, 336940000, 656260000, 1180000000, 2000000000, 3220000000, 4980000000, 7430000000, 10760000000,
+		15190000000, 20970000000, 28400000000, 37790000000, 49520000000, 64000000000, 81680000000, 103070000000, 128370000000, 159250000000, 195320000000, 237630000000,
+		286980000000, 344210000000, 410230000000, 486000000000, 572590000000, 671090000000, 782710000000, 908710000000, 1050000000000, 1210000000000, 1390000000000,
+		1580000000000, 1800000000000, 2050000000000, 2320000000000, 2610000000000, 2940000000000, 3300000000000, 3690000000000, 4120000000000, 4590000000000,
+		5100000000000, 5650000000000, 6250000000000, 6900000000000, 7600000000000, 8360000000000, 9180000000000, 10070000000000, 11010000000000, 12030000000000,
+		13130000000000, 14300000000000, 15550000000000, 16890000000000, 18320000000000, 19850000000000, 21470000000000, 23210000000000, 25050000000000, 27000000000000,
+		29080000000000, 31280000000000, 33610000000000, 36080000000000, 38700000000000, 41460000000000, 44380000000000, 47460000000000, 50710000000000, 54140000000000,
+		57740000000000, 61540000000000, 65540000000000, 69740000000000, 74150000000000, 78780000000000, 83640000000000, 88740000000000, 94090000000000, 99680000000000,
+		105550000000000, 111680000000000, 118100000000000, 124810000000000, 131820000000000, 139140000000000, 146780000000000, 154760000000000, 163070000000000,
+		171750000000000, 180780000000000, 190200000000000],
+		"minutes": [
+		301, 513, 754, 1049, 1426, 1917, 2558, 3389, 4451, 5789, 7450, 9483, 11941, 14878, 18349, 22414, 27132, 32566, 38780, 45839, 53813, 62767, 72776, 83910,
+		96245, 109857, 124821, 141218, 159128, 178632, 199814, 222757, 247549, 274276, 303027, 333891, 366961, 402329, 440088, 480333, 523161, 568669, 616955,
+		668121, 722265, 779492, 839903, 903604, 970700, 1041297, 1115503, 1193428, 1275181, 1360872, 1450614, 1544521, 1642705, 1745283, 1852370, 1964083, 2080541,
+		2201862, 2328167, 2459577, 2596213, 2738199, 2885640, 3038718, 3197500, 3362134, 3532746, 3709466, 3892423, 4081746, 4277520, 4480021, 4689237, 4905351,
+		5128497, 5358811, 5596430, 5841491, 6094132, 6354492, 6619351, 6898800, 7178971, 7475935, 7776960, 8086650, 8405010, 8732231, 9068460, 9413845, 9768535,
+		10132675, 10506419, 10889912, 11283313]},
+	"perk_bonus": {
+		"coins": [
+		280000, 1360000, 7840000, 31420000, 94600000, 234280000, 505360000, 984340000, 1770000000, 3000000000, 4830000000, 7470000000, 11140000000, 16140000000,
+		22780000000, 31460000000, 42600000000, 56690000000, 74290000000, 96000000000, 122530000000, 154610000000, 193090000000, 238880000000],
+		"minutes": [
+		334, 579, 854, 1182, 1592, 2117, 2792, 3656, 4751, 6122, 7816, 9883, 12374, 15344, 18849, 22947, 27699, 33166, 39413, 46506, 54512, 63500, 73542, 84710]},
+	"first_perk": {
+		"coins": [
+		1000000000000, 1000000000000000],
+		"minutes": [
+		28800, 115200]},
+	"improve_trades": {
+		"coins": [
+		700030000, 801180000, 910140000, 1050000000, 1250000000, 1600000000, 2200000000, 3230000000, 4920000000],
+		"minutes": [
+		2334, 3180, 4060, 5004, 6049, 7238, 8619, 10246, 12178]},
+	"perk_options": {
+		"coins": [
+		2000000000],
+		"minutes": [
+		14666]},
+	"ban_perks": {
+		"coins": [
+		100000000, 1000000000, 15000000000, 100000000000, 1000000000000, 100000000000000, 1000000000000000, 10000000000000000],
+		"minutes": [
+		6666, 13333, 29999, 60000, 120000, 240000, 480000, 960000]},
+	"perk_ranking": {
+		"coins": [
+		180000, 878820, 4460000, 15660000, 42280000, 95640000, 191020000, 348060000, 591040000, 949280000, 1460000000, 2160000000, 3090000000, 4310000000, 5880000000,
+		7870000000, 10330000000, 13360000000, 17040000000, 21470000000, 26740000000, 32960000000, 40260000000, 48760000000, 58600000000, 69910000000, 82840000000,
+		97580000000, 114270000000, 133100000000, 154260000000],
+		"minutes": [
+		3201, 3558, 3987, 4571, 5420, 6672, 8494, 11078, 14644, 19438, 25732, 33822, 44032, 56708, 72224, 90978, 113390, 139909, 171003, 207169, 248925, 296813,
+		351402, 413280, 483061, 561360, 648900, 746280, 854280, 973620, 1105020]},
+	"unlock_perks": {
+		"coins": [
+		],
+		"minutes": [
+		]},
+	"auto_perk": {
+		"coins": [
+		],
+		"minutes": [
+		]},
+	"drop_common": {
+		"coins": [
+		52600000, 177000000, 421000000, 821000000, 1420000000, 2250000000, 3360000000, 4790000000, 6570000000],
+		"minutes": [
+		2283, 3616, 5150, 6900, 8833, 10933, 13216, 15633, 18166]},
+	"reroll_shards": {
+		"coins": [
+		664000, 2740000, 7510000, 16400000, 31000000, 53200000, 84900000, 128000000, 185000000, 259000000, 351000000, 465000000, 602000000, 767000000, 961000000,
+		1190000000, 1450000000, 1750000000, 2100000000, 2490000000, 2930000000, 3420000000, 3970000000, 4580000000, 5260000000, 6000000000, 6810000000, 7700000000,
+		8670000000, 9730000000, 10900000000, 12100000000, 13400000000, 14900000000, 16400000000, 18100000000, 19800000000, 21700000000, 23700000000, 25900000000,
+		28200000000, 30600000000, 33100000000, 35900000000, 38700000000, 41800000000, 44900000000, 48300000000, 51800000000, 55600000000, 59500000000, 63600000000,
+		67900000000, 72400000000, 77100000000, 82000000000, 87200000000, 92500000000, 98100000000, 104000000000, 110000000000, 116000000000, 123000000000, 130000000000,
+		137000000000, 144000000000, 152000000000, 160000000000, 168000000000, 177000000000, 186000000000, 195000000000, 204000000000, 214000000000, 224000000000,
+		235000000000, 246000000000, 257000000000, 269000000000, 281000000000, 293000000000, 306000000000, 319000000000, 332000000000, 346000000000, 360000000000,
+		375000000000, 390000000000, 406000000000, 422000000000, 438000000000, 455000000000, 472000000000, 490000000000, 508000000000, 527000000000, 547000000000,
+		566000000000, 587000000000],
+		"minutes": [
+		63, 101, 144, 193, 246, 306, 370, 438, 510, 586, 666, 750, 838, 928, 1023, 1121, 1223, 1326, 1435, 1546, 1660, 1783, 1900, 2016, 2150, 2266, 2400, 2533,
+		2683, 2816, 2950, 3100, 3250, 3400, 3550, 3700, 3866, 4016, 4183, 4350, 4516, 4683, 4866, 5033, 5216, 5383, 5566, 5750, 5933, 6116, 6316, 6500, 6700,
+		6900, 7100, 7300, 7500, 7700, 7900, 8116, 8316, 8533, 8750, 8966, 9183, 9400, 9633, 9850, 10083, 10300, 10533, 10766, 11000, 11233, 11483, 11716, 11950,
+		12200, 12450, 12683, 12933, 13183, 13450, 13700, 13950, 14216, 14466, 14733, 15000, 15250, 15516, 15783, 16066, 16333, 16600, 16833, 17166, 17500, 17666]},
+	"mission_shards": {
+		"coins": [
+		10680000, 38390000, 95120000, 192300000, 364600000, 626300000, 1001000000, 1513000000, 2190000000, 2980000000, 3948000000, 5114000000, 6498000000, 8121000000,
+		10000000000, 12170000000, 14640000000, 17440000000, 20580000000, 23990000000, 27760000000, 31920000000, 36480000000, 41470000000, 46810000000, 52600000000,
+		58850000000, 65590000000, 72830000000, 80600000000, 88900000000, 97770000000, 107200000000, 117300000000, 127900000000, 139200000000, 151200000000, 163800000000,
+		177100000000, 191200000000, 205900000000, 221500000000, 237800000000, 254900000000, 272800000000, 291500000000, 311100000000, 331500000000, 352900000000],
+		"minutes": [
+		2059, 2116, 2174, 2232, 2321, 2410, 2499, 2589, 2678, 2842, 3006, 3170, 3335, 3499, 3663, 3827, 3991, 4155, 4320, 4576, 4832, 5088, 5345, 5601, 6087,
+		6572, 7058, 7543, 8029, 8515, 9000, 9486, 9971, 10457, 10942, 11428, 11913, 12399, 12885, 13370, 13856, 14341, 14827, 15312, 15798, 16284, 16769, 17255,
+		17740]},
+	"unmerge": {
+		"coins": [
+		],
+		"minutes": [
+		]},
+	"module_shards": {
+		"coins": [
+		108000000, 547000000, 1730000000, 4220000000, 8750000000, 16200000000, 27700000000, 44300000000, 67500000000, 98900000000, 140000000000, 193000000000,
+		259000000000, 342000000000, 442000000000, 564000000000, 709000000000, 880000000000, 1080000000000, 1310000000000, 1580000000000, 1890000000000, 2240000000000,
+		2640000000000, 3090000000000, 3590000000000, 4150000000000, 4780000000000, 5470000000000],
+		"minutes": [
+		868, 1375, 1966, 2633, 3366, 4166, 5033, 5966, 6933, 7983, 9066, 10216, 11400, 12633, 13933, 15266, 16633, 18000, 19500, 21000, 22666, 24166, 25833,
+		27500, 29166, 31000, 32666, 34500, 36500]},
+	"module_coins": {
+		"coins": [
+		108000000, 547000000, 1730000000, 4220000000, 8760000000, 16200000000, 27700000000, 44300000000, 67600000000, 98900000000, 140000000000, 193000000000,
+		260000000000, 342000000000, 443000000000, 564000000000, 709000000000, 880000000000, 1080000000000, 1310000000000, 1580000000000, 1890000000000, 2240000000000,
+		2640000000000, 3090000000000, 3590000000000, 4150000000000, 4780000000000, 5470000000000],
+		"minutes": [
+		868, 1375, 1966, 2633, 3366, 4166, 5033, 5966, 6933, 7983, 9066, 10216, 11400, 12633, 13933, 15266, 16633, 18000, 19500, 21000, 22666, 24166, 25833,
+		27500, 29166, 31000, 32666, 34500, 36500]},
+	"drop_rare": {
+		"coins": [
+		18000000000, 90900000000, 287000000000, 701000000000, 1450000000000, 2690000000000, 4600000000000, 7360000000000, 11200000000000],
+		"minutes": [
+		4200, 6650, 9516, 12733, 16300, 20166, 24333, 28833, 33500]},
+	"ban_cannon": {
+		"coins": [
+		50000000000000, 5000000000000000, 50000000000000000],
+		"minutes": [
+		132666, 210000, 300000]},
+	"ban_armour": {
+		"coins": [
+		50000000000000, 5000000000000000, 50000000000000000],
+		"minutes": [
+		132666, 210000, 300000]},
+	"ban_generator": {
+		"coins": [
+		500000000000000, 50000000000000000],
+		"minutes": [
+		198333, 315000]},
+	"ban_core": {
+		"coins": [
+		10000000000000, 50000000000000, 500000000000000, 5000000000000000, 50000000000000000, 500000000000000000],
+		"minutes": [
+		76833, 121833, 173333, 233333, 298333, 370000]},
+	"shatter": {
+		"coins": [
+		87000000000000, 229200000000000, 547400000000000, 1190000000000000],
+		"minutes": [
+		275327, 369302, 517449, 753494]},
+	"assist": {
+		"coins": [
+		500000000000000000, 750000000000000000, 1000000000000000000, 1250000000000000000, 1500000000000000000, 1750000000000000000, 2000000000000000000, 2250000000000000000,
+		2500000000000000000, 2750000000000000000, 3000000000000000000, 3250000000000000000, 3500000000000000000, 3750000000000000000, 4000000000000000000, 4250000000000000000,
+		4500000000000000000, 4750000000000000000, 5000000000000000000, 5250000000000000000, 5500000000000000000, 5750000000000000000, 6000000000000000000, 6250000000000000000,
+		6500000000000000000, 6750000000000000000, 7000000000000000000, 7250000000000000000, 7500000000000000000],
+		"minutes": [
+		31090, 46640, 62191, 77741, 93291, 108842, 124392, 139942, 155493, 171043, 186593, 202144, 217694, 233244, 248795, 264345, 279895, 295446, 310996, 326546,
+		342097, 357647, 373197, 388748, 404298, 419848, 435399, 450949, 466500]},
+	"primary": {
+		"coins": [
+		1270000000000000000, 1540000000000000000, 1810000000000000000, 2080000000000000000, 2350000000000000000, 2620000000000000000, 2890000000000000000, 3160000000000000000,
+		3430000000000000000, 3700000000000000000, 3970000000000000000, 4240000000000000000, 4510000000000000000, 4780000000000000000, 5050000000000000000, 5320000000000000000,
+		5590000000000000000, 5860000000000000000, 6130000000000000000, 6400000000000000000, 6670000000000000000, 6940000000000000000, 7210000000000000000, 7480000000000000000,
+		7750000000000000000, 8020000000000000000, 8290000000000000000, 8560000000000000000, 8830000000000000000],
+		"minutes": [
+		21333, 34000, 48500, 64833, 83000, 102833, 124166, 147000, 171666, 196666, 223333, 251666, 281666, 311666, 343333, 376666, 410000, 445000, 481666, 518333,
+		556666, 596666, 636666, 678333, 720000, 763333, 806666, 851666, 898333]},
 }
 const TOWER_RUSH := [[0.0, 1.0], [0.53, 5.0], [1.0, 7.5], [19.96, 136.0], [24.0, 163.0], [168.0, 1000.0], [720.0, 3550.0], [2160.0, 8000.0], [8640.0, 25000.0]] # [hours left, gems] to finish research now
 # The Store. Everything in it is free, and there are no payments. Contents are
@@ -340,6 +836,7 @@ const TOWER_STORE_KEY := "tower_store"
 const TOWER_DAILY_GEMS := 50 # once a day, from 00:00 on the player's clock
 const TOWER_STORE := {
 	"holiday": {"name": "Holiday bundle", "icon": "gift", "colour": Color("ffd84d"), "limit": 2, "stones": 375, "gems": 375},
+	"tickets": {"name": "Module tickets", "icon": "ticket", "colour": Color("ffb36b"), "limit": 1, "tickets": 10},
 	"starter": {"name": "Starter pack", "icon": "coin", "colour": Color("4fe3d0"), "limit": 1, "coins": 2.0, "gems": 150},
 	"epic": {"name": "Epic pack", "icon": "coin", "colour": Color("ff5fd2"), "limit": 1, "coins": 3.0, "gems": 750},
 	"bonus": {"name": "Bonus pack", "icon": "coin", "colour": Color("9fb4ff"), "limit": 1, "coins": 1.5},
@@ -355,7 +852,8 @@ const TOWER_MISSION_HOURS := 8
 const TOWER_MISSION_BATCH := 2
 const TOWER_MISSION_LIMIT := 8
 const TOWER_MISSION_GEMS := 3
-const TOWER_MISSION_COINS := [25, 100, 1000, 10000, 25000, 80000] # by the highest tier you've opened
+const TOWER_MISSION_COINS := [25, 100, 1000, 10000, 25000, 80000] # by the highest tier you've opened...
+const TOWER_MISSION_COINS_LATER := 2.5 # ...and this many times more for each tier after
 const TOWER_MISSIONS := {
 	"workshop": {"text": "Buy 1 Workshop upgrade", "count": "workshop", "target": 1, "icon": "workshop"},
 	"battle": {"text": "Buy 10 upgrades during runs", "count": "battle", "target": 10, "icon": "cash"},
@@ -384,7 +882,8 @@ const TOWER_BOXES := [
 ]
 const TOWER_HISTORY_KEY := "tower_history"
 const TOWER_HISTORY_LENGTH := 20
-const TOWER_PRESETS := 3
+const TOWER_PRESETS := 5
+const TOWER_PRESET_NAME := 12 # most letters in a set's name
 # Gems come from Overlords and milestones, never from real money. They buy
 # cards and card slots.
 const TOWER_GEMS_KEY := "tower_gems"
@@ -398,7 +897,7 @@ const TOWER_CARD_PACK := 10 # cards in the big pack, at the same price each
 # Extra orb and Critical chance are from Ciaran's screenshots; the others were
 # looked up (sources in docs/TOWER_DESIGN.md). "needs_wave" and "needs_unlock"
 # keep a card out of the draw until then.
-const TOWER_CARD_SLOTS := [0, 50, 100, 200, 300, 400, 500, 600, 750, 1000] # gems for each card slot; the first is free
+const TOWER_CARD_SLOTS := [0, 50, 100, 200, 300, 400, 500, 600, 750, 1000, 1200, 1400, 1600, 1800, 2500, 3500, 4500, 5500, 6500, 7500, 8500, 10000] # gems for each card slot; the first is free
 const TOWER_CARD_COPIES := [1, 3, 8, 16, 28, 48, 80] # copies needed for levels 1 to 7
 const TOWER_CARD_OLD_COPIES := [1, 3, 6, 10, 15] # what older saves needed, so their cards keep their levels
 const TOWER_CARD_RARITIES := {
@@ -416,57 +915,95 @@ const TOWER_CARDS := {
 	"treasure_map": {"name": "Coins", "icon": "coin", "rarity": "common", "changes": ["coin_bonus"], "how": "times", "values": [1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45], "tip": "Multiplies all the coins you earn."},
 	"cold_ring": {"name": "Slow aura", "icon": "cold", "rarity": "common", "changes": [], "how": "percent", "values": [0.13, 0.16, 0.19, 0.22, 0.25, 0.28, 0.31], "tip": "Enemies inside the tower's range move this much slower."},
 	"weak_spots": {"name": "Critical chance", "icon": "burst", "rarity": "common", "changes": ["crit_chance"], "how": "plus", "values": [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11], "tip": "Adds to Critical chance."},
-	"enemy_balance": {"name": "Enemy balance", "icon": "balance", "rarity": "common", "changes": [], "how": "times", "values": [1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9], "tip": "More enemies in every wave, and more cash from each."},
+	"enemy_balance": {"name": "Enemy balance", "locked": true, "icon": "balance", "rarity": "common", "changes": [], "how": "times", "values": [1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9], "tip": "Each Drifter has an 80% chance to bring another, and enemies drop this much more cash."},
 	"extra_defence": {"name": "Extra defence", "icon": "shield", "rarity": "common", "changes": ["defence"], "how": "plus", "values": [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11], "tip": "Adds to Defence %."},
 	"fortress": {"name": "Fortress", "icon": "keep", "rarity": "common", "changes": ["defence_flat"], "how": "times", "values": [1.3, 1.45, 1.6, 1.75, 1.9, 2.05, 2.2], "tip": "Multiplies Defence absolute."},
 	"free_upgrades": {"name": "Free upgrades", "icon": "up", "rarity": "rare", "changes": ["free_attack", "free_defence", "free_utility"], "how": "plus", "values": [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1], "tip": "Adds to all three Free upgrade chances."},
-	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords or rare enemies."},
-	"plasma_cannon": {"name": "Plasma cannon", "icon": "cannon", "rarity": "rare", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "One big shot at each Overlord in range takes off this share of its full health."},
-	"critical_coin": {"name": "Critical coin", "icon": "critcoin", "rarity": "rare", "changes": [], "how": "percent", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Chance of extra coins from an enemy finished by a critical hit."},
-	"wave_skip": {"name": "Wave skip", "icon": "skip", "rarity": "rare", "changes": [], "how": "percent", "values": [0.09, 0.1, 0.11, 0.13, 0.15, 0.17, 0.19], "tip": "Chance after a wave to skip the next one and still be paid 1.1 times the last one's cash and coins. Overlord waves aren't skipped."},
-	"intro_sprint": {"name": "Intro sprint", "icon": "sprint", "rarity": "rare", "changes": [], "how": "wave", "values": [20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0], "tip": "Jumps ahead 10 waves at a time up to this wave. No coins or Overlords on the way, so it suits a strong tower."},
+	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
+	"plasma_cannon": {"name": "Plasma cannon", "locked": true, "icon": "cannon", "rarity": "rare", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "One big shot at each Overlord, just before it comes into range, takes off this share of its full health."},
+	"critical_coin": {"name": "Critical coin", "icon": "critcoin", "rarity": "rare", "changes": [], "how": "percent", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "This share of Drifters carry 1 extra coin."},
+	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_weapon": "mines", "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Spark mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
+	"wave_skip": {"name": "Wave skip", "icon": "skip", "rarity": "rare", "changes": [], "how": "percent", "values": [0.09, 0.1, 0.11, 0.13, 0.15, 0.17, 0.19], "tip": "Chance after a wave to skip the next one. You're paid for it, plus 1.1 times what the last one earned, and it can happen again straight away. Overlord waves aren't skipped."},
+	"intro_sprint": {"name": "Intro sprint", "locked": true, "icon": "sprint", "rarity": "rare", "changes": [], "how": "wave", "values": [20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0], "tip": "Jumps ahead 10 waves at a time, up to this wave or your best on this tier. Every wave on the way has an Overlord and pays no coins."},
 	"package_chance": {"name": "Recovery package", "icon": "parcel", "rarity": "rare", "changes": ["package_chance"], "how": "plus", "needs_unlock": "recovery", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Adds to Package chance."},
-	"death_ray": {"name": "Death ray", "icon": "ray", "rarity": "epic", "changes": [], "how": "seconds", "needs_wave": 250, "values": [2.3, 2.7, 3.1, 3.5, 3.9, 4.4, 4.9], "tip": "Every minute, a beam sweeps a quarter circle for this long. It destroys anything it touches except Overlords."},
-	"energy_net": {"name": "Energy net", "icon": "net", "rarity": "epic", "changes": [], "how": "seconds", "values": [2.5, 2.8, 3.1, 3.4, 3.7, 4.0, 4.3], "tip": "Holds each Overlord still for this long when it comes into range."},
-	"super_tower": {"name": "Super tower", "icon": "tower", "rarity": "epic", "changes": [], "how": "times", "values": [2.5, 2.9, 3.3, 3.7, 4.1, 4.5, 5.0], "tip": "Multiplies Damage for 15 seconds, then rests for 30."},
-	"second_wind": {"name": "Second wind", "icon": "wind", "rarity": "epic", "changes": [], "how": "seconds", "values": [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0], "tip": "Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long."},
-	"demon_mode": {"name": "Demon mode", "icon": "demon", "rarity": "epic", "changes": [], "how": "seconds", "values": [180.0, 200.0, 220.0, 240.0, 260.0, 280.0, 300.0], "tip": "Once a run, press its button (or F): the tower can't be hurt and does 3 times the damage for this long."},
-	"energy_shield": {"name": "Energy shield", "icon": "bubble", "rarity": "epic", "changes": [], "how": "minutes", "values": [20.0, 18.0, 16.0, 14.0, 12.0, 10.0, 8.0], "tip": "Blocks one hit completely, then takes this long to recharge."},
-	"wave_accelerator": {"name": "Wave accelerator", "icon": "fast", "rarity": "epic", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "Shortens the breather between waves by this much."},
+	"death_ray": {"name": "Death ray", "icon": "ray", "rarity": "epic", "changes": [], "how": "seconds", "needs_wave": 250, "values": [2.3, 2.7, 3.1, 3.5, 3.9, 4.4, 4.9], "tip": "Every 11 seconds, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
+	"energy_net": {"name": "Energy net", "locked": true, "icon": "net", "rarity": "epic", "changes": [], "how": "seconds", "values": [2.5, 2.8, 3.1, 3.4, 3.7, 4.0, 4.3], "tip": "Holds each Overlord still for this long when it comes into range."},
+	"super_tower": {"name": "Super tower", "locked": true, "icon": "tower", "rarity": "epic", "changes": [], "how": "times", "values": [2.5, 2.9, 3.3, 3.7, 4.1, 4.5, 5.0], "tip": "Multiplies Damage for 15 seconds, after every 30 seconds of rest."},
+	"second_wind": {"name": "Second wind", "locked": true, "icon": "wind", "rarity": "epic", "changes": [], "how": "seconds", "values": [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0], "tip": "Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long."},
+	"demon_mode": {"name": "Demon mode", "locked": true, "icon": "demon", "rarity": "epic", "changes": [], "how": "seconds", "values": [180.0, 200.0, 220.0, 240.0, 260.0, 280.0, 300.0], "tip": "Once a run, press its button (or F): the tower can't be hurt and its bolts do 300 times the damage for this long. Not during Intro sprint."},
+	"energy_shield": {"name": "Energy shield", "locked": true, "icon": "bubble", "rarity": "epic", "changes": [], "how": "minutes", "values": [20.0, 18.0, 16.0, 14.0, 12.0, 10.0, 8.0], "tip": "Blocks one hit completely, then takes this long to recharge."},
+	"wave_accelerator": {"name": "Wave accelerator", "locked": true, "icon": "fast", "rarity": "epic", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "Shortens the breather between waves by this much."},
 	"berserker": {"name": "Berserker", "icon": "rage", "rarity": "epic", "changes": [], "how": "percent1", "values": [0.008, 0.009, 0.01, 0.011, 0.012, 0.013, 0.014], "tip": "This share of all the damage the tower has taken this run is added to its own, up to 8 times its Damage."},
-	"nuke": {"name": "Nuke", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords."},
+	"ultimate_crit": {"name": "Ultimate crit", "icon": "critcoin", "rarity": "epic", "changes": [], "how": "percent2", "values": [0.01, 0.0133, 0.0166, 0.02, 0.0233, 0.0266, 0.03], "tip": "Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire."},
+	"area_of_effect": {"name": "Area of effect", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.25], "tip": "More damage from Seekers, Spark mines and Mire."},
+	"nuke": {"name": "Nuke", "locked": true, "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint."},
 }
 const TOWER_ORB_REACH := 105.0 # pixels from the tower to the orb; its speed is in radians a second
 const TOWER_ORB_SIZE := 11.0
 const TOWER_SKIP_PAY := 1.1 # share of the last wave's cash and coins paid for a skipped one
 const TOWER_SPRINT_JUMP := 10
-const TOWER_RAY_WAIT := 60.0 # seconds between Death rays
+const TOWER_RAY_WAIT := 11.0 # seconds between Death rays
 const TOWER_RAY_WIDTH := 7.0
 const TOWER_SUPER_TIME := 15.0
 const TOWER_SUPER_REST := 30.0
 const TOWER_REVIVE_HEALTH := 0.5 # of full health, from Second wind
-const TOWER_DEMON_DAMAGE := 3.0
+const TOWER_DEMON_DAMAGE := 300.0
+const TOWER_NUKE_GUARD := 15.0 # seconds the tower can't be hurt after a Nuke
+const TOWER_BALANCE_CHANCE := 0.8 # Enemy balance: that a Drifter brings another
+const TOWER_PLASMA_REACH := 20.0 # pixels outside the range ring where Plasma cannon fires
 const TOWER_BERSERK_LIMIT := 8.0
-# Enemies. health, damage, speed and cash multiply the wave's numbers. "chance"
-# is the share of each wave's enemies, in percent, as [wave, value] points;
-# Drifters are whatever is left over. "mass" is how hard it is to push back.
-# "stop" is how far from the tower it stops to shoot (0 means it comes right
-# up), and "hit_time" the seconds between its hits if it isn't TOWER_HIT_TIME.
-# "rare" kinds are rolled for first; the other shares split what's left.
-# coin_chance is the chance of a permanent coin; "coins" is how many.
+const TOWER_BOSS_THORNS := 0.5 # share of Thorn damage that Overlords take
+# Enemies, from Ciaran's table and screenshots. health, damage and speed multiply
+# the wave's numbers; "cash" multiplies TOWER_ENEMY_CASH; "coins" is what each
+# one drops, before bonuses. "chance" is the share of each wave's enemies, in
+# percent, as [wave, value] points; Drifters are whatever is left over. "mass"
+# is how hard it is to push back. "stop" is how far from the tower it stops (0
+# means it comes right up), and "hit_time" the seconds between its hits if it
+# isn't TOWER_HIT_TIME. "group" is normal, boss, elite or fleet: each arrives
+# in its own way (tower_rules.gd, _begin_wave).
+const TOWER_ENEMY_CASH := 3.0
 const TOWER_ENEMIES := {
-	"drifter": {"name": "Drifter", "chance": [], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 10.0, "cash": 3.0, "coin_chance": 0.15, "coins": 5, "stop": 0.0},
-	"dart": {"name": "Dart", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0], [525, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 9.0, "cash": 3.0, "coin_chance": 0.2, "coins": 5, "stop": 0.0},
-	"brute": {"name": "Brute", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0], [525, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 9.0, "coin_chance": 0.5, "coins": 5, "stop": 0.0},
-	"spitter": {"name": "Spitter", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0], [525, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 6.0, "coin_chance": 0.3, "coins": 5, "stop": 120.0},
-	"leech": {"name": "Leech", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 22.5, "coin_chance": 1.0, "coins": 15, "stop": 0.0},
-	"splitter": {"name": "Splitter", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 22.5, "coin_chance": 1.0, "coins": 15, "stop": 0.0},
-	"lancer": {"name": "Lancer", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 22.5, "coin_chance": 1.0, "coins": 15, "stop": 140.0, "hit_time": 2.5},
-	"shard": {"name": "Shard", "chance": [], "health": 0.5, "damage": 0.5, "speed": 1.0, "mass": 1.05, "size": 8.0, "cash": 1.5, "coin_chance": 0.0, "coins": 0, "stop": 0.0},
-	"boss": {"name": "Overlord", "chance": [], "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 60.0, "coin_chance": 1.0, "coins": 50, "stop": 0.0},
+	"drifter": {"name": "Drifter", "group": "normal", "chance": [], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 10.0, "cash": 1.0, "coins": 1, "stop": 0.0},
+	"dart": {"name": "Dart", "group": "normal", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0], [525, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "fast": true, "mass": 1.05, "size": 9.0, "cash": 1.5, "coins": 2, "stop": 0.0},
+	"brute": {"name": "Brute", "group": "normal", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0], [525, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 3.0, "coins": 4, "stop": 0.0},
+	"spitter": {"name": "Spitter", "group": "normal", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0], [525, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 1.5, "coins": 2, "stop": 120.0},
+	"bulwark": {"name": "Bulwark", "group": "normal", "chance": [[79, 0.0], [80, 1.0], [500, 4.0]], "from_tier": 2, "health": 0.6, "damage": 1.0, "speed": 0.4, "mass": 5.1, "size": 13.0, "cash": 1.5, "coins": 3, "stop": 0.0},
+	"leech": {"name": "Leech", "group": "elite", "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 3.0, "coins": 4, "stop": 110.0},
+	"splitter": {"name": "Splitter", "group": "elite", "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 3.0, "coins": 4, "stop": 0.0},
+	"lancer": {"name": "Lancer", "group": "elite", "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 3.0, "coins": 4, "stop": 140.0, "hit_time": 30.0},
+	"shard": {"name": "Shard", "group": "elite", "health": 1.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 14.0, "cash": 0.0, "coins": 0, "stop": 0.0},
+	"gremlin": {"name": "Gremlin", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 1.0, "fast": true, "mass": 200.0, "size": 18.0, "cash": 3.0, "coins": 4, "stop": 0.0, "hit_time": 2.0, "escort": "dart"},
+	"herald": {"name": "Herald", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 0.2, "mass": 200.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 5.0, "escort": "brute"},
+	"dynamo": {"name": "Dynamo", "group": "fleet", "health": 20.0, "damage": 1.0, "speed": 0.2, "mass": 200.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 4.0, "escort": "spitter"},
+	"boss": {"name": "Overlord", "group": "boss", "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 5.0, "coins": 5, "stop": 0.0},
 }
-const TOWER_LEECH_HEAL := 0.15 # share of its full health a Leech gets back with each hit
-const TOWER_SPLITTER_SHARDS := 3 # Shards a Splitter breaks into
+# Bulwarks: at most one a wave, then a rest of this many waves, by tier.
+const TOWER_BULWARK_REST := [[1, 10], [4, 9], [7, 8], [10, 7]]
+const TOWER_BULWARK_REACH := 80.0 # pixels its field covers...
+const TOWER_BULWARK_BLOCK := 0.4 # ...and the share of damage it takes away
+# Elites: chance in percent of one in a wave, from each wave on, shared equally
+# by the three kinds; then the same for a second. Waves are for tier 1; each
+# tier brings them 10% sooner.
+const TOWER_ELITES := [[500, 1], [1000, 4], [1500, 9], [2000, 16], [3000, 25], [4000, 36], [5000, 49], [6000, 64], [7000, 81], [8000, 100]]
+const TOWER_SECOND_ELITES := [[8000, 1], [9000, 4], [10000, 9], [11000, 16], [12000, 25], [13000, 36], [14000, 49], [15000, 64], [16000, 81], [17000, 100]]
+const TOWER_ELITE_TIER := 0.9
+const TOWER_LEECH_DRAIN := 0.02 # share of the tower's full health a Leech takes each second
+const TOWER_SPLITTER_SPLITS := 4 # times a Splitter and its Shards break in two. The Shards have 1, 1/4, 1/9 and 1/16 of a Drifter's health
+# Fleets: one of the three kinds with some escorts.
+const TOWER_FLEET_WAVE := 15000 # the first on tier 1...
+const TOWER_FLEET_SOONER := 250 # ...this much sooner on each tier...
+const TOWER_FLEET_EVERY := 100 # ...and then this often
+const TOWER_FLEET_ESCORTS := [10, 15]
+const TOWER_FLEET_THORNS := 0.15 # share of Thorn damage they take, and it's of the health they have left
+const TOWER_HERALD_REACH := 130.0
+const TOWER_HERALD_BOOST := 1.15 # times the health with each pulse...
+const TOWER_HERALD_PULSES := 8 # ...up to this many
+const TOWER_DYNAMO_GROWTH := 1.4 # each hit is this many times the last
+# Most of each on screen at once. TOWER_ENEMY_LIMIT is for the normal ones.
+const TOWER_BOSS_LIMIT := 10
+const TOWER_ELITE_LIMIT := 20
+const TOWER_ELITE_KIND_LIMIT := 8
+const TOWER_BULWARK_LIMIT := 10
 const TOWER_TABS := {"attack": "Attack", "defence": "Defence", "utility": "Utility"}
 # Upgrades. Value = base + step x level, or a curve in TOWER_VALUES below.
 # "cost" is cash in a run, growing by "growth" with each level bought. Workshop
@@ -483,7 +1020,7 @@ const TOWER_UPGRADES := {
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
 	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
 	"defence_flat": {"tab": "defence", "name": "Defence absolute", "max": 5000, "cost": 10.0, "growth": 1.11, "format": "number", "tip": "Taken off every hit, after Defence %. Stops small hits completely."},
-	"thorns": {"tab": "defence", "name": "Thorn damage", "base": 0.0, "step": 0.01, "max": 99, "cost": 20.0, "growth": 1.14, "format": "percent", "tip": "An enemy that touches the tower loses this share of its full health with each hit it lands."},
+	"thorns": {"tab": "defence", "name": "Thorn damage", "base": 0.0, "step": 0.01, "max": 99, "cost": 20.0, "growth": 1.14, "format": "percent", "tip": "An enemy loses this share of its full health with each hit it lands on the tower, from close up or far away. Overlords lose half as much."},
 	"life_steal": {"tab": "defence", "name": "Life steal", "unlock": "life_steal", "max": 80, "cost": 12.0, "growth": 1.072, "format": "percent", "tip": "Share of the damage you deal that repairs the tower."},
 	"knockback": {"tab": "defence", "name": "Knockback", "base": 0.0, "step": 0.01, "unlock": "knockback", "max": 80, "cost": 20.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy back. Heavy enemies barely move."},
 	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop."},
@@ -562,15 +1099,137 @@ const TOWER_STONES_KEY := "tower_stones"
 const TOWER_UNLOCKS_KEY := "tower_unlocks"
 const TOWER_ULTIMATES_KEY := "tower_ultimates"
 const TOWER_STONE_WAVES := 50 # the Overlord on every 50th wave drops stones: one for each tier
+# Ultimate weapons, from Ciaran's list, with our own names. "values" are for
+# level 0 upwards and "stones" what each next level costs. They were looked up;
+# what's estimated is in docs/TOWER_DESIGN.md.
+const TOWER_WEAPON_PRICES := [5, 50, 150, 300, 800, 1250, 1750, 2400, 3000, 3650] # stones, by how many you have
+const TOWER_WEAPON_CHOICES := 3 # offered at a time
+const TOWER_WEAPON_TOGGLES := 40 # times they can be turned on or off in a run
 const TOWER_ULTIMATES := {
-	"aegis": {"name": "Aegis", "stones": 10, "time": 20.0,
-		"tip": "A shell goes up for 20 seconds when something hits the tower, then recharges.",
-		"parts": {
-			"block": {"name": "Block", "base": 0.31, "step": 0.02, "max": 20, "stones": 30, "rise": 5, "format": "percent", "tip": "Share of every hit the shell stops, before Defence."},
-			"amplify": {"name": "Amplification", "base": 0.01, "step": 0.05, "max": 20, "stones": 30, "rise": 5, "format": "percent", "tip": "Extra damage from the tower's bolts while the shell is up."},
-			"cooldown": {"name": "Cooldown", "base": 300.0, "step": -10.0, "max": 20, "stones": 20, "rise": 5, "format": "time", "tip": "How long the shell takes to recharge, in game time."},
-		}},
+	"arc": {"name": "Storm arc", "icon": "arc", "tip": "A bolt that hits can set off lightning, which leaps to the nearest enemies.", "parts": {
+		"damage": {"name": "Damage", "format": "times", "tip": "Each strike does this many times the tower's damage.",
+			"values": [2, 3, 5, 9, 14, 22, 32, 46, 63, 85, 113, 148, 191, 244, 309, 387, 482, 596, 733, 898, 1094, 1328, 1607, 1937, 2329, 2794, 3342, 3990, 4755, 5655, 6715, 7961],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 434, 525, 636, 767, 923, 1109, 1295, 1521, 1787, 2103, 2469]},
+		"quantity": {"name": "Strikes", "format": "count", "tip": "How many enemies the lightning strikes.",
+			"values": [1, 2, 3, 4, 5],
+			"stones": [30, 75, 150, 400]},
+		"chance": {"name": "Chance", "format": "percent", "tip": "Chance with each bolt that hits.",
+			"values": [0.05, 0.065, 0.08, 0.095, 0.11, 0.125, 0.14, 0.155, 0.17, 0.185, 0.2, 0.215, 0.23, 0.245, 0.26, 0.275],
+			"stones": [8, 26, 44, 62, 80, 98, 116, 134, 152, 170, 188, 206, 224, 242, 260]},
+	}},
+	"seekers": {"name": "Seekers", "icon": "seeker", "tip": "Launches missiles that chase enemies and blow up.", "parts": {
+		"damage": {"name": "Damage", "format": "times", "tip": "Each blast does this many times the tower's damage.",
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+		"quantity": {"name": "Missiles", "format": "count", "tip": "Missiles in each launch.",
+			"values": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+			"stones": [4, 12, 35, 70, 120, 180, 275, 350, 420, 500, 600, 750, 950, 1200, 1500]},
+		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between launches.",
+			"values": [180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20],
+			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 750]},
+	}},
+	"reaper": {"name": "Reaper wave", "icon": "wave", "tip": "Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies drop half as many coins again.", "parts": {
+		"damage": {"name": "Damage", "format": "times", "tip": "The last wave holds this many times the tower's damage, shared by everything it hits.",
+			"values": [2, 3, 5, 9, 14, 22, 32, 46, 63, 85, 113, 148, 191, 244, 309, 387, 482, 596, 723, 877, 1064, 1290, 1569, 1916, 2356, 2919, 3637, 4544, 5678, 7078, 9119],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 254, 308, 374, 452, 558, 694, 880, 1126, 1432, 1813, 2269, 2800, 4081]},
+		"quantity": {"name": "Marking waves", "format": "count", "tip": "Marking waves before it, 4 seconds apart.",
+			"values": [1, 2, 3, 4, 5],
+			"stones": [200, 500, 850, 1400]},
+		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
+			"values": [300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
+			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 248, 264, 280, 346, 512, 680, 880, 1080, 1280, 1480]},
+	}},
+	"slowfield": {"name": "Time field", "icon": "clock", "tip": "Slows every enemy inside the tower's range.", "parts": {
+		"duration": {"name": "Duration", "format": "seconds", "tip": "How long the field lasts.",
+			"values": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40],
+			"stones": [5, 14, 23, 32, 41, 50, 59, 68, 77, 86, 95, 104, 113, 122, 131, 140, 149, 158, 167, 176, 185, 194, 203, 212, 221, 230, 239, 248, 257, 266, 275, 284, 293, 302, 311]},
+		"slow": {"name": "Slow", "format": "percent", "tip": "How much slower enemies move. Fleets are slowed half as much.",
+			"values": [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75],
+			"stones": [15, 25, 40, 60, 120, 150, 200, 300, 450, 650, 900]},
+		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
+			"values": [180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60],
+			"stones": [10, 31, 52, 73, 94, 115, 136, 157, 178, 199, 220, 241]},
+	}},
+	"mines": {"name": "Spark mines", "icon": "mine", "tip": "Lays mines close round the tower. They blow up when touched.", "parts": {
+		"damage": {"name": "Damage", "format": "times", "tip": "Each blast does this many times the tower's damage.",
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+		"quantity": {"name": "Mines", "format": "count", "tip": "Mines laid each time.",
+			"values": [3, 4, 5, 6],
+			"stones": [50, 125, 250]},
+		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
+			"values": [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
+			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232]},
+	}},
+	"goldrush": {"name": "Gold rush", "icon": "coin", "tip": "The tower turns gold, and every enemy it beats pays far more cash and coins.", "parts": {
+		"bonus": {"name": "Bonus", "format": "times", "tip": "Multiplies the cash and coins enemies drop.",
+			"values": [5, 5.8, 6.6, 7.4, 8.2, 9.0, 9.8, 10.6, 11.4, 12.2, 13.0, 13.8, 14.6, 15.4, 16.2, 17.0, 17.8, 18.6, 19.4, 20.2, 21.0],
+			"stones": [5, 13, 22, 32, 43, 55, 68, 82, 98, 116, 138, 162, 250, 350, 500, 700, 950, 1250, 1600, 2000]},
+		"duration": {"name": "Duration", "format": "seconds", "tip": "How long it lasts.",
+			"values": [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53],
+			"stones": [5, 14, 23, 32, 41, 50, 59, 68, 77, 87, 98, 110, 123, 137, 152, 168, 185, 203, 222, 242, 263, 285, 308, 332, 356, 380, 404, 428, 452, 476, 530, 614, 728, 872, 1046, 1250, 1484, 1748]},
+		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
+			"values": [300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100],
+			"stones": [10, 28, 46, 64, 82, 100, 118, 136, 154, 172, 190, 208, 226, 244, 262, 300, 368, 476, 644, 872]},
+	}},
+	"mire": {"name": "Mire", "icon": "mire", "tip": "A swamp round the tower hurts everything in it.", "parts": {
+		"damage": {"name": "Damage", "format": "times", "tip": "Each second it does this many times the tower's damage.",
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+		"duration": {"name": "Duration", "format": "seconds", "tip": "How long the swamp stays.",
+			"values": [30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100],
+			"stones": [10, 20, 35, 55, 100, 120, 150, 200, 260, 330, 410, 500, 600, 710]},
+		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
+			"values": [125, 120, 115, 110, 105, 100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50],
+			"stones": [8, 26, 44, 62, 80, 98, 116, 134, 152, 170, 188, 206, 224, 242, 260]},
+	}},
+	"well": {"name": "Gravity well", "icon": "well", "tip": "Opens near the tower and drags ordinary enemies in, where they can't attack.", "parts": {
+		"size": {"name": "Size", "format": "metres", "tip": "How far its pull reaches.",
+			"values": [30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70],
+			"stones": [5, 12, 19, 26, 34, 43, 53, 64, 76, 89, 103, 118, 134, 151, 169, 189, 211, 236, 264, 295]},
+		"duration": {"name": "Duration", "format": "seconds", "tip": "How long it lasts.",
+			"values": [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38],
+			"stones": [5, 14, 23, 32, 41, 50, 59, 68, 77, 86, 95, 104, 113, 122, 131, 165, 224, 308, 417, 551, 710, 894, 1103]},
+		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
+			"values": [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
+			"stones": [10, 28, 46, 64, 82, 100, 118, 136, 154, 172, 190, 208, 226, 244, 262]},
+	}},
+	"lights": {"name": "Searchlights", "icon": "light", "tip": "Lights turn round the tower. Enemies in them take more damage from bolts and weapons.", "parts": {
+		"bonus": {"name": "Bonus", "format": "times", "tip": "Multiplies the damage they take.",
+			"values": [8, 9.4, 10.8, 12.2, 13.6, 15.0, 16.4, 17.8, 19.2, 20.6, 22.0, 23.4, 24.8, 26.2, 27.6, 29.0, 30.4, 31.8, 33.2, 34.6, 36.0, 37.4, 38.8, 40.2, 41.6, 43.0],
+			"stones": [5, 13, 21, 30, 40, 52, 65, 80, 95, 112, 133, 150, 180, 220, 280, 320, 360, 420, 500, 600, 720, 850, 1000, 1175, 1400]},
+		"angle": {"name": "Angle", "format": "degrees", "tip": "How wide each light is.",
+			"values": [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90],
+			"stones": [5, 16, 27, 38, 49, 60, 71, 82, 93, 104, 115, 126, 137, 148, 159, 170, 181, 192, 203, 214, 225, 236, 247, 258, 269, 280, 291, 302, 313, 324, 337, 352, 369, 388, 409, 432, 457, 484, 513, 544, 577, 612, 649, 688, 729, 772, 817, 864, 913, 964, 1017, 1072, 1129, 1188, 1249, 1312, 1377, 1444, 1513, 1584]},
+		"quantity": {"name": "Lights", "format": "count", "tip": "How many lights there are.",
+			"values": [1, 2, 3, 4],
+			"stones": [375, 850, 2500]},
+	}},
+	"aegis": {"name": "Aegis", "icon": "shield", "tip": "Blocks part of every hit. It gets stronger with time, until a hit does damage.", "parts": {
+		"block": {"name": "Block", "format": "percent", "tip": "Share of every hit it stops, before Defence.",
+			"values": [0.25, 0.28, 0.31, 0.34, 0.37, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.61, 0.62, 0.63, 0.64, 0.65, 0.66, 0.67, 0.68, 0.69, 0.7, 0.71, 0.72, 0.73, 0.74, 0.75, 0.76, 0.77, 0.78, 0.79, 0.8],
+			"stones": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350]},
+		"amplify": {"name": "Amplification", "format": "percent", "tip": "Each time it gets stronger, it stops this share of what's left.",
+			"values": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.19, 0.2],
+			"stones": [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 480, 510, 540, 570]},
+		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time until it gets stronger again.",
+			"values": [300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
+			"stones": [20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 450, 500, 550, 600, 650]},
+	}},
 }
+const TOWER_ARC_REACH := 170.0 # pixels lightning can leap
+const TOWER_SEEKER_SPEED := 330.0
+const TOWER_BLAST := 55.0 # pixels round a Seeker or Spark mine that blows up
+const TOWER_MINE_REACH := 62.0 # pixels from the tower to the mines
+const TOWER_MIRE_REACH := 125.0
+const TOWER_MARK_GAP := 4.0 # seconds between marking waves
+const TOWER_MARK_COINS := 1.5
+const TOWER_REAPER_SPEED := 170.0
+const TOWER_WELL_METRE := 2.5 # pixels
+const TOWER_WELL_PULL := 150.0
+const TOWER_LIGHT_TURN := 0.5 # radians a second
+const TOWER_STUN_CHANCE := 0.4 # for the Mine stun card
+const TOWER_AEGIS_LEAST := 0.0001 # share of a hit that always gets through
 
 
 static func tower_value(id: String, level: int) -> float:
@@ -598,15 +1257,17 @@ static func tower_coin_cost(id: String, bought: int) -> int:
 
 
 ## An ultimate weapon's part, such as aegis and block: its value, and the
-## stones for its next level.
+## stones for the next level.
 static func tower_ultimate_value(weapon: String, part: String, level: int) -> float:
-	var info: Dictionary = TOWER_ULTIMATES[weapon]["parts"][part]
-	return info["base"] + info["step"] * level
+	return TOWER_ULTIMATES[weapon]["parts"][part]["values"][level]
 
 
 static func tower_ultimate_cost(weapon: String, part: String, level: int) -> int:
-	var info: Dictionary = TOWER_ULTIMATES[weapon]["parts"][part]
-	return info["stones"] + info["rise"] * level
+	return TOWER_ULTIMATES[weapon]["parts"][part]["stones"][level]
+
+
+static func tower_ultimate_max(weapon: String, part: String) -> int:
+	return TOWER_ULTIMATES[weapon]["parts"][part]["stones"].size()
 
 
 ## Writes a value the way an upgrade shows it: "15", "1.08/s", "5%", "×1.20" or "$9".
@@ -621,7 +1282,13 @@ static func tower_format(value: float, format: String) -> String:
 		"time":
 			return "%dm %ds" % [int(value) / 60, int(value) % 60]
 		"times":
-			return "×%.2f" % value
+			return "×%.2f" % value if value < 1000.0 else "×" + format_number(value)
+		"seconds":
+			return "%d s" % value
+		"metres":
+			return "%d m" % value
+		"degrees":
+			return "%d°" % value
 		"cash":
 			return "$" + format_number(value)
 	return format_number(value)
@@ -634,6 +1301,49 @@ static func tower_value_text(id: String, level: int) -> String:
 ## Coins for the next level of some research, with this many levels of discount.
 static func tower_lab_cost(id: String, level: int, discount := 0) -> int:
 	return maxi(1, roundi(_lab_curve(id, level + 1, "coins") * (1.0 - TOWER_LABS["lab_discount"]["step"] * discount)))
+
+
+## How many waves perk number `number` (from 1) takes after the one before,
+## with no research or perks.
+static func tower_perk_wait(number: int) -> int:
+	var waves := 0
+	for step: Array in TOWER_PERK_WAITS:
+		if number > step[0]:
+			waves = step[1]
+	return waves
+
+
+## [shards, coins] to bring a module slot to this level.
+static func tower_module_cost(level: int) -> Array:
+	var from := level - 1
+	if from > 240:
+		return [20000 + 500 * (from - 240), ((from - 240) * (from - 239) / 4.0 + 1.0) * 1e18]
+	if from == 240:
+		return [20000, 1e18]
+	if from > 200:
+		return [10000 + 250 * (from - 200), ((from - 200) * (from - 199) / 4.0 + 1.0) * 2.5e15]
+	if from == 200:
+		return [10000, 2.5e15]
+	if from >= 160:
+		return [5000 + 125 * (from - 160), 1e13 + 5e13 * (from - 160)]
+	var steps := [[0, 7, 1e4], [5, 12, 2.5e4], [10, 20, 4.5e4], [15, 25, 6e4], [20, 40, 1.2e5], [25, 50, 1.8e5], [30, 75, 3.5e5], [35, 90, 5e5], [40, 120, 1e6], [50, 180, 3e6], [60, 250, 2.5e7],
+		[70, 350, 1e8], [80, 500, 3.5e8], [90, 700, 3.5e8], [100, 1000, 8e9], [110, 1300, 8e9], [120, 1800, 3.2e10], [130, 2500, 3.2e10], [140, 3000, 5e11], [150, 4000, 5e11]]
+	var cost: Array = []
+	for step: Array in steps:
+		if from >= step[0]:
+			cost = [step[1], step[2]]
+	return cost
+
+
+## What a module's main effect multiplies by, with its slot at this level.
+static func tower_module_main(kind: String, rarity: int, level: int) -> float:
+	var info: Dictionary = TOWER_MODULE_RARITIES[rarity]
+	level = mini(level, info["level"])
+	var growth := tower_curve(TOWER_MODULE_GROWTH, level, false, true)
+	if kind == "generator":
+		growth = 1.0 + (growth - 1.0) * TOWER_MODULE_COIN_SHARE
+	var base: float = info["core"] if kind == "core" else info["coins"] if kind == "generator" else info["main"]
+	return 1.0 + base * float(info.get("stars", 1.0)) * growth
 
 
 ## Seconds the next level takes, with this many levels of Lab speed.
@@ -657,6 +1367,10 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "%.1f%%" % (amount * 100.0)
 		"unlock":
 			return "Open" if level > 0 else "Not yet"
+		"waves":
+			return "%d waves" % -roundi(amount)
+		"count":
+			return str(roundi(amount))
 	return "×%.2f" % (1.0 + amount)
 
 
@@ -685,6 +1399,8 @@ static func tower_card_text(id: String, level: int) -> String:
 			return "×%.2f" % value
 		"plus":
 			return "+%d%%" % roundi(value * 100.0)
+		"percent2":
+			return "%.2f%%" % (value * 100.0)
 		"percent1":
 			return "%.1f%%" % (value * 100.0)
 		"speed":
@@ -730,16 +1446,40 @@ static func tower_curve(points: Array, wave: int, growing := false, carry_on := 
 ## What a milestone (an entry of TOWER_MILESTONES) gives on a tier. `column` is
 ## free or bonus.
 static func tower_milestone_reward(milestone: Dictionary, column: String, tier: int) -> Dictionary:
-	var reward: Dictionary = milestone[column]
-	if reward.has("coins"):
-		return {"coins": roundi(reward["coins"] * TOWER_TIERS[tier - 1]["coins"])}
-	if reward.get("opens") == "lab" and tier > 1:
-		return {"gems": 10} # the Lab is open by then
-	if TOWER_LABS.has(reward.get("opens")) and tier > 1:
-		return {"gems": 20} # so is this research
-	if reward.get("opens") == "tier" and tier == TOWER_TIERS.size():
-		return {"gems": 50} # there's no tier after this
-	return reward
+	if tier == 1:
+		return milestone[column]
+	if tier == TOWER_ASSIST_TIER and milestone["wave"] == TOWER_ASSIST_WAVE and column == "free":
+		return {"opens": "assist"}
+	var listed: int = mini(tier, TOWER_TIER_MILESTONES.keys().max())
+	var row: PackedStringArray = TOWER_TIER_MILESTONES[listed].split(" ")
+	var cell := row[TOWER_MILESTONES.find(milestone)].split("/")[0 if column == "free" else 1]
+	if cell == "T" and tier < TOWER_TIERS.size():
+		return {"opens": "tier"}
+	if cell[0] == "@":
+		return {"opens": cell.substr(1)}
+	if cell in ["-", "T"]:
+		return {"gems": mini(TOWER_SWAP_GEMS[0] + TOWER_SWAP_GEMS[1] * tier, TOWER_SWAP_GEMS[2])}
+	var amount: float = cell.substr(1).to_float() * {"k": 1e3, "m": 1e6, "b": 1e9}.get(cell.right(1), 1.0)
+	if cell[0] == "c":
+		return {"coins": roundi(amount * pow(TOWER_MILESTONE_COINS, tier - listed))}
+	return {("gems" if cell[0] == "g" else "stones"): int(amount)}
+
+
+## The wave to reach on the tier before to open this one.
+static func tower_unlock_wave(tier: int) -> int:
+	return TOWER_LATE_TIER_WAVE if tier >= TOWER_LATE_TIER else TOWER_TIER_WAVE
+
+
+static func tower_boss_every(tier: int) -> int:
+	return _tier_step(TOWER_BOSS_EVERY, tier)
+
+
+static func _tier_step(steps: Array, tier: int) -> int:
+	var found := 0
+	for step: Array in steps:
+		if tier >= step[0]:
+			found = step[1]
+	return found
 
 
 static func tower_reward_text(reward: Dictionary, tier: int) -> String:
@@ -751,6 +1491,10 @@ static func tower_reward_text(reward: Dictionary, tier: int) -> String:
 		return "%d stones" % reward["stones"]
 	if TOWER_LABS.has(reward["opens"]):
 		return "%s research" % TOWER_LABS[reward["opens"]]["name"]
+	if reward["opens"] == "modules":
+		return "Opens Modules"
+	if reward["opens"] == "assist":
+		return "Opens assist slots"
 	return "Opens the Lab" if reward["opens"] == "lab" else "Opens tier %d" % (tier + 1)
 
 
@@ -768,22 +1512,48 @@ static func tower_enemy_damage(wave: int) -> float:
 
 ## Pixels a second.
 static func tower_enemy_speed(kind: String, wave: int) -> float:
-	var curve := TOWER_DART_SPEED if kind == "dart" else TOWER_ENEMY_SPEED
-	return tower_curve(curve, wave, false, true) * TOWER_ENEMIES[kind]["speed"] * TOWER_SPEED_UNIT
+	var info: Dictionary = TOWER_ENEMIES[kind]
+	var pace := tower_curve(TOWER_ENEMY_SPEED, wave, false, true)
+	if info.has("fast"):
+		var last: int = TOWER_DART_SPEED.back()[0]
+		if wave <= last:
+			pace = tower_curve(TOWER_DART_SPEED, wave)
+		else:
+			var times: float = TOWER_DART_SPEED.back()[1] / TOWER_ENEMY_SPEED.back()[1]
+			pace *= lerpf(times, TOWER_DART_TOP[1], minf(1.0, float(wave - last) / (TOWER_DART_TOP[0] - last)))
+	return pace * info["speed"] * TOWER_SPEED_UNIT
 
 
-## Percent of a wave's enemies that are this kind. Rare kinds are counted
-## apart from the others, which add up to 100. Overlords come on their own
-## waves, and Shards only from Splitters.
-static func tower_enemy_chance(kind: String, wave: int) -> float:
+## Percent of a wave's normal enemies that are this kind. They add up to 100.
+static func tower_enemy_chance(kind: String, wave: int, tier := 1) -> float:
 	if kind != "drifter":
-		var points: Array = TOWER_ENEMIES[kind]["chance"]
-		return tower_curve(points, wave) if not points.is_empty() else 0.0
+		var info: Dictionary = TOWER_ENEMIES[kind]
+		return tower_curve(info["chance"], wave) if tier >= info.get("from_tier", 1) else 0.0
 	var left := 100.0
 	for other in TOWER_ENEMIES:
-		if other != "drifter" and not TOWER_ENEMIES[other].get("rare", false):
-			left -= tower_enemy_chance(other, wave)
+		if other != "drifter" and TOWER_ENEMIES[other]["group"] == "normal":
+			left -= tower_enemy_chance(other, wave, tier)
 	return left
+
+
+## Percent chance of an elite in this wave. `steps` is TOWER_ELITES or
+## TOWER_SECOND_ELITES. Each of the three kinds has a third of it.
+static func tower_elite_chance(steps: Array, wave: int, tier: int) -> int:
+	var chance := 0
+	for step: Array in steps:
+		if wave >= roundi(step[0] * pow(TOWER_ELITE_TIER, tier - 1)):
+			chance = step[1]
+	return chance
+
+
+static func tower_is_fleet_wave(wave: int, tier: int) -> bool:
+	var first := TOWER_FLEET_WAVE - TOWER_FLEET_SOONER * (tier - 1)
+	return wave >= first and (wave - first) % TOWER_FLEET_EVERY == 0
+
+
+## Waves between Bulwarks.
+static func tower_bulwark_rest(tier: int) -> int:
+	return _tier_step(TOWER_BULWARK_REST, tier)
 
 
 # --- Window ---
@@ -1264,7 +2034,7 @@ static func format_number(value: float) -> String:
 		return sign + digits + result
 	# Pick the unit after rounding to one decimal place, so 999,950,000
 	# shows as "1.0B" rather than "1000.0M".
-	var suffixes := ["M", "B", "T"]
+	var suffixes := ["M", "B", "T", "q", "Q", "s", "S", "O", "N", "D", "aa", "ab", "ac", "ad", "ae", "af", "ag", "ah", "ai", "aj"]
 	var scaled := n / 1e6
 	var unit := 0
 	while unit < suffixes.size() - 1 and snappedf(scaled, 0.1) >= 1000.0:

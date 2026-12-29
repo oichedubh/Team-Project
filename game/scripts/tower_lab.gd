@@ -54,7 +54,7 @@ func refresh() -> void:
 	var progress: TowerProgress = game.progress
 	coins_label.text = GameSettings.format_number(progress.coins)
 	gems_label.text = GameSettings.format_number(progress.gems)
-	message.text = "Pick research on the right. It carries on while the game's closed."
+	message.text = "Pick research on the right. It carries on with the game closed."
 	if not progress.lab_open():
 		message.text = "Reach wave %d on tier 1 to open the Lab." % GameSettings.TOWER_LAB_WAVE
 	elif progress.research.size() == progress.lab_slots:
@@ -107,6 +107,10 @@ func _refresh_research(id: String, progress: TowerProgress) -> void:
 		bottom = "Researching..."
 	elif not maxed and not progress.research_open(id):
 		bottom = "Opens at wave %d" % maxi(GameSettings.TOWER_LAB_WAVE, info.get("needs_wave", 0))
+		if progress.labs.get(info.get("needs_lab", ""), 1) == 0:
+			bottom = "Needs %s" % GameSettings.TOWER_LABS[info["needs_lab"]]["name"]
+		elif info.has("needs_tier"):
+			bottom += ", tier %d" % info["needs_tier"]
 	button.text = "%s\n%s\n%s" % [top, middle, bottom]
 	button.tooltip_text = "%s\nLevel %d of %d" % [info["tip"], level, info["max"]]
 	var colour: Color = game.LAB_COLOUR if can or running else game.DIM_EDGE

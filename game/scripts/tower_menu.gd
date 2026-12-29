@@ -34,6 +34,8 @@ var store_label: Label
 var settings_button: Button
 var history_button: Button # once More round stats is researched
 var history_box: Control
+var modules_button: Button # once modules are open
+var perks_button: Button # once Unlock perks is researched
 var milestone_box: Control
 var milestone_note: Label
 var milestone_heading: Label
@@ -167,10 +169,13 @@ func refresh() -> void:
 	if tier > 1:
 		tier_info.text += "   ·   Enemy health ×%s, hits ×%s" % [_times(info["health"]), _times(info["damage"])]
 	if tier == progress.tiers_open() and tier < GameSettings.TOWER_TIERS.size():
-		tier_info.text += "\nReach wave %d to open tier %d" % [GameSettings.TOWER_TIER_WAVE, tier + 1]
+		tier_info.text += "\nReach wave %d to open tier %d" % [GameSettings.tower_unlock_wave(tier + 1), tier + 1]
 
 	game.banner.visible = not milestone_box.visible and not history_box.visible # it would cover the heading
 	history_button.visible = progress.labs["round_stats"] > 0
+	modules_button.visible = progress.modules.opened
+	modules_button.text = "Modules" if progress.modules.tickets == 0 else "Modules (%d)" % progress.modules.tickets
+	perks_button.visible = progress.labs["unlock_perks"] > 0
 	var saved := progress.saved_run
 	battle_button.text = "Start battle" if saved.is_empty() else "Resume battle\nTier %d, wave %d" % [saved.get("tier", 1), saved["wave"]]
 	new_run_button.visible = not saved.is_empty()
@@ -202,7 +207,7 @@ func _refresh_milestones(progress: TowerProgress, ready: int) -> void:
 			var icon: TowerIcon = row[column][0]
 			var text: Label = row[column][1]
 			var mark: TowerIcon = row[column][2]
-			icon.show_kind("coin" if reward.has("coins") else "gem" if reward.has("gems") else "stone" if reward.has("stones") else "battle" if reward.get("opens") == "tier" else "lab")
+			icon.show_kind("coin" if reward.has("coins") else "gem" if reward.has("gems") else "stone" if reward.has("stones") else "battle" if reward.get("opens") == "tier" else "module" if reward.get("opens") in ["modules", "assist"] else "lab")
 			icon.colour = game.GOLD if reward.has("coins") else game.GEM if reward.has("gems") else game.STONE if reward.has("stones") else game.LAB_COLOUR
 			text.text = GameSettings.tower_reward_text(reward, tier)
 			mark.show_kind("tick" if claimed else "lock")
@@ -243,6 +248,10 @@ func _build() -> void:
 	bar.add_child(stones_label)
 	history_button = game._small_button("Run history", "Your last %d runs" % GameSettings.TOWER_HISTORY_LENGTH, _open_history, "RunHistory")
 	bar.add_child(history_button)
+	perks_button = game._small_button("Perks", "Ban perks, rank them, and choose the first", game._show_perk_plan, "Perks")
+	bar.add_child(perks_button)
+	modules_button = game._small_button("Modules", "Draw, merge and equip modules. The number is your tickets.", game._show_modules, "Modules")
+	bar.add_child(modules_button)
 	settings_button = game._small_button("", "Settings", _open_settings, "Settings")
 	settings_button.custom_minimum_size = Vector2(52, 48)
 	_put_icon(settings_button, TowerIcon.new("settings", Color.WHITE))
@@ -288,7 +297,7 @@ func _build() -> void:
 	bonus_label = game._label("", 26, game.GOLD)
 	bonus.add_child(bonus_label)
 	var bonus_card: PanelContainer = game._status_card([bonus])
-	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from Coin bonus in the Workshop, Coins in the Lab,\nthe Coins card, Store packs and the difficulty tier."
+	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from Coin bonus in the Workshop, Coins in the Lab,\nthe Coins card, Store packs, modules and the difficulty tier."
 	column.add_child(bonus_card)
 
 	var picker := HBoxContainer.new()

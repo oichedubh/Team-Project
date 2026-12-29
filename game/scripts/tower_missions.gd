@@ -53,6 +53,8 @@ func _claim(index: int) -> void:
 	var text := "+%s coins, +%d gems" % [GameSettings.format_number(won["coins"]), won["gems"]]
 	if won["stones"] > 0:
 		text += ", +%d stones" % won["stones"]
+	if won["shards"] > 0:
+		text += ", +%d %s shards" % [won["shards"], GameSettings.TOWER_MODULE_KINDS[won["kind"]]["name"]]
 	Sound.play("away_fanfare" if won["boxes"] > 0 else "upgrade_ding")
 	game._show_banner(("Box opened!  " if won["boxes"] > 0 else "") + text)
 	refresh()
