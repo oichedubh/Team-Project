@@ -447,6 +447,7 @@ const TOWER_SUPER_REST := 30.0
 const TOWER_REVIVE_HEALTH := 0.5 # of full health, from Second wind
 const TOWER_DEMON_DAMAGE := 3.0
 const TOWER_BERSERK_LIMIT := 8.0
+const TOWER_BOSS_THORNS := 0.5 # share of Thorn damage that Overlords take
 # Enemies. health, damage, speed and cash multiply the wave's numbers. "chance"
 # is the share of each wave's enemies, in percent, as [wave, value] points;
 # Drifters are whatever is left over. "mass" is how hard it is to push back.
@@ -483,7 +484,7 @@ const TOWER_UPGRADES := {
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
 	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
 	"defence_flat": {"tab": "defence", "name": "Defence absolute", "max": 5000, "cost": 10.0, "growth": 1.11, "format": "number", "tip": "Taken off every hit, after Defence %. Stops small hits completely."},
-	"thorns": {"tab": "defence", "name": "Thorn damage", "base": 0.0, "step": 0.01, "max": 99, "cost": 20.0, "growth": 1.14, "format": "percent", "tip": "An enemy that touches the tower loses this share of its full health with each hit it lands."},
+	"thorns": {"tab": "defence", "name": "Thorn damage", "base": 0.0, "step": 0.01, "max": 99, "cost": 20.0, "growth": 1.14, "format": "percent", "tip": "An enemy loses this share of its full health with each hit it lands on the tower, from close up or far away. Overlords lose half as much."},
 	"life_steal": {"tab": "defence", "name": "Life steal", "unlock": "life_steal", "max": 80, "cost": 12.0, "growth": 1.072, "format": "percent", "tip": "Share of the damage you deal that repairs the tower."},
 	"knockback": {"tab": "defence", "name": "Knockback", "base": 0.0, "step": 0.01, "unlock": "knockback", "max": 80, "cost": 20.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy back. Heavy enemies barely move."},
 	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop."},

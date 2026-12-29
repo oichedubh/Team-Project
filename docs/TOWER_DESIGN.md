@@ -175,7 +175,7 @@ After wave 525 health and hits keep rising along the same curve, and speeds rise
 Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock their group, in order:
 
 - **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range (50 coins) and Multishot (400), the chance to shoot 3 at once.
-- **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage. Then Life steal (2,000) and Knockback (5,000).
+- **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage (an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance; Overlords lose half as much). Then Life steal (2,000) and Knockback (5,000).
 - **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
 - **Ultimate:** weapons bought with stones. There's one so far, the **Aegis** (10 stones): when something hits the tower a shell goes up for 20 seconds, blocks 31% of damage and makes the tower do 1% more, then recharges for 5 minutes. Stones improve all three.
 
@@ -335,7 +335,7 @@ Three practice games with the current numbers, all on tier 1:
 
 | | Wave 100 | Wave 250 | Wave 451 |
 |---|---|---|---|
-| Nothing from the Store | run 5 or 6 | run 11, 13 and 19 | not in 20 runs (they got to 257, 302 and 374) |
+| Nothing from the Store | run 5 or 6 | run 11, 14 and 17 | not in 20 runs (they got to 279, 337 and 348) |
 | Everything claimed first | run 2 | run 3 or 4 | run 6 to 8 |
 
 Add `-- 1 store` to the command to try the second. The practice player doesn't do missions, so real play is a bit quicker.

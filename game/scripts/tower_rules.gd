@@ -381,11 +381,18 @@ const _SAVED_LATER := ["shell_time", "shell_wait", "orb_angle", "guard_time", "d
 ## Everything needed to carry this run on later. Bolts in the air are left
 ## out; the tower just shoots again.
 func save_run() -> Dictionary:
-	var saved := {"tier": tier, "bought": bought.merged({"version": LEVELS_VERSION}), "cards": cards.duplicate(), "enemies": enemies.duplicate(true), "spits": spits.duplicate(true), "to_spawn": Array(_to_spawn)}
+	var saved := {"tier": tier, "bought": bought.merged({"version": LEVELS_VERSION}), "cards": cards.duplicate(), "enemies": enemies.duplicate(true), "spits": spits.map(func(spit: Dictionary) -> Dictionary: return spit.duplicate()), "to_spawn": Array(_to_spawn)}
 	for key: String in _SAVED + _SAVED_LATER:
 		saved[key] = get(key)
 	for enemy: Dictionary in saved["enemies"]:
 		enemy["incoming"] = 0.0
+	# A shot is saved with its Spitter's place in the list, if it's still there.
+	for spit: Dictionary in saved["spits"]:
+		var from: Dictionary = spit.get("from", {})
+		spit.erase("from")
+		for i in enemies.size():
+			if is_same(enemies[i], from):
+				spit["from"] = i
 	return saved
 
 
@@ -415,6 +422,9 @@ static func is_good_save(saved: Dictionary) -> bool:
 			return false
 	for spit in saved["spits"]:
 		if not spit is Dictionary or not spit.has_all(["pos", "damage"]):
+			return false
+		var from: Variant = spit.get("from", 0)
+		if not from is int or from < 0 or (spit.has("from") and from >= saved["enemies"].size()):
 			return false
 	return saved["health"] > 0.0 and saved["wave"] >= 1
 
@@ -449,6 +459,9 @@ func load_run(saved: Dictionary) -> void:
 		set(key, type_convert(saved.get(key, 0), typeof(get(key))))
 	enemies.assign(saved["enemies"].duplicate(true))
 	spits.assign(saved["spits"].duplicate(true))
+	for spit in spits:
+		if spit.has("from"):
+			spit["from"] = enemies[spit["from"]]
 	_to_spawn.assign(saved["to_spawn"])
 
 
@@ -601,15 +614,24 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 		if enemy["kind"] == "lancer":
 			just_beams.append(enemy["pos"])
 			_hurt_tower(enemy["damage"], events)
+			_thorns(enemy, events)
 			continue
 		if enemy["stop"] > 0.0:
-			spits.append({"pos": enemy["pos"], "damage": enemy["damage"]})
+			spits.append({"pos": enemy["pos"], "damage": enemy["damage"], "from": enemy})
 			continue
 		_hurt_tower(enemy["damage"], events)
 		if enemy["kind"] == "leech":
 			enemy["health"] = minf(enemy["max_health"], enemy["health"] + enemy["max_health"] * GameSettings.TOWER_LEECH_HEAL)
-		if value("thorns") > 0.0:
-			_damage_enemy(enemy, enemy["max_health"] * value("thorns"), false, events)
+		_thorns(enemy, events)
+
+
+## Thorn damage, for an enemy whose hit has just landed on the tower.
+func _thorns(enemy: Dictionary, events: Array[Event]) -> void:
+	var share := value("thorns")
+	if enemy["kind"] == "boss":
+		share *= GameSettings.TOWER_BOSS_THORNS
+	if share > 0.0:
+		_damage_enemy(enemy, enemy["max_health"] * share, false, events)
 
 
 func _hit_time(enemy: Dictionary) -> float:
@@ -623,6 +645,8 @@ func _step_spits(delta: float, events: Array[Event]) -> void:
 		if spit["pos"].distance_to(centre()) <= GameSettings.TOWER_RADIUS:
 			_hurt_tower(spit["damage"], events)
 			spits.remove_at(i)
+			if spit.has("from"): # shots in older saves don't say who fired them
+				_thorns(spit["from"], events)
 
 
 func _hurt_tower(amount: float, events: Array[Event]) -> void:

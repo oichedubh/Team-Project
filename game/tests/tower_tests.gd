@@ -292,6 +292,41 @@ func _fight_checks() -> void:
 	events = run_for(rules, 1.5)
 	check(events.has(TowerRules.Event.TOWER_HIT) and spitter["pos"].distance_to(middle) > 100, "a Spitter stops and shoots from a distance")
 
+	# Thorns reach enemies that hit from a distance, and Overlords for half.
+	for row in [["spitter", 125, 0.2], ["lancer", 141, 0.2], ["boss", GameSettings.TOWER_RADIUS + 30, 0.1]]:
+		rules = quiet_rules()
+		rules.bought["thorns"] = 20
+		var thorned := rules.spawn(row[0], middle + Vector2(row[1], 0))
+		thorned["max_health"] = 1e9
+		thorned["health"] = 1e9
+		thorned["damage"] = 0.001
+		var hits := 0
+		for i in 600:
+			hits += Array(rules.step(FRAME)).count(TowerRules.Event.TOWER_HIT)
+			if hits > 0:
+				break
+		check(hits == 1 and absf(1e9 - thorned["health"] - 1e9 * row[2]) < 1e6, "20%% Thorns takes %d%% from a %s with each hit" % [row[2] * 100, row[0]])
+
+	# A shot in the air still knows its Spitter after a save.
+	rules = quiet_rules()
+	rules.bought["thorns"] = 99
+	var gone := rules.spawn("spitter", middle + Vector2(0, 120))
+	var shooter := rules.spawn("spitter", middle + Vector2(120, 0))
+	rules._step_enemies(FRAME, [] as Array[TowerRules.Event])
+	rules._damage_enemy(gone, 1e9, false, [] as Array[TowerRules.Event])
+	var resumed := quiet_rules()
+	var shots: Dictionary = str_to_var(var_to_str(rules.save_run()))
+	check(rules.spits.size() == 2 and TowerRules.is_good_save(shots), "a run with shots in the air can be saved")
+	check(is_same(rules.spits[1]["from"], gone) or is_same(rules.spits[0]["from"], gone), "saving leaves the run itself alone")
+	resumed.load_run(shots)
+	var shooter_health: float = resumed.enemies[0]["health"]
+	for i in 60:
+		resumed._step_spits(FRAME, [] as Array[TowerRules.Event])
+	check(resumed.enemies.size() == 1 and is_equal_approx(shooter_health - resumed.enemies[0]["health"], shooter["max_health"] * 0.99), "Thorns still find the Spitter after a save")
+	shots["spits"][0]["from"] = 9
+	shots["spits"][1]["from"] = 9
+	check(not TowerRules.is_good_save(shots), "a save whose shot points at a missing enemy is refused")
+
 	rules = quiet_rules()
 	var leech := rules.spawn("leech", middle + Vector2(GameSettings.TOWER_RADIUS + 15, 0))
 	leech["max_health"] = 1000.0
