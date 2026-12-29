@@ -43,7 +43,7 @@ const TAB_COLOURS := {"attack": TowerUI.BLUE, "defence": TowerUI.PINK, "utility"
 const TAB_ICONS := {"attack": "sword", "defence": "shield", "utility": "star", "ultimate": "stone"}
 const LAB_COLOUR := Color("5fe0c0")
 const TAB_NAMES := {"attack": "Attack", "defence": "Defence", "utility": "Utility", "ultimate": "Ultimate"}
-const BUTTON_COUNT := 17 # the Attack tab has the most
+const BUTTON_COUNT := 23 # the Attack tab has the most, with its Enhancements
 const MEDAL := Color("ffb45a")
 const TILE_WIDTH := (TowerUI.INSIDE - TowerUI.GAP) / 2.0
 const STATUS_HEIGHT := 78.0
@@ -169,6 +169,7 @@ func _ready() -> void:
 	rules.kept_out = progress.kept_out
 	rules.vault = progress.vault_choice
 	rules.bots.kit = progress.bots
+	rules.enhance = progress.enhance
 	rules.power = progress.power
 	rules.rescues = progress.rescues
 	rules.perk_plan = progress.perk_plan
@@ -711,8 +712,23 @@ func tab_items() -> Array:
 				if not progress.hide_maxed or progress.part_level(id, part) < GameSettings.tower_ultimate_max(id, part):
 					parts.append([id, part])
 		return parts
-	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool:
+	var found := GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool:
 		return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and progress.is_open(id) and not (progress.hide_maxed and rules.is_maxed(id)))
+	if state == State.WORKSHOP and progress.enhance_open():
+		found.append_array(_enhance_items())
+	return found
+
+
+## The tab's Enhancements, as "enhance/damage": the ones that are open, and the next.
+func _enhance_items() -> Array:
+	var found := []
+	for id: String in GameSettings.TOWER_ENHANCE:
+		if GameSettings.TOWER_ENHANCE[id]["tab"] != tab or progress.hide_maxed and progress.enhance_cost(id) < 0:
+			continue
+		found.append("enhance/" + id)
+		if progress.enhance_wait(id) > 0.0:
+			break
+	return found
 
 
 ## Hide maxed, on the upgrade panel and in the Lab: leaves out what's at its
@@ -764,6 +780,8 @@ func _buy(index: int) -> void:
 	var worked := false
 	if tab == "ultimate":
 		_toggle_weapon(id)
+	elif id.begins_with("enhance/"):
+		worked = progress.buy_enhance(id.get_slice("/", 1))
 	elif state == State.PLAYING:
 		worked = rules.buy(id)
 	else:
@@ -1245,7 +1263,19 @@ func _refresh_slots(empty: bool) -> void:
 	slot_label.visible = slot_label.text != ""
 
 
+func _refresh_enhance(button: Button, id: String) -> void:
+	var price := progress.enhance_cost(id)
+	var wait := progress.enhance_wait(id)
+	var info: Dictionary = GameSettings.TOWER_ENHANCE[id]
+	_fill_button(button, "Enhance: %s" % info["name"], _times(id, progress.enhance.get(id, 0)) if wait <= 0.0 else "Locked",
+		"Max" if price < 0 else GameSettings.tower_number(price) if wait <= 0.0 else "", "coin" if price >= 0 and wait <= 0.0 else "", wait <= 0.0 and price >= 0 and progress.coins >= price,
+		info["tip"] if wait <= 0.0 else "Spend %s more coins on this tab's Enhancements first" % GameSettings.tower_number(wait))
+
+
 func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
+	if id.begins_with("enhance/"):
+		_refresh_enhance(button, id.get_slice("/", 1))
+		return
 	var info: Dictionary = GameSettings.TOWER_UPGRADES[id]
 	var price := progress.upgrade_cost(id) if in_workshop else rules.cost(id)
 	var maxed := rules.is_maxed(id)
@@ -1358,6 +1388,9 @@ func _about_item(index: int) -> void:
 		_about_weapon(items[index], upgrade_buttons[index])
 		return
 	var id: String = items[index]
+	if id.begins_with("enhance/"):
+		_about_enhance(id.get_slice("/", 1), upgrade_buttons[index])
+		return
 	var info: Dictionary = GameSettings.TOWER_UPGRADES[id]
 	var level := rules.level(id)
 	var what := {"title": info["name"], "text": info["tip"],
@@ -1376,6 +1409,19 @@ func _about_item(index: int) -> void:
 			progress.keep_out(id)
 			_about_item(index)
 	tip_box.open(what, upgrade_buttons[index])
+
+
+func _about_enhance(id: String, back_to: Control) -> void:
+	var info: Dictionary = GameSettings.TOWER_ENHANCE[id]
+	var level: int = progress.enhance.get(id, 0)
+	var wait := progress.enhance_wait(id)
+	tip_box.open({"small": "ENHANCEMENT", "title": info["name"], "text": info["tip"] + ("" if wait <= 0.0 else "\n\nIt opens once you've spent %s more coins on this tab's Enhancements." % GameSettings.tower_number(wait)),
+		"change": _times(id, level) if level >= info["max"] else "%s » %s" % [_times(id, level), _times(id, level + 1)],
+		"facts": [["Level", "%d/%d" % [level, info["max"]]]]}, back_to)
+
+
+func _times(id: String, level: int) -> String:
+	return "×%.2f" % GameSettings.tower_enhance_times(id, level)
 
 
 ## An ultimate weapon: what it does, and each of its parts now.

@@ -50,6 +50,8 @@ var block_time := 0.0 # when a floating gem was last pressed
 var medals := 0
 var events := TowerEvents.new()
 var bots := TowerBots.new()
+var enhance := {} # Enhancement -> level; only ones with a level are in it
+var enhance_spent := {"attack": 0.0, "defence": 0.0, "utility": 0.0} # coins in each tab's, before any discount
 var cells := 0
 var boosts: Array[Dictionary] = [] # for each lab: times (how fast), until (clock time)
 var trades := {} # trade -> how many since the prices last started again...
@@ -130,6 +132,7 @@ func save() -> void:
 		GameSettings.TOWER_GEMS_EXTRA_KEY: gift.merged({"block": block_time}),
 		GameSettings.TOWER_EVENT_KEY: events.save(),
 		GameSettings.TOWER_BOTS_KEY: bots.save(),
+		GameSettings.TOWER_ENHANCE_KEY: enhance,
 		GameSettings.TOWER_CELLS_KEY: {"cells": cells, "boosts": boosts},
 		GameSettings.TOWER_MEDALS_KEY: {"medals": medals, "trades": trades, "turn": trade_turn},
 		GameSettings.TOWER_WELCOME_KEY: welcomed,
@@ -199,6 +202,10 @@ func _load() -> void:
 	lab_slots = clampi(int(lab.get("slots", 1)), 1, GameSettings.TOWER_LAB_SLOTS.size())
 	events.load_from(_dictionary(GameSettings.TOWER_EVENT_KEY))
 	bots.load_from(_dictionary(GameSettings.TOWER_BOTS_KEY))
+	var enhanced := _dictionary(GameSettings.TOWER_ENHANCE_KEY)
+	for id: String in GameSettings.TOWER_ENHANCE:
+		for level in clampi(int(enhanced.get(id, 0)), 0, GameSettings.TOWER_ENHANCE[id]["max"]):
+			_enhance(id)
 	var jar := _dictionary(GameSettings.TOWER_CELLS_KEY)
 	cells = maxi(0, int(jar.get("cells", 0)))
 	if jar.get("boosts") is Array:
@@ -1008,6 +1015,39 @@ func buy_upgrade(id: String) -> bool:
 	count_missions({"workshop": 1})
 	save()
 	return true
+
+
+# --- Enhancements ---
+
+func enhance_open() -> bool:
+	return labs["enhance"] > 0
+
+
+## Coins still to spend on its tab before this one opens, or 0.
+func enhance_wait(id: String) -> float:
+	return maxf(0.0, GameSettings.TOWER_ENHANCE[id]["opens"] - enhance_spent[GameSettings.TOWER_ENHANCE[id]["tab"]])
+
+
+## Coins for the next level, or -1 at the top.
+func enhance_cost(id: String) -> int:
+	var level: int = enhance.get(id, 0)
+	if level >= GameSettings.TOWER_ENHANCE[id]["max"]:
+		return -1
+	return roundi(GameSettings.tower_enhance_cost(id, level) * (1.0 - GameSettings.TOWER_VAULT["enhance_discount"]["step"] * vault.get("enhance_discount", 0)))
+
+
+func buy_enhance(id: String) -> bool:
+	if not enhance_open() or enhance_wait(id) > 0.0 or enhance_cost(id) < 0 or not _spend(enhance_cost(id)):
+		return false
+	_enhance(id)
+	count_missions({"workshop": 1})
+	save()
+	return true
+
+
+func _enhance(id: String) -> void:
+	enhance_spent[GameSettings.TOWER_ENHANCE[id]["tab"]] += float(GameSettings.tower_enhance_cost(id, enhance.get(id, 0)))
+	enhance[id] = enhance.get(id, 0) + 1
 
 
 # --- Ultimate weapons ---

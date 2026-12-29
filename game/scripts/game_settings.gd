@@ -308,7 +308,7 @@ const TOWER_TIER_MILESTONES := {
 	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
 	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 @mire_size/c7m @arc_shock/s10 c5m/c10m @light_coins/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 @barrage/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
-	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
+	9: "@enhance/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
 	10: "c20m/c40m g40/g40 s5/s10 -/g50 @midas_time/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
 	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 @skip_attack/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
 	12: "@wall_guard/c150m g45/g45 s10/s15 g50/g60 s10/s15 -/c300m s10/s15 g90/g90 s10/s15 T/g160 s15/s20 g70/g80 s15/s20 g90/g105 s15/s20 g100/g125 s15/s20 g100/g145 s15/s20 g100/g160 s20/s25 -/s30 -/s40",
@@ -608,6 +608,43 @@ const TOWER_MODULE_EFFECTS := {
 		"arc/chance": {"name": "Storm arc: chance", "values": [2, 4, 6, 9, 12, 15], "format": "+%s%%", "to": ["weapon", "arc/chance", 0.01]},
 	},
 }
+# Enhancements: a second row of Workshop upgrades, opened by one piece of
+# research. Each multiplies the upgrades in "ids" and starts at ×1. "opens" is
+# the coins to spend on a tab's Enhancements before you can buy it. The numbers
+# are from Ciaran's pages, except what docs/TOWER_DESIGN.md calls estimates.
+# "curve" is its prices: [level, coins], with a smooth curve in between.
+const TOWER_ENHANCE_KEY := "tower_enhance"
+const TOWER_ENHANCE := {
+	"damage": {"tab": "attack", "name": "Damage", "ids": ["damage"], "opens": 0, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Damage."},
+	"rend": {"tab": "attack", "name": "Rend armour", "ids": ["rend_chance", "rend_factor"], "opens": 50000000000, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Rend armour's chance, factor and limit."},
+	"crit": {"tab": "attack", "name": "Critical factor", "ids": ["crit_factor"], "opens": 500000000000, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Critical factor."},
+	"metre": {"tab": "attack", "name": "Damage / metre", "ids": ["damage_metre"], "opens": 5000000000000, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Damage / metre."},
+	"super": {"tab": "attack", "name": "Super critical factor", "ids": ["super_factor"], "opens": 50000000000000, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Super critical factor."},
+	"speed": {"tab": "attack", "name": "Attack speed", "ids": ["attack_speed"], "opens": 500000000000000, "step": 0.01, "max": 100, "curve": "free", "tip": "Multiplies Attack speed."},
+	"health": {"tab": "defence", "name": "Health", "ids": ["health"], "opens": 0, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Health."},
+	"regen": {"tab": "defence", "name": "Health regen", "ids": ["regen"], "opens": 50000000000, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Health regen."},
+	"flat": {"tab": "defence", "name": "Defence absolute", "ids": ["defence_flat"], "opens": 500000000000, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Defence absolute."},
+	"mines": {"tab": "defence", "name": "Land mine damage", "ids": ["mine_damage"], "opens": 5000000000000, "step": 0.06, "max": 400, "curve": "wide", "tip": "Multiplies Land mine damage."},
+	"wall": {"tab": "defence", "name": "Wall health", "ids": ["wall_health"], "opens": 50000000000000, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Wall health."},
+	"orbs": {"tab": "defence", "name": "Orb size", "ids": [], "opens": 500000000000000, "step": 0.01, "max": 200, "curve": "coins", "tip": "Makes every orb bigger, so it touches more enemies."},
+	"cash": {"tab": "utility", "name": "Cash bonus", "ids": ["cash_bonus", "wave_cash", "interest"], "opens": 0, "step": 0.01, "max": 400, "curve": "wide", "tip": "Multiplies Cash bonus, Cash / wave, Interest and the most that interest can pay."},
+	"coins": {"tab": "utility", "name": "Coin bonus", "ids": ["coin_bonus"], "opens": 50000000000, "step": 0.01, "max": 200, "curve": "coins", "tip": "Multiplies the tier's coin bonus and Coins / kill, so it counts twice for enemies you beat."},
+	"cells": {"tab": "utility", "name": "Cells / kill", "ids": [], "opens": 500000000000, "step": 0.01, "max": 200, "curve": "coins", "tip": "Multiplies the cells that elites drop."},
+	"free": {"tab": "utility", "name": "Free upgrades", "ids": ["free_attack", "free_defence", "free_utility"], "opens": 5000000000000, "step": 0.01, "max": 100, "curve": "free", "tip": "Multiplies the chance of all three free upgrades."},
+	"packages": {"tab": "utility", "name": "Recovery packages", "ids": ["recovery", "max_recovery"], "opens": 50000000000000, "step": 0.01, "max": 300, "curve": "wide", "tip": "Multiplies Package repair and Max recovery."},
+	"skips": {"tab": "utility", "name": "Enemy level skips", "ids": ["skip_attack", "skip_health"], "opens": 500000000000000, "step": 0.01, "max": 60, "curve": "skips", "tip": "Multiplies the chance to skip enemy attack and health levels."},
+}
+const TOWER_ENHANCED := {"damage": "damage", "rend_chance": "rend", "rend_factor": "rend", "crit_factor": "crit", "damage_metre": "metre", "super_factor": "super", "attack_speed": "speed",
+	"health": "health", "regen": "regen", "defence_flat": "flat", "mine_damage": "mines", "wall_health": "wall",
+	"cash_bonus": "cash", "wave_cash": "cash", "interest": "cash", "coin_bonus": "coins", "free_attack": "free", "free_defence": "free", "free_utility": "free",
+	"recovery": "packages", "max_recovery": "packages", "skip_attack": "skips", "skip_health": "skips"} # the same the other way round
+const TOWER_ENHANCE_MOST := 9000000000000000000 # coins: nothing costs more, because the game can't count much further
+const TOWER_ENHANCE_PRICES := {
+	"wide": [[1, 5000000000], [5, 5300000000], [8, 5850000000], [10, 6530000000], [17, 10000000000], [18, 22000000000], [20, 48300000000], [30, 313070000000], [40, 2540000000000], [50, 9590000000000], [60, 60080000000000], [70, 216080000000000], [80, 580270000000000], [90, 1310000000000000], [100, 2630000000000000], [110, 4850000000000000], [120, 8359999999999999], [130, 13670000000000000], [140, 21400000000000000], [150, 32310000000000004], [160, 47310000000000000], [170, 67459999999999992], [180, 94010000000000000], [190, 128410000000000000], [200, 172310000000000000], [210, 637220000000000000], [220, 1420000000000000000], [230, 2590000000000000000], [240, 4260000000000000000], [250, 6570000000000000000], [260, 9000000000000000000]],
+	"coins": [[1, 5000000000], [2, 6250000000], [3, 12460000000], [4, 27420000000], [5, 54500000000], [6, 96850000000], [7, 157450000000], [8, 239170000000], [9, 344790000000], [10, 477010000000], [11, 638460000000], [12, 831700000000], [13, 1060000000000], [14, 1320000000000], [15, 1630000000000], [16, 1970000000000], [17, 2360000000000], [18, 5590000000000], [19, 9840000000000], [20, 15260000000000], [21, 22020000000000], [22, 30290000000000], [23, 40240000000000], [24, 52080000000000], [25, 65990000000000], [26, 82190000000000], [27, 100890000000000], [28, 122320000000000], [29, 146710000000000], [30, 174290000000000], [31, 205320000000000], [32, 288060000000000], [33, 390250000000000], [34, 514700000000000], [35, 664460000000000], [36, 842820000000000], [37, 1050000000000000], [38, 1300000000000000], [39, 1590000000000000], [40, 1920000000000000], [41, 2300000000000000], [42, 2730000000000000], [43, 3220000000000000], [44, 3780000000000000], [45, 4410000000000000], [46, 5110000000000000], [47, 5900000000000000], [48, 6770000000000000], [49, 7740000000000000], [50, 8820000000000000], [51, 10010000000000000], [52, 13010000000000000], [53, 16579999999999998], [54, 20770000000000000], [55, 25670000000000000], [56, 31360000000000000], [57, 37930000000000000], [58, 45470000000000000], [59, 54090000000000000], [60, 63900000000000000], [61, 75020000000000000], [62, 87570000000000000], [63, 101690000000000000], [64, 117520000000000000], [65, 135220000000000000], [66, 154950000000000000], [67, 176870000000000000], [68, 201180000000000000], [69, 228070000000000000], [70, 257740000000000000], [71, 290410000000000000], [72, 326300000000000000], [73, 365650000000000000], [74, 408720000000000000], [75, 455770000000000000], [76, 507080000000000000], [77, 562940000000000064], [78, 623660000000000000], [79, 689550000000000000], [80, 760970000000000000], [81, 838250000000000000], [82, 921760000000000000], [83, 1010000000000000000], [84, 1110000000000000128], [85, 1210000000000000000], [86, 1330000000000000000], [87, 1450000000000000000], [88, 1580000000000000000], [89, 1720000000000000000], [90, 1860000000000000000], [91, 2020000000000000000], [92, 2190000000000000000], [93, 2370000000000000000], [94, 2570000000000000000], [95, 2770000000000000000], [96, 2990000000000000000], [97, 3230000000000000000], [98, 3480000000000000000], [99, 3740000000000000000], [100, 4019999999999999488], [101, 4309999999999999488], [102, 4630000000000000000], [103, 4960000000000000000], [104, 5310000000000000000], [105, 5690000000000000000], [106, 6080000000000000000], [107, 6490000000000000000], [108, 6930000000000000000], [109, 7400000000000000000], [110, 7880000000000000000], [111, 8400000000000000000], [112, 8940000000000000000], [113, 9000000000000000000]],
+	"free": [[1, 5000000000], [2, 6050000000], [3, 22250000000], [4, 95560000000], [5, 299270000000], [6, 739390000000], [7, 1560000000000], [8, 2920000000000], [9, 5050000000000], [10, 8180000000000], [11, 12590000000000], [12, 18610000000000], [13, 26590000000000], [14, 36920000000000], [15, 50020000000000], [16, 66380000000000], [17, 86480000000000], [18, 221770000000000], [19, 420490000000000], [20, 699780000000000], [21, 1080000000000000], [22, 1580000000000000], [23, 2230000000000000], [24, 3060000000000000], [25, 4100000000000000], [26, 5390000000000000], [27, 6960000000000000], [28, 8869999999999999], [29, 11150000000000000], [30, 13870000000000000], [31, 17070000000000000], [32, 25000000000000000], [33, 35290000000000000], [34, 48450000000000000], [35, 65030000000000000], [36, 85650000000000000], [37, 111040000000000000], [38, 141990000000000016], [39, 179400000000000000], [40, 224250000000000000], [41, 277660000000000032], [42, 340830000000000000], [43, 415110000000000000], [44, 501970000000000000], [45, 603030000000000000], [46, 720030000000000000], [47, 854910000000000000], [48, 1010000000000000000], [49, 1190000000000000000], [50, 1390000000000000000], [51, 1620000000000000000], [52, 2160000000000000256], [53, 2820000000000000000], [54, 3620000000000000000], [55, 4590000000000000000], [56, 5740000000000000000], [57, 7100000000000000000], [58, 8720000000000001024], [59, 9000000000000000000]],
+	"skips": [[1, 5000000000], [2, 15500000000], [3, 202980000000], [4, 1130000000000], [5, 3890000000000], [6, 10140000000000], [7, 22190000000000], [8, 43050000000000], [9, 76440000000000], [10, 126850000000000], [11, 199540000000000], [12, 300610000000000], [13, 437010000000000], [14, 616540000000000], [15, 847920000000000], [16, 1140000000000000], [17, 1510000000000000], [18, 3910000000000000], [19, 7500000000000000], [20, 12610000000000000], [21, 19650000000000000], [22, 29090000000000000], [23, 41450000000000000], [24, 57350000000000000], [25, 77470000000000000], [26, 102600000000000000], [27, 133590000000000000], [28, 171410000000000000], [29, 217130000000000000], [30, 271920000000000000], [31, 337060000000000000], [32, 496770000000000000], [33, 705870000000000000], [34, 975000000000000000], [35, 1320000000000000000], [36, 1740000000000000000], [37, 2270000000000000000], [38, 2920000000000000000], [39, 3710000000000000000], [40, 4670000000000000000], [41, 5810000000000000000], [42, 7160000000000000000], [43, 8770000000000000000], [44, 9000000000000000000]],
+}
 # The Lab: research costs coins and takes real time, even with the game closed.
 # Each level adds "step": a share on top of the upgrade with the same id (0.02
 # is ×1.02), dollars for start_cash, and so on. "first" is the coins and
@@ -765,6 +802,7 @@ const TOWER_LABS := {
 	"perk_ranking": {"group": "perks", "name": "Auto pick ranking", "step": 1.0, "max": 32, "format": "count", "curve": "perk_ranking", "first": [100000, 171960], "needs_lab": "auto_perk", "needs_wave": 10, "needs_tier": 6, "tip": "Put more perks in order for Auto pick to choose by."},
 	"drop_common": {"group": "modules", "name": "Common module drops", "step": 0.001, "max": 10, "format": "percent", "curve": "drop_common", "first": [6570000, 71400], "needs_wave": 70, "needs_tier": 4, "tip": "Overlords drop common modules more often."},
 	"reroll_shards": {"group": "modules", "name": "Reroll shards", "step": 1.0, "max": 100, "format": "count", "curve": "reroll_shards", "first": [58700, 2000], "needs_wave": 70, "needs_tier": 4, "tip": "More reroll shards each time an Overlord drops them."},
+	"enhance": {"group": "main", "name": "Enhancements", "step": 1.0, "max": 1, "format": "unlock", "curve": "unmerge", "first": [10000000000, 864000], "needs_wave": 10, "needs_tier": 9, "tip": "Opens Enhancements in the Workshop: a second set of upgrades that multiply the first."},
 	"mission_swap": {"group": "main", "name": "Swap missions", "step": 1.0, "max": 1, "format": "unlock", "curve": "unmerge", "first": [20000000, 143940], "needs_wave": 30, "needs_tier": 4, "tip": "Swap a daily mission for another one, for 5 gems."},
 	"mission_shards": {"group": "modules", "name": "Daily mission shards", "step": 1.0, "max": 50, "format": "count", "curve": "mission_shards", "first": [1200000, 120095], "needs_wave": 70, "needs_tier": 4, "tip": "More module shards from every daily mission."},
 	"unmerge": {"group": "modules", "name": "Unmerge modules", "step": 1.0, "max": 1, "format": "unlock", "curve": "unmerge", "first": [10000000, 172800], "needs_wave": 20, "needs_tier": 8, "tip": "Undo a merge for 20 gems."},
@@ -1298,6 +1336,7 @@ const TOWER_VAULT := {
 	"bot_sets": {"section": "bots", "name": "Bot sets", "keys": [20], "tip": "Three more sets of bots, and no limit on how often you can get your medals back."},
 	"bot_range": {"section": "bots", "name": "Bot range", "keys": [10, 20, 30, 40], "step": 2.0, "tip": "Each level makes every bot reach 2 m further."},
 	"bot_slider": {"section": "bots", "name": "Bot cooldown sliders", "keys": [15], "tip": "Lets you make each bot's cooldown longer on the Bots screen, so that bots can start together."},
+	"enhance_discount": {"section": "workshop", "name": "Cheaper Enhancements", "keys": [2, 4, 6, 8, 10, 12, 14, 16, 18], "step": 0.025, "tip": "Each level takes 2.5% off the price of Enhancements."},
 	"orb_ring": {"section": "workshop", "name": "Orb adjuster", "keys": [15], "choices": [["60%", 60], ["80%", 80], ["100%", 100], ["120%", 120], ["140%", 140]], "start": 100, "tip": "How far from the tower the Workshop's orbs circle."},
 }
 # Power: "step" is what a level gives. "times" multiplies the upgrade's final
@@ -2300,6 +2339,16 @@ static func tower_coin_cost(id: String, bought: int) -> int:
 	if prices.has("first") and bought < 100:
 		return roundi(prices["first"] + prices.get("slope", 0.0) * bought + prices["rise"] * pow(bought, prices["power"]))
 	return roundi(tower_curve(prices["points"], bought + 1, true))
+
+
+## What an Enhancement multiplies by at a level.
+static func tower_enhance_times(id: String, level: int) -> float:
+	return 1.0 + TOWER_ENHANCE[id]["step"] * level
+
+
+## Coins for an Enhancement's next level, before the Vault's discount.
+static func tower_enhance_cost(id: String, level: int) -> int:
+	return int(minf(TOWER_ENHANCE_MOST, roundf(tower_curve(TOWER_ENHANCE_PRICES[TOWER_ENHANCE[id]["curve"]], level + 1, true))))
 
 
 ## An ultimate weapon's part, such as aegis and block: its value, and the

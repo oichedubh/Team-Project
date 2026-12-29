@@ -194,6 +194,7 @@ func _run() -> void:
 	_card_checks()
 	_cell_checks()
 	_bot_checks()
+	_enhance_checks()
 	_mastery_checks()
 	_vault_checks()
 	_lab_checks()
@@ -2761,6 +2762,59 @@ func _bot_checks() -> void:
 	check(inside, "bots stay inside the tower's Range")
 
 
+# --- Enhancements ---
+
+func _enhance_checks() -> void:
+	# Level and price from Ciaran's pages.
+	for row in [["health", 1, "5.00B"], ["health", 10, "6.53B"], ["damage", 100, "2.63q"], ["cash", 200, "172.31q"], ["wall", 240, "4.26Q"], ["coins", 5, "54.50B"], ["cells", 100, "4.02Q"], ["free", 60, "0"], ["free", 3, "22.25B"], ["skips", 32, "496.77q"], ["orbs", 50, "8.82q"]]:
+		var price := GameSettings.tower_enhance_cost(row[0], row[1] - 1)
+		check(GameSettings.tower_number(price) == row[2] or row[2] == "0" and price == GameSettings.TOWER_ENHANCE_MOST, "%s's level %d costs the page's %s (%s)" % [row[0], row[1], row[2], GameSettings.tower_number(price)])
+	var rises := true
+	for id: String in GameSettings.TOWER_ENHANCE:
+		for level in range(1, GameSettings.TOWER_ENHANCE[id]["max"]):
+			rises = rises and GameSettings.tower_enhance_cost(id, level) >= GameSettings.tower_enhance_cost(id, level - 1) and GameSettings.tower_enhance_cost(id, level) <= GameSettings.TOWER_ENHANCE_MOST
+	check(rises, "prices never fall, or get too big to count")
+	var total := range(100).reduce(func(sum: float, level: int) -> float: return sum + GameSettings.tower_enhance_cost("health", level), 0.0) as float
+	check(absf(total / 34.88e15 - 1.0) < 0.03, "the first 100 levels add up to nearly the page's 34.88q (%s)" % GameSettings.tower_number(total))
+	var tops := {"health": 5.0, "mines": 25.0, "orbs": 3.0, "coins": 3.0, "free": 2.0, "packages": 4.0, "skips": 1.6}
+	check(tops.keys().all(func(id: String) -> bool: return is_equal_approx(GameSettings.tower_enhance_times(id, GameSettings.TOWER_ENHANCE[id]["max"]), tops[id])), "and each tops out at the page's bonus")
+	for id: String in GameSettings.TOWER_ENHANCE:
+		for upgrade: String in GameSettings.TOWER_ENHANCE[id]["ids"]:
+			check(GameSettings.TOWER_ENHANCED[upgrade] == id, "%s is in both lists" % upgrade)
+
+	# Buying.
+	var progress := TowerProgress.new()
+	progress.coins = 1000000000000
+	check(not progress.buy_enhance("damage"), "Enhancements wait for research")
+	check(not progress.research_open("enhance"), "which waits for tier 9")
+	progress.labs["enhance"] = 1
+	check(progress.buy_enhance("damage") and progress.coins == 995000000000 and progress.enhance_spent["attack"] == 5e9, "the first costs 5B")
+	check(not progress.buy_enhance("rend") and progress.enhance_wait("rend") == 45e9 and progress.enhance_wait("health") == 0.0, "the next opens with 50B spent in its own tab")
+	while progress.enhance_wait("rend") > 0.0:
+		progress.buy_enhance("damage")
+	check(progress.buy_enhance("rend") and progress.enhance["damage"] == 10, "after 10 levels")
+	progress.vault["enhance_discount"] = 9
+	check(progress.enhance_cost("health") == roundi(5e9 * 0.775), "the Vault takes 22.5% off")
+	prefs_node().set_values({GameSettings.TOWER_ENHANCE_KEY: {"damage": 12, "skips": 999, "dog": 3}})
+	var again := TowerProgress.new(prefs_node())
+	check(again.enhance == {"damage": 12, "skips": 60} and again.enhance_spent["attack"] > 50e9, "levels are saved, and what they cost is counted again")
+	prefs_node().set_values({GameSettings.TOWER_ENHANCE_KEY: {}})
+
+	# What they do.
+	var plain := quiet_rules()
+	var rules := quiet_rules()
+	for id: String in GameSettings.TOWER_ENHANCE:
+		rules.enhance[id] = 50
+	for it in [plain, rules]:
+		for id: String in GameSettings.TOWER_ENHANCED:
+			it.workshop[id] = 10
+	var wrong := GameSettings.TOWER_ENHANCED.keys().filter(func(id: String) -> bool: return not is_equal_approx(rules.value(id), plain.value(id) * (4.0 if id == "mine_damage" else 1.5)))
+	check(wrong.is_empty(), "each multiplies its upgrades (%s)" % [wrong])
+	check(is_equal_approx(rules.kill_coin_rate(), plain.kill_coin_rate() * 2.25) and is_equal_approx(rules.coin_rate(), plain.coin_rate() * 1.5), "Coin bonus counts twice for enemies")
+	check(is_equal_approx(rules.most_interest(), 75.0) and is_equal_approx(rules.orb_size(), 16.5) and rules.elite_cells({"kind": "leech"}) == 1.5, "interest's limit, orbs and cells grow too")
+	check(is_equal_approx(rules.rend({"rend": 100.0}), 12.0), "and so does Rend armour's limit")
+
+
 # --- Card mastery ---
 
 ## Rules for a card at the top level and mastered, with its research at this level.
@@ -2998,7 +3052,7 @@ func _vault_checks() -> void:
 		cost[id] = GameSettings.TOWER_VAULT_SECTIONS[id]["keys"]
 	for id: String in GameSettings.TOWER_VAULT.keys() + GameSettings.tower_power_ids():
 			cost[(GameSettings.tower_power_info(id) if GameSettings.tower_is_power(id) else GameSettings.TOWER_VAULT[id])["section"]] += GameSettings.tower_vault_keys(id).reduce(func(a: int, b: int) -> int: return a + b)
-	check(cost == {"gameplay": 215, "cards": 430, "weapons": 90, "modules": 235, "bots": 175, "workshop": 25, "attack": 3025, "defence": 3525, "utility": 2805, "ultimate": 2150, "simple": 14958, "advanced": 15008, "elites": 15058, "fleets": 15108}, "each section costs what Ciaran's page says (%s)" % cost)
+	check(cost == {"gameplay": 215, "cards": 430, "weapons": 90, "modules": 235, "bots": 175, "workshop": 115, "attack": 3025, "defence": 3525, "utility": 2805, "ultimate": 2150, "simple": 14958, "advanced": 15008, "elites": 15058, "fleets": 15108}, "each section costs what Ciaran's page says (%s)" % cost)
 
 	# Keys.
 	var progress := TowerProgress.new()
@@ -4819,6 +4873,22 @@ func _vault_screen_checks() -> void:
 	check(progress.coins == 50 and game.banner.text.contains("50 coins"), "the first visit to the Workshop pays 50 coins")
 	game._show_workshop()
 	check(progress.coins == 50, "once")
+	game.progress.labs["enhance"] = 1
+	game.progress.coins = 6000000000
+	game._show_workshop()
+	game.tab = "attack"
+	game._refresh()
+	var place: int = game.tab_items().find("enhance/damage")
+	check(place > 0 and game.tab_items().back() == "enhance/rend" and game.upgrade_buttons[place].get_node("%Name").text == "Enhance: Damage" and game.upgrade_buttons[place + 1].get_node("%Value").text == "Locked", "Enhancements follow a tab's upgrades, up to the next to open")
+	game.upgrade_buttons[place].pressed.emit()
+	check(game.progress.coins == 1000000000 and game.upgrade_buttons[place].get_node("%Value").text == "×1.01", "and are bought like them")
+	game.upgrade_buttons[place + 1].get_meta("about").call()
+	check(game.tip_box.visible and game.tip_box.about.text.contains("45.00B more coins"), "a locked one says what opens it")
+	game.tip_box.close()
+	game.progress.labs["enhance"] = 0
+	game.progress.enhance.clear()
+	game.progress.enhance_spent["attack"] = 0.0
+	game.progress.coins = 50
 	game._start_run()
 	progress.gems = 0
 	progress.gift["ready"] = 1
