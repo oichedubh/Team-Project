@@ -102,7 +102,7 @@ Small jobs that pay coins, gems and, once they're open, keys and module shards. 
 - They start once you've started 3 runs on tier 1. Anyone who had them already keeps them.
 - 2 new missions arrive at 00:00, 08:00 and 16:00, even while the game is closed. You can hold 8, all different. None arrive while you have 8, so after 3 days away they're full. They stay until you claim them.
 - **Weekly challenge:** every 5th mission you claim opens a box, up to 35. It starts again at 00:00 on Monday.
-- **The clock:** missions, the week, the Medal shop's prices and daily gems all go by the clock of the player's own computer or phone.
+- **The clock:** missions, the week, events, the Event shop's prices and daily gems all go by the clock of the player's own computer or phone.
 - Each pays 3 gems, and coins by the highest tier you've opened: 25, 100, 1K, 10K, 25K, 80K, 250K, 500K, 1M, 3M, 5M, 8M, 15M, 30M, 75M, 150M, 300M, 500M, 750M, 1.25B, 2B, 10B, 50B and 100B for tiers 1 to 24.
 - **Swapping:** *Swap missions* research (tier 4, wave 30) lets you swap an unfinished mission for one you don't have, for 5 gems. The Vault's Swap missions makes it free, with no research.
 
@@ -151,6 +151,67 @@ One of the goals is picked at random.
 
 **Our own estimates:** a skipped enemy level counts once for attack and once for health. An enemy is poisoned the first time the Mire hurts it. **Left out:** missions about skins and tournaments, and guild tokens. Two old kinds of ours (beat 300 enemies, start research) don't arrive any more, but a save that holds one keeps it.
 
+## Events
+
+Two weeks of missions that pay medals, from Ciaran's Events page. They open when you claim tier 1's wave 70 milestone.
+
+- A new event starts every other Monday at 00:00 on the player's own clock, straight after the last one.
+- 7 missions come on the first day and 2 more on each of the next 7 days, 21 in all. Everyone gets the same ones, apart from any they can't do yet; new ones take those places as things unlock. So a new player may have fewer than 21.
+- Each mission has three goals, which pay 20, 30 and 40 medals: up to 1,890 an event. That's double the page's 10, 15 and 20, because its paid Event boost is on for everyone.
+- Goals you reached but didn't claim are paid when the event ends. They don't count towards that event's medals, which relics will need.
+- Four missions finish by themselves when there's nothing left to do: all cards at the top, the Workshop maxed, fewer than 5 pieces of research left, or the Vault's Shatter Rares owned (for merging).
+
+| Mission | Goals | Needs |
+|---------|-------|-------|
+| Play on days | 7 / 10 / 13 | in every event |
+| Buy cards | 20 / 40 / 80 | in every event |
+| Claim the daily gems in the Store times | 7 / 10 / 13 | in every event |
+| Finish days of research (rushed counts) | 12 / 30 / 90 | in every event |
+| Beat Drifters | 50,000 / 200,000 / 900,000 |  |
+| Beat Darts | 6,000 / 20,000 / 150,000 |  |
+| Beat Spitters | 4,000 / 15,000 / 100,000 |  |
+| Beat Overlords | 150 / 500 / 2,500 |  |
+| Beat Leeches | 150 / 500 / 2,500 |  |
+| Beat Splitters, or their pieces | 4,500 / 15,000 / 75,000 |  |
+| Beat Lancers | 150 / 500 / 2,500 |  |
+| Reach a wave on any tier | 600 / 2,000 / 3,500 |  |
+| Press floating gems | 12 / 24 / 50 |  |
+| Buy Workshop upgrades | 50 / 150 / 400 |  |
+| Reach a wave with no cards, on a tier 2 below your highest (14 at most), or above | 20 / 40 / 60 |  |
+| Take no damage for waves in a row | 100 / 250 / 1,200 |  |
+| Beat Overlords outside your range | 3 / 8 / 15 |  |
+| Get modules (merging doesn't count) | 40 / 80 / 160 | modules open |
+| Merge modules | 10 / 20 / 40 | modules open |
+| Earn reroll shards | 1,000 / 7,500 / 25,000 | modules open |
+| Land critical hits | 15,000 / 400,000 / 30,000,000 |  |
+| Get free upgrades | 3,000 / 6,000 / 15,000 | Free upgrades open |
+| Get the most interest for waves in a row | 60 / 300 / 500 | Interest open |
+| Hit enemies with Land mines times | 3,000 / 10,000 / 40,000 | Land mines open |
+| Beat enemies with Land mines | 750 / 2,500 / 10,000 | Land mines open |
+| Beat enemies with orbs | 1,000 / 4,000 / 40,000 | Orbs open |
+| Get recovery packages | 400 / 2,000 / 6,000 | Recovery packages open |
+| Stun enemies with Mine stun | 50,000 / 200,000 / 900,000 | Land mines open, that card |
+| Beat enemies with Death ray | 3,000 / 15,000 / 75,000 | that card |
+| Beat enemies with Nuke | 100 / 250 / 2,000 | that card |
+| Catch Overlords in Energy net times | 25 / 80 / 250 | that card |
+| Let Energy shield block hits | 10 / 30 / 80 | that card |
+| Beat enemies in Demon mode | 300 / 2,000 / 20,000 | that card |
+| Skip waves, with Wave skip or Intro sprint | 30 / 100 / 500 | either card |
+| Hit one enemy with Seekers | 4 / 10 / 25 | that weapon |
+| Beat enemies with Seekers | 250 / 1,000 / 15,000 | that weapon |
+| Beat enemies in Searchlights | 5,000 / 50,000 / 500,000 | that weapon |
+| Beat enemies during Gold rush | 4,000 / 25,000 / 250,000 | that weapon |
+| Beat enemies with Spark mines | 30 / 80 / 250 | that weapon |
+| Hit enemies with Spark mines times | 75 / 250 / 1,000 | that weapon |
+| Beat enemies with Reaper wave | 250 / 2,500 / 25,000 | that weapon |
+| Hit enemies with Reaper wave times | 2,500 / 25,000 / 250,000 | that weapon |
+| Beat enemies slowed by Time field | 2,500 / 20,000 / 120,000 | that weapon |
+| Hold enemies in one Gravity well | 5 / 13 / 21 | that weapon |
+| Poison enemies with Mire | 2,000 / 10,000 / 60,000 | that weapon |
+| Hit enemies with Storm arc times | 3,000 / 20,000 / 400,000 | that weapon |
+
+**Our reading, where the page doesn't say:** waves skipped don't count as waves without damage; a Splitter's pieces count as Splitters (that's how the page gets 148 to 4,500); hits from Reaper's marking waves count; "no cards" means none at any point in the run. **Left out:** the tournament mission, themes, backgrounds and songs.
+
 ## The Store
 
 Everything is free. There are no prices or payments anywhere. From Ciaran's screenshot:
@@ -168,9 +229,9 @@ The three coin packs multiply to ×9. Ciaran wants them at full strength, with n
 
 **Swapped:** the bundle's 375 medals are gems, and the pack that turned off adverts is the Bonus pack, because there are no adverts. **Left out:** the stone packs, which are cut off in the screenshot and whose sizes couldn't be found.
 
-### Medal shop
+### Event shop
 
-Medals come from the weekly boxes, 135 a week, and never run out of date. In the Store they buy:
+Medals come from events and the weekly boxes (135 a week), and never run out of date. In the Store they buy:
 
 | For | You get |
 |-----|---------|
@@ -178,7 +239,7 @@ Medals come from the weekly boxes, 135 a week, and never run out of date. In the
 | Stones | 15 |
 | Module shards, of a kind you pick (once modules are open) | 250 |
 
-The first trade costs 40 medals, then 65, 90, 130, 175, 230, and 380 for each one after. Gems, stones and shards each have their own count, and the four kinds of shards share one. **Our own estimate:** prices start again every other Monday.
+The first trade costs 40 medals, then 65, 90, 130, 175, 230, and 380 for each one after. Gems, stones and shards each have their own count, and the four kinds of shards share one. Prices start again with each new event.
 
 ## Money
 
@@ -187,8 +248,8 @@ The first trade costs 40 medals, then 65, 90, 130, 175, 230, and 380 for each on
 | **Cash** ($) | $80 to start, beating enemies, the end of each wave from wave 2 (Cash / wave, then interest) | upgrades for this run | gone |
 | **Coins** | most enemies, the start of each wave from wave 2, missions, milestones, 50 on your first visit to the Workshop | permanent upgrades and unlocks in the **Workshop**, research in the **Lab** | kept |
 | **Gems** | 5 from every Overlord, gem gifts, floating gems, milestones, missions, the Store | **cards**, card slots, more labs, modules, rushing research, swapping missions | kept |
-| **Stones** | the Overlord on every 50th wave (one for each tier), milestones, weekly boxes, the Medal shop, the Holiday bundle | **ultimate weapons**, card mastery, assist slots | kept |
-| **Medals** | weekly boxes | the **Medal shop** | kept |
+| **Stones** | every Overlord (one for each tier, but none during Intro sprint), milestones, weekly boxes, the Event shop, the Holiday bundle | **ultimate weapons**, card mastery, assist slots | kept |
+| **Medals** | events, weekly boxes | the **Event shop** | kept |
 | **Keys** | milestones, missions and weekly boxes | the **Vault** | kept |
 
 - **Cash from an enemy** is its number in the table below × the wave's value × Cash bonus and the rest. The wave's value is $1, and $1 more every 10 waves. From wave 200 it's $20, and $1 more every 20 waves.
@@ -203,12 +264,14 @@ The first trade costs 40 medals, then 65, 90, 130, 175, 230, and 380 for each on
 
 | Tier | From Overlords | Boxes and medals | A week | Top level for all weapon parts (263,502 stones) |
 |------|----------------|------------------|--------|------|
-| 1 | 144 | 67 | 211 | 24 years |
-| 5 | 720 | 67 | 787 | 6 and a half years |
-| 10 | 1,440 | 67 | 1,507 | 3 and a half years |
-| 14 | 2,016 | 67 | 2,083 | 2 and a half years |
+| 1 | 720 | 67 | 787 | 6 and a half years |
+| 5 | 3,600 | 67 | 3,667 | 1 year 5 months |
+| 10 | 7,200 | 67 | 7,267 | 8 months |
+| 14 | 11,200 | 67 | 11,267 | 5 and a half months |
 
-That leaves out what's paid once: 750 from the Holiday bundle and 13,605 from all the milestones. Buying the weapons (13,355), their pluses (162,740) and card mastery (27,500) comes on top.
+Ciaran chose this on 29 December 2026. On the page only the Overlord on every 50th wave drops stones, which made it about 5 times slower.
+
+That leaves out what's paid once: 750 from the Holiday bundle and 13,605 from all the milestones. Buying the weapons (13,355), their pluses (162,740) and card mastery (28,500) comes on top.
 
 Nothing is for sale for real money. Workshop levels are where every later run starts. They don't make cash prices go up.
 
@@ -894,7 +957,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 - **Sub-effects:** a common starts with 1, the rest with 2. More open at slot levels 41, 101, 141, 161, 201 and 241. Reroll shards change them; each one you lock makes that dearer (10 up to 3,000). Auto goes on until it gets the effect and rarity you pick.
 - **Merging** raises the rarity, with Ciaran's recipes: a rare as far as Legendary+, an epic as far as Ancestral with 5 stars. It uses up the least useful modules first, never favourites or ones in use, and always asks.
 - **Shattering** turns modules into shards: 1,000 for a natural epic, whatever its rarity now, once you have another of it at its top. Research lets you undo a merge for 20 gems.
-- **Module shards** come from daily missions (3 on tier 2, rising to 105 on tier 24, and up to 50 more with research), shattering, the Medal shop, and fleets: a 20% chance of 5 to 25 of a random kind. **Our own estimate:** fleets leave 10% more for each 1,000 waves past the tier's first fleet.
+- **Module shards** come from daily missions (3 on tier 2, rising to 105 on tier 24, and up to 50 more with research), shattering, the Event shop, and fleets: a 20% chance of 5 to 25 of a random kind. **Our own estimate:** fleets leave 10% more for each 1,000 waves past the tier's first fleet.
 - **Reroll shards** come from Overlords, a 15% chance with a rest of 5 waves, by the run's tier; from fleets, an 80% chance of 1,080 up to tier 14, rising to 2,750 on tier 24; and from elites, only with Scavenger.
 - **Modules** come from draws, and from Overlords and fleets: a 2% chance of a common one, with a rest of 5 waves, and 0.5% of a rare one. Elites and recovery packages have a quarter of that.
 - **Two sets** of equipped modules, with Card presets research.

@@ -248,7 +248,9 @@ func _ask_merge() -> void:
 		return
 	var uses := ", ".join(modules.materials(item).map(func(other: Dictionary) -> String: return "%s (%s)" % [modules.title(other), GameSettings.TOWER_MODULE_RARITIES[other["rarity"]]["name"]]))
 	_ask("Merge into %s?" % GameSettings.TOWER_MODULE_RARITIES[item["rarity"] + 1]["name"], "%s becomes %s.\nThis uses up: %s." % [modules.title(item), GameSettings.TOWER_MODULE_RARITIES[item["rarity"] + 1]["name"], uses],
-		func() -> void: modules.merge(item))
+		func() -> void:
+			if modules.merge(item):
+				game.progress.count_missions({"merge": 1}))
 
 
 func _recipe_text(item: Dictionary, recipe: Array) -> String:

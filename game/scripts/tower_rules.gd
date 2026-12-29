@@ -66,6 +66,10 @@ var fury_time := 0.0 # seconds of Last fury left
 var gift_modules := 0 # common modules that Gift wrap has just brought
 var _nuke_due := false # Nuke has just saved the tower
 var _push_due := false # Energy shield has just blocked a hit, with Push back
+var calm_waves := 0 # in a row without damage, for events; so are the next three
+var full_interest := 0 # waves in a row
+var carded := false # had a card equipped at some point in this run
+var hurt_before := 0.0 # hurt_total when the wave began
 var second_wind_used := false
 var drain_time := 0.0 # seconds a Leech still stops repairs and Life steal
 var bulwark_wave := 0 # the last wave with a Bulwark
@@ -347,6 +351,11 @@ func auto_buy(ids: Array) -> int:
 
 func _note(what: String, times := 1) -> void:
 	did[what] = did.get(what, 0) + times
+
+
+## The same for what events count the most of at once.
+func _note_best(what: String, amount: int) -> void:
+	did[what] = maxi(did.get(what, 0), amount)
 
 
 func _add_level(id: String) -> void:
@@ -637,6 +646,7 @@ func _step_land_mines(delta: float, events: Array[Event]) -> void:
 		land_mines.remove_at(i) # any that this one's victims leave go on the end
 		just_blasts.append(mine["pos"])
 		for enemy: Dictionary in near:
+			_note("mine_hit")
 			_damage_enemy(enemy, mine_strike() * weapons.light(self, enemy), false, events)
 			if enemy["health"] > 0.0:
 				_stun(enemy)
@@ -659,6 +669,7 @@ func _stun(enemy: Dictionary) -> void:
 	if enemy["kind"] != "boss" and cards.has("mine_stun") and _rng.randf() < GameSettings.TOWER_STUN_CHANCE:
 		enemy["held"] = maxf(enemy.get("held", 0.0), card_value("mine_stun") * (0.5 if _group(enemy) == "fleet" else 1.0))
 		enemy["dazed"] = true # for Seeing stars
+		_note("stun")
 
 
 func shock_reach() -> float:
@@ -848,6 +859,7 @@ func use_card(card: String) -> bool:
 	var events: Array[Event] = []
 	for enemy: Dictionary in hit.slice(0, ceili(hit.size() * card_value(card))):
 		_destroy(enemy, events)
+		_note("nuke")
 	return true
 
 
@@ -869,7 +881,7 @@ func _second_wind() -> void:
 const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
 const _SAVED_LATER := ["wall_left", "wall_wait", "wall_guard", "orb_angle", "extra_angle", "extra_shift", "shock_clock", "shock_shown", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
 	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins", "cells_earned", "wave_earned_cells",
-	"hungry_total", "regen_until", "grudge_until", "fallout_until", "fury_time", "drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave", "skip_attack_part", "skip_health_part"] # older saves don't have these
+	"hungry_total", "regen_until", "grudge_until", "fallout_until", "fury_time", "drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave", "skip_attack_part", "skip_health_part", "calm_waves", "full_interest", "carded", "hurt_before"] # older saves don't have these
 
 
 ## Everything needed to carry this run on later. Bolts in the air are left
@@ -972,6 +984,11 @@ func load_run(saved: Dictionary) -> void:
 
 func _begin_wave(number: int) -> void:
 	wave = number
+	hurt_before = hurt_total
+	carded = carded or not cards.is_empty()
+	_note_best("reach", wave)
+	if not carded:
+		_note_best("bare_%d" % tier, wave)
 	perks.refresh(self) # perk research may have finished
 	wave_time = 0.0
 	wave_earned_cash = 0.0
@@ -1087,7 +1104,9 @@ func is_sprinting() -> bool:
 
 func _next_wave(events: Array[Event]) -> int:
 	if is_sprinting():
-		return mini(wave + GameSettings.TOWER_SPRINT_JUMP, sprint_end())
+		var ahead := mini(wave + GameSettings.TOWER_SPRINT_JUMP, sprint_end())
+		_note("sprint_skip", ahead - wave - 1)
+		return ahead
 	var next := wave + 1
 	var last_cash := wave_earned_cash * GameSettings.TOWER_SKIP_PAY
 	var last_coins := wave_earned_coins * GameSettings.TOWER_SKIP_PAY
@@ -1118,6 +1137,8 @@ func _skip_wave(last_cash: float, last_coins: float, events: Array[Event]) -> vo
 func _survived_wave(events: Array[Event]) -> void:
 	events.append(Event.WAVE_SURVIVED)
 	_note("waves")
+	calm_waves = calm_waves + 1 if hurt_total == hurt_before else 0
+	_note_best("calm", calm_waves)
 	_pay_cash()
 	_skip_levels()
 	last_free_upgrades.clear()
@@ -1130,6 +1151,7 @@ func _survived_wave(events: Array[Event]) -> void:
 			weapons.hurry(special("quick_parcel"))
 		if has_mastery("package_chance") and _rng.randf() < mastery("package_chance"):
 			gift_modules += 1
+		_note("package")
 		events.append(Event.PACKAGE)
 
 
@@ -1173,6 +1195,7 @@ func _free_upgrades(events: Array[Event]) -> void:
 				break
 			last_free_upgrades.append(choices[_rng.randi_range(0, choices.size() - 1)])
 			_add_level(last_free_upgrades.back())
+			_note("free")
 	free_last_wave = last_free_upgrades.size()
 	if not last_free_upgrades.is_empty() and not events.has(Event.FREE_UPGRADE):
 		events.append(Event.FREE_UPGRADE)
@@ -1195,6 +1218,8 @@ func _pay_cash() -> void:
 	var paid := value("wave_cash") * value("cash_bonus")
 	cash += paid
 	var interest := minf(cash * value("interest"), most_interest()) # counts what was just paid
+	full_interest = full_interest + 1 if interest > 0.0 and interest >= most_interest() else 0
+	_note_best("interest", full_interest)
 	cash += interest
 	cash_total += paid + interest
 
@@ -1236,9 +1261,10 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 	if kind == "spitter":
 		enemy["stop"] *= perks.factor("ranged_stop")
 		enemy["damage"] *= perks.factor("ranged_damage")
-	# The first Overlord on or after each 50th wave.
-	if kind == "boss" and wave % GameSettings.TOWER_STONE_WAVES < GameSettings.tower_boss_every(tier) and wave >= GameSettings.TOWER_STONE_WAVES:
-		enemy["stones"] = tier
+	# Ciaran chose every Overlord, not just one in 50 waves. Not in Intro sprint,
+	# or starting again and again would be the quickest way to earn them.
+	if kind == "boss":
+		enemy["stones"] = 0 if is_sprinting() else tier
 	if kind == "drifter" and cards.has("critical_coin") and _rng.randf() < card_value("critical_coin"):
 		enemy["extra_coin"] = true
 	if kind == "splitter":
@@ -1450,6 +1476,7 @@ func _rescue(what: String, amount: float, events: Array[Event]) -> bool:
 				return false
 			shield_wait = card_value(what) * 60.0
 			_push_due = has_mastery(what)
+			_note("shield")
 			return true
 		"second_wind":
 			if not deadly or not cards.has(what) or second_wind_used:
@@ -1510,6 +1537,8 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 		weapons.count_stolen(self)
 	_note("enemies")
 	_note(enemy["kind"])
+	if enemy["kind"] == "boss" and enemy["pos"].distance_to(centre()) > value("range") + enemy["size"]:
+		_note("far_boss")
 	if demon_time > 0.0:
 		_note("demon")
 	weapons.count_kill(self, enemy)

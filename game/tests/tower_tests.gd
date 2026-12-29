@@ -3578,7 +3578,97 @@ func _mission_checks() -> void:
 	progress.reach_wave(1, 100)
 	check(progress.mission_coins() == 100, "opening tier 2 makes missions pay more")
 
-	# The Medal shop.
+	# Events.
+	var events := progress.events
+	events.update(progress)
+	check(not events.is_open(progress) and events.missions.is_empty(), "events wait for the wave 70 milestone to be claimed")
+	progress.claimed[0] = 70
+	now[0] += progress.event_ends_in() + 60.0 # a minute into the next event
+	events.update(progress)
+	var kinds := func() -> Array: return events.missions.map(func(mission: Dictionary) -> String: return mission["id"])
+	check(events.missions.size() == 7 and kinds.call().slice(0, 4) == ["login", "cards", "daily_gems", "research"], "7 missions on the first day, 4 of them always the same (%s)" % [kinds.call()])
+	check(not kinds.call().any(func(id: String) -> bool: return GameSettings.TOWER_EVENT_MISSIONS[id].has("needs_weapon")), "none that can't be done yet")
+	check(events.find("login")["have"] == 1, "today counts as a day")
+	events.update(progress)
+	check(events.find("login")["have"] == 1 and events.missions.size() == 7, "only once")
+	now[0] += 86400
+	events.update(progress)
+	check(events.missions.size() == 9 and events.find("login")["have"] == 2, "2 more the next day")
+	progress.medals = 0
+	progress.count_missions({"card": 45, "research_time": 11 * 86400})
+	check(TowerEvents.reached(events.find("cards")) == 2 and TowerEvents.reached(events.find("research")) == 0 and events.ready() == 1, "45 cards reach two goals")
+	check(events.claim(progress, "cards") == 50 and progress.medals == 50 and events.earned == 50 and events.claim(progress, "cards") == 0, "which pay 20 and 30 medals, once")
+	check(GameSettings.tower_event_text("cards", 2, 1) == "Buy 80 cards" and GameSettings.tower_event_text("bare", 0, 3) == "Reach wave 20 with no cards, on tier 3 or above" and GameSettings.tower_event_text("research", 0, 1).begins_with("Finish 12 days"), "the texts read right")
+	events.missions.assign(events.missions.filter(func(mission: Dictionary) -> bool: return mission["id"] not in ["reach", "bare"]))
+	events.missions.append({"id": "reach", "have": 0, "claimed": 0, "tier": 1})
+	events.missions.append({"id": "bare", "have": 0, "claimed": 0, "tier": 3})
+	progress.count_missions({"reach": 40, "bare_2": 60, "bare_4": 21})
+	progress.count_missions({"reach": 30})
+	check(events.find("reach")["have"] == 40 and events.find("bare")["have"] == 21, "some count the best, and only on the right tiers")
+	progress.save()
+	again = TowerProgress.new(prefs)
+	check(again.events.missions == events.missions and again.events.earned == 50, "events are saved")
+	progress.count_missions({"card": 100})
+	now[0] += 6 * 86400
+	events.update(progress)
+	var few := events.missions.size()
+	var before_unlocks := progress.unlocks.duplicate()
+	progress.unlocks.append_array(["free", "orbs", "land_mines", "recovery"])
+	progress.modules.opened = true
+	events.update(progress)
+	check(few < 21 and events.missions.size() == 21, "21 by the 8th day")
+	for id: String in progress.labs:
+		progress.labs[id] = GameSettings.TOWER_LABS[id]["max"]
+	events.update(progress)
+	check(TowerEvents.reached(events.find("research")) == 3, "with nothing left to research, that one finishes itself")
+	for id: String in progress.labs:
+		progress.labs[id] = 0
+	events.find("research")["claimed"] = 3
+	for mission in events.missions:
+		if mission["id"] not in ["cards", "research"]:
+			mission["have"] = 0
+	progress.unlocks.assign(before_unlocks)
+	progress.modules.opened = false
+	now[0] += progress.event_ends_in() + 1.0
+	events.update(progress)
+	check(events.missions.size() == 7 and events.earned == 0 and events.late == 40 and progress.medals == 90, "when it ends, goals not claimed are paid and the next begins (%d, %d)" % [events.late, progress.medals])
+	var first: Array = kinds.call()
+	var other := TowerProgress.new()
+	other.clock = progress.clock
+	other.zone = progress.zone
+	other.claimed[0] = 70
+	other.bests.assign(progress.bests)
+	other.events.update(other)
+	check(other.events.missions.map(func(mission: Dictionary) -> String: return mission["id"]) == first, "everyone gets the same ones")
+	var outside := ["login", "daily_gems", "research_time", "card", "block", "workshop", "module", "merge", "rerolls"]
+	var sources := FileAccess.get_file_as_string("res://scripts/tower_rules.gd") + FileAccess.get_file_as_string("res://scripts/tower_weapons.gd")
+	var unknown := []
+	for id: String in GameSettings.TOWER_EVENT_MISSIONS:
+		for what: String in GameSettings.TOWER_EVENT_MISSIONS[id]["count"]:
+			if not outside.has(what) and not GameSettings.TOWER_ENEMIES.has(what) and not sources.contains('"%s"' % what):
+				unknown.append(what)
+	check(unknown.is_empty() and GameSettings.TOWER_EVENT_MISSIONS.size() == 46, "all 46 kinds count something real (%s, %d)" % [unknown, GameSettings.TOWER_EVENT_MISSIONS.size()])
+
+	# What the rules report for them.
+	var quiet := quiet_rules()
+	quiet.did.clear()
+	quiet._survived_wave([] as Array[TowerRules.Event])
+	quiet._begin_wave(2)
+	quiet._survived_wave([] as Array[TowerRules.Event])
+	check(quiet.did["calm"] == 2 and quiet.did["reach"] == 2 and quiet.did["bare_1"] == 2, "waves without damage or cards")
+	quiet.cards = {"keen_edge": 1}
+	quiet._begin_wave(3)
+	quiet.hurt_total += 5.0
+	quiet._survived_wave([] as Array[TowerRules.Event])
+	quiet.cards = {}
+	quiet._begin_wave(4)
+	check(quiet.calm_waves == 0 and quiet.did["bare_1"] == 2, "damage starts it again, and a card counts for the whole run")
+	quiet.did.clear()
+	quiet._damage_enemy(quiet.spawn("boss", Vector2(-900, 0)), 1e30, false, [] as Array[TowerRules.Event])
+	quiet._damage_enemy(quiet.spawn("boss", quiet.centre() + Vector2(30, 0)), 1e30, false, [] as Array[TowerRules.Event])
+	check(quiet.did["far_boss"] == 1 and quiet.did["boss"] == 2, "Overlords beaten outside range")
+
+	# The Event shop.
 	progress.medals = 1000
 	progress.gems = 0
 	progress.stones = 0
@@ -3597,7 +3687,7 @@ func _mission_checks() -> void:
 	again.clock = progress.clock
 	again.zone = progress.zone
 	check(again.medals > 0 and again.trade_price("gems") == 380, "medals and prices are saved")
-	now[0] += progress.trades_end_in() + 1.0
+	now[0] += progress.event_ends_in() + 1.0
 	check(progress.trade_price("gems") == 40, "prices start again after two weeks at most")
 
 	# Gems during a run.
@@ -3739,7 +3829,7 @@ func _all_tier_checks() -> void:
 		for milestone: Dictionary in GameSettings.TOWER_MILESTONES:
 			for column in ["free", "bonus"]:
 				var reward := GameSettings.tower_milestone_reward(milestone, column, tier)
-				good = good and reward.size() == 1 and not GameSettings.tower_reward_text(reward, tier).is_empty() and (reward.has("opens") or reward.values()[0] > 0)
+				good = good and reward.size() == 1 + int(reward.has("also")) and not GameSettings.tower_reward_text(reward, tier).is_empty() and (reward.has("opens") or reward.values()[0] > 0)
 				if reward.get("opens") == "tier":
 					opens += 1
 					good = good and milestone["wave"] == GameSettings.tower_unlock_wave(tier + 1)
@@ -3751,12 +3841,14 @@ func _all_tier_checks() -> void:
 		check(TowerRules.is_boss_wave(row[1], row[0]) and not TowerRules.is_boss_wave(row[1] - 1, row[0]), "Overlords come every %d waves on tier %d" % [row[1], row[0]])
 	var rules := quiet_rules()
 	rules.tier = 14
-	var drops: Array[int] = []
-	for number in range(9, 200, 9):
+	check(range(9, 200, 9).all(func(number: int) -> bool:
 		rules.wave = number
-		if rules.spawn("boss").has("stones"):
-			drops.append(number)
-	check(drops == [54, 108, 153], "stones still come about every 50 waves (%s)" % str(drops))
+		return rules.spawn("boss")["stones"] == 14), "every Overlord there drops 14 stones")
+	rules.cards = {"intro_sprint": 7}
+	rules.best_wave = 300
+	rules.wave = 20
+	check(rules.spawn("boss")["stones"] == 0, "but none during Intro sprint")
+	rules.cards = {}
 	progress.workshop["damage"] = 10
 	var full := progress.upgrade_cost("damage")
 	progress.labs["attack_discount"] = 99

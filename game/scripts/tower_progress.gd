@@ -48,6 +48,7 @@ var gem_day := -1 # the last day the free gems were claimed
 var gift := {"ready": 0, "time": 0.0, "day": -1, "today": 0} # gem gifts waiting, seconds towards the next, and how many came today
 var block_time := 0.0 # when a floating gem was last pressed
 var medals := 0
+var events := TowerEvents.new()
 var cells := 0
 var boosts: Array[Dictionary] = [] # for each lab: times (how fast), until (clock time)
 var trades := {} # trade -> how many since the prices last started again...
@@ -126,6 +127,7 @@ func save() -> void:
 		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done, "runs": mission_runs},
 		GameSettings.TOWER_STORE_KEY: {"packs": packs, "gem_day": gem_day},
 		GameSettings.TOWER_GEMS_EXTRA_KEY: gift.merged({"block": block_time}),
+		GameSettings.TOWER_EVENT_KEY: events.save(),
 		GameSettings.TOWER_CELLS_KEY: {"cells": cells, "boosts": boosts},
 		GameSettings.TOWER_MEDALS_KEY: {"medals": medals, "trades": trades, "turn": trade_turn},
 		GameSettings.TOWER_WELCOME_KEY: welcomed,
@@ -193,6 +195,7 @@ func _load() -> void:
 		if chosen is Dictionary and chosen.has(id) and GameSettings.TOWER_LABS[id].has("adjust"):
 			choose_level(id, int(chosen[id]))
 	lab_slots = clampi(int(lab.get("slots", 1)), 1, GameSettings.TOWER_LAB_SLOTS.size())
+	events.load_from(_dictionary(GameSettings.TOWER_EVENT_KEY))
 	var jar := _dictionary(GameSettings.TOWER_CELLS_KEY)
 	cells = maxi(0, int(jar.get("cells", 0)))
 	if jar.get("boosts") is Array:
@@ -357,6 +360,7 @@ func draw_modules(count: int) -> Array[Dictionary]:
 		return found
 	gems -= modules.draw_cost(count)
 	found = modules.draw(count)
+	count_missions({"module": found.size()})
 	modules.shatter_new(found)
 	save()
 	return found
@@ -743,6 +747,7 @@ func _new_mission(choices: Array) -> Dictionary:
 
 ## Adds what just happened to the missions it counts for: {"dart": 3, ...}.
 func count_missions(happened: Dictionary) -> void:
+	events.count(happened)
 	for mission in missions:
 		var info: Dictionary = GameSettings.TOWER_MISSIONS[mission["id"]]
 		if not happened.has(info["count"]) or mission_done(mission):
@@ -838,6 +843,7 @@ func claim_gems() -> bool:
 		return false
 	gems += GameSettings.TOWER_DAILY_GEMS
 	gem_day = _today()
+	count_missions({"daily_gems": 1})
 	save()
 	return true
 
@@ -882,19 +888,29 @@ func press_block() -> void:
 	gems += GameSettings.TOWER_BLOCK_GEMS
 
 
-# --- The Medal shop ---
+# --- Events and their shop ---
 
-func _trade_length() -> float:
-	return 604800.0 * GameSettings.TOWER_TRADE_WEEKS
+func _event_length() -> float:
+	return 604800.0 * GameSettings.TOWER_EVENT_WEEKS
 
 
-## Seconds until the prices start again.
-func trades_end_in() -> float:
-	return _trade_length() - fposmod(_local_time() - 345600.0, _trade_length())
+## Seconds until the next event, when prices start again too.
+func event_ends_in() -> float:
+	return _event_length() - event_time()
+
+
+## Seconds since this event began.
+func event_time() -> float:
+	return fposmod(_local_time() - 345600.0, _event_length())
+
+
+## Which two weeks it is.
+func event_number() -> int:
+	return floori((_local_time() - 345600.0) / _event_length())
 
 
 func trades_made(id: String) -> int:
-	return trades.get(id, 0) if trade_turn == floori((_local_time() - 345600.0) / _trade_length()) else 0
+	return trades.get(id, 0) if trade_turn == event_number() else 0
 
 
 func trade_price(id: String) -> int:
@@ -906,7 +922,7 @@ func trade(id: String, kind := "") -> bool:
 	var price := trade_price(id)
 	if medals < price or id == "shards" and not (modules.opened and modules.shards.has(kind)):
 		return false
-	var turn := floori((_local_time() - 345600.0) / _trade_length())
+	var turn := event_number()
 	if turn != trade_turn:
 		trade_turn = turn
 		trades.clear()
@@ -1191,6 +1207,7 @@ func finish_research() -> Array[String]:
 			break
 		var id: String = first["id"]
 		labs[id] = mini(labs[id] + 1, GameSettings.TOWER_LABS[id]["max"])
+		count_missions({"research_time": roundi(first["time"])})
 		if not done.has(id):
 			done.append(id)
 		research.erase(first)
