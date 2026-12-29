@@ -34,6 +34,7 @@ var settings_button: Button
 var history_button: Button # once More round stats is researched
 var history_box: Control
 var vault_button: Button # once it's open
+var relics_button: Button
 var perks_button: Button # once Unlock perks is researched
 var milestone_box: Control
 var milestone_header: Dictionary
@@ -149,6 +150,8 @@ func _claim() -> void:
 	for money: String in ["gems", "stones", "keys"]:
 		if won[money] > 0:
 			text += ", %d %s" % [won[money], money]
+	if won["relics"] > 0:
+		text += " and %s" % ("a relic" if won["relics"] == 1 else "%d relics" % won["relics"])
 	game._show_banner("You got %s!" % text)
 	refresh()
 	milestone_back.grab_focus.call_deferred()
@@ -174,6 +177,7 @@ func refresh() -> void:
 
 	history_button.visible = progress.labs["round_stats"] > 0
 	vault_button.visible = progress.vault_open()
+	relics_button.visible = progress.events.is_open(progress) or not progress.relics.bonuses.is_empty()
 	perks_button.visible = progress.labs["unlock_perks"] > 0
 	var saved := progress.saved_run
 	battle_button.text = "START BATTLE" if saved.is_empty() else "RESUME BATTLE\nTier %d, wave %d" % [saved.get("tier", 1), saved["wave"]]
@@ -222,6 +226,8 @@ func _refresh_milestones(progress: TowerProgress, ready: int) -> void:
 			var keys := GameSettings.tower_milestone_keys(milestone["wave"], tier)
 			if column == "bonus" and keys > 0:
 				text.text += "\n+%d KEYS%s" % [keys, " + VAULT" if [tier, milestone["wave"]] == GameSettings.TOWER_VAULT_MILESTONE else ""]
+			if column == "bonus" and milestone["wave"] == GameSettings.TOWER_RELIC_WAVE:
+				text.text += "\n+ A RELIC"
 			mark.show_kind("tick" if claimed else "lock")
 			mark.colour = TICK if claimed else Color.WHITE
 			mark.modulate.a = 0.0 if reached and not claimed else 1.0 # nothing beside one that's ready
@@ -265,7 +271,7 @@ func _build() -> void:
 
 	bonus_label = game._label("", 19, Color.WHITE)
 	var bonus_card := _card([_centred("Total Coin Bonus", 23, TowerUI.LILAC), _coin_row(bonus_label)])
-	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from the Coins card, Store packs, modules and the difficulty tier.\nCoins from enemies are multiplied by Coins / kill as well."
+	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from the Coins card, Store packs, modules, relics and the difficulty tier.\nCoins from enemies are multiplied by Coins / kill as well."
 	column.add_child(bonus_card)
 
 	var picker := HBoxContainer.new()
@@ -310,6 +316,8 @@ func _build() -> void:
 	left.add_child(perks_button)
 	vault_button = _picture_button("key", Color("ffcf5a"), "Vault", "Upgrades bought with keys", game._show_vault)
 	left.add_child(vault_button)
+	relics_button = _picture_button("relic", Color("4bb4ff"), "Relics", "Small bonuses that last for good", game._show_relics)
+	left.add_child(relics_button)
 
 	# Down the right: missions, settings and past runs.
 	var right := _side(10, "right")

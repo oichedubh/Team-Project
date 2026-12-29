@@ -1417,7 +1417,7 @@ const TOWER_MORE_MODULE_SETS := 3
 const TOWER_HUNGRY_SHARE := 0.001
 const TOWER_SWAP_COST := 5 # gems to swap a daily mission
 const TOWER_ASK_KEY := "tower_ask_first" # whether big purchases ask first, for the Settings window...
-const TOWER_ASK_FROM := {"gems": 200, "stones": 100, "cells": 1000} # ...from this price
+const TOWER_ASK_FROM := {"gems": 200, "stones": 100, "cells": 1000, "medals": 200} # ...from this price
 # Gems during a run. The waits are in real time, whatever the game speed.
 const TOWER_GEMS_EXTRA_KEY := "tower_gem_extras"
 const TOWER_BLOCK_GEMS := 2 # for pressing a floating gem...
@@ -1504,6 +1504,44 @@ const TOWER_TRADES := {
 # which are ours. Once you own all five, each can learn a "plus" for stones,
 # raised with medals: its values and prices are in "values" and "medals".
 const TOWER_BOTS_KEY := "tower_bots"
+
+# Relics. The list is in tower_relic_list.gd. The names and marks here are its
+# bonuses: ones with "how": "plus" are added (as points, metres or seconds), and
+# the rest multiply. "unit" is for ones that aren't in %.
+const TOWER_RELICS_KEY := "tower_relics"
+const TOWER_RELIC_WAVE := 4500 # each tier's milestone that gives one
+const TOWER_RELIC_FIRST_EVENT := 1487 # the event, as event_number() counts them, that is first in the list: 4 January 2027
+const TOWER_RELIC_RARE := [350, 550, 200] # medals; the rest are epic
+const TOWER_RELIC_PRICES := {"rare": {"medals": 200, "gems": 600}, "epic": {"medals": 500, "gems": 1200}}
+const TOWER_RELIC_OFFERS := 4 # for gems, each week
+const TOWER_RELIC_STATS := {
+	"damage": {"name": "Damage"},
+	"ultimate": {"name": "Ultimate weapon damage"},
+	"attack_speed": {"name": "Attack speed"},
+	"crit_chance": {"name": "Critical chance", "how": "plus"},
+	"crit_factor": {"name": "Critical factor"},
+	"damage_metre": {"name": "Damage / metre"},
+	"super_chance": {"name": "Super critical chance", "how": "plus"},
+	"super_factor": {"name": "Super critical factor"},
+	"health": {"name": "Health"},
+	"regen": {"name": "Health regen"},
+	"defence": {"name": "Defence %", "how": "plus"},
+	"defence_flat": {"name": "Defence absolute"},
+	"thorns": {"name": "Thorn damage"},
+	"knockback_force": {"name": "Knockback force"},
+	"orb_speed": {"name": "Orb speed"},
+	"wall_rebuild": {"name": "Wall rebuild", "how": "plus", "unit": " s"},
+	"coins": {"name": "Coins"},
+	"cash_bonus": {"name": "Cash bonus"},
+	"free_attack": {"name": "Free attack upgrade"},
+	"free_defence": {"name": "Free defence upgrade"},
+	"free_utility": {"name": "Free utility upgrade"},
+	"recovery": {"name": "Package repair"},
+	"skip_attack": {"name": "Enemy attack level skip", "how": "plus"},
+	"skip_health": {"name": "Enemy health level skip", "how": "plus"},
+	"lab_speed": {"name": "Research speed"},
+	"bot_range": {"name": "Bot range", "how": "plus", "unit": " m"},
+}
 const TOWER_BOT_PRICES := [150, 300, 600, 900, 1200]
 const TOWER_BOT_LEVEL_PRICE := [100, 40]
 const TOWER_BOT_PLUS_STONES := 1250

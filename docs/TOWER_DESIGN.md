@@ -89,7 +89,7 @@ One-off rewards the first time you reach a wave, on every tier. There are two co
 | 2500 | 300,000 coins* | 10 stones |
 | 4500 | 500,000 coins* | 15 stones |
 
-Rewards marked * are our swaps for things this game doesn't have (a tournament, an event, a skin and a relic). The rest are from the screenshots.
+Rewards marked * are our swaps for things this game didn't have when the list was made (a tournament, an event, a skin and a relic). The rest are from the screenshots. Wave 4,500 now gives a [relic](#relics) too, and still pays the swap.
 
 Tiers 2 to 18 have lists of their own for the same waves. Tiers 2 and 3 are from the table Ciaran sent, and the rest from Game Vault ([tiers 1 to 3](https://the-tower-idle-tower-defense.game-vault.net/wiki/Milestones/1_2_3) and its later pages). They are `TOWER_TIER_MILESTONES` in `game_settings.gd`. Rewards for things this game doesn't have pay gems instead: 20 on tier 2, and 5 more for each tier up to 100. **Estimated:** tiers 19 to 24, which use tier 18's list with 3 times the coins for each tier.
 
@@ -158,7 +158,7 @@ Two weeks of missions that pay medals, from Ciaran's Events page. They open when
 - A new event starts every other Monday at 00:00 on the player's own clock, straight after the last one.
 - 7 missions come on the first day and 2 more on each of the next 7 days, 21 in all. Everyone gets the same ones, apart from any they can't do yet; new ones take those places as things unlock. So a new player may have fewer than 21.
 - Each mission has three goals, which pay 20, 30 and 40 medals: up to 1,890 an event. That's double the page's 10, 15 and 20, because its paid Event boost is on for everyone.
-- Goals you reached but didn't claim are paid when the event ends. They don't count towards that event's medals, which relics will need.
+- Goals you reached but didn't claim are paid when the event ends. They don't count towards that event's medals, which its relics need.
 - Four missions finish by themselves when there's nothing left to do: all cards at the top, the Workshop maxed, fewer than 5 pieces of research left, or the Vault's Shatter Rares owned (for merging).
 
 | Mission | Goals | Needs |
@@ -240,6 +240,27 @@ Medals come from events and the weekly boxes (135 a week), and never run out of 
 | Module shards, of a kind you pick (once modules are open) | 250 |
 
 The first trade costs 40 medals, then 65, 90, 130, 175, 230, and 380 for each one after. Gems, stones and shards each have their own count, and the four kinds of shards share one. Prices start again with each new event.
+
+## Relics
+
+Small bonuses that last for good and work by themselves. All 300 are from Ciaran's pages, with the page's bonuses, rarity and medals. The names and pictures are our own; each picture is drawn from the relic's number. The list is `tower_relic_list.gd`.
+
+| Where from | How many | Rarity |
+|---|---|---|
+| Claiming wave 4,500 on each tier | 24 | tiers 1 to 5 Rare, 6 to 10 Epic, the rest Legendary |
+| Earning 350 or 550 medals in an event | 137 | Rare |
+| Earning 700 or 1,100 medals in an event | 137 | Epic |
+| Sold for medals during one event | 2 | one of each |
+
+- There are 89 events, two weeks each, then the list starts again. The first in the list starts on Monday 4 January 2027. The first 41 have two relics to earn, at 350 and 700 medals; the rest have four.
+- Medals count for a relic when you claim them during the event. You keep the medals.
+- When an event with the same name comes back, its other relics are sold for medals: 200 for Rare, 500 for Epic.
+- 4 older ones are sold for gems: 600 for Rare, 1,200 for Epic. They change on Mondays, and each comes round once before any comes back.
+- Relics with the same bonus add together, and the total multiplies everything else. Critical chance, Super critical chance, Defence % and both level skips add points instead; Wall rebuild takes seconds off; Bot range adds metres. The game's usual limits still hold, such as the most Defence %.
+
+With all of them: Damage +119%, Health +107%, Coins +95%, Critical factor +86%, Damage / metre and Research speed +79%, Defence absolute +78%, Ultimate weapon damage +52%.
+
+**Our reading, where the page doesn't say:** when an event comes back; that gem offers change weekly; that every event but the one on now counts as older, so there's something to buy from the first day; and that the two event marks that need the paid boost are open to everyone, as with the paid pass. One relic (321) is listed at 1% ultimate damage, but the page's own total only fits 2%, so it's 2%. **Left out:** 44 relics from tournaments, guilds, years of play and gifts.
 
 ## Bots
 
@@ -495,7 +516,7 @@ These are the same on all seven of Ciaran's screenshots, from wave 50 to 525. Hi
 
 **Cash bonus** multiplies the cash enemies drop and Cash / wave, but not Interest. Cash / wave is paid first, so that wave's Interest counts it. Research multiplies the whole value: 2.49 × 2.98 = ×7.42 at most. That's our reading, from the formula for Coins / kill.
 
-**Coins / kill** multiplies coins from enemies. Its value is (Workshop × Lab + module sub-effect) × Coins card × the All coins and Coins or health perks, which is Ciaran's formula without relics and the rest of what this game doesn't have. The tier, Store packs, a Generator's main effect and ultimate weapons multiply it after that, without changing the number shown.
+**Coins / kill** multiplies coins from enemies. Its value is (Workshop × Lab + module sub-effect) × Coins card × the All coins and Coins or health perks, which is Ciaran's formula without what this game doesn't have. The tier, relics, Store packs, a Generator's main effect and ultimate weapons multiply it after that, without changing the number shown.
 
 **Coins / wave** is Workshop × Lab (447 at most) plus a module sub-effect, times the total coin bonus and the All coins perk. Coins / kill doesn't change it. That the Coins card does is our reading.
 

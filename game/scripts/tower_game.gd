@@ -15,7 +15,7 @@ extends Control
 ## the upgrades below. The same upgrades are the shop in a run (cash) and the
 ## Workshop (coins). The look is in tower_ui.gd and the rules in tower_rules.gd.
 
-enum State { MENU, CARDS, LAB, MISSIONS, EVENT, STORE, BOTS, PERKS, MODULES, VAULT, WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, EVENT, STORE, BOTS, RELICS, PERKS, MODULES, VAULT, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
 const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
@@ -24,6 +24,7 @@ const STORE_SCRIPT := preload("res://scripts/tower_store.gd")
 const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
 const EVENT_SCRIPT := preload("res://scripts/tower_event_screen.gd")
 const BOTS_SCRIPT := preload("res://scripts/tower_bots_screen.gd")
+const RELICS_SCRIPT := preload("res://scripts/tower_relics_screen.gd")
 const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
 const VAULT_SCRIPT := preload("res://scripts/tower_vault.gd")
 const MODULES_SCRIPT := preload("res://scripts/tower_module_screen.gd")
@@ -66,6 +67,7 @@ var lab_screen: Control
 var missions_screen: Control
 var event_screen: Control
 var bots_screen: Control
+var relics_screen: Control
 var store_screen: Control
 var phone: Control # the tall screen in the middle that holds everything
 var phone_back: ColorRect
@@ -171,6 +173,7 @@ func _ready() -> void:
 	rules.bots.kit = progress.bots
 	rules.enhance = progress.enhance
 	rules.power = progress.power
+	rules.relics = progress.relics.bonuses
 	rules.rescues = progress.rescues
 	rules.perk_plan = progress.perk_plan
 	_go_tall(true)
@@ -351,6 +354,10 @@ func _show_bots() -> void:
 	_leave_field(State.BOTS)
 
 
+func _show_relics() -> void:
+	_leave_field(State.RELICS)
+
+
 func _show_event() -> void:
 	_leave_field(State.EVENT)
 
@@ -414,6 +421,7 @@ func _set_state(new_state: State) -> void:
 	missions_screen.visible = state == State.MISSIONS
 	event_screen.visible = state == State.EVENT
 	bots_screen.visible = state == State.BOTS
+	relics_screen.visible = state == State.RELICS
 	store_screen.visible = state == State.STORE
 	var in_run := state in [State.PLAYING, State.PAUSED, State.OVER]
 	for part in run_parts:
@@ -447,6 +455,8 @@ func _set_state(new_state: State) -> void:
 		event_screen.open()
 	elif state == State.BOTS:
 		bots_screen.open()
+	elif state == State.RELICS:
+		relics_screen.open()
 	elif state == State.STORE:
 		store_screen.open()
 	elif state == State.PERKS:
@@ -819,7 +829,7 @@ func ask(title: String, text: String, yes: String, action: Callable) -> void:
 
 
 ## Does it at once, unless it's a big purchase and Settings says to ask.
-## `money` is gems, stones or cells.
+## `money` is gems, stones, cells or medals.
 func spend(money: String, price: int, action: Callable) -> void:
 	var held: int = progress.get(money)
 	if price < GameSettings.TOWER_ASK_FROM[money] or price > held or str(Prefs.get_value(GameSettings.TOWER_ASK_KEY, true)) != "true":
@@ -1067,7 +1077,7 @@ func _input(event: InputEvent) -> void:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.EVENT, State.STORE, State.BOTS, State.PERKS, State.MODULES, State.VAULT]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.EVENT, State.STORE, State.BOTS, State.RELICS, State.PERKS, State.MODULES, State.VAULT]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			var here: Control = {State.CARDS: cards_screen, State.LAB: lab_screen, State.MODULES: modules_screen, State.VAULT: vault_screen}.get(state)
@@ -1151,6 +1161,8 @@ func _refresh() -> void:
 		event_screen.refresh()
 	elif state == State.STORE:
 		store_screen.refresh()
+	elif state == State.RELICS:
+		relics_screen.tick()
 	elif state not in [State.CARDS, State.PERKS, State.MODULES, State.VAULT]: # those change only when something is pressed
 		_refresh_shop()
 
@@ -1508,6 +1520,7 @@ func _build_screen() -> void:
 	missions_screen = _add_screen(MISSIONS_SCRIPT)
 	event_screen = _add_screen(EVENT_SCRIPT)
 	bots_screen = _add_screen(BOTS_SCRIPT)
+	relics_screen = _add_screen(RELICS_SCRIPT)
 	store_screen = _add_screen(STORE_SCRIPT)
 	perks_screen = _add_screen(PERKS_SCRIPT)
 	modules_screen = _add_screen(MODULES_SCRIPT)

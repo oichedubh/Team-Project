@@ -195,6 +195,7 @@ func _run() -> void:
 	_cell_checks()
 	_bot_checks()
 	_enhance_checks()
+	_relic_checks()
 	_mastery_checks()
 	_vault_checks()
 	_lab_checks()
@@ -2764,6 +2765,115 @@ func _bot_checks() -> void:
 
 # --- Enhancements ---
 
+func _relic_checks() -> void:
+	# The totals on Ciaran's page, less what comes from tournaments, guilds,
+	# years and gifts, which this game leaves out.
+	var all := TowerRelics.all()
+	var totals := {}
+	var names := {}
+	for number: int in all:
+		var info: Dictionary = all[number]
+		totals[info["stat"]] = totals.get(info["stat"], 0.0) + info["amount"]
+		names[info["name"]] = true
+	var page := {"lab_speed": 83 - 4, "bot_range": 13 - 2, "damage": 144 - 25, "ultimate": 57 - 5, "attack_speed": 20 - 6, "crit_chance": 20 - 2, "crit_factor": 120 - 34, "damage_metre": 93 - 14, "super_chance": 6, "super_factor": 5, "health": 138 - 31, "regen": 43 - 9, "defence": 7 - 1, "defence_flat": 78, "thorns": 17 - 1, "knockback_force": 35, "orb_speed": 41, "wall_rebuild": -2, "cash_bonus": 41 - 5, "coins": 102 - 7, "free_attack": 19 - 6, "free_defence": 13, "free_utility": 14 - 2, "recovery": 22 - 2, "skip_attack": 2, "skip_health": 2}
+	check(all.size() == 300 and names.size() == 300 and TowerRelicList.EVENTS.size() == 89 and TowerRelicList.MILESTONES.size() == 24, "300 relics with names of their own")
+	check(totals.size() == page.size() and page.keys().all(func(stat: String) -> bool: return is_equal_approx(totals[stat], page[stat])) and page.keys().all(func(stat: String) -> bool: return GameSettings.TOWER_RELIC_STATS.has(stat)), "which add up to the page's totals (%s)" % [totals])
+	check(range(89).all(func(event: int) -> bool: return TowerRelics.in_event(event).size() in [2, 4]) and TowerRelics.event_name(0) == "Falling Numbers" and TowerRelics.event_name(23) == "Falling Numbers 2", "events have 2 or 4, and are numbered when they come back")
+	check(TowerRelics.bonus_text("lab_speed", 1.5) == "Research speed +1.5%" and TowerRelics.bonus_text("bot_range", 2.0) == "Bot range +2 m" and TowerRelics.bonus_text("wall_rebuild", -2.0) == "Wall rebuild -2 s", "bonuses in words")
+
+	# Earning them.
+	var progress := TowerProgress.new()
+	var relics := progress.relics
+	progress.zone = func() -> float: return 0.0
+	var start := GameSettings.TOWER_RELIC_FIRST_EVENT * 1209600.0 + 345600.0
+	progress.clock = func() -> float: return start + 3600.0
+	check(Time.get_datetime_string_from_unix_time(int(start)) == "2027-01-04T00:00:00" and TowerRelics.event_now(progress) == 0, "the list starts on Monday 4 January 2027")
+	progress.clock = func() -> float: return start - 3600.0
+	check(TowerRelics.event_now(progress) == 88, "just after its last event")
+	progress.clock = func() -> float: return start + 1209600.0 * 95
+	check(TowerRelics.event_now(progress) == 6, "and goes round again")
+	progress.clock = func() -> float: return start + 1209600.0 * 41 + 3600.0
+	progress.claimed[0] = 70
+	progress.events.update(progress)
+	var login: Dictionary = progress.events.missions[0]
+	progress.events.earned = 330
+	login["have"] = GameSettings.TOWER_EVENT_MISSIONS[login["id"]]["goals"][0]
+	progress.events.claim(progress, login["id"])
+	check(TowerRelics.event_name(41) == "Wrong Clock" and relics.bought == [124] and relics.news == [124] and relics.bonuses == {"cash_bonus": 2.0}, "350 medals in an event give its first relic")
+	progress.events.earned = 1100
+	relics.earn(progress)
+	check(relics.bought == [124, 125, 126, 127], "and 1,100 give all four")
+	progress.events.number -= 1
+	relics.bought.clear()
+	relics.earn(progress)
+	check(relics.bought.is_empty(), "medals from the last event don't count for this one's")
+	progress.events.number += 1
+	progress.events.earned = 0
+
+	# Milestones.
+	progress.claimed.fill(2500)
+	progress.bests[0] = 4500
+	progress.bests[11] = 4499
+	relics.refresh(progress)
+	check(relics.count(progress) == 0, "none before wave 4,500")
+	var won := progress.claim_milestones()
+	check(won["relics"] == 1 and relics.bonuses == {"coins": 2.0}, "tier 1's wave 4,500 milestone gives one")
+
+	# Buying older ones.
+	var sale := relics.sale(progress)
+	check(sale == [256, 257, 258, 259] and relics.price(progress, 256, "medals") == 200 and relics.price(progress, 258, "medals") == 500, "the same event's other relics cost 200 or 500 medals while it's on (%s)" % [sale])
+	progress.medals = 199
+	check(not relics.buy(progress, 256, "medals"), "not without the medals")
+	progress.medals = 700
+	check(relics.buy(progress, 256, "medals") and relics.buy(progress, 258, "medals") and progress.medals == 0 and not relics.buy(progress, 256, "medals"), "each only once")
+	var offers := relics.offers(progress)
+	var seen := {}
+	for week in 69:
+		progress.clock = func() -> float: return start + 604800.0 * (week + 82) + 3600.0
+		for number in relics.offers(progress):
+			seen[number] = seen.get(number, 0) + 1
+	progress.clock = func() -> float: return start + 1209600.0 * 41 + 3600.0
+	check(offers.size() == 4 and offers == relics.offers(progress) and seen.size() > 265 and seen.values().max() == 1, "4 for gems each week, all different until every one has been (%d)" % seen.size())
+	var dear := offers.filter(func(number: int) -> bool: return all[number]["rarity"] == "epic")
+	var cheap := offers.filter(func(number: int) -> bool: return all[number]["rarity"] == "rare")
+	check(dear.all(func(number: int) -> bool: return relics.price(progress, number, "gems") == 1200) and cheap.all(func(number: int) -> bool: return relics.price(progress, number, "gems") == 600), "for 600 or 1,200 gems")
+	progress.gems = 1200
+	check(relics.buy(progress, offers[0], "gems") and relics.price(progress, 1, "gems") == -1 and relics.price(progress, 40, "medals") == -1, "and nothing else is for sale")
+	progress.claimed[0] = 0
+	check(relics.price(progress, offers[1], "gems") == -1, "nor before events open")
+	var fresh := TowerProgress.new()
+	fresh.relics.load_from({"bought": [256.0, 258, 1, 25, "x", 258, null]})
+	check(fresh.relics.bought == [256, 258], "a damaged save keeps only real ones from events")
+
+	# What they do. The same bonuses add up, then multiply the rest.
+	var rules := TowerRules.new(1)
+	rules.unlocks.assign(GameSettings.TOWER_UNLOCKS.keys())
+	for id: String in GameSettings.TOWER_UPGRADES:
+		rules.workshop[id] = 10
+	var before := {}
+	for id: String in GameSettings.TOWER_UPGRADES:
+		before[id] = rules.value(id)
+	var rates := [rules.coin_rate(), rules.weapons.strike(rules, "arc", 1.0), rules.kill_coin_rate()]
+	rules.relics = totals
+	for stat: String in totals:
+		if before.has(stat):
+			var share: float = totals[stat] * (1.0 if stat == "wall_rebuild" else 0.01)
+			var hoped: float = before[stat] + share if stat in ["crit_chance", "super_chance", "defence", "wall_rebuild", "skip_attack", "skip_health"] else before[stat] * (1.0 + share)
+			check(absf(rules.value(stat) - hoped) <= absf(hoped) * 0.0001, "relics change %s (%s, not %s)" % [stat, rules.value(stat), hoped])
+	for id: String in before:
+		check(totals.has(id) or rules.value(id) == before[id], "but not %s" % id)
+	check(is_equal_approx(rules.coin_rate(), rates[0] * 1.95) and is_equal_approx(rules.kill_coin_rate(), rates[2] * 1.95), "coins")
+	rules.relics = {"ultimate": 52.0}
+	check(is_equal_approx(rules.weapons.strike(rules, "arc", 1.0), rates[1] * 1.52), "ultimate weapon damage")
+	rules.relics = {}
+	var reach := rules.bots.amount(rules, "ember", "range")
+	rules.relics = {"bot_range": 11.0}
+	check(is_equal_approx(rules.bots.amount(rules, "ember", "range"), reach + 11.0), "how far bots reach")
+	var time := fresh.research_time("damage")
+	fresh.relics.bonuses["lab_speed"] = 25.0
+	check(is_equal_approx(fresh.research_time("damage"), time / 1.25), "and how fast research goes")
+
+
 func _enhance_checks() -> void:
 	# Level and price from Ciaran's pages.
 	for row in [["health", 1, "5.00B"], ["health", 10, "6.53B"], ["damage", 100, "2.63q"], ["cash", 200, "172.31q"], ["wall", 240, "4.26Q"], ["coins", 5, "54.50B"], ["cells", 100, "4.02Q"], ["free", 60, "0"], ["free", 3, "22.25B"], ["skips", 32, "496.77q"], ["orbs", 50, "8.82q"]]:
@@ -4194,6 +4304,36 @@ func _menu_checks(game: Control) -> void:
 	check(not game.rules.bots.has("midas"), "and it can be switched off")
 	await press(KEY_ESCAPE)
 	check(game.state == game.State.STORE, "Esc goes back to the Store")
+
+	# Relics.
+	var was: Array = game.progress.claimed.duplicate()
+	game.progress.claimed[0] = maxi(game.progress.claimed[0], 70)
+	game.progress.claimed[4] = 4500
+	game.progress.relics.refresh(game.progress)
+	game._show_menu()
+	check(menu.relics_button.visible, "the menu has a Relics button once events are open")
+	menu.relics_button.pressed.emit()
+	await process_frame
+	await process_frame
+	var relics: Control = game.relics_screen
+	check(game.state == game.State.RELICS and relics.tiles.size() == 300 and relics.total.text == "1 of 300\nHealth +2%", "it shows all 300 and what yours add up to (%s)" % relics.total.text)
+	check(relics.tiles[5].get_meta("words").text == "+2%" and relics.tiles[6].get_meta("words").text == "Tier 6", "yours say what they do, and the others where they're from")
+	var place: int = game.progress.relics.sale(game.progress).size()
+	var older: int = game.progress.relics.offers(game.progress)[0]
+	game.progress.gems = 1300
+	relics.refresh()
+	var tile: Button = relics.shop_grid.get_child(place)
+	tile.pressed.emit()
+	check(game.tip_box.visible and game.tip_box.title.text == TowerRelics.all()[older]["name"] and game.tip_box.action_button.text.ends_with("gems"), "pressing one for sale opens its box")
+	game.tip_box.action_button.pressed.emit()
+	check(game.progress.relics.bought == [older] and game.progress.gems in [100, 700] and relics.total.text.begins_with("2 of 300") and game.rules.relics == game.progress.relics.bonuses, "where it can be bought, and works at once")
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.MENU, "Esc goes back to the menu")
+	game.progress.claimed.assign(was)
+	game.progress.relics.bought.clear()
+	game.progress.relics.refresh(game.progress)
+	game.progress.gems = 200
+	game._show_store()
 	game.progress.bots.own.clear()
 	game.progress.bots.off.clear()
 	await press(KEY_ESCAPE)

@@ -17,6 +17,7 @@ var held_label: Label
 var note: Label
 var cards: Array[Dictionary] = [] # card, icon, text, bar, amount, goals and claim
 var back_button: Button
+var relics_button: Button
 
 
 func _ready() -> void:
@@ -61,7 +62,9 @@ func _claim(index: int) -> void:
 	var paid: int = game.progress.events.claim(game.progress, missions[index]["id"])
 	if paid > 0:
 		Sound.play("away_fanfare")
-		game._show_banner("+%d medals" % paid)
+		var news: Array[int] = game.progress.relics.news
+		game._show_banner("+%d medals" % paid if news.is_empty() else TowerRelics.news_text(news.back()))
+		news.clear()
 	refresh()
 	_focus()
 
@@ -75,6 +78,8 @@ func refresh() -> void:
 	time_label.text = "Ends in %s" % GameSettings.tower_time_text(progress.event_ends_in()) if open_now else ""
 	earned_label.text = "%d medals earned in this event" % events.earned if open_now else ""
 	held_label.text = GameSettings.tower_number(progress.medals)
+	relics_button.visible = open_now
+	relics_button.text = _relics_text(progress)
 	var days := floori(progress.event_time() / 86400.0)
 	if not open_now:
 		note.text = "Events open when you claim the wave %d milestone on tier 1." % GameSettings.TOWER_EVENT_WAVE
@@ -109,6 +114,12 @@ func refresh() -> void:
 		parts["card"].modulate.a = 0.6 if mission["claimed"] == 3 else 1.0
 
 
+func _relics_text(progress: TowerProgress) -> String:
+	var now := TowerRelics.event_now(progress)
+	var left := TowerRelics.in_event(now).filter(func(number: int) -> bool: return not progress.relics.has(progress, number) and TowerRelics.all()[number]["medals"] > progress.events.earned)
+	return "%s\n%s" % [TowerRelics.event_name(now), "You have its relics. See them all" if left.is_empty() else "Next relic at %d medals" % TowerRelics.all()[left[0]]["medals"]]
+
+
 func _build() -> void:
 	header = game.make_header(self, "EVENT")
 	var held: HBoxContainer = game._icon_label("medal", MEDAL, 28, 22)
@@ -127,6 +138,10 @@ func _build() -> void:
 	note = _text(strip, Vector2(14, 40), TowerUI.WIDTH - 28, 16, HORIZONTAL_ALIGNMENT_CENTER)
 	note.modulate = game.SOFT
 	var column: VBoxContainer = game.make_list(self, TowerUI.HEADER_HEIGHT + 72)
+	relics_button = game._small_button("", "See this event's relics", game._show_relics, "Relics")
+	relics_button.custom_minimum_size = Vector2(0, 58)
+	TowerUI.neon(relics_button, MEDAL)
+	column.add_child(relics_button)
 	for i in MOST:
 		var made := _mission_card(i)
 		cards.append(made)

@@ -50,6 +50,7 @@ var block_time := 0.0 # when a floating gem was last pressed
 var medals := 0
 var events := TowerEvents.new()
 var bots := TowerBots.new()
+var relics := TowerRelics.new()
 var enhance := {} # Enhancement -> level; only ones with a level are in it
 var enhance_spent := {"attack": 0.0, "defence": 0.0, "utility": 0.0} # coins in each tab's, before any discount
 var cells := 0
@@ -132,6 +133,7 @@ func save() -> void:
 		GameSettings.TOWER_GEMS_EXTRA_KEY: gift.merged({"block": block_time}),
 		GameSettings.TOWER_EVENT_KEY: events.save(),
 		GameSettings.TOWER_BOTS_KEY: bots.save(),
+		GameSettings.TOWER_RELICS_KEY: relics.save(),
 		GameSettings.TOWER_ENHANCE_KEY: enhance,
 		GameSettings.TOWER_CELLS_KEY: {"cells": cells, "boosts": boosts},
 		GameSettings.TOWER_MEDALS_KEY: {"medals": medals, "trades": trades, "turn": trade_turn},
@@ -202,6 +204,9 @@ func _load() -> void:
 	lab_slots = clampi(int(lab.get("slots", 1)), 1, GameSettings.TOWER_LAB_SLOTS.size())
 	events.load_from(_dictionary(GameSettings.TOWER_EVENT_KEY))
 	bots.load_from(_dictionary(GameSettings.TOWER_BOTS_KEY))
+	relics.load_from(_dictionary(GameSettings.TOWER_RELICS_KEY))
+	relics.earn(self) # for medals from before there were relics
+	relics.refresh(self)
 	var enhanced := _dictionary(GameSettings.TOWER_ENHANCE_KEY)
 	for id: String in GameSettings.TOWER_ENHANCE:
 		for level in clampi(int(enhanced.get(id, 0)), 0, GameSettings.TOWER_ENHANCE[id]["max"]):
@@ -663,6 +668,7 @@ func claim_milestones() -> Dictionary:
 	var paid_stones := 0
 	var paid_gems := 0
 	var before := keys()
+	var relics_before := relics.count(self)
 	for entry in milestones_ready():
 		claimed[entry[0] - 1] = entry[1]["wave"]
 		for column in ["free", "bonus"]:
@@ -673,8 +679,9 @@ func claim_milestones() -> Dictionary:
 	coins += paid
 	stones += paid_stones
 	gems += paid_gems
+	relics.refresh(self)
 	save()
-	return {"coins": paid, "gems": paid_gems, "stones": paid_stones, "keys": keys() - before}
+	return {"coins": paid, "gems": paid_gems, "stones": paid_stones, "keys": keys() - before, "relics": relics.count(self) - relics_before}
 
 
 # --- Daily missions ---
@@ -900,6 +907,11 @@ func press_block() -> void:
 
 
 # --- Events and their shop ---
+
+## Which week it is, for relics on offer. Weeks start on Mondays.
+func week_number() -> int:
+	return floori((_local_time() - 345600.0) / 604800.0)
+
 
 func _event_length() -> float:
 	return 604800.0 * GameSettings.TOWER_EVENT_WEEKS
@@ -1182,7 +1194,7 @@ func is_researching(id: String) -> bool:
 
 
 func research_time(id: String) -> float:
-	return GameSettings.tower_lab_time(id, labs[id], labs["lab_speed"])
+	return GameSettings.tower_lab_time(id, labs[id], labs["lab_speed"]) / (1.0 + relics.bonus("lab_speed"))
 
 
 func time_left(id: String) -> float:

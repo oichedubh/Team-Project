@@ -159,7 +159,7 @@ func damage(rules: TowerRules, id: String) -> float:
 func strike(rules: TowerRules, id: String, times: float) -> float:
 	var hit := times * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance")) \
 		* (1.0 + rules.value("super_factor") * rules.value("super_chance") * rules.value("crit_chance"))
-	hit *= rules.power_times("w_all")
+	hit *= rules.power_times("w_all") * (1.0 + TowerRelics.share(rules.relics, "ultimate"))
 	if id in ["arc", "seekers", "reaper", "mines", "mire"]:
 		hit *= rules.power_times("w_" + id)
 	if id in ["seekers", "mines", "mire", "ember"] and rules.cards.has("area_of_effect"):

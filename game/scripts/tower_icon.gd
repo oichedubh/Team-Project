@@ -219,6 +219,10 @@ func _draw() -> void:
 				for ends: Vector2 in [Vector2(3, 9), Vector2(23, 29)]:
 					draw_line(Vector2(ends.x, at), Vector2(ends.y, at), colour, 2.0, true)
 					draw_line(Vector2(at, ends.x), Vector2(at, ends.y), colour, 2.0, true)
+		"relic": # a carved stone with an eye
+			_shape([16, 2, 29, 16, 16, 30, 3, 16])
+			draw_circle(Vector2(16, 16), 6.5, TowerUI.NIGHT)
+			draw_circle(Vector2(16, 16), 3.0, colour)
 		"orb":
 			_ring(13.0, 1.5)
 			draw_circle(Vector2(16, 16), 4.0, Color(colour, 0.5))

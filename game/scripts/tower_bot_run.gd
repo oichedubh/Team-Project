@@ -36,7 +36,7 @@ func amount(rules: TowerRules, bot: String, part: String) -> float:
 	if info.has("lab"):
 		found += rules.lab_amount(info["lab"])
 	if part == "range":
-		found += GameSettings.TOWER_VAULT["bot_range"]["step"] * int(rules.vault.get("bot_range", 0))
+		found += GameSettings.TOWER_VAULT["bot_range"]["step"] * int(rules.vault.get("bot_range", 0)) + TowerRelics.share(rules.relics, "bot_range")
 	elif part == "cooldown" and rules.vault.has("bot_slider"):
 		found = minf(info["from"], found + kit.slower.get(bot, 0))
 	return found
