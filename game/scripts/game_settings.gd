@@ -615,6 +615,14 @@ const TOWER_MODULE_EFFECTS := {
 # it at that milestone on tier 1, or on "needs_tier". The numbers are from Ciaran's screenshots
 # (with his Lab speed and discount taken off) and looked up; what's estimated
 # is in docs/TOWER_DESIGN.md.
+# Elites drop cells, which make a lab work faster for a while. Up to tier 13 an
+# elite drops 1 to the tier's number; these are the least and most after that.
+const TOWER_CELLS_KEY := "tower_cells"
+const TOWER_CELL_TIERS := [[7, 14], [11, 15], [12, 16], [12, 17], [12, 18], [15, 19], [15, 20], [15, 21], [15, 22], [15, 23], [15, 24]] # tiers 14 to 24
+const TOWER_CELL_SPRINT := 0.2 # share of them during Intro sprint
+const TOWER_BOOSTS := [[1.5, 15], [2.0, 100], [3.0, 840], [4.0, 3360], [5.0, 11900], [6.0, 60000], [7.0, 250000], [8.0, 1000000]] # [how fast, cells an hour]
+const TOWER_BOOST_HOURS := [1, 8, 24]
+const TOWER_BOOST_MOST := 7 * 24 # hours a boost can add up to; our own limit
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
 const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "weapons": "Ultimate weapon", "perks": "Perks", "modules": "Module", "mastery": "Card mastery"}
 # "step" multiplies the upgrade by 1 + step x level, unless "how" is add (step
@@ -680,6 +688,7 @@ const TOWER_LABS := {
 	"barrage_again": {"group": "weapons", "name": "Barrage recharge", "step": 1.0, "max": 7, "format": "recharge", "needs_lab": "barrage", "curve": "barrage_again", "first": [550000000000, 450000], "needs_wave": 60, "needs_tier": 14, "tip": "The barrage can be used again after this many waves."},
 	"reaper_health": {"group": "weapons", "name": "Reaper health", "step": 0.25, "max": 30, "format": "percent", "from": 5.0, "curve": "reaper_health", "first": [250000, 71999], "needs_wave": 250, "needs_tier": 3, "tip": "Marked enemies can add more to your health in a run. This is the most it can add."},
 	"reaper_coins": {"group": "weapons", "name": "Reaper coins", "step": 0.05, "max": 20, "format": "times", "from": 0.5, "curve": "reaper_coins", "first": [250000, 72000], "needs_wave": 250, "needs_tier": 3, "tip": "What the coins from marked enemies are multiplied by."},
+	"reaper_cells": {"group": "weapons", "name": "Reaper cells", "step": 0.1, "max": 20, "format": "times", "curve": "reaper_cells", "first": [1000000000, 279999], "needs_wave": 250, "needs_tier": 3, "tip": "What the cells from marked elites are multiplied by."},
 	"reaper_amplify": {"group": "weapons", "name": "Reaper amplifier", "step": 1.5, "max": 30, "format": "plus", "from": 5.0, "curve": "reaper_amplify", "first": [100000000000, 720000], "needs_wave": 250, "needs_tier": 3, "tip": "Each marking wave that hits an enemy adds this many times the damage Reaper wave does to it."},
 	"field_time": {"group": "weapons", "name": "Time field duration", "step": 1.0, "max": 30, "format": "seconds", "curve": "field_time", "first": [250000, 71940], "needs_wave": 90, "needs_tier": 7, "tip": "Time field lasts longer. It can stay on all the time."},
 	"field_guard": {"group": "weapons", "name": "Time field shelter", "step": 1.0, "max": 1, "format": "unlock", "curve": "field_time", "first": [750000, 59940], "needs_wave": 90, "needs_tier": 7, "tip": "The tower takes 10% less damage while Time field is on."},
@@ -729,6 +738,7 @@ const TOWER_LABS := {
 	"m_second_wind": {"group": "mastery", "name": "New lungs", "from": 1.9, "step": 0.9, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "second_wind", "tip": "Multiplies Health regen for 400 waves after Second wind."},
 	"m_demon_mode": {"group": "mastery", "name": "Old grudge", "from": 1.5, "step": 0.5, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "demon_mode", "tip": "Multiplies Damage for 300 waves after you use Demon mode."},
 	"m_energy_shield": {"group": "mastery", "name": "Push back", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "energy_shield", "tip": "Each hit the shield blocks pushes every enemy back by this share of your range, clears shots out of the air and makes Lancers charge up again."},
+	"m_cells": {"group": "mastery", "name": "Rich elites", "from": 1.05, "step": 0.03, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "cells", "tip": "Multiplies the cells from every elite, after what the card adds."},
 	"m_wave_accelerator": {"group": "mastery", "name": "Crowded waves", "from": 1.1, "step": 0.1, "max": 9, "format": "plain_times", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "wave_accelerator", "tip": "The mix of enemies in a wave is the one from this many times as far on."},
 	"m_berserker": {"group": "mastery", "name": "Last fury", "from": 30.0, "step": 30.0, "max": 9, "format": "long_seconds", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "berserker", "tip": "After Defy death saves the tower, Berserker can reach 500 times the Damage for this long."},
 	"m_ultimate_crit": {"group": "mastery", "name": "Keener weapons", "from": 0, "step": 0, "max": 9, "format": "percent", "values": [0.003, 0.007, 0.01, 0.013, 0.017, 0.02, 0.023, 0.027, 0.03, 0.033], "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "ultimate_crit", "tip": "Adds to the chance that ultimate weapon hits are critical."},
@@ -971,6 +981,9 @@ const TOWER_LAB_TABLES := {
 	"reaper_coins": {
 		"coins": [560000, 1100000, 2800000, 7750000, 19540000, 43580000, 87410000, 160910000, 276620000, 449930000, 699340000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000],
 		"minutes": [1701.1500, 2213.1833, 2754.5500, 3349.3167, 4026.0833, 4817.2667, 5758.7333, 6889.5000, 8251.4833, 9889.3167, 11850.1500, 14183.6167, 16941.6167, 20178.2833, 23949.8500, 28314.6500, 33332.9500, 39066.9167, 45580.6167]},
+	"reaper_cells": {
+		"coins": [1500000000, 2250000000, 3380000000, 5060000000, 7590000000, 11390000000, 17090000000, 25630000000, 38440000000, 57670000000, 86500000000, 129750000000, 194620000000, 291930000000, 437890000000, 656840000000, 985260000000, 1480000000000, 2220000000000],
+		"minutes": [5226.6500, 5853.8500, 6556.3167, 7343.0833, 8224.2500, 9211.1667, 10316.5000, 11554.4833, 12941.0333, 14493.9500, 16233.2167, 18181.2167, 20362.9667, 22806.5167, 25543.3000, 28608.5000, 32041.5167, 35886.5000, 40192.8833]},
 	"reaper_amplify": {
 		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 3840000000000, 5770000000000, 8650000000000, 12970000000000, 19460000000000, 29190000000000, 43790000000000, 65680000000000, 98530000000000, 147790000000000, 221680000000000, 332530000000000, 498790000000000, 748180000000000, 1120000000000000, 1680000000000000, 2530000000000000, 3790000000000000, 5680000000000000, 8520000000000000, 12780000000000000],
 		"minutes": [13440, 15052.8000, 16859.1333, 18882.2167, 21148.1000, 23685.8667, 26528.1667, 29711.5500, 33276.9333, 37270.1667, 41742.5833, 46751.7000, 52361.9000, 58645.3333, 65682.7833, 73564.7167, 82392.4833, 92279.5833, 103353.1333, 115755.5167, 129646.1833, 145203.7167, 162628.1667, 182143.5500, 204000.7833, 228480.8667, 255898.5667, 286606.4167, 320999.1833]},
@@ -1340,7 +1353,7 @@ const TOWER_MORE_MODULE_SETS := 3
 const TOWER_HUNGRY_SHARE := 0.001
 const TOWER_SWAP_COST := 5 # gems to swap a daily mission
 const TOWER_ASK_KEY := "tower_ask_first" # whether big purchases ask first, for the Settings window...
-const TOWER_ASK_FROM := {"gems": 200, "stones": 100} # ...from this price
+const TOWER_ASK_FROM := {"gems": 200, "stones": 100, "cells": 1000} # ...from this price
 # Gems during a run. The waits are in real time, whatever the game speed.
 const TOWER_GEMS_EXTRA_KEY := "tower_gem_extras"
 const TOWER_BLOCK_GEMS := 2 # for pressing a floating gem...
@@ -1441,7 +1454,7 @@ const TOWER_CARD_GEMS := 20 # for one random card
 # Card mastery: a card at its top level can be mastered for these stones. That
 # adds an effect while it's equipped, and opens research that makes it stronger
 # ("m_" and the card's id in TOWER_LABS, whose level 0 is what you start with).
-const TOWER_MASTERY := {"keen_edge": 750, "quick_hands": 750, "thick_walls": 750, "fresh_mortar": 750, "spyglass": 750, "deep_pockets": 500, "treasure_map": 1250, "cold_ring": 1000, "weak_spots": 750, "enemy_balance": 1000, "extra_defence": 1000, "fortress": 750, "free_upgrades": 500, "extra_orb": 750, "plasma_cannon": 1250, "critical_coin": 1000, "wave_skip": 1000, "intro_sprint": 1250, "mine_stun": 1000, "package_chance": 1000, "death_ray": 750, "energy_net": 750, "super_tower": 1000, "second_wind": 1000, "demon_mode": 1000, "energy_shield": 1000, "wave_accelerator": 1000, "berserker": 750, "ultimate_crit": 750, "nuke": 750, "area_of_effect": 1000}
+const TOWER_MASTERY := {"keen_edge": 750, "quick_hands": 750, "thick_walls": 750, "fresh_mortar": 750, "spyglass": 750, "deep_pockets": 500, "treasure_map": 1250, "cells": 1000, "cold_ring": 1000, "weak_spots": 750, "enemy_balance": 1000, "extra_defence": 1000, "fortress": 750, "free_upgrades": 500, "extra_orb": 750, "plasma_cannon": 1250, "critical_coin": 1000, "wave_skip": 1000, "intro_sprint": 1250, "mine_stun": 1000, "package_chance": 1000, "death_ray": 750, "energy_net": 750, "super_tower": 1000, "second_wind": 1000, "demon_mode": 1000, "energy_shield": 1000, "wave_accelerator": 1000, "berserker": 750, "ultimate_crit": 750, "nuke": 750, "area_of_effect": 1000}
 const TOWER_MASTERY_MILESTONE := [16, 100] # tier and wave to claim first...
 const TOWER_MASTERY_CARDS := 30 # ...and this many cards at the top level
 const TOWER_MASTERY_TIMES := {"damage": "keen_edge", "attack_speed": "quick_hands", "health": "thick_walls", "regen": "fresh_mortar", "damage_metre": "spyglass", "coin_bonus": "treasure_map"}
@@ -1486,6 +1499,7 @@ const TOWER_CARDS := {
 	"plasma_cannon": {"name": "Plasma cannon", "locked": true, "icon": "cannon", "rarity": "rare", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "One big shot at each Overlord, just before it comes into range, takes off this share of its full health."},
 	"critical_coin": {"name": "Critical coin", "icon": "critcoin", "rarity": "rare", "changes": [], "how": "percent", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "This share of Drifters carry 1 extra coin."},
 	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_milestone": [7, 250], "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Land mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
+	"cells": {"name": "Cells", "icon": "cell", "rarity": "rare", "changes": [], "how": "add", "needs_milestone": [4, 40], "values": [2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "tip": "Every elite you beat drops this many more cells, for Lab boosts."},
 	"wave_skip": {"name": "Wave skip", "icon": "skip", "rarity": "rare", "changes": [], "how": "percent", "values": [0.09, 0.1, 0.11, 0.13, 0.15, 0.17, 0.19], "tip": "Chance after a wave to skip the next one. You're paid for it, plus 1.1 times what the last one earned, and it can happen again straight away. Overlord waves aren't skipped."},
 	"intro_sprint": {"name": "Intro sprint", "locked": true, "icon": "sprint", "rarity": "rare", "changes": [], "how": "wave", "values": [20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0], "tip": "Jumps ahead 10 waves at a time, up to this wave or your best on this tier. Every wave on the way has an Overlord and pays no coins."},
 	"package_chance": {"name": "Recovery package", "icon": "parcel", "rarity": "rare", "changes": ["package_chance"], "how": "plus", "needs_milestone": [2, 750], "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Adds to Package chance."},
@@ -2377,7 +2391,14 @@ static func tower_card_text(id: String, level: int) -> String:
 			return "%s s" % str(value).trim_suffix(".0")
 		"minutes":
 			return "%d min" % value
+		"add":
+			return "+%d" % value
 	return "%d%%" % roundi(value * 100.0)
+
+
+## The least and most cells an elite drops on a tier.
+static func tower_elite_cells(tier: int) -> Array:
+	return [1, tier] if tier < 14 else TOWER_CELL_TIERS[mini(tier - 14, TOWER_CELL_TIERS.size() - 1)]
 
 
 ## "4:05", "1h 20m" or "3d 4h".

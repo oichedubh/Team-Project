@@ -18,6 +18,14 @@ var hide_button: Button
 var list_button: Button
 var back_button: Button # when it was opened from a run
 var list_box: Control # Select research
+var boost_box: Control # what cells can do for one lab
+var boost_title: Label
+var boost_note: Label
+var boost_cells: Label
+var boost_buttons: Array[Button] = [] # one for each speed and length
+var cells_label: Label
+
+var _boosting := 0 # the lab that box is about
 
 
 func _ready() -> void:
@@ -51,6 +59,10 @@ func _open_list() -> void:
 
 ## Esc: closes the list first. False when there was nothing to close.
 func close_box() -> bool:
+	if boost_box.visible:
+		boost_box.hide()
+		labs[_boosting]["boost"].grab_focus.call_deferred()
+		return true
 	if not list_box.visible:
 		return false
 	list_box.hide()
@@ -145,12 +157,53 @@ func _unlock_now() -> void:
 	refresh()
 
 
+func _open_boosts(lab: int) -> void:
+	_boosting = lab
+	_refresh_boosts()
+	boost_box.show()
+	boost_buttons[0].grab_focus.call_deferred()
+
+
+func _boost(which: int, hours: int) -> void:
+	var progress: TowerProgress = game.progress
+	if progress.boost_problem(_boosting, which, hours) == "":
+		game.spend("cells", GameSettings.TOWER_BOOSTS[which][1] * hours, _boost_now.bind(_boosting, which, hours))
+	else:
+		boost_note.text = progress.boost_problem(_boosting, which, hours)
+
+
+func _boost_now(lab: int, which: int, hours: int) -> void:
+	if game.progress.buy_boost(lab, which, hours):
+		Sound.play("tower_select")
+		game._check_research()
+	_refresh_boosts()
+	refresh()
+
+
+func _refresh_boosts() -> void:
+	var progress: TowerProgress = game.progress
+	boost_title.text = "BOOST LAB %d" % (_boosting + 1)
+	boost_cells.text = GameSettings.tower_number(progress.cells)
+	var left := progress.boost_left(_boosting)
+	boost_note.text = "Working ×%s as fast for %s more.\nPick the same speed to add time." % [_speed(progress.boost_times(_boosting)), GameSettings.tower_time_text(left)] if left > 0.0 \
+		else "Makes this lab work faster for a while. Elites drop cells."
+	for i in boost_buttons.size():
+		var which := i / GameSettings.TOWER_BOOST_HOURS.size()
+		var hours: int = GameSettings.TOWER_BOOST_HOURS[i % GameSettings.TOWER_BOOST_HOURS.size()]
+		boost_buttons[i].modulate.a = 1.0 if progress.boost_problem(_boosting, which, hours) == "" else 0.4
+
+
+func _speed(times: float) -> String:
+	return str(times).trim_suffix(".0")
+
+
 ## Called every frame while the screen shows, so the clocks tick.
 func refresh() -> void:
 	var progress: TowerProgress = game.progress
 	game.fill_header(header)
 	back_button.visible = game.lab_in_run
 	message.text = "Your run is waiting. New research works in it as soon as it's done." if game.lab_in_run else "Research carries on with the game closed."
+	cells_label.text = GameSettings.tower_number(progress.cells)
 	if not progress.lab_open():
 		message.text = "Reach wave %d on tier 1 to open the Lab." % GameSettings.TOWER_LAB_WAVE
 	elif progress.research.size() == progress.lab_slots:
@@ -185,6 +238,9 @@ func _refresh_lab(lab: int, progress: TowerProgress) -> void:
 	parts["running"].visible = running
 	parts["start"].visible = not running and lab < progress.lab_slots
 	parts["name"].text = "Lab %d" % (lab + 1)
+	parts["boost"].visible = lab < progress.lab_slots
+	if lab < progress.lab_slots and progress.boost_left(lab) > 0.0:
+		parts["name"].text += "   ·   ×%s for %s" % [_speed(progress.boost_times(lab)), GameSettings.tower_time_text(progress.boost_left(lab))]
 	if lab == progress.lab_slots:
 		var price := progress.lab_slot_cost()
 		parts["unlock"].get_node("%Name").text = "Unlock lab %d" % (lab + 1)
@@ -205,7 +261,7 @@ func _refresh_lab(lab: int, progress: TowerProgress) -> void:
 	var gems := GameSettings.tower_rush_cost(left)
 	parts["title"].text = "%s Lv.%d" % [GameSettings.TOWER_LABS[id]["name"], progress.labs[id] + 1]
 	parts["change"].text = _change(id, progress.labs[id])
-	parts["bar"].value = 1.0 - left / maxf(1.0, job["time"])
+	parts["bar"].value = 1.0 - progress.work_left(lab) / maxf(1.0, job["time"])
 	parts["time"].text = GameSettings.tower_time_text(left)
 	parts["rush"].get_node("%Price").text = GameSettings.tower_number(gems)
 	parts["rush"].modulate.a = 1.0 if progress.gems >= gems else 0.6
@@ -241,6 +297,10 @@ func _change(id: String, level: int) -> String:
 func _build() -> void:
 	header = game.make_header(self, "LAB")
 	list_button = game._head_button("All research", "Everything that can be researched", _open_list, "AllResearch", TowerUI.BLUE)
+	var held: HBoxContainer = game._icon_label("cell", game.CELL, 26, 21)
+	held.tooltip_text = "Cells, from elites. They boost labs"
+	cells_label = held.get_child(1)
+	header["row"].add_child(held)
 	header["row"].add_child(list_button)
 	var column: VBoxContainer = game.make_list(self)
 	column.add_theme_constant_override("separation", 12)
@@ -255,6 +315,7 @@ func _build() -> void:
 	back_button = game.make_footer(self, game._back_to_run)
 	back_button.text = "Back to battle"
 	_build_list()
+	_build_boosts()
 
 
 func _lab_card(lab: int) -> Dictionary:
@@ -270,6 +331,19 @@ func _lab_card(lab: int) -> Dictionary:
 	top.content_margin_left = 10
 	made["name"].add_theme_stylebox_override("normal", top)
 	column.add_child(made["name"])
+	var boost: Button = game._small_button("Boost", "Make this lab faster for a while, for cells", _open_boosts.bind(lab), "Boost%d" % (lab + 1))
+	boost.add_theme_font_size_override("font_size", 16)
+	boost.custom_minimum_size = Vector2(0, 0)
+	made["name"].custom_minimum_size = Vector2(0, 40)
+	made["name"].add_child(boost)
+	boost.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	boost.offset_left = -96
+	boost.offset_right = -4
+	boost.offset_top = 3
+	boost.offset_bottom = -3
+	made["name"].mouse_filter = Control.MOUSE_FILTER_PASS
+	TowerUI.neon(boost, game.CELL, 0.8)
+	made["boost"] = boost
 
 	# While it's busy: what's running, Rush, and how long is left.
 	var running := MarginContainer.new()
@@ -363,6 +437,65 @@ func _price(icon: String, colour: Color, font_size: int) -> Dictionary:
 	row.get_child(0).name = "Price"
 	box.add_child(row)
 	return {"panel": box, "label": row.get_child(0)}
+
+
+## The speeds a lab can be boosted to, and what each costs.
+func _build_boosts() -> void:
+	boost_box = Control.new()
+	boost_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boost_box.add_to_group("pad_screen")
+	boost_box.hide()
+	add_child(boost_box)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.8)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boost_box.add_child(dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boost_box.add_child(centre)
+	var card := PanelContainer.new()
+	var look := TowerUI.box(TowerUI.POPUP, TowerUI.EDGE, 0, Color(TowerUI.GLOW, 0.6))
+	look.set_border_width_all(3)
+	look.set_corner_radius_all(10)
+	look.set_content_margin_all(18)
+	card.add_theme_stylebox_override("panel", look)
+	centre.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	card.add_child(column)
+	boost_title = game._label("", 23, Color.WHITE)
+	boost_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(boost_title)
+	var held: HBoxContainer = game._icon_label("cell", game.CELL, 26, 21)
+	held.alignment = BoxContainer.ALIGNMENT_CENTER
+	boost_cells = held.get_child(1)
+	column.add_child(held)
+	boost_note = game._label("", 16, game.SOFT)
+	boost_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boost_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boost_note.custom_minimum_size = Vector2(440, 48)
+	column.add_child(boost_note)
+	var grid := GridContainer.new()
+	grid.columns = GameSettings.TOWER_BOOST_HOURS.size() + 1
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	column.add_child(grid)
+	for text: String in ["Speed", "1 hour", "8 hours", "24 hours"]:
+		grid.add_child(game._label(text, 16, game.SOFT))
+	for which in GameSettings.TOWER_BOOSTS.size():
+		var boost: Array = GameSettings.TOWER_BOOSTS[which]
+		var speed_label: Label = game._label("×" + _speed(boost[0]), 20, Color.WHITE)
+		speed_label.custom_minimum_size = Vector2(64, 0)
+		grid.add_child(speed_label)
+		for hours: int in GameSettings.TOWER_BOOST_HOURS:
+			var button: Button = game._small_button(GameSettings.tower_number(boost[1] * hours), "×%s for %d hour%s" % [_speed(boost[0]), hours, "" if hours == 1 else "s"], _boost.bind(which, hours), "Boost_%d_%d" % [which, hours])
+			button.custom_minimum_size = Vector2(118, 44)
+			button.add_theme_font_size_override("font_size", 18)
+			grid.add_child(button)
+			boost_buttons.append(button)
+	var close: Button = game._small_button("Close", "Close", close_box, "CloseBoosts")
+	close.custom_minimum_size = Vector2(0, 46)
+	column.add_child(close)
 
 
 ## Select research: almost the whole screen, over the labs.

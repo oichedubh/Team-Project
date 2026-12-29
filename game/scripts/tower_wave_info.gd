@@ -60,7 +60,7 @@ func _fill() -> void:
 		old.queue_free()
 	var minutes := maxf(1.0, rules.run_time / 60.0)
 	var lines := [["Time", GameSettings.tower_time_text(rules.run_time)], ["Best wave on this tier", str(maxi(rules.wave, game.progress.best(rules.tier)))],
-		["Enemies beaten", GameSettings.tower_number(rules.kills)], ["Coins earned", GameSettings.tower_number(floorf(rules.coins_earned))]]
+		["Enemies beaten", GameSettings.tower_number(rules.kills)], ["Coins earned", GameSettings.tower_number(floorf(rules.coins_earned))], ["Cells earned", GameSettings.tower_number(floorf(rules.cells_earned))]]
 	if game.progress.labs["round_stats"] > 0:
 		lines.append_array([["Coins a minute", GameSettings.tower_number(rules.coins_earned / minutes)], ["Cash earned", "$" + GameSettings.tower_number(rules.cash_total)],
 			["Damage dealt", GameSettings.tower_number(rules.damage_dealt)], ["Damage taken", GameSettings.tower_number(rules.hurt_total)]])

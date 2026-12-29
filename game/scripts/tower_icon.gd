@@ -129,6 +129,11 @@ func _draw() -> void:
 			_shape([24, 2, 18, 2, 14, 14, 19, 16])
 			draw_circle(Vector2(16, 21), 8.0, colour)
 			draw_arc(Vector2(16, 21), 5.0, 0, TAU, 20, Color(0, 0, 0, 0.5), 1.8, true)
+		"cell": # a round cell with a middle
+			draw_circle(Vector2(16, 16), 12.0, Color(colour, 0.25))
+			_ring(12.0, 2.5)
+			draw_circle(Vector2(19, 14), 4.5, colour)
+			draw_circle(Vector2(11, 20), 2.0, colour)
 		"lock":
 			draw_polyline(PackedVector2Array([Vector2(10.5, 15), Vector2(10.5, 9), Vector2(12, 5.5), Vector2(16, 4), Vector2(20, 5.5), Vector2(21.5, 9), Vector2(21.5, 15)]), colour, 2.4, true)
 			_shape([7, 14.5, 25, 14.5, 25, 28, 7, 28], 0.15)

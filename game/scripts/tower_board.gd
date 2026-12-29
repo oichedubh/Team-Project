@@ -10,6 +10,7 @@ const RING := Color("3f7390")
 const BOLT := Color("d9fff3")
 const CRITICAL := Color("ffd65c")
 const CASH := Color("8ff08a")
+const CELL := Color("7df0c8")
 const COIN := Color("ffd65c")
 const SHELL := Color("6fe07a")
 const ORB := Color("9fe8ff")
@@ -92,6 +93,8 @@ func add_effects() -> void:
 		_add_float(kill["pos"], "+$" + GameSettings.tower_number(maxf(1.0, kill["cash"])), CASH)
 		if kill["coins"] > 0.0:
 			_add_float(kill["pos"] + Vector2(0, 18), "+1 coin" if kill["coins"] < 2.0 else "+%d coins" % floori(kill["coins"]), COIN)
+		if kill.get("cells", 0.0) > 0.0:
+			_add_float(kill["pos"] + Vector2(0, 36), "+%s cells" % str(snappedf(kill["cells"], 0.1)).trim_suffix(".0"), CELL)
 
 
 func _add_float(at: Vector2, text: String, colour: Color) -> void:

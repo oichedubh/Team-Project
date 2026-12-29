@@ -267,7 +267,7 @@ When they come was looked up on [tower-hub.com](https://www.tower-hub.com/wiki/e
 
 **Our own estimates:** when Bulwarks start and how common they are (1% of enemies at wave 80, 4% by wave 500), the size of a Bulwark's ring and a Herald's reach, how often fleets attack or pulse, and the size of a Herald's boost, because the websites disagree.
 
-**Left out:** elite cells, because nothing here uses them. What Overlords, fleets and elites leave for modules is under Modules.
+What Overlords, fleets and elites leave for modules is under Modules.
 
 ### Wave table
 
@@ -522,7 +522,7 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Ultimate | Seeker explosions (tier 7, wave 30), then Seeker blast size | 3 m, then +0.5 m | 1, 20 |
 | Ultimate | Seeker barrage (tier 8, wave 50), then Barrage size | 20 Seekers, then +5 | 1, 6 |
 | Ultimate | Barrage recharge (tier 14, wave 60) | 1,500 waves down to 200 | 7 |
-| Ultimate | Reaper health, Reaper coins, Reaper amplifier (tier 3, wave 250) | +25%, +×0.05, +×1.5 | 30, 20, 30 |
+| Ultimate | Reaper health, Reaper coins, Reaper amplifier, Reaper cells (tier 3, wave 250) | +25%, +×0.05, +×1.5, +×0.1 | 30, 20, 30, 20 |
 | Ultimate | Time field duration, Time field range (tier 7, wave 90) | +1 s, +3 m | 30, 20 |
 | Ultimate | Time field shelter (tier 7, wave 90), then Shelter strength | 10%, then +0.5% | 1, 30 |
 | Ultimate | Spark mine blast, Spark mine spin, Spark mine stun (tier 7, wave 40) | +1 m, +0.8° a second, 2.4 s | 20, 20, 1 |
@@ -557,6 +557,25 @@ All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, a
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 
 The Lab goes by the computer's clock, so moving the clock forward finishes research early. That's fine for a game you play by yourself.
+
+### Cells and Lab boosts
+
+Elites drop cells, which make a lab work faster for a while. From Ciaran's Elite Cell, Cards and Card Mastery pages.
+
+| Tier | Cells from each elite |
+|---|---|
+| 1 to 13 | 1 to the tier's number |
+| 14, 15, 16, 17, 18 | 7–14, 11–15, 12–16, 12–17, 12–18 |
+| 19 to 24 | 15 to the tier's number |
+
+- **More cells:** *Reaper cells* research (×1.1 to ×3, for elites a Reaper wave has marked), then the Cells card (+2 to +14), then its mastery (×1.05 to ×1.32). A skipped wave pays 1.1 times what this wave's elites dropped. Intro sprint cuts them to a fifth.
+- **Boosts** are bought for one lab at a time, for 1, 8 or 24 hours, and tick on with the game closed:
+
+| Speed | ×1.5 | ×2 | ×3 | ×4 | ×5 | ×6 | ×7 | ×8 |
+|---|---|---|---|---|---|---|---|---|
+| Cells an hour | 15 | 100 | 840 | 3,360 | 11,900 | 60,000 | 250,000 | 1,000,000 |
+
+**Our reading, where the page doesn't say:** a boost multiplies with Lab speed; buying the same speed again adds time, up to 7 days; a different speed waits until the boost ends, so nothing you paid for is lost; Rush counts the time that's really left; the pieces a Splitter breaks into drop none.
 
 ## Cards
 
@@ -608,7 +627,7 @@ Five cards only join the draw once you claim a milestone: Recovery package (tier
 
 The effects, values, 🔒 cards and set rules are from Ciaran's list. The slot prices were looked up at [towerstats.org](https://towerstats.org/guide/cards/) and match his total. **Our own:** what counts as "just before" Overlords come into range for Plasma cannon, and Wave skip never skipping an Overlord.
 
-One card is left out: Cells, because nothing here uses them. Lab research that boosts or recharges cards is left out too: the page gives no numbers for it.
+All the page's cards are in. Lab research that boosts or recharges cards is left out too: the page gives no numbers for it.
 
 ## Card mastery
 
@@ -624,6 +643,7 @@ A card at level 7 can be mastered for stones, from its box on the Cards screen a
 | Cash | **Scavenger** | 500 | Chance that a beaten elite leaves reroll shards, for modules. | 0.4% | 4% |
 | Coins | **Golden map** | 1,250 | Multiplies all your coins again. | ×1.03 | ×1.30 |
 | Slow aura | **Cold hands** | 1,000 | Enemies wait this much longer between hits. | 5% | 50% |
+| Cells | **Rich elites** | 1,000 | Multiplies the cells from every elite, after what the card adds. | ×1.05 | ×1.32 |
 | Critical chance | **Weaker spots** | 750 | Adds to Critical chance and Super critical chance, and makes Super critical factor this much bigger. | 1% | 10% |
 | Enemy balance | **Elite company** | 1,000 | Chance that each elite brings another of its kind. | 6% | 60% |
 | Extra defence | **Tougher hide** | 1,000 | Adds to Defence % again. | 0.7% | 7% |
@@ -648,9 +668,9 @@ A card at level 7 can be mastered for stones, from its box on the Cards screen a
 | Nuke | **Fallout** | 750 | Enemies hit this much less often for 300 waves after you use Nuke. | 5% | 50% |
 | Area of effect | **Bigger bangs** | 1,000 | Land mines, Seeker explosions and Mire reach this much further. | 2.5% | 25% |
 
-**Research:** all 31 cost the same: 1.10q, 1.30q, 2.00q, 3.40q, 5.60q, 7.70q, 9.10q, 9.80q and 10.00q coins, and take 20 days 20 hours for the first level up to 104 days 4 hours for the last. Everything here is from Ciaran's page.
+**Research:** all 32 cost the same: 1.10q, 1.30q, 2.00q, 3.40q, 5.60q, 7.70q, 9.10q, 9.80q and 10.00q coins, and take 20 days 20 hours for the first level up to 104 days 4 hours for the last. Everything here is from Ciaran's page.
 
-**Left out:** the Cells mastery (so 27,500 stones in all, not the page's 28,500), and the Flame Bot part of Bigger bangs. We have neither.
+**Left out:** the Flame Bot part of Bigger bangs, because we have no bots yet. All 32 masteries cost 28,500 stones.
 
 **Our reading, where the page doesn't say:**
 - Elite company's extra elites count towards the limit on how many are on the field.
