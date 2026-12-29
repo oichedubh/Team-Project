@@ -97,6 +97,8 @@ var tab_heading: Label
 var tab_buttons := {}
 var upgrade_buttons: Array[Button] = []
 var hide_button: Button
+var orb_row: HBoxContainer # moves the Extra orb card's orbs, once researched
+var orb_label: Label
 var card_buttons := {} # card id -> its button on the field
 var workshop_card: Control
 var slot_label: Label
@@ -856,6 +858,10 @@ func _input(event: InputEvent) -> void:
 			_use_card("demon_mode")
 		elif event.physical_keycode == KEY_G:
 			_use_card("nuke")
+		elif event.physical_keycode == KEY_BRACKETLEFT:
+			_shift_orbs(-1)
+		elif event.physical_keycode == KEY_BRACKETRIGHT:
+			_shift_orbs(1)
 		elif event.physical_keycode == KEY_P:
 			_open_perks()
 		elif event.physical_keycode == KEY_I:
@@ -951,6 +957,12 @@ func _refresh_run() -> void:
 		boss_label.text = "%s / %s" % [GameSettings.tower_number(maxf(0.0, bosses[0]["health"])), GameSettings.tower_number(bosses[0]["max_health"])]
 	for card: String in card_buttons:
 		card_buttons[card].visible = state in [State.PLAYING, State.PAUSED] and rules.can_use(card)
+	orb_row.visible = state in [State.PLAYING, State.PAUSED] and rules.has_adjuster()
+	if orb_row.visible:
+		orb_label.text = "Orbs\n%s" % GameSettings.tower_format(rules.extra_reach(), "range")
+		for button: Node in orb_row.get_children():
+			if button is Button:
+				button.disabled = not rules.can_shift_orbs()
 	perk_button.visible = state in [State.PLAYING, State.PAUSED] and rules.perks.unlocked(rules)
 	if perk_button.visible:
 		var waiting: bool = not rules.perks.state["offer"].is_empty()
@@ -1240,7 +1252,7 @@ func _place_board() -> void:
 ## What the keys do here, shown beside the phone when there's room.
 func _keys_text() -> String:
 	if state in [State.PLAYING, State.PAUSED, State.OVER]:
-		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nH   hide maxed\nEsc or Start   pause"
+		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\n[ / ]   move Extra orbs\nH   hide maxed\nEsc or Start   pause"
 	if state == State.WORKSHOP:
 		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
 	return "Q / E or LB / RB   change tier\nEsc or B   all games" if state == State.MENU else "Esc or B   back"
@@ -1304,6 +1316,22 @@ func _build_run() -> void:
 		TowerUI.put_on(button, TowerIcon.new(info["icon"], Color.WHITE, 30))
 		card_buttons[entry[0]] = button
 		uses.add_child(button)
+
+	orb_row = HBoxContainer.new()
+	orb_row.add_theme_constant_override("separation", 4)
+	uses.add_child(orb_row)
+	for entry in [["minus", "Extra orbs nearer ([)", -1, "OrbsNearer"], [], ["add", "Extra orbs further out (])", 1, "OrbsFurther"]]:
+		if entry.is_empty():
+			orb_label = _label("", 13, Color.WHITE)
+			orb_label.custom_minimum_size = Vector2(56, 0)
+			orb_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			orb_row.add_child(orb_label)
+			continue
+		var button := _small_button("", entry[1], _shift_orbs.bind(entry[2]), entry[3])
+		button.custom_minimum_size = Vector2(38, 44)
+		TowerUI.neon(button, TowerUI.LIME, 0.8)
+		TowerUI.put_on(button, TowerIcon.new(entry[0], Color.WHITE, 22))
+		orb_row.add_child(button)
 
 	var speeds_row := HBoxContainer.new()
 	speeds_row.position.x = TowerUI.WIDTH - 210
@@ -1801,6 +1829,12 @@ func _tick_button(text: String, tip: String, action: Callable, node_name: String
 	button.set_meta("icon", icon)
 	button.add_child(icon)
 	return button
+
+
+## The Extra orb adjuster. It waits while an Overlord is alive.
+func _shift_orbs(by: int) -> void:
+	rules.shift_orbs(by)
+	_place_board()
 
 
 func _small_button(text: String, tip: String, action: Callable, node_name: String) -> Button:

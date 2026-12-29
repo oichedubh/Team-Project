@@ -31,7 +31,11 @@ var perks := TowerPerks.new() # and the perks taken this run
 var gear := TowerModules.no_effects() # what the equipped modules add, from TowerModules.effects()
 var perk_plan := {} # the player's choices for perks, from TowerProgress
 # What the special cards are up to. All of these are in _SAVED_LATER.
-var orb_angle := 0.0 # where the Extra orb is on its circle
+var orb_angle := 0.0 # where the first orb is on its circle
+var extra_angle := 0.0 # and the first from the Extra orb card
+var extra_shift := 0.0 # how far the adjuster has moved those, as a share of Range
+var shock_clock := 0.0 # seconds since the last shockwave
+var shock_shown := 0.0 # seconds its ring still shows for
 var guard_time := 0.0 # seconds the tower can't be hurt (Second wind, Demon mode)
 var demon_time := 0.0
 var demon_used := false
@@ -163,6 +167,10 @@ func value_at(id: String, at_level: int) -> float:
 	amount = amount * gear["times"].get(id, 1.0) * perks.factor(id) + perks.plus.get(id, 0.0) + gear["plus"].get(id, 0.0)
 	if id == "defence":
 		amount = minf(amount, GameSettings.TOWER_DEFENCE_MOST)
+	elif id == "shock_time":
+		amount = maxf(amount, GameSettings.TOWER_SHOCK_FASTEST)
+	elif id == "orbs":
+		amount += perks.count("orb")
 	elif id == "damage" and has_special("deep_ledger"):
 		amount *= maxf(1.0, special("deep_ledger") / 100.0 * str(int(minf(cash, 9e18))).length())
 	return amount
@@ -243,7 +251,10 @@ func _add_level(id: String) -> void:
 ## How many times its normal size the play area is. It grows once the range
 ## would reach past the edge, so enemies always start outside it.
 func arena() -> float:
-	return maxf(1.0, value("range") * GameSettings.TOWER_VIEW_ROOM / (GameSettings.TOWER_FIELD.y / 2.0))
+	var room := value("range") * GameSettings.TOWER_VIEW_ROOM
+	if cards.has("extra_orb"):
+		room = maxf(room, extra_reach() + GameSettings.TOWER_ORB_SIZE * 1.5)
+	return maxf(1.0, room / (GameSettings.TOWER_FIELD.y / 2.0))
 
 
 func centre() -> Vector2:
@@ -307,6 +318,8 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	trophy_time = maxf(0.0, trophy_time - delta)
 	breath_time = maxf(0.0, breath_time - delta)
 	_step_orb(delta, events)
+	shock_shown = maxf(0.0, shock_shown - delta)
+	_step_shock(delta)
 	_step_small_orbs(delta, events)
 	_step_ray(delta, events)
 	_step_overlord_cards(events)
@@ -315,29 +328,113 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	_step_bolts(delta, events)
 
 
-## Where the orbs are: one from the Extra orb card, and any from perks and modules.
-func orb_positions() -> Array[Vector2]:
-	var found: Array[Vector2] = []
-	var count := int(cards.has("extra_orb")) + perks.count("orb") + int(special("orbs"))
-	for i in count:
-		found.append(centre() + Vector2.from_angle(orb_angle + TAU * i / count) * GameSettings.TOWER_ORB_REACH)
+## Every orb: "pos", its "angle", its "reach" from the tower, and which "way" it
+## turns: 1 is clockwise, -1 the other way and 0 not at all. The ones from the
+## Workshop, perks and modules go clockwise, and the Extra orb card's the other way.
+func orbs() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var from_workshop := level("orbs")
+	var others := int(value("orbs")) - from_workshop
+	var extra := 1 + int(labs.get("extra_orbs", 0)) if cards.has("extra_orb") else 0
+	if has_special("standing_guard"): # only the Workshop's still turn
+		_ring(found, from_workshop, orb_angle, orb_reach(), 1)
+		_ring(found, others, 0.3, orb_reach(), 0)
+		_ring(found, extra, 0.8, extra_reach(), 0)
+	else:
+		_ring(found, from_workshop + others, orb_angle, orb_reach(), 1)
+		_ring(found, extra, extra_angle, extra_reach(), -1)
 	return found
 
 
+func _ring(found: Array[Dictionary], count: int, angle: float, reach: float, way: int) -> void:
+	for i in count:
+		var at := angle + TAU * i / count
+		found.append({"pos": centre() + Vector2.from_angle(at) * reach, "angle": at, "reach": reach, "way": way})
+
+
+func orb_positions() -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	found.assign(orbs().map(func(orb: Dictionary) -> Vector2: return orb["pos"]))
+	return found
+
+
+## How far out the clockwise orbs are. Range moves them, but not as much.
+func orb_reach() -> float:
+	return GameSettings.TOWER_ORB_REACH + maxf(0.0, value("range") - GameSettings.TOWER_ORB_REACH) * GameSettings.TOWER_ORB_FOLLOW
+
+
+## How far out the Extra orb card's orbs are: the edge of Range, unless the
+## adjuster has moved them.
+func extra_reach() -> float:
+	var edge := value("range")
+	return clampf(edge * (1.0 + extra_shift), minf(GameSettings.TOWER_ORB_REACH, edge), edge * GameSettings.TOWER_EXTRA_ORB_MOST)
+
+
+## Turns a minute of the Extra orb card's orbs.
+func extra_speed() -> float:
+	return (value("orb_speed") + card_value("extra_orb")) * (1.0 - GameSettings.TOWER_EXTRA_ORB_DRAG * int(labs.get("extra_orbs", 0)))
+
+
+func has_adjuster() -> bool:
+	return cards.has("extra_orb") and int(labs.get("extra_adjust", 0)) > 0
+
+
+func can_shift_orbs() -> bool:
+	return has_adjuster() and not over and not enemies.any(func(enemy: Dictionary) -> bool: return enemy["kind"] == "boss")
+
+
+func shift_orbs(by: int) -> bool:
+	if not can_shift_orbs():
+		return false
+	var before := extra_reach()
+	extra_shift = before / value("range") - 1.0 + by * GameSettings.TOWER_EXTRA_ORB_STEP
+	extra_shift = extra_reach() / value("range") - 1.0
+	return not is_equal_approx(before, extra_reach())
+
+
 func _step_orb(delta: float, events: Array[Event]) -> void:
-	if orb_positions().is_empty() and not has_special("moonlets"):
+	var turning := orbs()
+	if turning.is_empty() and not has_special("moonlets"):
 		return
-	var pace := GameSettings.tower_card_value("extra_orb", cards.get("extra_orb", 1))
-	if has_special("standing_guard"):
-		pace = 0.0
-	orb_angle = fmod(orb_angle + pace * (1.0 + GameSettings.TOWER_LABS["orb_speed"]["step"] * int(labs.get("orb_speed", 0)) + special("orb_speed")) * delta, TAU)
-	var orbs := orb_positions()
+	orb_angle = fmod(orb_angle + value("orb_speed") * TAU / 60.0 * delta, TAU)
+	extra_angle = fmod(extra_angle - extra_speed() * TAU / 60.0 * delta, TAU)
+	var places := orb_positions()
 	var moonlets := moonlet_positions()
+	var boss_hit: float = GameSettings.TOWER_LABS["orb_boss"]["step"] * int(labs.get("orb_boss", 0))
 	for enemy: Dictionary in enemies.duplicate():
-		if orbs.any(func(orb: Vector2) -> bool: return enemy["pos"].distance_to(orb) <= enemy["size"] + GameSettings.TOWER_ORB_SIZE):
+		var touching := []
+		for i in places.size():
+			if enemy["pos"].distance_to(places[i]) <= enemy["size"] + GameSettings.TOWER_ORB_SIZE:
+				touching.append(i)
+		if not touching.is_empty():
 			_orb_touch(enemy, events)
+		if boss_hit > 0.0 and enemy["kind"] == "boss":
+			# Once as each orb reaches it, not all the time it's passing.
+			var last: Array = enemy.get("orbs_on", [])
+			var hits := touching.filter(func(i: int) -> bool: return not last.has(i)).size()
+			enemy["orbs_on"] = touching
+			if hits > 0 and not is_protected(enemy):
+				_damage_enemy(enemy, enemy["max_health"] * boss_hit * hits, false, events)
 		if moonlets.any(func(at: Vector2) -> bool: return enemy["pos"].distance_to(at) <= enemy["size"] + 5.0) and _can_touch(enemy, "moonlet"):
 			_damage_enemy(enemy, enemy["health"] * GameSettings.TOWER_MOONLET_HIT * (0.25 if _group(enemy) in ["boss", "fleet"] else 1.0), false, events)
+
+
+## Shockwave: every so often, everything near the tower is pushed away.
+func _step_shock(delta: float) -> void:
+	if not is_open("shock_size"):
+		return
+	shock_clock += delta
+	if shock_clock < value("shock_time"):
+		return
+	shock_clock = 0.0
+	shock_shown = GameSettings.TOWER_SHOCK_SHOWN
+	for enemy in enemies:
+		if enemy["kind"] != "boss" and _distance(enemy) <= shock_reach():
+			enemy["pos"] += (enemy["pos"] - centre()).normalized() * GameSettings.TOWER_SHOCK_PUSH
+
+
+func shock_reach() -> float:
+	return value("shock_size") * value("range")
 
 
 ## Destroys ordinary enemies. Leaden orbit weighs down the rest.
@@ -362,7 +459,7 @@ func _can_touch(enemy: Dictionary, kind: String) -> bool:
 func moonlet_positions() -> Array[Vector2]:
 	var found: Array[Vector2] = []
 	for i in int(special("moonlets")):
-		found.append(centre() + Vector2.from_angle(-orb_angle * 1.5 + TAU * i / special("moonlets")) * GameSettings.TOWER_MOONLET_REACH)
+		found.append(centre() + Vector2.from_angle(-run_time * GameSettings.TOWER_MOONLET_SPEED + TAU * i / special("moonlets")) * GameSettings.TOWER_MOONLET_REACH)
 	return found
 
 
@@ -372,9 +469,9 @@ func _step_small_orbs(delta: float, events: Array[Event]) -> void:
 		small_orb_wait -= delta
 		if small_orb_wait <= 0.0:
 			small_orb_wait = GameSettings.TOWER_SMALL_ORBS[0]
-			for orb in orb_positions():
+			for orb in orbs().filter(func(one: Dictionary) -> bool: return one["way"] == 0):
 				for i in int(special("standing_guard")):
-					small_orbs.append({"pos": orb, "going": Vector2.from_angle(_rng.randf() * TAU)})
+					small_orbs.append({"pos": orb["pos"], "going": Vector2.from_angle(_rng.randf() * TAU)})
 	for i in range(small_orbs.size() - 1, -1, -1):
 		var small := small_orbs[i]
 		small["pos"] += small["going"] * GameSettings.TOWER_SMALL_ORBS[1] * delta
@@ -520,7 +617,7 @@ func _second_wind() -> void:
 # --- Saving a run in progress ---
 
 const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
-const _SAVED_LATER := ["orb_angle", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
+const _SAVED_LATER := ["orb_angle", "extra_angle", "extra_shift", "shock_clock", "shock_shown", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
 	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins",
 	"drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave"] # older saves don't have these
 

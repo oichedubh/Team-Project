@@ -154,11 +154,15 @@ func _draw() -> void:
 		var ray_end := rules.centre() + Vector2.from_angle(rules.ray_angle) * rules.value("range")
 		draw_line(rules.centre(), ray_end, Color(HURT, 0.35), GameSettings.TOWER_RAY_WIDTH * 2.0, true)
 		draw_line(rules.centre(), ray_end, Color.WHITE.lerp(HURT, 0.3), GameSettings.TOWER_RAY_WIDTH * 0.6, true)
-	for orb in rules.orb_positions():
-		var turn := (orb - rules.centre()).angle()
-		draw_arc(rules.centre(), GameSettings.TOWER_ORB_REACH, turn - 0.7, turn, 16, Color(ORB, 0.3), 4.0, true)
-		draw_circle(orb, GameSettings.TOWER_ORB_SIZE + 4.0, Color(ORB, 0.25))
-		draw_circle(orb, GameSettings.TOWER_ORB_SIZE, ORB)
+	if rules.shock_shown > 0.0:
+		var spread: float = 1.0 - rules.shock_shown / GameSettings.TOWER_SHOCK_SHOWN
+		draw_arc(rules.centre(), maxf(1.0, rules.shock_reach() * spread), 0, TAU, 72, Color(ORB, 0.8 * (1.0 - spread) + 0.1), 6.0, true)
+	for orb in rules.orbs():
+		var colour: Color = ORB if orb["way"] >= 0 else COIN
+		if orb["way"] != 0:
+			draw_arc(rules.centre(), orb["reach"], orb["angle"] - 0.35 * orb["way"], orb["angle"], 16, Color(colour, 0.3), 4.0, true)
+		draw_circle(orb["pos"], GameSettings.TOWER_ORB_SIZE + 4.0, Color(colour, 0.25))
+		draw_circle(orb["pos"], GameSettings.TOWER_ORB_SIZE, colour)
 	for at in rules.moonlet_positions():
 		draw_circle(at, 8.0, Color(COIN, 0.25))
 		draw_circle(at, 5.0, COIN)

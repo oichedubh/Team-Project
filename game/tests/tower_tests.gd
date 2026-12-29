@@ -30,6 +30,13 @@ const ABSOLUTE_TABLE := "1 1 50 50; 100 1.02K 77.24K 2.40M; 200 5.99K 610.39K 31
 const THORN_PRICES := "60 85 117 157 206 264 331 409 497 596 706 828 961 1.11K 1.26K 1.43K 1.62K 1.81K 2.02K 2.24K 2.47K 2.72K 2.98K 3.26K 3.54K 3.85K 4.16K 4.49K 4.84K 5.20K 5.57K 5.96K 6.36K 6.78K 7.22K 7.66K 8.13K 8.61K 9.10K 9.61K 10.14K 10.68K 11.24K 11.81K 12.40K 13.00K 13.62K 14.26K 14.92K 15.59K 16.76K 17.48K 18.22K 18.98K 19.76K 20.55K 21.36K 22.19K 23.04K 23.90K 24.78K 25.68K 26.59K 27.53K 28.48K 29.45K 30.44K 31.44K 32.47K 33.51K 34.57K 35.65K 36.75K 37.87K 39.00K 42.16K 43.39K 44.64K 45.92K 47.21K 48.52K 49.85K 51.19K 52.57K 53.95K 55.37K 56.79K 58.25K 59.72K 61.21K 62.72K 64.25K 65.80K 67.38K 68.97K 70.59K 72.22K 73.88K 75.55K"
 const KNOCK_PRICES := "80 113 154 205 267 342 429 530 645 775 920 1.08K 1.26K 1.45K 1.66K 1.89K 2.13K 2.39K 2.67K 2.97K 3.29K 3.62K 3.97K 4.35K 4.74K 5.15K 5.59K 6.04K 6.51K 7.00K 7.52K 8.05K 8.61K 9.19K 9.79K 10.41K 11.05K 11.72K 12.40K 13.11K 13.84K 14.60K 15.37K 16.17K 17.00K 17.84K 18.71K 19.61K 20.52K 21.46K 23.10K 24.12K 25.16K 26.23K 27.32K 28.44K 29.59K 30.75K 31.95K 33.17K 34.42K 35.69K 36.99K 38.31K 39.67K 41.04K 42.45K 43.88K 45.34K 46.82K 48.34K 49.87K 51.44K 53.03K 54.66K 59.12K 60.88K 62.67K 64.49K 66.33K"
 const FORCE_PRICES := "80 113 154 206 269 346 436 540 659 794 945 1.11K 1.30K 1.50K 1.72K 1.96K 2.22K 2.50K 2.79K 3.11K 3.45K 3.80K 4.18K 4.58K 5.00K 5.44K 5.90K 6.39K 6.90K 7.43K 7.98K 8.55K 9.15K 9.78K 10.42K 11.09K 11.79K 12.50K 13.25K 14.01K"
+const ORB_SPEED_PRICES := "125 163 214 283 374 490 635 811 1.02K 1.27K 1.55K 1.87K 2.24K 2.65K 3.11K 3.61K 4.17K 4.77K 5.43K 6.14K 6.91K 7.73K 8.61K 9.56K 10.56K 11.63K 12.76K 13.95K 15.21K 16.54K 17.93K 19.40K 20.94K 22.55K 24.23K 25.99K 27.82K 29.73K"
+const SHOCK_PRICES := "250 314 397 512 667 874 1.14K 1.47K 1.88K 2.37K 2.96K 3.63K 4.41K 5.31K 6.31K 7.44K 8.70K 10.09K 11.62K 13.30K 15.13K 17.11K 19.26K 21.58K 24.07K 26.74K 29.59K 32.63K 35.86K 39.29K 42.93K 46.77K 50.83K 55.10K 59.60K 64.33K 69.29K 74.48K 79.92K 85.60K"
+# Days, hours, minutes and coins for each level.
+const ORB_RESEARCH := {"orb_speed": "0 1 19 15000; 0 3 1 22500; 0 4 52 105740; 0 7 8 474530; 0 10 10 1500000; 0 14 17 3700000; 0 19 56 7780000; 1 3 31 14620000; 1 13 32 25250000; 2 2 28 40900000; 2 18 50 62990000; 3 15 12 93080000; 4 16 7 132970000; 5 22 10 184610000; 7 9 59 250140000; 9 4 12 331900000; 11 5 26 432430000; 13 14 22 554440000; 16 7 40 700850000; 19 10 4 874760000",
+	"orb_boss": "1 3 46 800000000; 1 12 7 1210000000; 1 20 40 1670000000; 2 5 47 2330000000; 2 15 58 3370000000; 3 3 49 5060000000; 3 18 5 7730000000; 4 11 32 11730000000; 5 9 6 17510000000; 6 11 45 25540000000",
+	"extra_adjust": "2 1 59 1500000", "extra_orbs": "1 14 53 25000000; 5 18 53 900000000",
+	"shock_size": "0 2 46 100000; 0 6 41 119000; 0 10 47 314980; 0 15 31 1250000; 0 21 23 4020000; 1 5 8 10270000; 1 15 34 22340000; 2 5 37 43210000; 3 0 21 76610000; 4 0 54 127020000; 5 8 31 199720000; 7 0 32 300800000; 9 2 24 437210000; 11 15 38 616750000; 14 17 48 848140000; 18 10 38 1140000000; 22 19 52 1510000000; 27 23 21 1950000000; 33 23 0 2500000000; 40 20 49 3150000000"}
 const STEAL_PRICES := "60 86 119 162 215 279 356 445 547 663 793 937 1.10K 1.27K 1.46K 1.67K 1.89K 2.13K 2.38K 2.66K 2.95K 3.25K 3.58K 3.92K 4.28K 4.66K 5.06K 5.47K 5.91K 6.36K 6.84K 7.33K 7.84K 8.38K 8.93K 9.50K 10.10K 10.71K 11.35K 12.00K 12.68K 13.37K 14.09K 14.83K 15.59K 16.38K 17.18K 18.01K 18.86K 19.73K 21.24K 22.18K 23.15K 24.14K 25.15K 26.19K 27.25K 28.33K 29.44K 30.57K 31.73K 32.90K 34.11K 35.34K 36.59K 37.87K 39.17K 40.50K 41.85K 43.23K 44.63K 46.06K 47.51K 48.99K 50.50K 54.63K 56.26K 57.92K 59.61K 61.32K"
 const STEAL_VALUES := "0.10 0.20 0.29 0.39 0.48 0.57 0.67 0.75 0.84 0.93 1.02 1.10 1.18 1.26 1.34 1.42 1.50 1.58 1.65 1.73 1.80 1.87 1.94 2.01 2.08 2.15 2.22 2.28 2.35 2.41 2.47 2.53 2.59 2.65 2.71 2.77 2.82 2.88 2.93 2.99 3.04 3.09 3.14 3.19 3.24 3.29 3.33 3.38 3.43 3.47 3.51 3.56 3.60 3.64 3.68 3.72 3.76 3.80 3.83 3.87 3.91 3.94 3.98 4.01 4.04 4.08 4.11 4.14 4.17 4.20 4.23 4.26 4.28 4.31 4.34 4.36 4.39 4.41 4.44 4.46"
 const REND_TABLE := "1 600.00M 0; 10 627.21M 6.14B; 20 664.96M 12.60B; 30 748.89M 19.64B; 40 977.40M 28.21B; 50 3.07B 53.14B; 60 5.60B 96.76B; 70 10.20B 175.79B; 80 19.09B 322.37B; 90 65.35B 843.44B; 100 107.13B 1.71T; 110 182.16B 3.22T; 120 276.67B 5.53T; 130 1.37T 16.56T; 140 1.96T 33.35T; 150 2.74T 57.06T; 160 4.35T 95.00T; 170 17.50T 249.08T; 180 27.97T 476.96T; 190 36.39T 801.50T; 200 46.70T 1.22q; 210 177.67T 2.82q; 220 222.82T 4.84q; 230 276.64T 7.36q; 240 340.31T 10.47q; 250 1.66q 25.68q; 260 2.01q 44.16q; 270 2.41q 66.44q; 280 2.88q 93.10q; 290 17.09q 251.67q; 299 19.83q 418.97q"
@@ -128,6 +135,7 @@ func _run() -> void:
 	_store_checks()
 	_tier_checks()
 	_weapon_checks()
+	_orb_checks()
 	_perk_checks()
 	_module_checks()
 	_module_run_checks()
@@ -312,6 +320,14 @@ func _upgrade_checks() -> void:
 	for i in 40:
 		knock_right = knock_right and GameSettings.tower_number(GameSettings.tower_coin_cost("knockback_force", i)) == force_prices[i] and is_equal_approx(GameSettings.tower_value("knockback_force", i + 1), 0.4 + 0.142 * (i + 1))
 	check(knock_right and GameSettings.tower_value_text("knockback_force", 30) == "4.66" and GameSettings.tower_value_text("knockback_force", 40) == "6.08", "every price in both Knockback tables matches, up to a force of 6.08")
+	for entry: Array in [["orb_speed", ORB_SPEED_PRICES, 38, 0.4, 0.15, 342980.0], ["orbs", "3.00K 20.00K 120.00K 350.00K", 4, 0.0, 1.0, 493000.0], ["shock_size", SHOCK_PRICES, 35, 0.6, 0.05, 600130.0], ["shock_time", SHOCK_PRICES, 40, 20.0, -0.15, 973740.0]]:
+		var listed: PackedStringArray = entry[1].split(" ")
+		var matching: bool = GameSettings.TOWER_UPGRADES[entry[0]]["max"] == entry[2] and listed.size() >= entry[2]
+		var spent := 0.0
+		for i in entry[2]:
+			spent += GameSettings.tower_coin_cost(entry[0], i)
+			matching = matching and GameSettings.tower_number(GameSettings.tower_coin_cost(entry[0], i)) == listed[i] and is_equal_approx(GameSettings.tower_value(entry[0], i + 1), entry[3] + entry[4] * (i + 1))
+		check(matching and absf(spent / entry[5] - 1.0) < 0.001, "every row of Ciaran's %s table matches (%s in all)" % [GameSettings.TOWER_UPGRADES[entry[0]]["name"], GameSettings.tower_number(spent)])
 	check(is_equal_approx(GameSettings.tower_enemy_mass("drifter", 525), 1.05) and is_equal_approx(GameSettings.tower_enemy_mass("bulwark", 50), 2.1) and is_equal_approx(GameSettings.tower_enemy_mass("drifter", 1525), 2.1), "enemies get heavier after wave 525")
 	var super_prices := SUPER_CHANCE_PRICES.split(" ")
 	var super_right: bool = super_prices.size() == 100 and GameSettings.TOWER_UPGRADES["super_chance"]["max"] == 100 and GameSettings.TOWER_UPGRADES["super_factor"]["max"] == 120
@@ -375,7 +391,7 @@ func _upgrade_checks() -> void:
 	for id: String in GameSettings.TOWER_UPGRADES:
 		var climbs := true
 		for i in GameSettings.TOWER_UPGRADES[id]["max"] - 1:
-			climbs = climbs and GameSettings.tower_value(id, i + 1) > GameSettings.tower_value(id, i) and GameSettings.tower_coin_cost(id, i + 1) >= GameSettings.tower_coin_cost(id, i)
+			climbs = climbs and (GameSettings.tower_value(id, i + 1) > GameSettings.tower_value(id, i)) == (id != "shock_time") and GameSettings.tower_coin_cost(id, i + 1) >= GameSettings.tower_coin_cost(id, i)
 		check(climbs, "%s and its price climb at every level" % id)
 
 	var progress := TowerProgress.new()
@@ -1042,7 +1058,8 @@ func _module_run_checks() -> void:
 	check(rules.trophy_time == 26.0 and is_equal_approx(rules.strength(), before * 5.0), "Trophy hunter: 5 times the damage after an elite")
 
 	rules = quiet_rules()
-	rules.gear["special"] = {"moonlets": 4.0, "orbs": 2.0, "leaden_orbit": 2.5, "orb_speed": 1.0}
+	rules.gear["special"] = {"moonlets": 4.0, "leaden_orbit": 2.5}
+	rules.gear["plus"] = {"orbs": 2.0, "orb_speed": 1.0}
 	check(rules.moonlet_positions().size() == 4 and rules.orb_positions().size() == 2, "Armour adds moonlets and orbs")
 	var overlord := rules.spawn("boss", rules.orb_positions()[0])
 	var hit: float = overlord["damage"]
@@ -1059,11 +1076,11 @@ func _module_run_checks() -> void:
 	full = overlord["health"]
 	rules._step_orb(0.0001, none)
 	check(is_equal_approx(overlord["health"], full * (1.0 - 0.15 / 4.0)), "a moonlet takes a quarter of 15% from an Overlord")
-	rules.gear["special"] = {"orbs": 2.0, "standing_guard": 3.0}
-	var angle := rules.orb_angle
+	rules.gear["special"] = {"standing_guard": 3.0}
+	var places := rules.orb_positions()
 	rules._step_orb(1.0, none)
 	rules._step_small_orbs(FRAME, none)
-	check(rules.orb_angle == angle and rules.small_orbs.size() == 6, "Standing guard: still orbs that fire 3 small ones each")
+	check(rules.orb_positions() == places and rules.small_orbs.size() == 6, "Standing guard: still orbs that fire 3 small ones each")
 
 	rules = quiet_rules()
 	rules.gear["special"] = {"skip_health": 1.0, "skip_attack": 1.0, "defy": 5.0, "deep_ledger": 100.0, "second_breath": 30.0, "quick_parcel": 20.0, "lucky_dip": 10.0, "kill_coins": 0.6}
@@ -1125,8 +1142,8 @@ func _module_run_checks() -> void:
 	for id: String in GameSettings.TOWER_MODULES:
 		if GameSettings.TOWER_MODULES[id].has("unique"):
 			rules.gear["special"][id] = float(GameSettings.TOWER_MODULES[id]["unique"][0])
-	rules.gear["special"].merge({"orbs": 1.0})
-	rules.gear["plus"] = {"range": 40.0, "rapid_chance": 0.5, "rapid_time": 1.0, "damage_metre": 0.1, "multishot": 0.5, "multishot_targets": 2.0, "knockback": 0.3, "knockback_force": 1.0, "package_chance": 1.0}
+	rules.workshop = {"orbs": 1}
+	rules.gear["plus"] = {"range": 40.0, "rapid_chance": 0.5, "rapid_time": 1.0, "damage_metre": 0.1, "multishot": 0.5, "multishot_targets": 2.0, "knockback": 0.3, "knockback_force": 1.0, "orbs": 1.0, "package_chance": 1.0}
 	rules.unlocks = ["recovery"] as Array[String]
 	rules.workshop = {"health": 2000, "damage": 60}
 	rules.new_run()
@@ -1139,6 +1156,86 @@ func _module_run_checks() -> void:
 	check(TowerRules.is_good_save(saved), "and can be saved")
 	later.load_run(saved)
 	check(later.skipped_health == rules.skipped_health and later.breath_time == rules.breath_time and later.weapons.state["well_two"] == rules.weapons.state["well_two"], "and carries on")
+
+
+func _orb_checks() -> void:
+	var none: Array[TowerRules.Event] = []
+	var rules := quiet_rules()
+	var middle := rules.centre()
+	var metre: float = GameSettings.TOWER_METRE
+	check(rules.orbs().is_empty(), "no orbs to begin with")
+	rules.workshop = {"orbs": 4, "orb_speed": 38}
+	rules.perks.state["taken"] = {"orb": 2}
+	rules.gear["plus"] = {"orbs": 4.0}
+	rules.cards = {"extra_orb": 7}
+	rules.labs = {"extra_orbs": 2, "orb_speed": 20}
+	var ways := rules.orbs().map(func(orb: Dictionary) -> int: return orb["way"])
+	check(ways.count(1) == 10 and ways.count(-1) == 3 and ways.size() == 13, "10 orbs clockwise and 3 the other way, at most")
+	check(is_equal_approx(rules.value("orb_speed"), 8.1) and is_equal_approx(rules.extra_speed(), (8.1 + 5.1) * 0.9), "orbs turn 8.1 times a minute, and Extra orbs add the card and lose 10%")
+	rules.gear = TowerModules.no_effects()
+	rules.perks.state["taken"].clear()
+	rules.cards = {"extra_orb": 1}
+	rules.labs = {}
+	rules.workshop = {"orbs": 1, "orb_speed": 4} # one turn a minute
+	rules.enemies.clear()
+	for i in 15 * 60:
+		rules._step_orb(FRAME, none)
+	var spots := rules.orbs()
+	check(spots[0]["pos"].distance_to(middle + Vector2(0, 60.0 * metre)) < 1.0, "a quarter of a turn clockwise in 15 seconds, 60 m out")
+	check(is_equal_approx(rules.extra_angle, -0.9 * TAU) and is_equal_approx(spots[1]["reach"], rules.value("range")), "and an Extra orb the other way, 3.6 times as fast, at the edge of Range")
+	rules.gear["plus"] = {"range": 70.0 * metre}
+	check(is_equal_approx(rules.orb_reach(), 80.0 * metre), "at 100 m of Range orbs are 80 m out")
+	check(not rules.shift_orbs(1), "Extra orbs can't be moved without the research")
+	rules.labs = {"extra_adjust": 1}
+	for i in 20:
+		rules.shift_orbs(1)
+	check(is_equal_approx(rules.extra_reach(), 130.0 * metre) and rules.arena() * middle.y > 130.0 * metre, "with it, out to 1.3 times Range, and still in view")
+	var kept := TowerRules.new(2)
+	kept.gear = rules.gear
+	kept.labs = rules.labs
+	kept.load_run(str_to_var(var_to_str(rules.save_run())))
+	check(is_equal_approx(kept.extra_reach(), 130.0 * metre), "a save remembers where")
+	for i in 40:
+		rules.shift_orbs(-1)
+	check(is_equal_approx(rules.extra_reach(), 60.0 * metre), "and in to 60 m")
+	rules.gear["plus"] = {}
+	check(is_equal_approx(rules.extra_reach(), rules.value("range")), "or to the edge of a Range under 60 m")
+	var boss := rules.spawn("boss", rules.orbs()[0]["pos"])
+	check(not rules.can_shift_orbs() and not rules.shift_orbs(1), "not while an Overlord is alive")
+	rules._step_orb(FRAME, none)
+	check(boss["health"] == boss["max_health"], "orbs don't hurt Overlords without research")
+	rules.labs = {"orb_boss": 10}
+	for i in 5:
+		rules._step_orb(FRAME, none)
+	check(is_equal_approx(boss["health"], boss["max_health"] * 0.98), "with all of it, 2% as an orb arrives, not again as it passes")
+	boss["orbs_on"] = []
+	rules.spawn("bulwark", boss["pos"])
+	rules._step_orb(FRAME, none)
+	check(is_equal_approx(boss["health"], boss["max_health"] * 0.98) and rules.enemies.size() == 2, "and not in a Bulwark's field, nor the Bulwark")
+	rules.enemies.clear()
+	rules.spawn("brute", rules.orbs()[0]["pos"])
+	rules._step_orb(FRAME, none)
+	check(rules.enemies.is_empty(), "a Brute is destroyed at a touch")
+
+	rules = quiet_rules()
+	rules.workshop = {"shock_time": 40, "shock_size": 35}
+	rules.gear["plus"] = {"shock_time": -8.0}
+	rules.labs = {"shock_size": 20}
+	check(is_equal_approx(rules.value("shock_time"), 7.0) and is_equal_approx(rules.value("shock_size"), 3.35), "shockwaves are never less than 7 seconds apart, and research adds 1 to their size")
+	rules.lab_choice = {"shock_size": 5}
+	check(is_equal_approx(rules.value("shock_size"), 2.6), "or less, if you choose a lower level")
+	var shoved := []
+	for entry: Array in [["drifter", 100.0], ["lancer", 100.0], ["boss", 100.0], ["drifter", 500.0]]:
+		shoved.append(rules.spawn(entry[0], middle + Vector2(entry[1], 0)))
+	rules._step_shock(6.9)
+	check(is_equal_approx(shoved[0]["pos"].x - middle.x, 100.0), "nothing moves until it's time")
+	rules._step_shock(0.2)
+	var now := shoved.map(func(enemy: Dictionary) -> float: return snappedf(enemy["pos"].x - middle.x, 0.1))
+	check(now == [170.0, 170.0, 100.0, 500.0], "then a shockwave moves everything in reach 15 m out, except Overlords (%s)" % [now])
+	check(rules.shock_clock == 0.0, "and the wait starts again")
+	rules.workshop = {}
+	rules._step_shock(100.0)
+	check(rules.shock_clock == 0.0, "there are none until they're unlocked")
 
 
 func _perk_checks() -> void:
@@ -1722,6 +1819,13 @@ func _lab_checks() -> void:
 	for row in [[1, 3, 13, 4500], [1, 6, 5, 7100], [1, 9, 49, 13300], [1, 14, 59, 26700], [1, 22, 5, 50900], [2, 7, 33, 89500], [2, 19, 45, 146100], [3, 11, 5, 224300], [4, 5, 54, 327700], [5, 4, 32, 459900]]:
 		leech_research += int(GameSettings.tower_lab_cost("leech_thorns", leech_research) == row[3] and floori(GameSettings.tower_lab_time("leech_thorns", leech_research, 0) / 60.0 + 0.001) == (row[0] * 24 + row[1]) * 60 + row[2] and GameSettings.tower_lab_text("leech_thorns", leech_research + 1) == "%.1f%%" % (0.5 * (leech_research + 1)))
 	check(leech_research == 10 and GameSettings.TOWER_LABS["leech_thorns"]["max"] == 10, "every row of Ciaran's Garlic Thorns table matches (%d of 10)" % leech_research)
+	for id: String in ORB_RESEARCH:
+		var done := 0
+		for row: String in ORB_RESEARCH[id].split("; "):
+			var cells := row.split(" ")
+			done += int(GameSettings.tower_lab_cost(id, done) == int(cells[3]) and floori(GameSettings.tower_lab_time(id, done, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]))
+		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
+	check(GameSettings.tower_lab_text("orb_speed", 20) == "+2.00" and GameSettings.tower_lab_text("orb_boss", 10) == "2.0%" and GameSettings.tower_lab_text("shock_size", 20) == "+1.00", "and what they give at the top")
 	check(metre_research == 99 and GameSettings.TOWER_LABS["damage_metre"]["max"] == 99, "every row of Ciaran's Damage / metre research table matches (%d of 99)" % metre_research)
 	check(range_research == 80 and GameSettings.TOWER_LABS["range"]["max"] == 80, "every row of Ciaran's Range research table matches (%d of 80)" % range_research)
 	check(research_right == 99, "every row of Ciaran's Critical factor research table matches (%d of 99)" % research_right)
@@ -1897,6 +2001,10 @@ func _far_shot_checks() -> void:
 	check(not fresh.is_open("defence") and fresh.next_unlock("defence") == "defence" and fresh.buy_unlock("defence") and fresh.is_open("defence") and fresh.is_open("defence_flat") and fresh.coins == 0, "75 coins open Defence % and Defence absolute")
 	fresh.coins = 500
 	check(fresh.next_unlock("defence") == "thorns" and fresh.buy_unlock("defence") and fresh.coins == 0 and fresh.is_open("thorns") and fresh.next_unlock("defence") == "life_steal", "then 500 open Thorn damage")
+	fresh.coins = 122000
+	for entry: Array in [["life_steal", 120000], ["knockback", 115000], ["orbs", 100000], ["shock", 0]]:
+		check(fresh.next_unlock("defence") == entry[0] and fresh.buy_unlock("defence") and fresh.coins == entry[1], "then %s" % GameSettings.TOWER_UNLOCKS[entry[0]]["name"])
+	check(fresh.is_open("orb_speed") and fresh.is_open("orbs") and fresh.is_open("shock_size") and fresh.is_open("shock_time") and fresh.next_unlock("defence") == "", "and that's the last of the Defence tab")
 
 	# Ciaran's example: 100 damage, 25% Defence and 50 Defence absolute leave 25.
 	rules.workshop = {"defence": 50}

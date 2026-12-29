@@ -301,10 +301,10 @@ const TOWER_MILESTONES := [
 # 18's, with TOWER_MILESTONE_COINS times the coins for each tier.
 const TOWER_TIER_MILESTONES := {
 	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 -/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
-	3: "-/c5k g10/g15 -/c7.5k c10k/c10k -/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k -/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
+	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k -/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
-	6: "c500k/c600k g20/g25 -/c900k g25/g30 -/c1.3m c1m/c2.5m s5/s10 -/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 -/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
+	6: "c500k/c600k g20/g25 -/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
 	7: "-/c3m g25/g30 -/c5m -/g30 -/c7m -/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "-/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
@@ -366,7 +366,7 @@ const TOWER_PERKS := {
 	"defence": {"name": "Defence %", "kind": "standard", "most": 5, "step": 0.04, "plus": ["defence"]},
 	"bounce": {"name": "Bounce shot targets", "kind": "standard", "most": 3, "step": 2.0, "plus": ["bounce_targets"], "whole": true, "needs_open": "bounce_targets"},
 	"perk_waves": {"name": "Waves between perks", "kind": "standard", "most": 3, "step": 0.2},
-	"orb": {"name": "One more orb", "kind": "standard", "most": 2, "tip": "Another orb circles the tower, even without the Extra orb card."},
+	"orb": {"name": "One more orb", "kind": "standard", "most": 2, "tip": "Another orb circles the tower with the Workshop's, even if you have none there."},
 	"loan": {"name": "Borrow a weapon", "kind": "standard", "most": 1, "tip": "A partly upgraded ultimate weapon you don't own, for the rest of this run."},
 	"speed": {"name": "Top game speed", "kind": "standard", "most": 1, "step": 1.0},
 	"w_seekers": {"name": "4 more Seekers", "kind": "weapon", "most": 1, "weapon": "seekers", "tip": "4 more missiles in each launch."},
@@ -546,8 +546,10 @@ const TOWER_MODULE_EFFECTS := {
 		"life_steal": {"name": "Life steal", "values": [0, 0, 0.3, 0.5, 1.5, 2], "format": "+%s%%", "to": ["plus", "life_steal", 0.01]},
 		"knockback": {"name": "Knockback chance", "values": [0, 0, 2, 4, 6, 9], "format": "+%s%%", "to": ["plus", "knockback", 0.01]},
 		"knock_force": {"name": "Knockback force", "values": [0, 0, 0.1, 0.4, 0.9, 1.5], "format": "+%s", "to": ["plus", "knockback_force", 1.0]},
-		"orb_speed": {"name": "Orb speed", "values": [0, 0, 1, 1.5, 2, 3], "format": "+%s", "to": ["special", "orb_speed", 1.0]},
-		"orbs": {"name": "Orbs", "values": [0, 0, 0, 0, 1, 2], "format": "+%s", "to": ["special", "orbs", 1.0]},
+		"orb_speed": {"name": "Orb speed", "values": [0, 0, 1, 1.5, 2, 3], "format": "+%s", "to": ["plus", "orb_speed", 1.0]},
+		"orbs": {"name": "Orbs", "values": [0, 0, 0, 0, 1, 2], "format": "+%s", "to": ["plus", "orbs", 1.0]},
+		"shock_size": {"name": "Shockwave size", "values": [0, 0, 0.1, 0.3, 0.7, 1], "format": "+%s", "to": ["plus", "shock_size", 1.0]},
+		"shock_time": {"name": "Shockwave frequency", "values": [0, 0, -1, -2, -3, -4], "format": "%s s", "to": ["plus", "shock_time", 1.0]},
 		"defy": {"name": "Defy death", "values": [0, 0, 0, 1.5, 3.5, 5], "format": "+%s%%", "to": ["special", "defy", 0.01]},
 	},
 	"generator": {
@@ -611,7 +613,6 @@ const TOWER_LABS := {
 	"attack_discount": {"group": "main", "name": "Attack discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 40, "needs_tier": 2, "tip": "Attack upgrades cost fewer coins in the Workshop."},
 	"defence_discount": {"group": "main", "name": "Defence discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 50, "needs_tier": 2, "tip": "Defence upgrades cost fewer coins in the Workshop."},
 	"utility_discount": {"group": "main", "name": "Utility discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 60, "needs_tier": 2, "tip": "Utility upgrades cost fewer coins in the Workshop."},
-	"orb_speed": {"group": "attack", "name": "Orb speed", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "needs_wave": 80, "needs_tier": 3, "tip": "The Extra orb card's orb circles faster."},
 	"round_stats": {"group": "main", "name": "More round stats", "step": 1.0, "max": 1, "format": "unlock", "curve": "round_stats", "first": [250000, 43200], "needs_wave": 250, "tip": "Shows more about each run when it ends, and keeps a history of your last 20."},
 	"presets": {"group": "main", "name": "Card presets", "step": 1.0, "max": 1, "format": "unlock", "curve": "presets", "first": [350000, 49964], "needs_wave": 400, "tip": "Keeps 2 sets of modules and 5 sets of equipped cards to switch between."},
 	"damage": {"group": "attack", "name": "Damage", "step": 0.02, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More damage from every bolt."},
@@ -625,6 +626,11 @@ const TOWER_LABS := {
 	"health": {"group": "defence", "name": "Health", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower can take more damage."},
 	"regen": {"group": "defence", "name": "Health regen", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower repairs itself faster."},
 	"leech_thorns": {"group": "defence", "name": "Bitter thorns", "step": 0.005, "max": 10, "format": "percent", "curve": "leech_thorns", "first": [4500, 97980], "needs_wave": 1000, "needs_tier": 2, "tip": "A Leech takes this share of Thorn damage each second while it drains the tower."},
+	"orb_speed": {"group": "defence", "name": "Orb speed", "step": 0.1, "max": 20, "format": "plus", "how": "add", "curve": "orb_speed", "first": [15000, 4740], "needs_wave": 80, "needs_tier": 3, "tip": "Added to Orb speed, in turns a minute."},
+	"orb_boss": {"group": "defence", "name": "Orb hits on Overlords", "step": 0.002, "max": 10, "format": "percent", "curve": "orb_boss", "first": [800000000, 99960], "needs_wave": 750, "needs_tier": 6, "tip": "Each time an orb hits an Overlord, it takes this share of its full health."},
+	"extra_adjust": {"group": "defence", "name": "Extra orb adjuster", "step": 1.0, "max": 1, "format": "unlock", "curve": "extra_orbs", "first": [1500000, 179940], "needs_wave": 50, "needs_tier": 6, "tip": "Move the Extra orb card's orbs nearer or further during a run, except while an Overlord is alive."},
+	"extra_orbs": {"group": "defence", "name": "More Extra orbs", "step": 1.0, "max": 2, "format": "count", "curve": "extra_orbs", "first": [25000000, 139980], "needs_wave": 80, "needs_tier": 6, "tip": "The Extra orb card gives another orb. Each one slows them all by 5%."},
+	"shock_size": {"group": "defence", "name": "Shockwave size", "step": 0.05, "max": 20, "format": "plus", "how": "add", "curve": "shock_size", "first": [100000, 9960], "needs_wave": 50, "needs_tier": 3, "adjust": true, "tip": "Added to Shockwave size. Between runs you can set it lower."},
 	"defence": {"group": "defence", "name": "Defence %", "step": 0.002, "max": 50, "format": "percent", "how": "add", "curve": "defence", "first": [5000, 3540], "needs_wave": 30, "needs_tier": 5, "tip": "Added to Defence %. The most that everything together can reach is 98%."},
 	"defence_flat": {"group": "defence", "name": "Defence absolute", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More is taken off every hit."},
 	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "Enemies drop more cash."},
@@ -726,6 +732,18 @@ const TOWER_LAB_TABLES := {
 			9682, 11838, 14319, 17153, 20366, 23986, 28042, 32560, 37572, 43105, 49189, 55855, 63133, 71053,
 			79647, 88947, 98983, 109788, 121395, 133836, 147145, 161354, 176497, 192608, 209721, 227870, 247091, 267418,
 			288886, 311531, 335389, 360495, 386886, 414598, 443667]},
+	"orb_speed": {
+		"coins": [22500, 105740, 474530, 1500000, 3700000, 7780000, 14620000, 25250000, 40900000, 62990000, 93080000, 132970000, 184610000, 250140000, 331900000, 432430000, 554440000, 700850000, 874760000],
+		"minutes": [181, 292, 428, 610, 857, 1196, 1651, 2252, 3028, 4010, 5232, 6727, 8530, 10679, 13212, 16166, 19582, 23500, 27964]},
+	"orb_boss": {
+		"coins": [1210000000, 1670000000, 2330000000, 3370000000, 5060000000, 7730000000, 11730000000, 17510000000, 25540000000],
+		"minutes": [2167, 2680, 3227, 3838, 4549, 5405, 6452, 7746, 9345]},
+	"extra_orbs": {
+		"coins": [900000000],
+		"minutes": [8333]},
+	"shock_size": {
+		"coins": [119000, 314980, 1250000, 4020000, 10270000, 22340000, 43210000, 76610000, 127020000, 199720000, 300800000, 437210000, 616750000, 848140000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000],
+		"minutes": [401, 647, 931, 1283, 1748, 2374, 3217, 4341, 5814, 7711, 10112, 13104, 16778, 21228, 26558, 32872, 40281, 48900, 58849]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1020,7 +1038,7 @@ const TOWER_CARDS := {
 	"extra_defence": {"name": "Extra defence", "icon": "shield", "rarity": "common", "changes": ["defence"], "how": "plus", "values": [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11], "tip": "Adds to Defence %."},
 	"fortress": {"name": "Fortress", "icon": "keep", "rarity": "common", "changes": ["defence_flat"], "how": "times", "values": [1.3, 1.45, 1.6, 1.75, 1.9, 2.05, 2.2], "tip": "Multiplies Defence absolute."},
 	"free_upgrades": {"name": "Free upgrades", "icon": "up", "rarity": "rare", "changes": ["free_attack", "free_defence", "free_utility"], "how": "plus", "values": [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1], "tip": "Adds to all three Free upgrade chances."},
-	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
+	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower the other way round from the Workshop's orbs. It makes this many turns a minute, plus Orb speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
 	"plasma_cannon": {"name": "Plasma cannon", "locked": true, "icon": "cannon", "rarity": "rare", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "One big shot at each Overlord, just before it comes into range, takes off this share of its full health."},
 	"critical_coin": {"name": "Critical coin", "icon": "critcoin", "rarity": "rare", "changes": [], "how": "percent", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "This share of Drifters carry 1 extra coin."},
 	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_weapon": "mines", "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Spark mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
@@ -1039,7 +1057,21 @@ const TOWER_CARDS := {
 	"area_of_effect": {"name": "Area of effect", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.25], "tip": "More damage from Seekers, Spark mines and Mire."},
 	"nuke": {"name": "Nuke", "locked": true, "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint."},
 }
-const TOWER_ORB_REACH := 105.0 # pixels from the tower to the orb; its speed is in radians a second
+# Orbs make value("orb_speed") turns a minute. The Workshop's are 60 m out, plus
+# this share of any Range past that (our guess: Ciaran's text only says it's
+# less than all of it). The Extra orb card's are at the edge of Range, until the
+# adjuster moves them.
+const TOWER_ORB_REACH := 60.0 * TOWER_METRE
+const TOWER_ORB_FOLLOW := 0.5
+const TOWER_EXTRA_ORB_MOST := 1.3 # times Range
+const TOWER_EXTRA_ORB_STEP := 0.05 # of Range, for each press
+const TOWER_EXTRA_ORB_DRAG := 0.05 # slower for each piece of More Extra orbs
+const TOWER_MOONLET_SPEED := 3.9 # radians a second
+# Shockwave: it reaches Shockwave size x Range. The text has no units, so that
+# and how far it pushes are our guess.
+const TOWER_SHOCK_PUSH := 15.0 * TOWER_METRE
+const TOWER_SHOCK_FASTEST := 7.0 # seconds, whatever is added up
+const TOWER_SHOCK_SHOWN := 0.5 # seconds the ring takes to spread
 const TOWER_ORB_SIZE := 11.0
 const TOWER_SKIP_PAY := 1.1 # share of the last wave's cash and coins paid for a skipped one
 const TOWER_SPRINT_JUMP := 10
@@ -1140,6 +1172,10 @@ const TOWER_UPGRADES := {
 	"life_steal": {"tab": "defence", "name": "Life steal", "unlock": "life_steal", "max": 80, "cost": 12.0, "growth": 1.072, "format": "percent2", "tip": "Share of the damage your bolts do that repairs the tower, even when it's more than the enemy had left."},
 	"knockback": {"tab": "defence", "name": "Knockback chance", "base": 0.0, "step": 0.01, "unlock": "knockback", "max": 80, "cost": 20.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy away from the tower. Fleets and Lancers never move."},
 	"knockback_force": {"tab": "defence", "name": "Knockback force", "base": 0.4, "step": 0.142, "unlock": "knockback", "max": 40, "cost": 20.0, "growth": 1.15, "format": "decimal", "tip": "How far Knockback pushes. Heavy enemies move less, and enemies get heavier after wave 525."},
+	"orb_speed": {"tab": "defence", "name": "Orb speed", "base": 0.4, "step": 0.15, "unlock": "orbs", "max": 38, "cost": 30.0, "growth": 1.2, "format": "decimal", "tip": "How many times a minute orbs go round the tower. The Extra orb card's go this much faster too."},
+	"orbs": {"tab": "defence", "name": "Orbs", "base": 0.0, "step": 1.0, "unlock": "orbs", "max": 4, "cost": 500.0, "growth": 4.0, "format": "number", "tip": "Orbs circle the tower and destroy ordinary enemies they touch, but not Overlords, elites, fleets or anything a Bulwark protects."},
+	"shock_size": {"tab": "defence", "name": "Shockwave size", "base": 0.6, "step": 0.05, "unlock": "shock", "max": 35, "cost": 40.0, "growth": 1.2, "format": "decimal", "tip": "Every so often, a wave pushes everything near the tower away, except Overlords. It reaches this many times your Range."},
+	"shock_time": {"tab": "defence", "name": "Shockwave frequency", "base": 20.0, "step": -0.15, "unlock": "shock", "max": 40, "cost": 40.0, "growth": 1.2, "format": "short_time", "tip": "Seconds between shockwaves. Never less than 7, whatever you add."},
 	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop."},
 	"wave_cash": {"tab": "utility", "name": "Cash / wave", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave."},
 	"coin_bonus": {"tab": "utility", "name": "Coin bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 30.0, "growth": 1.15, "format": "times", "tip": "Multiplies the coins you earn. Coins are kept after the run."},
@@ -1193,7 +1229,7 @@ const TOWER_VALUES := {
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal and both Knockbacks are every row of
+# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal, Knockback, Orbs and Shockwave are every row of
 # Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. The prices of Damage, Health and Health regen jump at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
@@ -1337,6 +1373,16 @@ const TOWER_PRICES := {
 	"knockback_force": {"points": [[1, 80], [2, 113], [3, 154], [4, 206], [5, 269], [6, 346], [7, 436], [8, 540], [9, 659], [10, 794], [11, 945], [12, 1110], [13, 1300], [14, 1500], [15, 1720],
 		[16, 1960], [17, 2220], [18, 2500], [19, 2790], [20, 3110], [21, 3450], [22, 3800], [23, 4180], [24, 4580], [25, 5000], [26, 5440], [27, 5900], [28, 6390], [29, 6900], [30, 7430],
 		[31, 7980], [32, 8550], [33, 9150], [34, 9780], [35, 10420], [36, 11090], [37, 11790], [38, 12500], [39, 13250], [40, 14010]]},
+	"orb_speed": {"points": [[1, 125], [2, 163], [3, 214], [4, 283], [5, 374], [6, 490], [7, 635], [8, 811], [9, 1020], [10, 1270], [11, 1550], [12, 1870], [13, 2240], [14, 2650], [15, 3110],
+		[16, 3610], [17, 4170], [18, 4770], [19, 5430], [20, 6140], [21, 6910], [22, 7730], [23, 8610], [24, 9560], [25, 10560], [26, 11630], [27, 12760], [28, 13950], [29, 15210], [30, 16540],
+		[31, 17930], [32, 19400], [33, 20940], [34, 22550], [35, 24230], [36, 25990], [37, 27820], [38, 29730]]},
+	"orbs": {"points": [[1, 3000], [2, 20000], [3, 120000], [4, 350000]]},
+	"shock_size": {"points": [[1, 250], [2, 314], [3, 397], [4, 512], [5, 667], [6, 874], [7, 1140], [8, 1470], [9, 1880], [10, 2370], [11, 2960], [12, 3630], [13, 4410], [14, 5310], [15, 6310],
+		[16, 7440], [17, 8700], [18, 10090], [19, 11620], [20, 13300], [21, 15130], [22, 17110], [23, 19260], [24, 21580], [25, 24070], [26, 26740], [27, 29590], [28, 32630], [29, 35860], [30, 39290],
+		[31, 42930], [32, 46770], [33, 50830], [34, 55100], [35, 59600]]},
+	"shock_time": {"points": [[1, 250], [2, 314], [3, 397], [4, 512], [5, 667], [6, 874], [7, 1140], [8, 1470], [9, 1880], [10, 2370], [11, 2960], [12, 3630], [13, 4410], [14, 5310], [15, 6310],
+		[16, 7440], [17, 8700], [18, 10090], [19, 11620], [20, 13300], [21, 15130], [22, 17110], [23, 19260], [24, 21580], [25, 24070], [26, 26740], [27, 29590], [28, 32630], [29, 35860], [30, 39290],
+		[31, 42930], [32, 46770], [33, 50830], [34, 55100], [35, 59600], [36, 64330], [37, 69290], [38, 74480], [39, 79920], [40, 85600]]},
 	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310], [60, 34770], [70, 49380], [80, 70300], [90, 91980],
 		[100, 117010], [110, 157130], [120, 191730], [130, 257880], [140, 305530], [149, 352360]]},
 	"coin_bonus": {"points": [[1, 50], [2, 84], [3, 126], [4, 183], [5, 252], [6, 336], [7, 437], [8, 553], [9, 687], [10, 838], [20, 3580], [25, 5857], [30, 8841], [40, 17020], [50, 28410], [60, 44560], [70, 63660], [80, 91100], [90, 119750],
@@ -1362,6 +1408,8 @@ const TOWER_UNLOCKS := {
 	"thorns": {"tab": "defence", "name": "Thorn upgrades", "coins": 500},
 	"life_steal": {"tab": "defence", "name": "Life steal upgrades", "coins": 2000},
 	"knockback": {"tab": "defence", "name": "Knockback upgrades", "coins": 5000},
+	"orbs": {"tab": "defence", "name": "Orb upgrades", "coins": 15000},
+	"shock": {"tab": "defence", "name": "Shockwave upgrades", "coins": 100000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},
 }
 # Ultimate weapons: bought and upgraded with stones in the Workshop. They work
@@ -1680,6 +1728,8 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "%d waves" % -roundi(amount)
 		"count":
 			return str(roundi(amount))
+		"plus":
+			return "+%.2f" % amount
 		"rend":
 			return "%d%%" % roundi((TOWER_REND_MOST + amount) * 100.0)
 	return "×%.2f" % (1.0 + amount)

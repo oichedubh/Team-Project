@@ -84,7 +84,7 @@ func save() -> void:
 		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
 		GameSettings.TOWER_MILESTONES_KEY: claimed,
 		GameSettings.TOWER_WORKSHOP_KEY: workshop.merged({"version": TowerRules.LEVELS_VERSION}),
-		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 2, "choice": lab_choice},
+		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 3, "choice": lab_choice},
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan,
@@ -136,6 +136,8 @@ func _load() -> void:
 		# so there are more of them.
 		levels["start_cash"] = int(levels.get("start_cash", 0)) * 4
 		levels["lab_speed"] = ceili(int(levels.get("lab_speed", 0)) * 2.5)
+	if int(lab.get("version", 1)) < 3: # Orb speed had 99 small levels and has 20 now
+		levels["orb_speed"] = ceili(int(levels.get("orb_speed", 0)) / 5.0)
 	_load_levels(labs, levels, func(id: String) -> int: return GameSettings.TOWER_LABS[id]["max"])
 	var chosen: Variant = lab.get("choice", {})
 	for id: String in labs:
