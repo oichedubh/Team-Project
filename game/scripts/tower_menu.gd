@@ -34,6 +34,7 @@ var store_label: Label
 var settings_button: Button
 var history_button: Button # once More round stats is researched
 var history_box: Control
+var perks_button: Button # once Unlock perks is researched
 var milestone_box: Control
 var milestone_note: Label
 var milestone_heading: Label
@@ -171,6 +172,7 @@ func refresh() -> void:
 
 	game.banner.visible = not milestone_box.visible and not history_box.visible # it would cover the heading
 	history_button.visible = progress.labs["round_stats"] > 0
+	perks_button.visible = progress.labs["unlock_perks"] > 0
 	var saved := progress.saved_run
 	battle_button.text = "Start battle" if saved.is_empty() else "Resume battle\nTier %d, wave %d" % [saved.get("tier", 1), saved["wave"]]
 	new_run_button.visible = not saved.is_empty()
@@ -243,6 +245,8 @@ func _build() -> void:
 	bar.add_child(stones_label)
 	history_button = game._small_button("Run history", "Your last %d runs" % GameSettings.TOWER_HISTORY_LENGTH, _open_history, "RunHistory")
 	bar.add_child(history_button)
+	perks_button = game._small_button("Perks", "Ban perks, rank them, and choose the first", game._show_perk_plan, "Perks")
+	bar.add_child(perks_button)
 	settings_button = game._small_button("", "Settings", _open_settings, "Settings")
 	settings_button.custom_minimum_size = Vector2(52, 48)
 	_put_icon(settings_button, TowerIcon.new("settings", Color.WHITE))

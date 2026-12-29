@@ -14,13 +14,14 @@ extends Control
 ## the left and the upgrade panel on the right. The same panel is the shop in
 ## a run (cash) and the Workshop (coins). The rules are in tower_rules.gd.
 
-enum State { MENU, CARDS, LAB, MISSIONS, STORE, WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, STORE, PERKS, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
 const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
 const LAB_SCRIPT := preload("res://scripts/tower_lab.gd")
 const STORE_SCRIPT := preload("res://scripts/tower_store.gd")
 const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
+const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
 const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
 const BACKGROUND := Color("090b1a")
 const CARD := Color("171b3d")
@@ -79,6 +80,12 @@ var start_button: Button
 var new_run_box: Control
 var new_run_text: Label
 var weapon_box: Control
+var perk_box: Control
+var perk_choices: Array[Button] = []
+var perk_taken: Label
+var perk_auto: Button
+var perk_button: Button # on the field
+var perks_screen: Control
 var weapon_buttons: Array[Button] = []
 var weapon := "" # the ultimate weapon whose upgrades are open in the Workshop
 var banner: Label
@@ -104,6 +111,7 @@ func _ready() -> void:
 	rules.unlocks = progress.unlocks
 	rules.ultimates = progress.ultimates
 	rules.packs = progress.packs
+	rules.perk_plan = progress.perk_plan
 	_build_screen()
 	_show_menu()
 	_check_research()
@@ -175,7 +183,7 @@ func _continue_run() -> void:
 	rules.load_run(progress.saved_run)
 	_banked = int(progress.saved_run.get("banked", 0))
 	_new_best = bool(progress.saved_run.get("new_best", false))
-	speed_index = clampi(GameSettings.TOWER_SPEEDS.find(float(progress.saved_run.get("pace", 1.0))), 0, GameSettings.TOWER_SPEEDS.size() - 1)
+	speed_index = maxi(0, speeds().find(float(progress.saved_run.get("pace", 1.0))))
 	_enter_run("Back to wave %d" % rules.wave)
 
 
@@ -224,6 +232,10 @@ func _show_store() -> void:
 	_leave_field(State.STORE)
 
 
+func _show_perk_plan() -> void:
+	_leave_field(State.PERKS)
+
+
 func _show_missions() -> void:
 	_leave_field(State.MISSIONS)
 
@@ -268,14 +280,16 @@ func _set_state(new_state: State) -> void:
 	over_box.visible = state == State.OVER and _end_timer <= 0.0
 	new_run_box.visible = false
 	weapon_box.visible = false
+	perk_box.visible = false
+	perks_screen.visible = state == State.PERKS
 	menu.visible = state == State.MENU
 	cards_screen.visible = state == State.CARDS
 	lab_screen.visible = state == State.LAB
 	missions_screen.visible = state == State.MISSIONS
 	store_screen.visible = state == State.STORE
 	for part in play_parts:
-		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE]
-	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE] else Vector2(16, TOP + 14)
+		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS]
+	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS] else Vector2(16, TOP + 14)
 	banner.visible = true
 	workshop_card.visible = state == State.WORKSHOP
 	continue_button.visible = not progress.saved_run.is_empty()
@@ -295,6 +309,8 @@ func _set_state(new_state: State) -> void:
 		missions_screen.open()
 	elif state == State.STORE:
 		store_screen.open()
+	elif state == State.PERKS:
+		perks_screen.open()
 	elif state == State.WORKSHOP:
 		(continue_button if continue_button.visible else start_button).grab_focus.call_deferred()
 	elif state == State.PLAYING:
@@ -309,7 +325,7 @@ func _resume() -> void:
 func _process(delta: float) -> void:
 	_check_research()
 	_check_missions()
-	if state == State.PAUSED:
+	if state == State.PAUSED or perk_box.visible: # choosing a perk stops the clock
 		return
 	var game_delta := delta * speed()
 	if state == State.PLAYING:
@@ -368,6 +384,9 @@ func _react(events: Array[TowerRules.Event]) -> void:
 	if events.has(TowerRules.Event.BOSS_ARRIVED):
 		Sound.play("boss_war_horn")
 		_show_banner("Wave %d: an Overlord is coming!" % rules.wave)
+	if events.has(TowerRules.Event.PERK):
+		Sound.play("away_fanfare")
+		_show_banner("Choose a perk! Press P" if not rules.perks.state["offer"].is_empty() else "Wave %d   ·   A perk was picked for you" % rules.wave)
 	if events.has(TowerRules.Event.SECOND_WIND):
 		Sound.play("stone_ward_shimmer")
 		_show_banner("Second wind! The tower stands back up")
@@ -437,12 +456,21 @@ func _show_banner(text: String) -> void:
 
 # --- Speed, tabs and buying ---
 
+## The speeds to choose from. A perk can add more for one run.
+func speeds() -> Array:
+	var list := GameSettings.TOWER_SPEEDS.duplicate()
+	var top: float = list.back() + rules.perks.extra_speed(rules)
+	while list.back() < top - 0.001:
+		list.append(minf(top, list.back() + 0.5))
+	return list
+
+
 func speed() -> float:
-	return GameSettings.TOWER_SPEEDS[speed_index]
+	return speeds()[mini(speed_index, speeds().size() - 1)]
 
 
 func _change_speed(by: int) -> void:
-	speed_index = clampi(speed_index + by, 0, GameSettings.TOWER_SPEEDS.size() - 1)
+	speed_index = clampi(mini(speed_index, speeds().size() - 1) + by, 0, speeds().size() - 1)
 	_refresh()
 
 
@@ -461,7 +489,7 @@ func _next_tab(by: int) -> void:
 ## weapons, or the parts of the weapon that's open.
 func tab_items() -> Array:
 	if tab == "ultimate":
-		return progress.ultimates.keys() if weapon == "" else GameSettings.TOWER_ULTIMATES[weapon]["parts"].keys()
+		return rules.armoury().keys() if weapon == "" else GameSettings.TOWER_ULTIMATES[weapon]["parts"].keys()
 	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool: return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and progress.is_open(id))
 
 
@@ -530,6 +558,67 @@ func _buy_unlock() -> void:
 	_refresh()
 
 
+# --- Perks ---
+
+func _open_perks() -> void:
+	if state != State.PLAYING or not rules.perks.unlocked(rules):
+		return
+	_refresh_perk_box()
+	perk_box.show()
+	(perk_choices[0] if perk_choices[0].visible else perk_box.get_node("%Close")).grab_focus.call_deferred()
+
+
+func _refresh_perk_box() -> void:
+	var perks := rules.perks
+	var offer: Array = perks.state["offer"]
+	var text := "Every perk is taken." if perks.next_wave < 0 else "Next perk at wave %d." % perks.next_wave
+	perk_box.get_node("%Text").text = text if offer.is_empty() else "The game waits while you choose. A perk lasts for the whole run."
+	for i in perk_choices.size():
+		var button := perk_choices[i]
+		button.visible = i < offer.size()
+		if button.visible:
+			var info: Dictionary = GameSettings.TOWER_PERKS[offer[i]]
+			var kind: Dictionary = GameSettings.TOWER_PERK_KINDS[info["kind"]]
+			var amount := perks.text(rules, offer[i], perks.count(offer[i]) + 1)
+			if perks.count(offer[i]) > 0:
+				amount = "%s to %s" % [perks.text(rules, offer[i], perks.count(offer[i])), amount]
+			button.text = "%s   (%s)\n%s" % [perks.title(offer[i]), kind["name"], amount]
+			for look in ["normal", "hover", "pressed"]:
+				button.add_theme_stylebox_override(look, _box(CARD.lerp(kind["colour"], 0.3 if look == "hover" else 0.12), kind["colour"]))
+	var lines := []
+	for id: String in perks.state["taken"]:
+		var count := " (%d of %d)" % [perks.count(id), GameSettings.TOWER_PERKS[id]["most"]] if GameSettings.TOWER_PERKS[id]["most"] > 1 else ""
+		lines.append("%s%s:  %s" % [perks.title(id), count, perks.text(rules, id, perks.count(id))])
+	perk_taken.text = "\n".join(lines) if not lines.is_empty() else "You have no perks yet."
+	perk_auto.visible = progress.labs["auto_perk"] > 0
+	perk_auto.text = "Auto pick: %s" % ("on" if progress.perk_plan["auto"] else "off")
+
+
+func _take_perk(index: int) -> void:
+	var offer: Array = rules.perks.state["offer"]
+	if index >= offer.size() or not rules.perks.take(rules, offer[index]):
+		return
+	Sound.play("away_fanfare")
+	_save_run()
+	rules.perks.step(rules, [] as Array[TowerRules.Event]) # another may be due already
+	if rules.perks.state["offer"].is_empty():
+		_close_perks()
+	else:
+		_open_perks()
+
+
+func _toggle_auto_perks() -> void:
+	progress.perk_plan["auto"] = not progress.perk_plan["auto"]
+	progress.save()
+	_refresh_perk_box()
+
+
+func _close_perks() -> void:
+	perk_box.hide()
+	upgrade_buttons[0].grab_focus.call_deferred()
+	_refresh()
+
+
 ## Three weapons to pick from. Closing it keeps the same three for next time.
 func _offer_weapons() -> void:
 	var offered := progress.offer_weapons()
@@ -583,11 +672,18 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_close_weapon_box()
 		return
+	if perk_box.visible:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and event.physical_keycode == KEY_P):
+			get_viewport().set_input_as_handled()
+			_close_perks()
+		elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_4:
+			_take_perk(event.physical_keycode - KEY_1)
+		return
 	if state == State.MENU:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			if state == State.CARDS and cards_screen.rename_box.visible:
@@ -625,8 +721,10 @@ func _input(event: InputEvent) -> void:
 			_use_card("demon_mode")
 		elif event.physical_keycode == KEY_G:
 			_use_card("nuke")
+		elif event.physical_keycode == KEY_P:
+			_open_perks()
 	elif event.is_action_pressed("cheer"): # X on a controller: next speed, then back to ×1
-		speed_index = (speed_index + 1) % GameSettings.TOWER_SPEEDS.size()
+		speed_index = (speed_index + 1) % speeds().size()
 
 
 # --- What the screen shows ---
@@ -641,7 +739,7 @@ func _refresh() -> void:
 		missions_screen.refresh()
 	elif state == State.STORE:
 		store_screen.refresh()
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS]:
 		return # Cards changes only when something is pressed
 	var in_workshop := state == State.WORKSHOP
 	cash_label.text = "" if in_workshop else "$ " + GameSettings.format_number(floorf(rules.cash))
@@ -660,7 +758,7 @@ func _refresh() -> void:
 	wave_bar.value = 0.0 if in_workshop else rules.wave_progress()
 	enemy_label.text = "Upgrades here last forever" if in_workshop else "Enemy hit %s    Health %s" % [
 		_short(rules.enemy_damage()), _short(rules.enemy_health())]
-	speed_label.text = "Speed  ×%.1f" % speed()
+	speed_label.text = "Speed  ×%s" % (("%.2f" if fmod(speed(), 0.5) > 0.0 else "%.1f") % speed())
 
 	if tab == "ultimate":
 		tab_heading.text = "Ultimate weapons"
@@ -671,6 +769,11 @@ func _refresh() -> void:
 		tab_buttons[id].add_theme_stylebox_override("normal", _box(CARD if id != tab else CARD.lerp(TAB_COLOURS[id], 0.45), TAB_COLOURS[id], 4))
 	for card: String in card_buttons:
 		card_buttons[card].visible = state in [State.PLAYING, State.PAUSED] and rules.can_use(card)
+	perk_button.visible = state in [State.PLAYING, State.PAUSED] and rules.perks.unlocked(rules)
+	if perk_button.visible:
+		var waiting: bool = not rules.perks.state["offer"].is_empty()
+		perk_button.text = "Choose a perk! (P)" if waiting else "Perks (P)" if rules.perks.next_wave < 0 else "Perks (P)   next: wave %d" % rules.perks.next_wave
+		perk_button.add_theme_color_override("font_color", GOLD if waiting else Color.WHITE)
 	_refresh_slots()
 	var items := tab_items()
 	for i in upgrade_buttons.size():
@@ -690,7 +793,7 @@ func _refresh() -> void:
 ## The line above the Ultimate buttons.
 func _refresh_slots() -> void:
 	slot_label.visible = tab == "ultimate"
-	if state in [State.PLAYING, State.PAUSED] and not progress.ultimates.is_empty():
+	if state in [State.PLAYING, State.PAUSED] and not rules.armoury().is_empty():
 		slot_label.text = "Press a weapon to switch it on or off. %d switches left this run." % (GameSettings.TOWER_WEAPON_TOGGLES - rules.weapons.state["toggles"])
 	elif weapon != "":
 		slot_label.text = "%s. %s" % [GameSettings.TOWER_ULTIMATES[weapon]["name"], GameSettings.TOWER_ULTIMATES[weapon]["tip"]]
@@ -716,8 +819,9 @@ func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
 func _refresh_weapon(button: Button, id: String, in_workshop: bool) -> void:
 	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]
 	var levels := 0
-	for part: String in progress.ultimates[id]:
-		levels += progress.ultimates[id][part]
+	var parts: Dictionary = rules.armoury()[id]
+	for part: String in parts:
+		levels += parts[part]
 	var value := "Lv. %d" % levels
 	var note := "Upgrade"
 	var on := true
@@ -856,6 +960,9 @@ func _build_screen() -> void:
 		card_buttons[entry[0]].add_theme_font_size_override("font_size", 18)
 		uses.add_child(card_buttons[entry[0]])
 
+	perk_button = _small_button("", "Choose perks, and see the ones you have", _open_perks, "Perks")
+	perk_button.add_theme_font_size_override("font_size", 18)
+	uses.add_child(perk_button)
 	_build_panel()
 	play_parts.append_array([bar, board, hint])
 	menu = MENU_SCRIPT.new()
@@ -873,7 +980,10 @@ func _build_screen() -> void:
 	store_screen = STORE_SCRIPT.new()
 	store_screen.game = self
 	add_child(store_screen)
-	move_child(banner, cards_screen.get_index()) # messages show over all five
+	perks_screen = PERKS_SCRIPT.new()
+	perks_screen.game = self
+	add_child(perks_screen)
+	move_child(banner, cards_screen.get_index()) # messages show over all six
 	_build_workshop_card()
 
 	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Cards", _save_and_show_cards], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
@@ -889,6 +999,7 @@ func _build_screen() -> void:
 	new_run_text = new_run_box.get_node("%Text")
 	add_child(new_run_box)
 	_build_weapon_box()
+	_build_perk_box()
 
 
 func _build_weapon_box() -> void:
@@ -917,6 +1028,33 @@ func _build_weapon_box() -> void:
 		button.add_child(icon)
 		weapon_buttons.append(button)
 		row.add_child(button)
+
+
+func _build_perk_box() -> void:
+	perk_box = _make_popup("Perks", "", [["Auto pick", _toggle_auto_perks], ["Close", _close_perks]])
+	add_child(perk_box)
+	perk_auto = perk_box.get_node("%AutoPick")
+	for button: Button in [perk_auto, perk_box.get_node("%Close")]:
+		button.custom_minimum_size.y = 44
+	var text: Label = perk_box.get_node("%Text")
+	text.add_theme_font_size_override("font_size", 17)
+	var column := text.get_parent()
+	for i in GameSettings.TOWER_PERK_CHOICES + GameSettings.TOWER_LABS["perk_options"]["max"]:
+		var button := _small_button("", "", _take_perk.bind(i), "Perk%d" % (i + 1))
+		button.custom_minimum_size = Vector2(760, 56)
+		button.add_theme_font_size_override("font_size", 17)
+		column.add_child(button)
+		column.move_child(button, text.get_index() + 1 + i)
+		perk_choices.append(button)
+	var list := ScrollContainer.new()
+	list.custom_minimum_size = Vector2(760, 84)
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(list)
+	column.move_child(list, perk_choices.back().get_index() + 1)
+	perk_taken = _label("", 16, SOFT)
+	perk_taken.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	perk_taken.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	list.add_child(perk_taken)
 
 
 ## The right side: tower health, wave, speed, 6 upgrade buttons and the tabs.

@@ -65,6 +65,7 @@ func _run() -> void:
 	_store_checks()
 	_tier_checks()
 	_weapon_checks()
+	_perk_checks()
 	_full_run_checks()
 	await _screen_checks()
 	await _start_menu_checks()
@@ -555,6 +556,148 @@ func _weapon_checks() -> void:
 	progress = TowerProgress.new(prefs)
 	check(progress.offer_weapons() == choices and progress.ultimates["aegis"]["block"] == level, "the choices are saved")
 	prefs.set_values({GameSettings.TOWER_ULTIMATES_KEY: {}})
+
+
+func _perk_checks() -> void:
+	var none: Array[TowerRules.Event] = []
+	var rules := quiet_rules()
+	var perks := rules.perks
+	rules.wave = 5000
+	perks.step(rules, none)
+	check(perks.state["offer"].is_empty(), "no perks until they're researched")
+	rules.labs = {"unlock_perks": 1}
+	perks.refresh(rules)
+	check([1, 20, 30, 40, 79].map(func(i: int) -> int: return perks.due_wave(rules, i)) == [200, 4000, 6500, 9500, 23150], "perks are due on the waves Ciaran gave")
+	rules.labs.merge({"waves_required": 3, "perk_bonus": 8})
+	perks.state["taken"] = {"perk_waves": 3}
+	check(perks.due_wave(rules, 1) == 69 and perks.due_wave(rules, 5) == 345, "his example works out at 69 waves")
+	rules.labs = {"unlock_perks": 1, "waves_required": 100, "perk_bonus": 25}
+	check(perks.due_wave(rules, 1) == 25, "and 25 with everything")
+
+	rules = quiet_rules()
+	perks = rules.perks
+	rules.labs = {"unlock_perks": 1, "perk_bonus": 25}
+	var base := {}
+	for id: String in GameSettings.TOWER_UPGRADES:
+		base[id] = rules.value(id)
+	var coins := rules.coin_rate()
+	perks.state["taken"] = {"health": 5, "damage": 2, "defence": 5, "free": 1, "coins": 5, "speed": 1}
+	perks.refresh(rules)
+	check(is_equal_approx(rules.value("health"), base["health"] * 2.5) and is_equal_approx(rules.value("damage"), base["damage"] * 1.3 * 1.25), "multiplying perks are (1 + step x taken) x (1 + the bonus)")
+	check(is_equal_approx(rules.value("defence"), base["defence"] + 0.25) and is_equal_approx(rules.value("free_utility"), base["free_utility"] + 0.0625) and is_equal_approx(rules.coin_rate(), coins * 1.75 * 1.25), "adding ones are step x taken x (1 + the bonus)")
+	check(is_equal_approx(perks.extra_speed(rules), 1.25), "and the game can go up to ×6.25")
+
+	# Trade-offs, with and without the research.
+	rules.labs["improve_trades"] = 10
+	var words := {"t_damage": "×1.65", "t_coins": "×1.98", "t_enemy_health": "55%", "t_enemy_damage": "55%", "t_speed": "44%", "t_cash": "×13.2", "t_regen": "×8.8", "t_boss": "73.5%", "t_steal": "×2.75"}
+	check(words.keys().all(func(id: String) -> bool: return perks.text(rules, id, 1).contains(words[id])), "Improve trade-off perks gets to the numbers Ciaran gave")
+	rules.labs = {"unlock_perks": 1}
+	rules.tier = 1
+	rules.wave = 100
+	rules.perks.reset()
+	var plain := {}
+	for kind in ["boss", "spitter", "drifter"]:
+		plain[kind] = rules.spawn(kind)
+	perks.state["taken"] = {"t_damage": 1, "t_enemy_health": 1, "t_ranged": 1, "t_speed": 1, "t_boss": 1, "t_coins": 1, "t_cash": 1, "t_steal": 1}
+	perks.refresh(rules)
+	var changed := {}
+	for kind in plain:
+		changed[kind] = rules.spawn(kind)
+	check(is_equal_approx(changed["boss"]["health"], plain["boss"]["health"] * 8.0 * 0.5 * 0.3) and is_equal_approx(changed["boss"]["speed"], plain["boss"]["speed"] * 0.6 * 1.5), "Overlords change with their perks")
+	check(is_equal_approx(changed["spitter"]["damage"], plain["spitter"]["damage"] * 7.5) and changed["spitter"]["stop"] < plain["spitter"]["stop"] and is_equal_approx(changed["drifter"]["damage"], plain["drifter"]["damage"] * 2.5), "so do Spitters and the rest")
+	rules._damage_enemy(changed["drifter"], 1e30, false, none)
+	check(rules.just_killed.back()["cash"] == 0.0 and rules.just_killed.back()["coins"] > 0.0, "Cash for waves only takes the cash from enemies, not the coins")
+
+	# Offers.
+	rules = quiet_rules()
+	perks = rules.perks
+	rules.labs = {"unlock_perks": 1, "perk_options": 2, "first_perk": 2, "auto_perk": 1}
+	rules.perk_plan = {"first": ["damage", "damage"], "banned": ["loan", "t_cash", "health"], "ranking": [], "auto": false}
+	rules.wave = 400
+	perks.refresh(rules)
+	var events: Array[TowerRules.Event] = []
+	perks.step(rules, events)
+	var offer: Array = perks.state["offer"].duplicate()
+	check(events == [TowerRules.Event.PERK] and offer.size() == 4 and offer[0] == "damage", "wave 200 brings an offer of 4, headed by the first choice")
+	perks.step(rules, events)
+	check(perks.state["offer"] == offer and not perks.take(rules, "health"), "it stays the same until one is taken")
+	var saved: Dictionary = str_to_var(var_to_str(rules.save_run()))
+	var again := quiet_rules()
+	again.labs = rules.labs
+	again.load_run(saved)
+	check(again.perks.state["offer"] == offer, "even after saving")
+	check(perks.take(rules, "damage") and perks.next_wave == 400, "taking one makes the next due")
+	perks.step(rules, events)
+	check(perks.state["offer"][0] == "damage", "and the second first choice comes with it")
+	perks.take(rules, "damage")
+	perks.step(rules, events)
+	check(perks.state["offer"].is_empty() and rules.value("damage") > base["damage"] * 1.29, "then there's a wait")
+	rules.ultimates = {"arc": {"damage": 0, "quantity": 0, "chance": 0}}
+	var kinds := {"standard": 0, "weapon": 0, "trade": 0}
+	var repeats := 0
+	var banned := 0
+	for i in 1500:
+		perks.state["offer"] = []
+		perks._make_offer(rules)
+		kinds[GameSettings.TOWER_PERKS[perks.state["offer"][0]]["kind"]] += 1
+		for id: String in perks.state["offer"]:
+			repeats += int(perks.state["offer"].count(id) > 1)
+			banned += int(rules.perk_plan["banned"].has(id) or (GameSettings.TOWER_PERKS[id].has("weapon") and id != "w_arc"))
+	check(repeats == 0 and banned == 0, "offers have no repeats, banned perks or perks for weapons you don't own")
+	check(absi(kinds["weapon"] - 300) < 60 and absi(kinds["trade"] - 180) < 50, "about 20%% are weapon perks and 12%% trade-offs (%s)" % kinds)
+	rules.perk_plan = {"first": [], "banned": [], "ranking": ["w_arc", "regen"], "auto": true}
+	perks.state["offer"] = ["health", "regen"]
+	perks.step(rules, events)
+	check(perks.count("regen") == 1, "Auto pick takes the highest in the ranking")
+	perks.state["offer"] = ["health", "interest"]
+	perks.step(rules, events)
+	check(perks.count("health") == 1, "or the first when none are ranked")
+	rules.wave = 100000
+	run_for(rules, 3.0)
+	check(perks.next_wave == -1 and perks.total() == 63, "every perk can be taken in the end (%d)" % perks.total())
+
+	# Weapons.
+	rules = weapon_rules("seekers")
+	rules.labs = {"unlock_perks": 1}
+	rules.perks.state["taken"] = {"w_seekers": 1}
+	check(rules.weapons.amount(rules, "seekers", "quantity") == 9.0, "4 more Seekers makes 9")
+	rules.perks.state["offer"] = ["loan"]
+	rules.perks.state["lend"] = "goldrush"
+	check(rules.perks.title("loan") == "Borrow Gold rush" and rules.perks.take(rules, "loan") and is_equal_approx(rules.weapons.amount(rules, "goldrush", "bonus"), 9.0), "Borrow a weapon says which, and lends it partly upgraded")
+	saved = str_to_var(var_to_str(rules.save_run()))
+	check(not rules.ultimates.has("goldrush") and rules.armoury().size() == 2, "without giving it for good")
+	again = quiet_rules()
+	again.ultimates = rules.ultimates
+	again.load_run(saved)
+	check(again.armoury().has("goldrush") and again.perks.count("w_seekers") == 1, "a saved run remembers its perks")
+	saved["perks"] = {"taken": {"nothing": 1, "health": 99, "damage": "x"}, "offer": 3, "loan": 5}
+	again.load_run(saved)
+	check(again.perks.state["taken"] == {"health": 5} and again.perks.state["offer"].is_empty(), "damaged perks are left out")
+	saved.erase("perks")
+	again.load_run(saved)
+	check(again.perks.total() == 0, "and older runs carry on without any")
+	rules.new_run()
+	check(rules.armoury().size() == 1 and rules.perks.total() == 0, "a new run starts without perks")
+	rules.cards = {}
+	rules.perks.state["taken"] = {"orb": 2}
+	check(rules.orb_positions().size() == 2, "orb perks work without the card")
+
+	# Choices made between runs.
+	var progress := TowerProgress.new()
+	progress.reach_wave(1, 100)
+	progress.reach_wave(2, 149)
+	check(not progress.research_open("unlock_perks") and not progress.research_open("perk_bonus"), "perk research waits for tier 2, wave 150")
+	progress.reach_wave(2, 250)
+	check(progress.research_open("unlock_perks") and not progress.research_open("perk_bonus") and not progress.research_open("first_perk"), "and the rest for Unlock perks")
+	check(progress.research_cost("unlock_perks") == 1500000 and GameSettings.tower_time_text(progress.research_time("unlock_perks")) == "3d 11h", "Unlock perks costs what Ciaran gave")
+	progress.labs["unlock_perks"] = 1
+	check(progress.research_open("perk_bonus") and progress.research_open("waves_required") and progress.research_open("first_perk"), "which opens them")
+	check(progress.plan_perk("banned", "health") != "", "banning needs its research")
+	progress.labs.merge({"ban_perks": 2, "first_perk": 2, "perk_ranking": 3}, true)
+	check(progress.plan_perk("banned", "health") == "" and progress.plan_perk("banned", "w_arc") != "" and progress.perk_plan["banned"] == ["health"], "you can't ban perks for weapons you don't own")
+	check(progress.plan_perk("first", "damage") == "" and progress.plan_perk("first", "damage") == "" and progress.plan_perk("first", "t_cash") != "" and progress.perk_plan["first"] == ["damage", "damage"], "the first choice can be the same twice, but only a standard perk")
+	progress.saved_run = {"enemies": []}
+	check(progress.plan_perk("banned", "health") != "" and progress.perk_plan["banned"] == ["health"], "nothing changes during a run")
 
 
 func _fight_checks() -> void:
@@ -1387,6 +1530,49 @@ func _screen_checks() -> void:
 	game.pause_box.get_node("%GiveUp").pressed.emit()
 	check(game.state == game.State.WORKSHOP and game.progress.coins == 10, "giving up keeps the run's coins")
 	check(not game.continue_button.visible and game.progress.saved_run.is_empty(), "and leaves no run to continue")
+
+	# Perks in a run, and their screen.
+	check(not game.perk_button.visible, "there's no Perks button until they're researched")
+	var best_before: int = game.progress.bests[0]
+	game.progress.labs["unlock_perks"] = 1
+	game.progress.saved_run = {}
+	game._start_run()
+	game.rules._to_spawn.clear()
+	game.rules.wave = 200
+	game.rules.perks.refresh(game.rules)
+	await wait_seconds(0.1)
+	check(game.perk_button.visible and game.perk_button.text.contains("Choose"), "wave 200 brings a perk to choose")
+	await press(KEY_P)
+	var wave_time: float = game.rules.wave_time
+	await wait_seconds(0.2)
+	check(game.perk_box.visible and game.perk_choices[1].visible and not game.perk_choices[2].visible and game.rules.wave_time == wave_time, "P shows 2 choices, and the game waits")
+	game.perk_choices[0].pressed.emit()
+	check(not game.perk_box.visible and game.rules.perks.total() == 1 and game.progress.saved_run["perks"]["taken"].size() == 1, "clicking one takes it and saves it")
+	await press(KEY_P)
+	check(game.perk_box.visible and game.perk_box.get_node("%Text").text.contains("400") and game.perk_box.size.y >= game.perk_box.get_child(1).get_child(0).size.y, "P again shows what you have, and when the next is due")
+	await press(KEY_ESCAPE)
+	check(not game.perk_box.visible and game.state == game.State.PLAYING, "Esc closes it")
+	game.rules.perks.state["taken"] = {"speed": 1}
+	for i in 12:
+		game._change_speed(1)
+	check(game.speed() == 6.0, "Top game speed lets it go up to ×6")
+	game._give_up()
+	check(game.speed() == 5.0, "for that run only")
+	game.progress.labs["ban_perks"] = 1
+	game._show_menu()
+	game.menu.perks_button.pressed.emit()
+	check(game.state == game.State.PERKS and game.perks_screen.visible, "the main menu opens the Perks screen")
+	game.perks_screen._choose_list("banned")
+	game.perks_screen.buttons["regen"].pressed.emit()
+	check(game.progress.perk_plan["banned"] == ["regen"] and game.perks_screen.buttons["regen"].text.contains("Banned"), "clicking a perk bans it")
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.MENU, "Esc goes back")
+	game.progress.perk_plan["banned"].clear()
+	game.progress.labs["unlock_perks"] = 0
+	game.progress.labs["ban_perks"] = 0
+	game.progress.bests[0] = best_before
+	game.speed_index = 0
+	game._show_workshop("attack")
 
 	# Unlock buttons and the Ultimate tab.
 	game.progress.coins = 50

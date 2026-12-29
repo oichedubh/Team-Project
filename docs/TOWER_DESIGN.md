@@ -294,7 +294,7 @@ Each has 3 parts to upgrade with stones:
 
 Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor × Critical chance). Ciaran's formula also has super critical hits, which this game doesn't have.
 
-- The Aegis starts again from its basic Block when a hit does damage. It never stops more than 99.9% of a hit.
+- The Aegis starts again from its basic Block when a hit does damage. It never stops more than 99.99% of a hit.
 - Time field slows fleets half as much. Gravity well doesn't pull Overlords, elites or fleets.
 - Gremlins take levels from a random weapon.
 
@@ -392,6 +392,67 @@ The effects, values, 🔒 cards and set rules are from Ciaran's list. The slot p
 
 One card is left out: Cells, because nothing here uses them. Lab research that boosts or recharges cards is left out too.
 
+## Perks
+
+Perks are picked during a run and last until it ends. **Unlock perks** research opens them: it's a tier 2, wave 150 milestone, and costs 1.5M coins and 3 days 11 hours.
+
+- The first perk comes at wave 200. The first 20 are 200 waves apart, then 250 up to the 30th, 300 up to the 40th, and 350 after that. **Waits:** (that number - Waves required research) × (1 - Waves between perks), rounded down.
+- Press P, or the button on the field, to choose. The game waits while you do. The offer stays the same until you take one, and the next perk waits if it's due as well.
+- You choose from 2 perks, or up to 4 with research. Each place on offer is 68% a standard perk, 20% an ultimate weapon perk and 12% a trade-off, or 85% and 15% when no weapon perk is left. An offer never has the same perk twice.
+
+| Standard perk | Each one | Most |
+|---|---|---|
+| Health | ×1.20 | 5 |
+| Damage, All coins, Defence absolute, Cash bonus | ×1.15 | 5 of each |
+| Health regen | ×1.75 | 5 |
+| Interest | ×1.50 | 5 |
+| Free upgrade chances | +5% | 5 |
+| Defence % | +4% | 5 |
+| Waves between perks | -20% | 3 |
+| One more orb (works without the Extra orb card) | +1 | 2 |
+| Borrow a weapon: a partly upgraded ultimate weapon you don't own | | 1 |
+| Top game speed | +1.00 | 1 |
+
+Perks that multiply are (1 + step × how many) × (1 + Standard perk bonus). Ones that add are step × how many × (1 + Standard perk bonus). More orbs and Borrow a weapon don't get the bonus.
+
+**Ultimate weapon perks**, one of each, for weapons you own: 4 more Seekers, Mire reaches 1.5 times as far, 1 more Reaper marking wave, a second ring of Spark mines, Gold rush bonus ×1.5, Storm arc damage ×2, Time field +5 s, Gravity well +12 s, Searchlights bonus ×1.5.
+
+| Trade-off | Good | With all the research | Bad |
+|---|---|---|---|
+| Damage or Overlords | Damage ×1.5 | ×1.65 | Overlords have ×8 health |
+| Coins or health | all coins ×1.8 | ×1.98 | Health -70% |
+| Weak enemies, slow repairs | enemies have 50% less health | 55% | Health regen and Life steal -90% |
+| Softer fight | enemies do 50% less damage | 55% | Damage -50% |
+| Close-up Spitters | Spitters come closer before they shoot | the same | they do ×3 damage |
+| Slow but strong enemies | enemies are 40% slower | 44% | they do ×2.5 damage |
+| Cash for waves only | Cash / wave ×12 | ×13.2 | beaten enemies drop no cash |
+| Regen or health | Health regen ×8 | ×8.8 | Health -60% |
+| Weak but fast Overlords | Overlords have 70% less health | 73.5% | they are 1.5 times as fast |
+| Life steal or Knockback | Life steal ×2.5 | ×2.75 | Knockback pushes 70% less far |
+
+Changes to enemies apply to the ones that arrive after you take the perk.
+
+**The Perks screen** on the main menu has the choices you make between runs. They can't change while a run is saved:
+
+- **First choice:** the standard perk that heads your first offer, and the second and third with more research.
+- **Ban:** perks that are never offered. You can only ban a weapon's perk if you own the weapon.
+- **Ranking:** Auto pick takes the highest one on offer, or the first if none are ranked. Auto pick can be turned on and off at any time.
+
+| Research | A level gives | Levels | Opens | First to last price |
+|---|---|---|---|---|
+| Waves required | 1 wave less | 100 | with Unlock perks | 100,000 to 190.2T |
+| Standard perk bonus | +1% | 25 | with Unlock perks | 100,000 to 238.9B |
+| First perk choice | 1 more offer | 3 | tier 2, wave 250 | 1B to 1q |
+| Improve trade-off perks | +1% | 10 | tier 2, wave 400 | 600M to 4.9B |
+| Auto pick perks | | 1 | tier 4, wave 50 | 100M |
+| Perk option quantity | 1 more choice | 2 | tier 4, wave 80 | 200M and 2B |
+| Ban perks | 1 more ban | 9 | tier 5, wave 40 | 10M to 10q |
+| Auto pick ranking | 1 more place | 32 | tier 6, wave 10 | 100,000 to 154.3B |
+
+The rules and numbers are Ciaran's. Research prices and times, and what a borrowed weapon has, were looked up at [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Perks) and [towerstats.org](https://towerstats.org/guide/perks/). **Estimated:** how much closer Spitters come (half the distance), the price of the 9th ban, and the times for two levels of Waves required that looked like misprints.
+
+**Left out:** the Land mine damage and Bounce shot perks, because this game has neither. That leaves 71 of the 79.
+
 ## Controls
 
 | Action | Keyboard / mouse | Controller |
@@ -401,20 +462,21 @@ One card is left out: Cells, because nothing here uses them. Lab research that b
 | Game speed (×1 to ×5 in steps of 0.5) | the - and + buttons or keys | X |
 | Change tier (main menu) | the < and > buttons, or Q / E | LB / RB |
 | Demon mode, Nuke | their buttons, or F and G | d-pad or stick, then A |
+| Perks | the Perks button, or P; then click one, or 1 to 4 | d-pad or stick, then A |
 | Pause / carry on | Esc | Start (B also works) |
 
 ## Screens
 
 - **Main menu** (the game opens here): see above. Esc goes to All games.
 - **Workshop**: spend coins and stones, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
-- **Lab**, **Cards**, **Store** and **Daily missions**: opened from the main menu. Esc or Main menu goes back.
+- **Lab**, **Cards**, **Store**, **Daily missions** and **Perks**: opened from the main menu. Esc or Main menu goes back.
 - **Playing**: the field on the left, upgrades on the right.
 - **Paused**: Resume, Cards and Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
 
 ## Saving
 
-Everything is saved in `settings.cfg`, including one run in progress: its tier, wave, enemies, health, cash, upgrades and cards. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Workshop and Lab upgrades you get while a run is saved also help that run.
+Everything is saved in `settings.cfg`, including one run in progress: its tier, wave, enemies, health, cash, upgrades, cards and perks. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Workshop and Lab upgrades you get while a run is saved also help that run.
 
 Saves from before the Workshop, Cards and Lab were rebuilt carry over: Workshop, card and Lab levels, card slots, labs and running research are all kept, and anything already bought counts as unlocked. The old Free upgrade level goes to all three new ones. Where a level is now worth less (such as Range, Multishot and Cash bonus in the Workshop, and Starting cash and Lab speed in the Lab), you get more levels to make up for it. Health and Health regen follow a new curve, so low levels of those are weaker than they were.
 
@@ -430,8 +492,8 @@ Three practice games with the current numbers, all on tier 1:
 
 | | Wave 100 | Wave 250 | Wave 451 |
 |---|---|---|---|
-| Nothing from the Store | run 5 or 6 | run 13, 17 and 17 | not in 20 runs (they got to 269, 287 and 357) |
-| Everything claimed first | run 2 | run 3 or 4 | run 6 to 8 |
+| Nothing from the Store | run 6 to 8 | run 11, 14 and 14 | run 18 in one; the others got to 372 and 397 in 20 runs |
+| Everything claimed first | run 2 | run 3 | run 4 to 6 |
 
 Add `-- 1 store` to the command to try the second. The practice player doesn't do missions, so real play is a bit quicker.
 
@@ -442,4 +504,4 @@ A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 a
 - A wave information screen showing the current enemy numbers.
 - Coins for time away, like Gatewarden.
 - Buying several levels at once.
-- Perks: choices during a run that change the rules. Ciaran has sent the rules for these.
+- Modules: Ciaran has sent the rules for these.

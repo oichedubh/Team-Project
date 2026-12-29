@@ -58,7 +58,7 @@ func load_state(saved: Variant) -> void:
 # --- Levels ---
 
 func owns(rules: TowerRules, id: String) -> bool:
-	return rules.ultimates.has(id)
+	return rules.armoury().has(id)
 
 
 ## Owned, switched on, and not shut down by Gremlins.
@@ -68,14 +68,14 @@ func is_on(rules: TowerRules, id: String) -> bool:
 
 func _total(rules: TowerRules, id: String) -> int:
 	var total := 0
-	for part: String in rules.ultimates[id]:
-		total += int(rules.ultimates[id][part])
+	for part: String in rules.armoury()[id]:
+		total += int(rules.armoury()[id][part])
 	return total
 
 
 ## A part's level, less what Gremlins have taken: always from the highest.
 func level(rules: TowerRules, id: String, part: String) -> int:
-	var owned: Dictionary = rules.ultimates[id]
+	var owned: Dictionary = rules.armoury()[id]
 	var stolen: int = _stolen.get(id, 0)
 	if stolen == 0:
 		return int(owned.get(part, 0))
@@ -92,7 +92,22 @@ func level(rules: TowerRules, id: String, part: String) -> int:
 
 
 func amount(rules: TowerRules, id: String, part: String) -> float:
-	return GameSettings.tower_ultimate_value(id, part, level(rules, id, part))
+	var value := GameSettings.tower_ultimate_value(id, part, level(rules, id, part))
+	if rules.perks.count("w_" + id) > 0: # a perk
+		match [id, part]:
+			["seekers", "quantity"]:
+				value += 4.0
+			["reaper", "quantity"]:
+				value += 1.0
+			["slowfield", "duration"]:
+				value += 5.0
+			["well", "duration"]:
+				value += 12.0
+			["goldrush", "bonus"], ["lights", "bonus"]:
+				value *= 1.5
+			["arc", "damage"]:
+				value *= 2.0
+	return value
 
 
 ## What a weapon's hit does: its multiplier x Damage x the average critical hit.
@@ -152,7 +167,7 @@ func count_stolen(rules: TowerRules) -> void:
 
 ## A Gremlin's hit: a level from a random weapon that still works.
 func steal(rules: TowerRules, gremlin: Dictionary) -> void:
-	var working := rules.ultimates.keys().filter(func(id: String) -> bool: return is_on(rules, id))
+	var working := rules.armoury().keys().filter(func(id: String) -> bool: return is_on(rules, id))
 	if working.is_empty():
 		return
 	gremlin.get_or_add("stolen", []).append(working[rules._rng.randi_range(0, working.size() - 1)])
@@ -163,7 +178,7 @@ func steal(rules: TowerRules, gremlin: Dictionary) -> void:
 
 func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
 	state["turn"] = fmod(state["turn"] + GameSettings.TOWER_LIGHT_TURN * delta, TAU)
-	for id: String in rules.ultimates:
+	for id: String in rules.armoury():
 		if state["times"].has(id):
 			state["times"][id] -= delta
 			if state["times"][id] <= 0.0:
@@ -193,6 +208,8 @@ func _fire(rules: TowerRules, id: String) -> void:
 			var count := int(amount(rules, id, "quantity"))
 			for i in count:
 				state["mines"].append(rules.centre() + Vector2.from_angle(TAU * i / count + rules._rng.randf()) * GameSettings.TOWER_MINE_REACH)
+				if rules.perks.count("w_mines") > 0: # another ring
+					state["mines"].append(rules.centre() + Vector2.from_angle(TAU * (i + 0.5) / count) * GameSettings.TOWER_MINE_REACH * 1.6)
 		"reaper":
 			state["marks"] += int(amount(rules, id, "quantity"))
 			state["pool"] += damage(rules, id)
@@ -305,8 +322,8 @@ func _step_mire(rules: TowerRules, delta: float, events: Array[TowerRules.Event]
 			_hit(rules, enemy, strike, events)
 
 
-func mire_reach(_rules: TowerRules) -> float:
-	return GameSettings.TOWER_MIRE_REACH
+func mire_reach(rules: TowerRules) -> float:
+	return GameSettings.TOWER_MIRE_REACH * (1.5 if rules.perks.count("w_mire") > 0 else 1.0)
 
 
 # --- What the rules ask about ---

@@ -5,6 +5,8 @@ extends RefCounted
 ## `store` is the Prefs autoload, which writes settings.cfg; the tests and the
 ## practice player can leave it out and nothing is saved.
 
+const PLAN_LABS := {"first": "first_perk", "banned": "ban_perks", "ranking": "perk_ranking"} # the research that makes room in each list
+
 var coins := 0
 var gems := 0 # for cards and card slots
 var stones := 0 # for ultimate weapons
@@ -24,6 +26,7 @@ var card_slots := 1
 var presets: Array = [] # sets of equipped cards
 var preset_names: Array[String] = []
 var preset := 0
+var perk_plan := {"first": [], "banned": [], "ranking": [], "auto": true} # perk choices made between runs, and whether Auto pick is on
 var history: Array = [] # the last runs, newest first: tier, wave, coins, kills, time
 var missions: Array[Dictionary] = [] # held now: id, have (how much is done)
 var mission_slot := -1 # which 8 hours missions last arrived in, or -1 before the first
@@ -80,6 +83,7 @@ func save() -> void:
 		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 2},
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names},
 		GameSettings.TOWER_HISTORY_KEY: history,
+		GameSettings.TOWER_PERKS_KEY: perk_plan,
 		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done},
 		GameSettings.TOWER_STORE_KEY: {"packs": packs, "gem_day": gem_day},
 		GameSettings.TOWER_RUN_KEY: saved_run,
@@ -159,6 +163,11 @@ func _load() -> void:
 	if runs is Array:
 		history = runs.filter(func(run: Variant) -> bool: return run is Dictionary and run.has_all(["tier", "wave", "coins", "kills", "time"]))
 
+	var plan := _dictionary(GameSettings.TOWER_PERKS_KEY)
+	for list: String in PLAN_LABS:
+		if plan.get(list) is Array:
+			perk_plan[list] = plan[list].filter(func(id: Variant) -> bool: return GameSettings.TOWER_PERKS.has(id)).slice(0, plan_size(list))
+	perk_plan["auto"] = plan.get("auto") != false
 	var shop := _dictionary(GameSettings.TOWER_STORE_KEY)
 	gem_day = int(shop.get("gem_day", -1))
 	if shop.get("packs") is Dictionary:
@@ -503,6 +512,8 @@ func job_in(lab: int) -> Dictionary:
 
 ## Some research opens at a milestone. Levels from before that rule count.
 func research_open(id: String) -> bool:
+	if labs.get(GameSettings.TOWER_LABS[id].get("needs_lab", ""), 1) == 0 and labs[id] == 0:
+		return false
 	return lab_open() and (best(GameSettings.TOWER_LABS[id].get("needs_tier", 1)) >= GameSettings.TOWER_LABS[id].get("needs_wave", 0) or labs[id] > 0)
 
 
@@ -705,6 +716,41 @@ func _change_run_cards() -> void:
 	saved_run["cards"] = {}
 	for id in equipped:
 		saved_run["cards"][id] = before[id] if before.has(id) else card_level(id)
+
+
+# --- Perks ---
+
+## How many perks fit in one of the perk_plan lists.
+func plan_size(list: String) -> int:
+	return labs[PLAN_LABS[list]]
+
+
+## Puts a perk in a list, or takes it out. Returns why it can't, or "".
+func plan_perk(list: String, id: String) -> String:
+	var chosen: Array = perk_plan[list]
+	var info: Dictionary = GameSettings.TOWER_PERKS[id]
+	if not saved_run.is_empty():
+		return "Perk choices can't change until your run ends."
+	if list == "first" and info["kind"] != "standard":
+		return "Only standard perks can come first."
+	if list == "first" and chosen.size() < plan_size(list) and chosen.count(id) < info["most"]:
+		chosen.append(id) # the same one can come more than once
+	elif chosen.has(id):
+		chosen.erase(id)
+	elif chosen.size() >= plan_size(list):
+		return "No room for more. %s research makes room." % GameSettings.TOWER_LABS[PLAN_LABS[list]]["name"]
+	elif list == "banned" and info.has("weapon") and not ultimates.has(info["weapon"]):
+		return "You can only ban perks for weapons you own."
+	else:
+		chosen.append(id)
+	save()
+	return ""
+
+
+func clear_plan(list: String) -> void:
+	if saved_run.is_empty():
+		perk_plan[list].clear()
+		save()
 
 
 func add_history(run: Dictionary) -> void:

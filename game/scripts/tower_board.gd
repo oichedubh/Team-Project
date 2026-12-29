@@ -149,9 +149,9 @@ func _draw() -> void:
 		var ray_end := rules.centre() + Vector2.from_angle(rules.ray_angle) * rules.value("range")
 		draw_line(rules.centre(), ray_end, Color(HURT, 0.35), GameSettings.TOWER_RAY_WIDTH * 2.0, true)
 		draw_line(rules.centre(), ray_end, Color.WHITE.lerp(HURT, 0.3), GameSettings.TOWER_RAY_WIDTH * 0.6, true)
-	if rules.cards.has("extra_orb"):
-		var orb := rules.orb_position()
-		draw_arc(rules.centre(), GameSettings.TOWER_ORB_REACH, rules.orb_angle - 0.7, rules.orb_angle, 16, Color(ORB, 0.3), 4.0, true)
+	for orb in rules.orb_positions():
+		var turn := (orb - rules.centre()).angle()
+		draw_arc(rules.centre(), GameSettings.TOWER_ORB_REACH, turn - 0.7, turn, 16, Color(ORB, 0.3), 4.0, true)
 		draw_circle(orb, GameSettings.TOWER_ORB_SIZE + 4.0, Color(ORB, 0.25))
 		draw_circle(orb, GameSettings.TOWER_ORB_SIZE, ORB)
 	for piece in _pieces:

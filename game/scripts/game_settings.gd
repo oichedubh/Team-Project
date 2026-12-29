@@ -294,10 +294,10 @@ const TOWER_MILESTONES := [
 # have or already gives you, which pays gems instead. Higher tiers use tier
 # 18's, with TOWER_MILESTONE_COINS times the coins for each tier.
 const TOWER_TIER_MILESTONES := {
-	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 -/c5k -/c25k T/g50 -/c100k g25/g30 -/c200k g30/g35 -/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
+	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 -/c5k -/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
 	3: "-/c5k g10/g15 -/c7.5k c10k/c10k -/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k -/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
-	4: "c50k/c100k g20/g25 -/c150k g25/g30 -/c200k g30/g40 -/c250k -/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
-	5: "c150k/c300k g20/g25 -/c500k -/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
+	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
+	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
 	6: "c500k/c600k g20/g25 -/c900k g25/g30 -/c1.3m c1m/c2.5m s5/s10 -/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 -/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
 	7: "-/c3m g25/g30 -/c5m -/g30 -/c7m -/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "-/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
@@ -314,6 +314,62 @@ const TOWER_TIER_MILESTONES := {
 }
 const TOWER_MILESTONE_COINS := 3.0
 const TOWER_SWAP_GEMS := [10, 5, 100] # for a dash: this many, plus this many for each tier, up to the last
+# Perks: chosen every so often during a run, once Unlock perks is researched.
+# From the rules Ciaran sent; what's looked up or estimated is in
+# docs/TOWER_DESIGN.md. TOWER_PERK_WAITS is [perks already due, waves until
+# the next]. "most" is how many times a perk can be taken.
+#   standard: "times" upgrades are multiplied by (1 + step x taken) x (1 + the
+#     Standard perk bonus), and "plus" ones have step x taken x (1 + it) added.
+#   weapon: only for an ultimate weapon you own; tower_weapons.gd applies it.
+#   trade: "good" is a multiplier the Improve trade-off perks research helps
+#     ("cut" for one that makes something smaller, by "by"), "bad" isn't.
+const TOWER_PERK_WAITS := [[0, 200], [20, 250], [30, 300], [40, 350]]
+const TOWER_PERK_CHOICES := 2 # on offer at first
+const TOWER_PERK_SHARES := {"weapon": 20.0, "trade": 12.0, "standard": 68.0} # percent, for each choice
+const TOWER_PERK_NO_WEAPON := {"weapon": 0.0, "trade": 15.0, "standard": 85.0} # when no weapon perk is left
+const TOWER_PERK_KINDS := {
+	"standard": {"name": "Standard", "colour": Color("66b3ff")},
+	"weapon": {"name": "Ultimate weapon", "colour": Color("6fe08a")},
+	"trade": {"name": "Trade-off", "colour": Color("ff9a5c")},
+}
+const TOWER_PERKS := {
+	"health": {"name": "Health", "kind": "standard", "most": 5, "step": 0.2, "times": ["health"]},
+	"damage": {"name": "Damage", "kind": "standard", "most": 5, "step": 0.15, "times": ["damage"]},
+	"coins": {"name": "All coins", "kind": "standard", "most": 5, "step": 0.15, "times": ["coins"]},
+	"defence_flat": {"name": "Defence absolute", "kind": "standard", "most": 5, "step": 0.15, "times": ["defence_flat"]},
+	"cash": {"name": "Cash bonus", "kind": "standard", "most": 5, "step": 0.15, "times": ["cash_bonus"]},
+	"regen": {"name": "Health regen", "kind": "standard", "most": 5, "step": 0.75, "times": ["regen"]},
+	"interest": {"name": "Interest", "kind": "standard", "most": 5, "step": 0.5, "times": ["interest"]},
+	"free": {"name": "Free upgrade chances", "kind": "standard", "most": 5, "step": 0.05, "plus": ["free_attack", "free_defence", "free_utility"]},
+	"defence": {"name": "Defence %", "kind": "standard", "most": 5, "step": 0.04, "plus": ["defence"]},
+	"perk_waves": {"name": "Waves between perks", "kind": "standard", "most": 3, "step": 0.2},
+	"orb": {"name": "One more orb", "kind": "standard", "most": 2, "tip": "Another orb circles the tower, even without the Extra orb card."},
+	"loan": {"name": "Borrow a weapon", "kind": "standard", "most": 1, "tip": "A partly upgraded ultimate weapon you don't own, for the rest of this run."},
+	"speed": {"name": "Top game speed", "kind": "standard", "most": 1, "step": 1.0},
+	"w_seekers": {"name": "4 more Seekers", "kind": "weapon", "most": 1, "weapon": "seekers", "tip": "4 more missiles in each launch."},
+	"w_mire": {"name": "Wider Mire", "kind": "weapon", "most": 1, "weapon": "mire", "tip": "The swamp reaches 1.5 times as far."},
+	"w_reaper": {"name": "One more Reaper wave", "kind": "weapon", "most": 1, "weapon": "reaper", "tip": "1 more marking wave each time."},
+	"w_mines": {"name": "Extra set of Spark mines", "kind": "weapon", "most": 1, "weapon": "mines", "tip": "A second ring of mines, further out."},
+	"w_goldrush": {"name": "Richer Gold rush", "kind": "weapon", "most": 1, "weapon": "goldrush", "tip": "Its bonus is multiplied by 1.5."},
+	"w_arc": {"name": "Stronger Storm arc", "kind": "weapon", "most": 1, "weapon": "arc", "tip": "Its damage is doubled."},
+	"w_slowfield": {"name": "Longer Time field", "kind": "weapon", "most": 1, "weapon": "slowfield", "tip": "It lasts 5 seconds longer."},
+	"w_well": {"name": "Longer Gravity well", "kind": "weapon", "most": 1, "weapon": "well", "tip": "It lasts 12 seconds longer."},
+	"w_lights": {"name": "Brighter Searchlights", "kind": "weapon", "most": 1, "weapon": "lights", "tip": "Their bonus is multiplied by 1.5."},
+	"t_damage": {"name": "Damage or Overlords", "kind": "trade", "most": 1, "good": {"damage": 1.5}, "bad": {"boss_health": 8.0}, "tip": "Damage ×%s, but Overlords have 8 times the health."},
+	"t_coins": {"name": "Coins or health", "kind": "trade", "most": 1, "good": {"coins": 1.8}, "bad": {"health": 0.3}, "tip": "All coins ×%s, but Health is 70%% lower."},
+	"t_enemy_health": {"name": "Weak enemies, slow repairs", "kind": "trade", "most": 1, "cut": {"enemy_health": 0.5}, "bad": {"regen": 0.1, "life_steal": 0.1}, "tip": "Enemies have %s less health, but Health regen and Life steal are 90%% lower."},
+	"t_enemy_damage": {"name": "Softer fight", "kind": "trade", "most": 1, "cut": {"enemy_damage": 0.5}, "bad": {"damage": 0.5}, "tip": "Enemies do %s less damage, but the tower's Damage is halved."},
+	"t_ranged": {"name": "Close-up Spitters", "kind": "trade", "most": 1, "bad": {"ranged_stop": 0.5, "ranged_damage": 3.0}, "tip": "Spitters come closer before they shoot, but do 3 times the damage."},
+	"t_speed": {"name": "Slow but strong enemies", "kind": "trade", "most": 1, "cut": {"enemy_speed": 0.4}, "bad": {"enemy_damage": 2.5}, "tip": "Enemies are %s slower, but do 2.5 times the damage."},
+	"t_cash": {"name": "Cash for waves only", "kind": "trade", "most": 1, "good": {"wave_cash": 12.0}, "bad": {"kill_cash": 0.0}, "tip": "Cash / wave ×%s, but beaten enemies drop no cash."},
+	"t_regen": {"name": "Regen or health", "kind": "trade", "most": 1, "good": {"regen": 8.0}, "bad": {"health": 0.4}, "tip": "Health regen ×%s, but Health is 60%% lower."},
+	"t_boss": {"name": "Weak but fast Overlords", "kind": "trade", "most": 1, "cut": {"boss_health": 0.7}, "half": true, "bad": {"boss_speed": 1.5}, "tip": "Overlords have %s less health, but are 1.5 times as fast."},
+	"t_steal": {"name": "Life steal or Knockback", "kind": "trade", "most": 1, "good": {"life_steal": 2.5}, "bad": {"knockback_force": 0.3}, "tip": "Life steal ×%s, but Knockback pushes 70%% less far."},
+}
+# The levels a borrowed weapon has, in the order of its parts.
+const TOWER_LOANS := {"arc": [7, 2, 7], "seekers": [7, 6, 5], "reaper": [7, 1, 9], "slowfield": [17, 4, 6], "mines": [3, 2, 7], "goldrush": [5, 15, 7], "mire": [7, 4, 7], "well": [10, 5, 7], "lights": [14, 15, 0]}
+const TOWER_PERKS_KEY := "tower_perks"
+
 # The Lab: research costs coins and takes real time, even with the game closed.
 # Each level adds "step": a share on top of the upgrade with the same id (0.02
 # is ×1.02), dollars for start_cash, and so on. "first" is the coins and
@@ -322,7 +378,7 @@ const TOWER_SWAP_GEMS := [10, 5, 100] # for a dash: this many, plus this many fo
 # (with his Lab speed and discount taken off) and looked up; what's estimated
 # is in docs/TOWER_DESIGN.md.
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
-const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility"}
+const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "perks": "Perks"}
 const TOWER_LABS := {
 	"start_cash": {"group": "main", "name": "Starting cash", "step": 5.0, "max": 99, "format": "cash", "curve": "main", "first": [30, 15], "tip": "Every run starts with more cash."},
 	"lab_discount": {"group": "main", "name": "Lab coin discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "tip": "All research costs fewer coins."},
@@ -343,6 +399,15 @@ const TOWER_LABS := {
 	"wave_cash": {"group": "utility", "name": "Cash / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More cash for each wave you survive."},
 	"coin_bonus": {"group": "utility", "name": "Coin bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "You earn more coins."},
 	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More coins for each wave you survive."},
+	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
+	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
+	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
+	"first_perk": {"group": "perks", "name": "First perk choice", "step": 1.0, "max": 3, "format": "count", "curve": "first_perk", "first": [1000000000, 399960], "needs_lab": "unlock_perks", "needs_wave": 250, "needs_tier": 2, "tip": "You choose the perk that heads your first offer. More levels do the same for the second and third."},
+	"improve_trades": {"group": "perks", "name": "Improve trade-off perks", "step": 0.01, "max": 10, "format": "percent", "curve": "improve_trades", "first": [600000000, 89940], "needs_lab": "unlock_perks", "needs_wave": 400, "needs_tier": 2, "tip": "Makes the good half of trade-off perks better."},
+	"auto_perk": {"group": "perks", "name": "Auto pick perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "auto_perk", "first": [100000000, 429960], "needs_lab": "unlock_perks", "needs_wave": 50, "needs_tier": 4, "tip": "Perks can be picked for you."},
+	"perk_options": {"group": "perks", "name": "Perk option quantity", "step": 1.0, "max": 2, "format": "count", "curve": "perk_options", "first": [200000000, 429960], "needs_lab": "unlock_perks", "needs_wave": 80, "needs_tier": 4, "tip": "One more perk to choose from each time."},
+	"ban_perks": {"group": "perks", "name": "Ban perks", "step": 1.0, "max": 9, "format": "count", "curve": "ban_perks", "first": [10000000, 199980], "needs_lab": "unlock_perks", "needs_wave": 40, "needs_tier": 5, "tip": "Pick perks that will never be offered."},
+	"perk_ranking": {"group": "perks", "name": "Auto pick ranking", "step": 1.0, "max": 32, "format": "count", "curve": "perk_ranking", "first": [100000, 171960], "needs_lab": "auto_perk", "needs_wave": 10, "needs_tier": 6, "tip": "Put more perks in order for Auto pick to choose by."},
 }
 # Coins and minutes for each level from level 2, by "curve", exactly as in
 # Ciaran's tables: "main" is Damage and "lab" is Lab speed.
@@ -383,6 +448,69 @@ const TOWER_LAB_TABLES := {
 			35504, 37101, 38741, 40424, 42151, 43922, 45738, 47599, 49505, 51458, 53456, 55501, 57593, 59732,
 			61919, 64154, 66438, 68770, 71152, 73583, 76064, 78595, 81177, 83810, 86494, 89230, 92018, 94858,
 			97751, 100698, 103697, 106751, 109858, 113020, 116237, 119509, 122836, 126219, 129659, 133154, 136707, 140316]},
+	"waves_required": {
+		"coins": [
+		220000, 940000, 5260000, 20980000, 63100000, 156220000, 336940000, 656260000, 1180000000, 2000000000, 3220000000, 4980000000, 7430000000, 10760000000,
+		15190000000, 20970000000, 28400000000, 37790000000, 49520000000, 64000000000, 81680000000, 103070000000, 128370000000, 159250000000, 195320000000, 237630000000,
+		286980000000, 344210000000, 410230000000, 486000000000, 572590000000, 671090000000, 782710000000, 908710000000, 1050000000000, 1210000000000, 1390000000000,
+		1580000000000, 1800000000000, 2050000000000, 2320000000000, 2610000000000, 2940000000000, 3300000000000, 3690000000000, 4120000000000, 4590000000000,
+		5100000000000, 5650000000000, 6250000000000, 6900000000000, 7600000000000, 8360000000000, 9180000000000, 10070000000000, 11010000000000, 12030000000000,
+		13130000000000, 14300000000000, 15550000000000, 16890000000000, 18320000000000, 19850000000000, 21470000000000, 23210000000000, 25050000000000, 27000000000000,
+		29080000000000, 31280000000000, 33610000000000, 36080000000000, 38700000000000, 41460000000000, 44380000000000, 47460000000000, 50710000000000, 54140000000000,
+		57740000000000, 61540000000000, 65540000000000, 69740000000000, 74150000000000, 78780000000000, 83640000000000, 88740000000000, 94090000000000, 99680000000000,
+		105550000000000, 111680000000000, 118100000000000, 124810000000000, 131820000000000, 139140000000000, 146780000000000, 154760000000000, 163070000000000,
+		171750000000000, 180780000000000, 190200000000000],
+		"minutes": [
+		301, 513, 754, 1049, 1426, 1917, 2558, 3389, 4451, 5789, 7450, 9483, 11941, 14878, 18349, 22414, 27132, 32566, 38780, 45839, 53813, 62767, 72776, 83910,
+		96245, 109857, 124821, 141218, 159128, 178632, 199814, 222757, 247549, 274276, 303027, 333891, 366961, 402329, 440088, 480333, 523161, 568669, 616955,
+		668121, 722265, 779492, 839903, 903604, 970700, 1041297, 1115503, 1193428, 1275181, 1360872, 1450614, 1544521, 1642705, 1745283, 1852370, 1964083, 2080541,
+		2201862, 2328167, 2459577, 2596213, 2738199, 2885640, 3038718, 3197500, 3362134, 3532746, 3709466, 3892423, 4081746, 4277520, 4480021, 4689237, 4905351,
+		5128497, 5358811, 5596430, 5841491, 6094132, 6354492, 6619351, 6898800, 7178971, 7475935, 7776960, 8086650, 8405010, 8732231, 9068460, 9413845, 9768535,
+		10132675, 10506419, 10889912, 11283313]},
+	"perk_bonus": {
+		"coins": [
+		280000, 1360000, 7840000, 31420000, 94600000, 234280000, 505360000, 984340000, 1770000000, 3000000000, 4830000000, 7470000000, 11140000000, 16140000000,
+		22780000000, 31460000000, 42600000000, 56690000000, 74290000000, 96000000000, 122530000000, 154610000000, 193090000000, 238880000000],
+		"minutes": [
+		334, 579, 854, 1182, 1592, 2117, 2792, 3656, 4751, 6122, 7816, 9883, 12374, 15344, 18849, 22947, 27699, 33166, 39413, 46506, 54512, 63500, 73542, 84710]},
+	"first_perk": {
+		"coins": [
+		1000000000000, 1000000000000000],
+		"minutes": [
+		28800, 115200]},
+	"improve_trades": {
+		"coins": [
+		700030000, 801180000, 910140000, 1050000000, 1250000000, 1600000000, 2200000000, 3230000000, 4920000000],
+		"minutes": [
+		2334, 3180, 4060, 5004, 6049, 7238, 8619, 10246, 12178]},
+	"perk_options": {
+		"coins": [
+		2000000000],
+		"minutes": [
+		14666]},
+	"ban_perks": {
+		"coins": [
+		100000000, 1000000000, 15000000000, 100000000000, 1000000000000, 100000000000000, 1000000000000000, 10000000000000000],
+		"minutes": [
+		6666, 13333, 29999, 60000, 120000, 240000, 480000, 960000]},
+	"perk_ranking": {
+		"coins": [
+		180000, 878820, 4460000, 15660000, 42280000, 95640000, 191020000, 348060000, 591040000, 949280000, 1460000000, 2160000000, 3090000000, 4310000000, 5880000000,
+		7870000000, 10330000000, 13360000000, 17040000000, 21470000000, 26740000000, 32960000000, 40260000000, 48760000000, 58600000000, 69910000000, 82840000000,
+		97580000000, 114270000000, 133100000000, 154260000000],
+		"minutes": [
+		3201, 3558, 3987, 4571, 5420, 6672, 8494, 11078, 14644, 19438, 25732, 33822, 44032, 56708, 72224, 90978, 113390, 139909, 171003, 207169, 248925, 296813,
+		351402, 413280, 483061, 561360, 648900, 746280, 854280, 973620, 1105020]},
+	"unlock_perks": {
+		"coins": [
+		],
+		"minutes": [
+		]},
+	"auto_perk": {
+		"coins": [
+		],
+		"minutes": [
+		]},
 }
 const TOWER_RUSH := [[0.0, 1.0], [0.53, 5.0], [1.0, 7.5], [19.96, 136.0], [24.0, 163.0], [168.0, 1000.0], [720.0, 3550.0], [2160.0, 8000.0], [8640.0, 25000.0]] # [hours left, gems] to finish research now
 # The Store. Everything in it is free, and there are no payments. Contents are
@@ -859,6 +987,16 @@ static func tower_lab_cost(id: String, level: int, discount := 0) -> int:
 	return maxi(1, roundi(_lab_curve(id, level + 1, "coins") * (1.0 - TOWER_LABS["lab_discount"]["step"] * discount)))
 
 
+## How many waves perk number `number` (from 1) takes after the one before,
+## with no research or perks.
+static func tower_perk_wait(number: int) -> int:
+	var waves := 0
+	for step: Array in TOWER_PERK_WAITS:
+		if number > step[0]:
+			waves = step[1]
+	return waves
+
+
 ## Seconds the next level takes, with this many levels of Lab speed.
 static func tower_lab_time(id: String, level: int, lab_speed: int) -> float:
 	return _lab_curve(id, level + 1, "time") / (1.0 + TOWER_LABS["lab_speed"]["step"] * lab_speed)
@@ -880,6 +1018,10 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "%.1f%%" % (amount * 100.0)
 		"unlock":
 			return "Open" if level > 0 else "Not yet"
+		"waves":
+			return "%d waves" % -roundi(amount)
+		"count":
+			return str(roundi(amount))
 	return "×%.2f" % (1.0 + amount)
 
 
