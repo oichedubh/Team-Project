@@ -15,7 +15,7 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 The game opens here. It shows your coins, gems and stones, a close-up of the tower, and:
 
 - **Milestones** and **Missions**: see below. The buttons say how many are ready to claim.
-- **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop and the Lab × the Coins card × the tier × Store packs).
+- **Total coin bonus**: what every coin you earn is multiplied by (the Coins card × the tier × Store packs × modules). Coins from enemies are multiplied by Coins / kill as well, and in a run the number at the bottom includes it.
 - **Difficulty**: pick a tier, and see your highest wave on it.
 - **Start battle**, or **Resume battle** when a run is saved. **New run** then sits under it, and asks before ending the saved run.
 - Tabs along the bottom for the **Workshop**, **Cards**, **Modules**, **Lab** and **Store**, a cog for **Settings**, and **All games**.
@@ -234,11 +234,11 @@ Past wave 870 health and hits rise along a curve to wave 4500, from the tier 24 
 Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock their group, in order:
 
 - **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range and Damage / metre (50 coins for both), then Multishot chance and Multishot targets (400 for both), then Rapid fire chance and duration (1,500 for both). Rapid fire makes the tower shoot 4 times as fast; each shot can start it, unless it's already going. Then Bounce shot chance, targets and range (10,000 for all three), then Super critical chance and factor (100M for both), then Rend armour chance and factor (500B for both). A multishot shoots at several enemies at once.
-- **Defence:** Health and Health regen. Then Defence % (ignores a share of each hit) and Defence absolute (takes a fixed amount off each hit), 75 coins for both. Then Thorn damage (500): an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance, and Overlords lose half as much. Then Life steal (2,000), then Knockback chance and Knockback force (5,000 for both).
-- **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
+- **Defence:** Health and Health regen. Then Defence % (ignores a share of each hit) and Defence absolute (takes a fixed amount off each hit), 75 coins for both. Then Thorn damage (500): an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance, and Overlords lose half as much. Then Life steal (2,000), then Knockback chance and force (5,000 for both), Orb speed and Orbs (15,000), Shockwave size and frequency (100,000), Land mine chance, damage and radius (400,000), Defy death (1.5M), and Wall health and rebuild (500M).
+- **Utility:** Cash bonus and Cash / wave (40 coins for both), then Coins / kill and Coins / wave (100 for both), then the Free attack, defence and utility upgrades (800 for all three), then Interest / wave (5,000), then Recovery packages (1.5M): a chance after each wave to repair the tower.
 - **Ultimate:** weapons bought with stones: see below.
 
-Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. Every Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage and Life steal level is from the tables Ciaran sent: values, prices and running totals. His Critical factor table lists every 10th level, and the prices between are worked out so the running totals match to within 0.2% from level 20 on. Its price jumps at levels 101, 111, 121, 131 and 141. His Damage / metre table is the same kind: levels 1 to 79 cost the same as Range, the rest fit his running totals, and prices jump at the start of every ten levels from 101. Super critical factor is worked out the same way, and jumps from level 81. So is Rend armour: its totals match to within 0.6%, and prices jump at levels 41, 81, 121, 161, 201, 241 and 281. His Health, Health regen and Defence absolute tables list level 1 and every 100th level; values, prices and totals all match. Level 1 of Health regen shows as 0 in the table and as 0.04 a second in his screenshot, so we use 0.04. Past level 5,000 the prices of Damage, Health and Health regen jump at the start of each hundred levels, because that is what the running totals add up to. The rest match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
+Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. Every Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal, Free upgrade and Interest level is from the tables Ciaran sent: values, prices and running totals. His Critical factor table lists every 10th level, and the prices between are worked out so the running totals match to within 0.2% from level 20 on. Its price jumps at levels 101, 111, 121, 131 and 141. His Damage / metre table is the same kind: levels 1 to 79 cost the same as Range, the rest fit his running totals, and prices jump at the start of every ten levels from 101. Super critical factor is worked out the same way, and jumps from level 81. So is Rend armour: its totals match to within 0.6%, and prices jump at levels 41, 81, 121, 161, 201, 241 and 281. His Health, Health regen and Defence absolute tables list level 1 and every 100th level; values, prices and totals all match. Level 1 of Health regen shows as 0 in the table and as 0.04 a second in his screenshot, so we use 0.04. Past level 5,000 the prices of Damage, Health and Health regen jump at the start of each hundred levels, because that is what the running totals add up to. The rest match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
 
 | Upgrade | Levels | Level 1 | Top level | Coins for them all |
 |---------|--------|---------|-----------|--------------------|
@@ -266,8 +266,18 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 | Life steal | 80 | 0.1% | 4.46% | 1.48M |
 | Knockback chance | 80 | 1% | 80% | 1.6M |
 | Knockback force | 40 | 0.142 | 6.08 | 184K |
+| Orb speed | 38 | 0.15 | 6.1 turns a minute | 343K |
+| Orbs | 4 | 1 | 4 | 493K |
+| Shockwave size | 35 | 0.05 | 2.35 | 600K |
+| Shockwave frequency | 40 | -0.15 s | 14 s | 974K |
+| Land mine chance | 50 | 0.6% | 30% | 15.5M |
+| Land mine damage | 200 | 10% | 2,100% | 2.45q |
+| Land mine radius | 50 | 0.02 | 1.5 | 77.5B |
+| Defy death | 75 | 0.4% | 30% | 1.72B |
+| Wall health | 1,800 | 0.1% | 200% | 3.21q |
+| Wall rebuild | 300 | -2 s | 600 s | 40.4T |
 | Cash bonus, Cash / wave | 149 | ×1.01, $4 | ×2.49, $596 | 14.82M each |
-| Coin bonus, Coins / wave | 149 | ×1.01, 2 | ×2.49, 150 | 19.47M each |
+| Coins / kill, Coins / wave | 149 | ×1.01, 2 | ×2.49, 150 | 19.47M each |
 | Free upgrades | 99 | 0.5% | 49.5% | 4.05M each |
 | Interest / wave | 99 | 0.06% | 5.94% | 7.36M |
 | Package chance | 60 | 6.4% | 30% | 321M |
@@ -278,10 +288,10 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 - The websites only list some levels (the first 10 of most upgrades, then every 10th or 100th). The ones between follow a smooth curve.
 - Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends, the total, and the 55 coins for level 2 in Ciaran's screenshots.
 - Cash prices inside a run: no site gives them. Damage, Attack speed, Critical chance, Critical factor, Thorn damage, the three Free upgrades and Interest follow a curve through the prices in Ciaran's screenshots: the first price + rise × (levels bought in the run)^2.82. Its shape comes from six Thorn damage prices ($328 at 34% to $1.37K at 57%). The others only have one price each, and we assume Workshop levels don't count. Every other cash price is still our own guess.
-- Damage / metre between the levels Ciaran listed: a smooth curve up to level 70 that hits every listed value. Its cash price in a run, and the ones for Multishot targets, Rapid fire, Bounce shot, Super criticals, Rend armour and Knockback force, are our own guess.
+- Damage / metre between the levels Ciaran listed: a smooth curve up to level 70 that hits every listed value. Its cash price in a run, and the ones for Multishot targets, Rapid fire, Bounce shot, Super criticals, Rend armour, and everything in Defence from Knockback force on, are our own guess.
 - A metre is 4.67 pixels, so the starting 30 m is the same ring as before.
 
-The other game also makes you unlock the first Utility upgrades. Here they're open from the start. Defence %, Defence absolute and Thorn damage were too, so a save from before that changed keeps them open.
+Defence %, Defence absolute, Thorn damage and everything in Utility but Recovery packages used to be open from the start, so a save from before that changed keeps them open.
 
 **Damage shown** = Workshop × Lab × Damage card × module × perks, plus what Berserker adds, with no rounding on the way. The perk part is (1 + 0.15 × how many) × (1 + Standard perk bonus). Berserker adds at most 7 times the rest, so 8 times in all. **Attack speed** = Workshop × Lab × card, plus module sub-effects. **Damage / metre** makes a bolt hit for damage × (1 + Damage / metre × metres), counting whole metres from the tower to the enemy, rounded down. The Lab multiplies the Workshop value, and module sub-effects add to it. It works on bolts, not ultimate weapons. The formulas are from Ciaran; relics and enhancements aren't in this game.
 
@@ -289,7 +299,7 @@ Press an upgrade's name to see what it does, its value now and next, its level a
 
 **Bounce shot:** when a bolt first hits, there's a chance that it bounces on to the nearest enemy within Bounce shot range (measured from edge to edge), up to as many times as Bounce shot targets says. It does its full damage each time, never hits the same enemy twice, and follows its target even if that's knocked further away. Knockback always pushes away from the tower, so a bounce can't push an enemy towards it. Ciaran's text doesn't say when the chance is rolled or what damage a bounce does, so those two are our choice. Module sub-effects are from [towerstats.org](https://towerstats.org/guide/modules/).
 
-**Super criticals:** when a shot is critical, there's a chance that it's super critical too. It then does Critical factor × Super critical factor times the damage, and its number shows with two exclamation marks. Research adds to the chance. For the factor, Ciaran's text says research makes each Workshop level add more, so we use 1.2 + levels × 0.1 × research: ×22.8 at most. That's our reading. Bolts can be super critical; ultimate weapons can't.
+**Super criticals:** when a shot is critical, there's a chance that it's super critical too. It then does Critical factor × Super critical factor times the damage, and its number shows with two exclamation marks. Research adds to the chance and multiplies the whole factor: 13.2 × 1.80 = ×23.76 at most. That's our reading: only Coins / kill has the formula spelled out, and we use the same one here. Bolts can be super critical; ultimate weapons can't.
 
 **Rend armour:** each bolt that hits has a chance to weaken that enemy's armour for good. Each time adds Rend armour factor to what bolts do to it, so three times at ×0.3 makes them do ×1.9. The most is 8 times (800%), or 15.5 with all the research. It counts from the next hit, which is our choice. Only bolts gain from it, not ultimate weapons, thorns or orbs.
 
@@ -306,6 +316,26 @@ Press an upgrade's name to see what it does, its value now and next, its level a
 | to wave 525 | 1.05 | 2.1 | 5.1 | 13 | 200 | 500 | 1,000 |
 
 These are the same on all seven of Ciaran's screenshots, from wave 50 to 525. His text says enemies get heavier later on. **Our own estimates:** the 45 pixels, and that mass grows by 0.1% of itself a wave after wave 525 (double at wave 1,525).
+
+**Orbs** go clockwise, and destroy any normal enemy they touch, unless a Bulwark protects it. There can be 10: 4 from the Workshop, 2 from perks, 2 from an armour module and 2 from its assist slot. They circle 60 m out, even when Range is less, and half of any Range past 60 m is added to that (**our own estimate**: Ciaran's text only says it's less than all of it). The **Extra orb** card's go the other way at (Orb speed + the card's number) turns a minute, at the edge of Range. Two pieces of research add one more each, and each slows them by 5%. With the **adjuster** researched, - and + (or [ and ]) in a run move them between 60 m, or the edge of Range if that's nearer, and 1.3 times Range, but not while an Overlord is alive. With research, an orb takes up to 2% of an Overlord's full health each time it reaches it.
+
+**Shockwave** pushes everything it reaches away from the tower, except Overlords. It's never more often than every 7 seconds. **Our own estimates:** it reaches Shockwave size × Range, and pushes 15 m whatever an enemy weighs.
+
+**Land mines:** a beaten enemy may leave one where it was ([Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Land_Mine) says they come from kills). It blows up as soon as an enemy is within its radius, or when its time is up, and hits everything within it. Damage is Land mine damage × Damage × (1 + Critical factor × Critical chance) × (1 + Super critical factor × Super critical chance × Critical chance). Research adds to the Workshop's percentage. The perk (×3.5, up to 5) was looked up at [towerstats.org](https://towerstats.org/guide/perks/). **Our own estimates:** a radius of 1 is 10 m, a mine waits 10 seconds before research, and at most 60 lie about at once.
+
+**What saves the tower**, in this order: **Defy death** may ignore a hit that would destroy it. **Energy shield** blocks any hit that would do damage. **Second wind** brings it back. Demon mode and Nuke only work from their buttons, because the other game's research that sets them off by themselves isn't here.
+
+**The Wall** holds enemies back until its health is gone. Its health is a share of the tower's, 300% at most with research. While it's rebuilt it stops nothing, and when it's back it pushes everything inside out. That never takes less than 150 seconds. It only repairs itself with Wall regen research, and only goes past full with Thicker wall as well. Enemies that hit it take no Thorn damage without Wall thorns. A run starts with it up. **Our own estimates**, because neither Ciaran's text nor the websites say: it stands 13 m from the tower, shots stop at it, Defence % and Defence absolute protect it, a Lancer's beam and a Leech's drain go over it, and a Gremlin can't get past it.
+
+**Cash bonus** multiplies the cash enemies drop and Cash / wave, but not Interest. Cash / wave is paid first, so that wave's Interest counts it. Research multiplies the whole value: 2.49 × 2.98 = ×7.42 at most. That's our reading, from the formula for Coins / kill.
+
+**Coins / kill** multiplies coins from enemies. Its value is (Workshop × Lab + module sub-effect) × Coins card × the All coins and Coins or health perks, which is Ciaran's formula without relics and the rest of what this game doesn't have. The tier, Store packs, a Generator's main effect and ultimate weapons multiply it after that, without changing the number shown.
+
+**Coins / wave** is Workshop × Lab (447 at most) plus a module sub-effect, times the total coin bonus and the All coins perk. Coins / kill doesn't change it. That the Coins card does is our reading.
+
+**Free upgrades:** after each wave, each tab has its own chance to raise one of its upgrades by a level, for this run. It only picks from upgrades that are unlocked and not at their top level. Each wave that Wave skip skips gives all three another go. Past 100%, the rest is the chance of a second one, but the most you can reach is 49.5% + 10% (card) + 31.25% (perk) = 90.75%, the same as in Ciaran's text, plus up to 12% from module sub-effects.
+
+**Interest / wave** is a share of the cash you hold after Cash / wave (× Cash bonus) is paid. Research multiplies it, and Cash bonus doesn't. One wave pays $50 at most, or up to $15,000 with Max interest research. The $ at the top turns bright green when the wave would pay the most if it ended now.
 
 **Enemies heat up:** each hit an enemy lands on the tower makes its own next one ×1.04 as hard, with no limit. A Dynamo has ×1.4 instead. A Leech takes a share of full health, so it stays the same.
 
@@ -368,11 +398,25 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Attack | Super critical chance (tier 5, wave 200) | +0.1% | 50 |
 | Attack | Super critical factor (tier 5, wave 200) | +0.02 | 40 |
 | Attack | Rend armour limit (tier 13, wave 10) | +25%, from 800% | 30 |
-| Attack | Orb speed (tier 3, wave 80) | +0.02 | 99 |
 | Defence | Health, Health regen, Defence absolute | +0.03 | 100 |
 | Defence | Defence % (tier 5, wave 30) | +0.2% | 50 |
 | Defence | Bitter thorns (tier 2, wave 1,000) | +0.5% of Thorn damage to a draining Leech each second | 10 |
-| Utility | Cash bonus, Cash / wave, Coin bonus, Coins / wave | +0.02 | 99 |
+| Defence | Orb speed (tier 3, wave 80) | +0.1 | 20 |
+| Defence | Orb hits on Overlords (tier 6, wave 750) | +0.2% of full health a hit | 10 |
+| Defence | Extra orb adjuster (tier 6, wave 50) | - and + in a run | 1 |
+| Defence | More Extra orbs (tier 6, wave 80) | +1 | 2 |
+| Defence | Shockwave size (tier 3, wave 50) | +0.05, and can be set lower between runs | 20 |
+| Defence | Land mine decay (tier 6, wave 30) | +0.5 s | 35 |
+| Defence | Land mine damage (tier 6, wave 30) | +10% | 20 |
+| Defence | Wall health (tier 8, wave 10) | +2% | 50 |
+| Defence | Wall rebuild (tier 8, wave 10) | -10 s | 20 |
+| Defence | Wall regen (tier 10, wave 70) | +10% of Health regen | 30 |
+| Defence | Wall thorns (tier 10, wave 70) | +1% of Thorn damage | 20 |
+| Defence | Unbreakable wall (tier 12, wave 10) | +1 s | 10 |
+| Defence | Thicker wall (tier 14, wave 60) | +20% past full | 60 |
+| Utility | Cash bonus, Cash / wave, Coins / kill, Coins / wave | +0.02 | 99 |
+| Utility | Interest (tier 2, wave 80) | +0.02 | 99 |
+| Utility | Max interest (tier 2, wave 80) | $50 to $15,000 | 15 |
 
 What a level costs, before any discount or Lab speed:
 
@@ -385,7 +429,7 @@ More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and 
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
-All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
+All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables, and so are all the levels of Cash bonus, Cash / wave, Coins / kill, Coins / wave, Interest, Max interest, and the orb, Shockwave, Land mine and Wall research. Level 18 of Wall thorns was cut short in the paste ("182.B"), so its 182.4B is a guess. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 
@@ -416,10 +460,10 @@ Equip cards on the Cards screen. There are 22 slots. The first is free, and the 
 | **Extra defence** | common | Adds to Defence % | +5% | +11% |
 | **Fortress** | common | Multiplies Defence absolute | ×1.30 | ×2.20 |
 | **Free upgrades** | rare | Adds to all three Free upgrade chances | +4% | +10% |
-| **Extra orb** | rare | An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.6 | 5.1 |
+| **Extra orb** | rare | An orb circles the tower the other way round from the Workshop's, at this many turns a minute plus Orb speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.6 | 5.1 |
 | **Plasma cannon** 🔒 | rare | One big shot at each Overlord, just before it comes into range, takes off this share of its full health | 30% | 54% |
 | **Critical coin** | rare | This share of Drifters carry 1 extra coin | 15% | 33% |
-| **Mine stun** | rare | Spark mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long | 1.4 s | 3.8 s |
+| **Mine stun** | rare | Land mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long | 1.4 s | 3.8 s |
 | **Wave skip** | rare | Chance after a wave to skip the next one. You're paid for it, plus 1.1 times what the last one earned, and it can happen again straight away. Overlord waves aren't skipped | 9% | 19% |
 | **Intro sprint** 🔒 | rare | Jumps ahead 10 waves at a time, up to this wave or your best on this tier. Every wave on the way has an Overlord and pays no coins | Wave 20 | Wave 100 |
 | **Recovery package** | rare | Adds to Package chance | +15% | +33% |
@@ -435,7 +479,7 @@ Equip cards on the Cards screen. There are 22 slots. The first is free, and the 
 | **Area of effect** | epic | More damage from Seekers, Spark mines and Mire | 5% | 25% |
 | **Nuke** 🔒 | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint | 25% | 100% |
 
-Death ray joins the draw at wave 250, Recovery package once its Workshop upgrades are unlocked, and Mine stun once you own Spark mines.
+Death ray joins the draw at wave 250, Recovery package once its Workshop upgrades are unlocked, and Mine stun once you unlock Land mines.
 
 The effects, values, 🔒 cards and set rules are from Ciaran's list. The slot prices were looked up at [towerstats.org](https://towerstats.org/guide/cards/) and match his total. **Our own:** what counts as "just before" Overlords come into range for Plasma cannon, and Wave skip never skipping an Overlord.
 
@@ -459,7 +503,8 @@ Perks are picked during a run and last until it ends. **Unlock perks** research 
 | Defence % | +4% | 5 |
 | Bounce shot targets (once it's unlocked) | +2 | 3 |
 | Waves between perks | -20% | 3 |
-| One more orb (works without the Extra orb card) | +1 | 2 |
+| One more orb (joins the Workshop's, even if there are none) | +1 | 2 |
+| Land mine damage (once it's unlocked) | ×3.50 | 5 |
 | Borrow a weapon: a partly upgraded ultimate weapon you don't own | | 1 |
 | Top game speed | +1.00 | 1 |
 
@@ -501,7 +546,7 @@ Changes to enemies apply to the ones that arrive after you take the perk.
 
 The rules and numbers are Ciaran's. Research prices and times, and what a borrowed weapon has, were looked up at [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Perks) and [towerstats.org](https://towerstats.org/guide/perks/). **Estimated:** how much closer Spitters come (half the distance), the price of the 9th ban, and the times for two levels of Waves required that looked like misprints.
 
-**Left out:** the Land mine damage perk, because this game has no land mines. That leaves 74 of the 79.
+All 79 are here.
 
 ## Modules
 
@@ -551,7 +596,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 - The chances for elites and packages, and how much less often an epic comes once you have it at 5 stars (half).
 - Rapid fire sub-effects add to the Workshop's chance and duration, and work before those are unlocked. The reach and timing of moonlets, small orbs, Watchful eye and Second breath are ours too.
 
-**Left out:** the Vault, guilds, events, mail, the Guardian and featured banners; sub-effects for shockwave, land mines, the wall and max recovery; and 11 unique effects that need things this game doesn't have.
+**Left out:** the Vault, guilds, events, mail, the Guardian and featured banners; the sub-effect for max recovery; and 11 unique effects. Most need things this game doesn't have. Two could be added now: one that turns some Land mines into Spark mines, and one that strengthens the Wall.
 
 ## Controls
 

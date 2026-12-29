@@ -217,7 +217,7 @@ const TOWER_KNOCKBACK := 45.0 # pixels for each 1 of Knockback force, divided by
 # says it rises later. How fast is our guess: this share of itself for each wave.
 const TOWER_MASS_FROM := 525
 const TOWER_MASS_GROWTH := 0.001
-const TOWER_INTEREST_LIMIT := 40.0 # most cash one wave's interest can pay, times the wave number
+const TOWER_INTEREST_MOST := [50, 100, 200, 300, 500, 700, 1000, 1500, 2000, 2500, 3500, 5000, 7500, 10000, 12500, 15000] # most cash one wave's interest can pay, for each level of Max interest in the Lab
 const TOWER_SPEEDS := [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0] # game speeds, changed with - and +
 const TOWER_AUTOSAVE := 10.0 # seconds between saves of a run in progress
 const TOWER_BEST_KEY := "tower_best_wave" # tier 1 only; these are all kept in settings.cfg
@@ -300,7 +300,7 @@ const TOWER_MILESTONES := [
 # have or already gives you, which pays gems instead. Higher tiers use tier
 # 18's, with TOWER_MILESTONE_COINS times the coins for each tier.
 const TOWER_TIER_MILESTONES := {
-	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 -/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
+	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 @interest/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
 	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k -/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
@@ -612,7 +612,7 @@ const TOWER_MODULE_EFFECTS := {
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
 const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "perks": "Perks", "modules": "Module"}
 # "step" multiplies the upgrade by 1 + step x level, unless "how" is add (step
-# x level is added) or steps (only what its Workshop levels add is multiplied).
+# x level is added).
 const TOWER_LABS := {
 	"start_cash": {"group": "main", "name": "Starting cash", "step": 5.0, "max": 99, "format": "cash", "curve": "main", "first": [30, 15], "tip": "Every run starts with more cash."},
 	"lab_discount": {"group": "main", "name": "Lab coin discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "tip": "All research costs fewer coins."},
@@ -628,7 +628,7 @@ const TOWER_LABS := {
 	"damage_metre": {"group": "attack", "name": "Damage / metre", "step": 0.02, "max": 99, "format": "times", "curve": "damage_metre", "first": [40, 20], "needs_wave": 30, "needs_tier": 3, "tip": "Far-off enemies take even more extra damage."},
 	"crit_factor": {"group": "attack", "name": "Critical factor", "step": 0.03, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Critical shots hit harder."},
 	"super_chance": {"group": "attack", "name": "Super critical chance", "step": 0.001, "max": 50, "format": "percent", "how": "add", "curve": "super_chance", "first": [200000, 99960], "needs_wave": 200, "needs_tier": 5, "tip": "Added to Super critical chance."},
-	"super_factor": {"group": "attack", "name": "Super critical factor", "step": 0.02, "max": 40, "format": "times", "how": "steps", "curve": "super_factor", "first": [200000, 99960], "needs_wave": 200, "needs_tier": 5, "tip": "Every level of Super critical factor adds more."},
+	"super_factor": {"group": "attack", "name": "Super critical factor", "step": 0.02, "max": 40, "format": "times", "curve": "super_factor", "first": [200000, 99960], "needs_wave": 200, "needs_tier": 5, "tip": "Super critical shots hit harder."},
 	"rend_max": {"group": "attack", "name": "Rend armour limit", "step": 0.25, "max": 30, "format": "rend", "curve": "rend_max", "first": [200000000000, 299940], "needs_wave": 10, "needs_tier": 13, "tip": "The most that weakened armour can raise the damage of bolts to."},
 	"health": {"group": "defence", "name": "Health", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower can take more damage."},
 	"regen": {"group": "defence", "name": "Health regen", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower repairs itself faster."},
@@ -648,10 +648,12 @@ const TOWER_LABS := {
 	"wall_over": {"group": "defence", "name": "Thicker wall", "step": 0.2, "max": 60, "format": "percent", "curve": "wall_over", "first": [300000000000, 199980], "needs_wave": 60, "needs_tier": 14, "tip": "Wall regen can build the Wall up past its full health, by this much of it. It does nothing without Wall regen."},
 	"defence": {"group": "defence", "name": "Defence %", "step": 0.002, "max": 50, "format": "percent", "how": "add", "curve": "defence", "first": [5000, 3540], "needs_wave": 30, "needs_tier": 5, "tip": "Added to Defence %. The most that everything together can reach is 98%."},
 	"defence_flat": {"group": "defence", "name": "Defence absolute", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More is taken off every hit."},
-	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "how": "steps", "curve": "cash", "first": [40, 20], "tip": "Every level of Cash bonus adds more."},
+	"cash_bonus": {"group": "utility", "name": "Cash bonus", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "Multiplies Cash bonus."},
 	"wave_cash": {"group": "utility", "name": "Cash / wave", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "More cash for each wave you survive."},
-	"coin_bonus": {"group": "utility", "name": "Coin bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "You earn more coins."},
-	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More coins for each wave you survive."},
+	"coin_bonus": {"group": "utility", "name": "Coins / kill", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "Multiplies Coins / kill."},
+	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "More coins for each wave you survive."},
+	"interest": {"group": "utility", "name": "Interest", "step": 0.02, "max": 99, "format": "times", "curve": "interest", "first": [50, 25], "needs_wave": 80, "needs_tier": 2, "tip": "Multiplies Interest / wave."},
+	"max_interest": {"group": "utility", "name": "Max interest", "step": 1.0, "max": 15, "format": "most_interest", "curve": "max_interest", "first": [250, 2460], "needs_wave": 80, "needs_tier": 2, "tip": "The most that one wave's Interest can pay."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -833,6 +835,28 @@ const TOWER_LAB_TABLES := {
 			19385, 20205, 21044, 21903, 22782, 23681, 24601, 25542, 26503, 27485, 28488, 29512, 30557, 31624,
 			32712, 33821, 34953, 36106, 37281, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
 			50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70618]},
+	"interest": {
+		"coins": [
+			93, 221, 532, 1130, 2110, 3590, 5680, 8480, 12130, 16720, 22370, 29210, 37350, 46920,
+			58020, 70790, 85350, 101820, 120320, 140980, 163920, 189270, 217160, 247710, 281060, 317320, 356630, 399120,
+			444910, 494150, 546940, 603440, 663770, 728060, 796440, 869050, 946020, 1030000, 1110000, 1200000, 1300000, 1400000,
+			1510000, 1620000, 1730000, 1860000, 1990000, 2120000, 2260000, 2400000, 2560000, 2720000, 2880000, 3050000, 3230000, 3420000,
+			3610000, 3810000, 4020000, 4230000, 4450000, 4680000, 4920000, 5170000, 5420000, 5680000, 5960000, 6240000, 6520000, 6820000,
+			7130000, 7440000, 7770000, 8100000, 8450000, 8800000, 9170000, 9540000, 9920000, 10320000, 10720000, 11140000, 11570000, 12000000,
+			12450000, 12910000, 13380000, 13870000, 14360000, 14870000, 15380000, 15910000, 16460000, 17010000, 17580000, 18160000, 18750000, 19360000],
+		"minutes": [
+			9, 24, 45, 76, 118, 173, 242, 327, 428, 548, 687, 846, 1027, 1231,
+			1458, 1710, 1987, 2291, 2623, 2983, 3372, 3791, 4241, 4724, 5239, 5787, 6369, 6987,
+			7641, 8331, 9058, 9824, 10628, 11472, 12356, 13282, 14249, 15258, 16310, 17406, 18546, 19732,
+			20963, 22240, 23565, 24937, 26357, 27827, 29345, 30914, 32534, 34205, 35928, 37704, 39532, 41415,
+			43352, 45343, 47390, 49494, 51653, 53870, 56145, 58478, 60870, 63321, 65832, 68404, 71037, 73731,
+			76487, 79306, 82189, 85135, 88145, 91219, 94359, 97565, 100837, 104176, 107582, 111056, 114598, 118209,
+			121890, 125640, 129460, 133351, 137313, 141347, 145453, 149632, 153884, 158210, 162610, 167084, 171634, 176259]},
+	"max_interest": {
+		"coins": [
+			910, 2130, 4860, 10330, 20020, 35600, 58900, 91940, 136870, 195990, 271720, 366610, 483330, 624680],
+		"minutes": [
+			69, 128, 273, 582, 1151, 2090, 3523, 5590, 8439, 12234, 17148, 23365, 31079, 40495]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1280,12 +1304,12 @@ const TOWER_UPGRADES := {
 	"wall_rebuild": {"tab": "defence", "name": "Wall rebuild", "base": 1200.0, "step": -2.0, "unlock": "wall", "max": 300, "cost": 200.0, "growth": 1.05, "format": "seconds", "tip": "How long a broken Wall takes to come back. Then it pushes everything inside out. Never less than 150 seconds."},
 	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "unlock": "cash", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop and Cash / wave, but not Interest."},
 	"wave_cash": {"tab": "utility", "name": "Cash / wave", "unlock": "cash", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave, times Cash bonus. It counts towards that wave's Interest."},
-	"coin_bonus": {"tab": "utility", "name": "Coin bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 30.0, "growth": 1.15, "format": "times", "tip": "Multiplies the coins you earn. Coins are kept after the run."},
-	"wave_coins": {"tab": "utility", "name": "Coins / wave", "base": 1.0, "step": 1.0, "max": 149, "cost": 40.0, "growth": 1.2, "format": "number", "tip": "Coins paid each time you survive a wave."},
-	"free_attack": {"tab": "utility", "name": "Free attack upgrade", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Attack upgrade for nothing."},
-	"free_defence": {"tab": "utility", "name": "Free defence upgrade", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Defence upgrade for nothing."},
-	"free_utility": {"tab": "utility", "name": "Free utility upgrade", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Utility upgrade for nothing."},
-	"interest": {"tab": "utility", "name": "Interest / wave", "base": 0.0, "step": 0.0006, "max": 99, "cost": 53.0, "rise": 0.02719, "format": "percent", "tip": "Extra cash after each wave, as a share of the cash you've saved up. There's a limit that rises each wave."},
+	"coin_bonus": {"tab": "utility", "name": "Coins / kill", "unlock": "coins", "base": 1.0, "step": 0.01, "max": 149, "cost": 30.0, "growth": 1.15, "format": "times", "tip": "Multiplies the coins you earn from destroying enemies. Coins are kept after the run."},
+	"wave_coins": {"tab": "utility", "name": "Coins / wave", "unlock": "coins", "base": 1.0, "step": 1.0, "max": 149, "cost": 40.0, "growth": 1.2, "format": "number", "tip": "Coins paid each time you survive a wave. The Total coin bonus multiplies them."},
+	"free_attack": {"tab": "utility", "name": "Free attack upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Attack upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
+	"free_defence": {"tab": "utility", "name": "Free defence upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Defence upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
+	"free_utility": {"tab": "utility", "name": "Free utility upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Utility upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
+	"interest": {"tab": "utility", "name": "Interest / wave", "unlock": "interest", "base": 0.0, "step": 0.0006, "max": 99, "cost": 53.0, "rise": 0.02719, "format": "percent", "tip": "Extra cash after each wave, as a share of what you've saved up. One wave pays $50 at most, until you research Max interest. The $ at the top turns bright green when you've reached the most."},
 	"package_chance": {"tab": "utility", "name": "Package chance", "base": 0.06, "step": 0.004, "unlock": "recovery", "max": 60, "cost": 15.0, "growth": 1.058, "format": "percent", "tip": "Chance after each wave of a recovery package, which repairs the tower."},
 	"recovery": {"tab": "utility", "name": "Package repair", "base": 0.14, "step": 0.004, "unlock": "recovery", "max": 300, "cost": 15.0, "growth": 1.058, "format": "percent", "tip": "Share of full health that a recovery package repairs."},
 }
@@ -1515,10 +1539,23 @@ const TOWER_PRICES := {
 	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310],
 		[51, 24030], [60, 34770], [61, 35470], [70, 49380], [71, 52180], [80, 70300], [81, 72400], [90, 91980], [91, 93450], [100, 117010], [101, 129300], [110, 157130], [111, 160700], [120, 191730], [121, 196000],
 		[130, 257880], [131, 263000], [140, 305530], [141, 310300], [149, 352360]]},
-	"coin_bonus": {"points": [[1, 50], [2, 84], [3, 126], [4, 183], [5, 252], [6, 336], [7, 437], [8, 553], [9, 687], [10, 838], [20, 3580], [25, 5857], [30, 8841], [40, 17020], [50, 28410], [60, 44560], [70, 63660], [80, 91100], [90, 119750],
-		[100, 152970], [110, 206190], [120, 252450], [130, 340640], [140, 404780], [149, 467980]]},
-	"free_attack": {"points": [[1, 75], [2, 118], [3, 171], [4, 236], [5, 314], [6, 407], [7, 515], [8, 639], [9, 781], [10, 941], [13, 1528], [20, 3606], [30, 8572], [34, 11295], [40, 16100], [50, 26460], [60, 41100], [70, 58100], [80, 82360], [90, 107900], [99, 134300]]},
-	"interest": {"points": [[1, 125], [2, 179], [3, 245], [4, 328], [5, 431], [6, 556], [7, 705], [8, 881], [9, 1080], [10, 1320], [20, 5530], [30, 13870], [40, 27100], [50, 45850], [60, 72780], [70, 105040], [80, 151680], [90, 200990], [99, 252470]]},
+	"coin_bonus": {"points": [[1, 50], [2, 84], [3, 126], [4, 183], [5, 252], [6, 336], [7, 437], [8, 553], [9, 687], [10, 838], [11, 1014], [20, 3580], [25, 5857], [30, 8841], [40, 17020], [50, 28410],
+		[51, 30620], [60, 44560], [61, 46370], [70, 63660], [71, 65680], [80, 91100], [81, 94730], [90, 119750], [91, 121700], [100, 152970], [101, 168400], [110, 206190], [111, 212100], [120, 252450], [121, 257900],
+		[130, 340640], [131, 346000], [140, 404780], [141, 412600], [149, 467980]]},
+	"free_attack": {"points": [[1, 75], [2, 118], [3, 171], [4, 236], [5, 314], [6, 407], [7, 515], [8, 639], [9, 781], [10, 941], [11, 1117], [12, 1317], [13, 1532], [14, 1767], [15, 2027],
+		[16, 2302], [17, 2602], [18, 2922], [19, 3267], [20, 3632], [21, 4022], [22, 4432], [23, 4867], [24, 5327], [25, 5812], [26, 6322], [27, 6852], [28, 7412], [29, 7997], [30, 8602],
+		[31, 9237], [32, 9902], [33, 10587], [34, 11302], [35, 12042], [36, 12812], [37, 13607], [38, 14427], [39, 15277], [40, 16157], [41, 17067], [42, 17997], [43, 18962], [44, 19957], [45, 20977],
+		[46, 22027], [47, 23112], [48, 24222], [49, 25357], [50, 26527], [51, 28562], [52, 29827], [53, 31127], [54, 32457], [55, 33817], [56, 35212], [57, 36637], [58, 38097], [59, 39587], [60, 41112],
+		[61, 42667], [62, 44252], [63, 45877], [64, 47532], [65, 49222], [66, 50942], [67, 52697], [68, 54487], [69, 56312], [70, 58167], [71, 60062], [72, 61987], [73, 63947], [74, 65942], [75, 67972],
+		[76, 73542], [77, 75747], [78, 77992], [79, 80272], [80, 82587], [81, 84942], [82, 87332], [83, 89762], [84, 92232], [85, 94737], [86, 97282], [87, 99862], [88, 102482], [89, 105142], [90, 107837],
+		[91, 110572], [92, 113352], [93, 116162], [94, 119017], [95, 121912], [96, 124842], [97, 127812], [98, 130822], [99, 133872]]},
+	"interest": {"points": [[1, 125], [2, 179], [3, 245], [4, 328], [5, 431], [6, 556], [7, 705], [8, 881], [9, 1080], [10, 1320], [11, 1580], [12, 1880], [13, 2200], [14, 2570], [15, 2970],
+		[16, 3400], [17, 3870], [18, 4390], [19, 4940], [20, 5530], [21, 6160], [22, 6840], [23, 7560], [24, 8320], [25, 9130], [26, 9980], [27, 10880], [28, 11830], [29, 12820], [30, 13870],
+		[31, 14960], [32, 16100], [33, 17290], [34, 18530], [35, 19830], [36, 21180], [37, 22580], [38, 24030], [39, 25540], [40, 27100], [41, 28720], [42, 30390], [43, 32120], [44, 33910], [45, 35750],
+		[46, 37650], [47, 39610], [48, 41630], [49, 43710], [50, 45850], [51, 49490], [52, 51820], [53, 54210], [54, 56670], [55, 59190], [56, 61780], [57, 64430], [58, 67140], [59, 69930], [60, 72780],
+		[61, 75690], [62, 78680], [63, 81730], [64, 84850], [65, 88040], [66, 91300], [67, 94630], [68, 98030], [69, 101500], [70, 105040], [71, 108650], [72, 112340], [73, 116100], [74, 119920], [75, 123830],
+		[76, 134190], [77, 138450], [78, 142780], [79, 147190], [80, 151680], [81, 156250], [82, 160890], [83, 165620], [84, 170430], [85, 175320], [86, 180290], [87, 185340], [88, 190470], [89, 195690], [90, 200990],
+		[91, 206370], [92, 211840], [93, 217390], [94, 223020], [95, 228740], [96, 234540], [97, 240430], [98, 246410], [99, 252470]]},
 	"package_chance": {"points": [[1, 1000], [2, 1060], [3, 1160], [4, 1450], [5, 2090], [6, 3330], [7, 5470], [8, 8830], [9, 13830], [10, 20900], [20, 334630], [30, 1.66e6], [40, 5.12e6], [50, 1.218e7], [60, 2.54e7], [70, 4.605e7], [80, 8.087e7], [90, 1.272e8],
 		[100, 1.95e8], [127, 5.6e8], [178, 2.6e9], [227, 7.3e9], [276, 1.57e10], [300, 2.1e10]]},
 }
@@ -1544,6 +1581,9 @@ const TOWER_UNLOCKS := {
 	"defy": {"tab": "defence", "name": "Defy death", "coins": 1500000},
 	"wall": {"tab": "defence", "name": "Wall upgrades", "coins": 500000000},
 	"cash": {"tab": "utility", "name": "Cash upgrades", "coins": 40},
+	"coins": {"tab": "utility", "name": "Coin upgrades", "coins": 100},
+	"free": {"tab": "utility", "name": "Free upgrades", "coins": 800},
+	"interest": {"tab": "utility", "name": "Interest", "coins": 5000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},
 }
 # Ultimate weapons: bought and upgraded with stones in the Workshop. They work
@@ -1868,6 +1908,8 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "+%.1f s" % amount
 		"sooner":
 			return "%d s" % roundi(amount)
+		"most_interest":
+			return "$" + format_number(TOWER_INTEREST_MOST[level])
 		"rend":
 			return "%d%%" % roundi((TOWER_REND_MOST + amount) * 100.0)
 	return "×%.2f" % (1.0 + amount)

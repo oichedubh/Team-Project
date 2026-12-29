@@ -78,7 +78,7 @@ func save() -> void:
 		GameSettings.TOWER_COINS_KEY: coins,
 		GameSettings.TOWER_GEMS_KEY: gems,
 		GameSettings.TOWER_STONES_KEY: stones,
-		GameSettings.TOWER_UNLOCKS_KEY: {"open": unlocks, "version": 3},
+		GameSettings.TOWER_UNLOCKS_KEY: {"open": unlocks, "version": 4},
 		GameSettings.TOWER_ULTIMATES_KEY: ultimates.merged({"version": 2, "choices": weapon_choices}),
 		GameSettings.TOWER_BEST_KEY: bests[0],
 		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
@@ -113,9 +113,11 @@ func _load() -> void:
 	var from_before := []
 	if bests.max() > 0:
 		if opened is Array:
-			from_before = ["defence", "thorns", "cash"]
+			from_before = ["defence", "thorns", "cash", "coins", "free", "interest"]
 		elif int(opened.get("version", 0)) < 3:
-			from_before = ["cash"]
+			from_before = ["cash", "coins", "free", "interest"]
+		elif int(opened.get("version", 0)) < 4:
+			from_before = ["coins", "free", "interest"]
 	if opened is Dictionary:
 		opened = opened.get("open", [])
 	for group: String in GameSettings.TOWER_UNLOCKS:

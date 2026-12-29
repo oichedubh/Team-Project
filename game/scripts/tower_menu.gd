@@ -254,7 +254,7 @@ func _build() -> void:
 
 	bonus_label = game._label("", 19, Color.WHITE)
 	var bonus_card := _card([_centred("Total Coin Bonus", 23, TowerUI.LILAC), _coin_row(bonus_label)])
-	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from Coin bonus in the Workshop, Coins in the Lab,\nthe Coins card, Store packs, modules and the difficulty tier."
+	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from the Coins card, Store packs, modules and the difficulty tier.\nCoins from enemies are multiplied by Coins / kill as well."
 	column.add_child(bonus_card)
 
 	var picker := HBoxContainer.new()

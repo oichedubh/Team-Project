@@ -36,6 +36,12 @@ const MINE_RADIUS_PRICES := "500 805 1.15K 1.60K 2.20K 3.05K 4.22K 5.80K 7.87K 1
 const MINE_DAMAGE_TABLE := "1 500 500; 10 8.24K 30.91K; 20 65.19K 359.50K; 30 239.71K 1.84M; 40 608.87K 6.08M; 50 1.26M 15.46M; 60 2.33M 33.77M; 70 3.85M 65.00M; 80 6.22M 115.74M; 90 9.10M 193.15M; 100 25.57M 414.26M; 110 93.90M 1.24B; 120 372.95M 4.54B; 130 1.89B 20.62B; 140 9.61B 107.25B; 150 48.00B 543.04B; 160 274.16B 3.05T; 170 1.33T 15.29T; 180 7.75T 80.90T; 190 36.90T 422.85T; 200 217.61T 2.45q"
 const DEFY_PRICES := "1.00K 1.51K 2.08K 2.90K 4.23K 6.43K 9.96K 15.37K 23.30K 34.47K 49.69K 69.86K 95.96K 129.05K 170.28K 220.88K 282.17K 355.53K 442.44K 544.45K 663.20K 800.39K 957.83K 1.14M 1.34M 1.57M 1.83M 2.12M 2.44M 2.79M 3.19M 3.62M 4.10M 4.62M 5.18M 5.80M 6.47M 7.20M 7.99M 8.84M 9.76M 10.74M 11.80M 12.93M 14.14M 15.44M 16.82M 18.29M 19.85M 21.51M 23.97M 25.89M 27.93M 30.08M 32.35M 34.75M 37.28M 39.94M 42.74M 45.69M 48.78M 52.03M 55.44M 59.00M 62.74M 66.65M 70.74M 75.01M 79.47M 84.12M 88.97M 94.03M 99.30M 104.79M 110.50M"
 const CASH_TABLE := "1 30 30; 10 674 2.76K; 20 2.88K 20.16K; 30 7.06K 70.23K; 40 13.47K 174.15K; 50 22.31K 355.40K; 60 34.77K 647.75K; 70 49.38K 1.07M; 80 70.30K 1.68M; 90 91.98K 2.50M; 100 117.01K 3.55M; 110 157.13K 4.98M; 120 191.73K 6.74M; 130 257.88K 9.00M; 140 305.53K 11.84M; 149 352.36K 14.82M"
+const COIN_TABLE := "1 50 50; 10 838 3.52K; 20 3.58K 25.08K; 30 8.84K 87.54K; 40 17.02K 218.37K; 50 28.41K 448.41K; 60 44.56K 822.11K; 70 63.66K 1.37M; 80 91.10K 2.15M; 90 119.75K 3.22M; 100 152.97K 4.59M; 110 206.19K 6.46M; 120 252.45K 8.78M; 130 340.64K 11.76M; 140 404.78K 15.51M; 149 467.98K 19.47M"
+const FREE_PRICES := "75 118 171 236 314 407 515 639 781 941 1.12K 1.32K 1.53K 1.77K 2.03K 2.30K 2.60K 2.92K 3.27K 3.63K 4.02K 4.43K 4.87K 5.33K 5.81K 6.32K 6.85K 7.41K 8.00K 8.60K 9.24K 9.90K 10.59K 11.30K 12.04K 12.81K 13.61K 14.43K 15.28K 16.16K 17.07K 18.00K 18.96K 19.96K 20.98K 22.03K 23.11K 24.22K 25.36K 26.53K 28.56K 29.83K 31.13K 32.46K 33.82K 35.21K 36.64K 38.10K 39.59K 41.11K 42.67K 44.25K 45.88K 47.53K 49.22K 50.94K 52.70K 54.49K 56.31K 58.17K 60.06K 61.99K 63.95K 65.94K 67.97K 73.54K 75.75K 77.99K 80.27K 82.59K 84.94K 87.33K 89.76K 92.23K 94.74K 97.28K 99.86K 102.48K 105.14K 107.84K 110.57K 113.35K 116.16K 119.02K 121.91K 124.84K 127.81K 130.82K 133.87K"
+const FREE_UTILITY_PRICES := "100 143 196 261 339 432 540 664 806 966 1.14K 1.34K 1.56K 1.79K 2.05K 2.33K 2.63K 2.95K 3.29K 3.66K 4.05K 4.46K 4.89K 5.35K 5.84K 6.35K 6.88K 7.44K 8.02K 8.63K 9.26K 9.93K 10.61K 11.33K 12.07K 12.84K 13.63K 14.45K 15.30K 16.18K 17.09K 18.02K 18.99K 19.98K 21.00K 22.05K 23.14K 24.25K 25.38K 26.55K 28.59K 29.85K 31.15K 32.48K 33.84K 35.24K 36.66K 38.12K 39.61K 41.14K 42.69K 44.28K 45.90K 47.56K 49.25K 50.97K 52.72K 54.51K 56.34K 58.19K 60.09K 62.01K 63.97K 65.97K 68.00K 73.57K 75.77K 78.02K 80.30K 82.61K 84.97K 87.36K 89.79K 92.26K 94.76K 97.31K 99.89K 102.51K 105.17K 107.86K 110.60K 113.38K 116.19K 119.04K 121.94K 124.87K 127.84K 130.85K 133.90K"
+const INTEREST_PRICES := "125 179 245 328 431 556 705 881 1.08K 1.32K 1.58K 1.88K 2.20K 2.57K 2.97K 3.40K 3.87K 4.39K 4.94K 5.53K 6.16K 6.84K 7.56K 8.32K 9.13K 9.98K 10.88K 11.83K 12.82K 13.87K 14.96K 16.10K 17.29K 18.53K 19.83K 21.18K 22.58K 24.03K 25.54K 27.10K 28.72K 30.39K 32.12K 33.91K 35.75K 37.65K 39.61K 41.63K 43.71K 45.85K 49.49K 51.82K 54.21K 56.67K 59.19K 61.78K 64.43K 67.14K 69.93K 72.78K 75.69K 78.68K 81.73K 84.85K 88.04K 91.30K 94.63K 98.03K 101.50K 105.04K 108.65K 112.34K 116.10K 119.92K 123.83K 134.19K 138.45K 142.78K 147.19K 151.68K 156.25K 160.89K 165.62K 170.43K 175.32K 180.29K 185.34K 190.47K 195.69K 200.99K 206.37K 211.84K 217.39K 223.02K 228.74K 234.54K 240.43K 246.41K 252.47K"
+const INTEREST_RESEARCH := "0 0 0 50; 0 0 9 93; 0 0 24 221; 0 0 45 532; 0 1 16 1130; 0 1 58 2110; 0 2 53 3590; 0 4 2 5680; 0 5 27 8480; 0 7 8 12130; 0 9 8 16720; 0 11 27 22370; 0 14 6 29210; 0 17 7 37350; 0 20 31 46920; 1 0 18 58020; 1 4 30 70790; 1 9 7 85350; 1 14 11 101820; 1 19 43 120320; 2 1 43 140980; 2 8 12 163920; 2 15 11 189270; 2 22 41 217160; 3 6 44 247710; 3 15 19 281060; 4 0 27 317320; 4 10 9 356630; 4 20 27 399120; 5 7 21 444910; 5 18 51 494150; 6 6 58 546940; 6 19 44 603440; 7 9 8 663770; 7 23 12 728060; 8 13 56 796440; 9 5 22 869050; 9 21 29 946020; 10 14 18 1030000; 11 7 50 1110000; 12 2 6 1200000; 12 21 6 1300000; 13 16 52 1400000; 14 13 23 1510000; 15 10 40 1620000; 16 8 45 1730000; 17 7 37 1860000; 18 7 17 1990000; 19 7 47 2120000; 20 9 5 2260000; 21 11 14 2400000; 22 14 14 2560000; 23 18 5 2720000; 24 22 48 2880000; 26 4 24 3050000; 27 10 52 3230000; 28 18 15 3420000; 30 2 32 3610000; 31 11 43 3810000; 32 21 50 4020000; 34 8 54 4230000; 35 20 53 4450000; 37 9 50 4680000; 38 23 45 4920000; 40 14 38 5170000; 42 6 30 5420000; 43 23 21 5680000; 45 17 12 5960000; 47 12 4 6240000; 49 7 57 6520000; 51 4 51 6820000; 53 2 47 7130000; 55 1 46 7440000; 57 1 49 7770000; 59 2 55 8100000; 61 5 5 8450000; 63 8 19 8800000; 65 12 39 9170000; 67 18 5 9540000; 70 0 37 9920000; 72 8 16 10320000; 74 17 2 10720000; 77 2 56 11140000; 79 13 58 11570000; 82 2 9 12000000; 84 15 30 12450000; 87 6 0 12910000; 89 21 40 13380000; 92 14 31 13870000; 95 8 33 14360000; 98 3 47 14870000; 101 0 13 15380000; 103 21 52 15910000; 106 20 44 16460000; 109 20 50 17010000; 112 22 10 17580000; 116 0 44 18160000; 119 4 34 18750000; 122 9 39 19360000"
+const MAX_INTEREST_RESEARCH := "0 0 41 250; 0 1 9 910; 0 2 8 2130; 0 4 33 4860; 0 9 42 10330; 0 19 11 20020; 1 10 50 35600; 2 10 43 58900; 3 21 10 91940; 5 20 39 136870; 8 11 54 195990; 11 21 48 271720; 16 5 25 366610; 21 13 59 483330; 28 2 55 624680"
 const CASH_RESEARCH := [40, 81, 188, 408, 782, 1350, 2130, 3180, 4520, 6180, 8180, 10570, 13360, 16590, 20280, 24450, 29140, 34370, 40170, 46550, 53540, 61170, 69470, 78440, 88130, 98540, 109710, 121660, 134400, 147960, 162360, 177630, 193790, 210840, 228830, 247770, 267670, 288570, 310480, 333410, 357400, 382460, 408610, 435880, 464270, 493820, 524540, 556440, 589560, 623890, 659500, 696350, 734500, 773950, 814720, 856840, 900310, 945160, 991420, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000, 1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000, 2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000]
 const WALL_HEALTH_TABLE := "1 8.00M 8.00M; 100 31.91M 1.90B; 200 111.04M 8.54B; 300 398.70M 39.03B; 400 665.11M 91.49B; 500 2.09B 260.95B; 600 3.14B 520.54B; 700 9.02B 1.28T; 800 12.52B 2.35T; 900 33.73B 5.28T; 1000 44.29B 9.17T; 1100 113.82B 19.27T; 1200 143.51B 32.11T; 1300 356.03B 64.22T; 1400 435.37B 103.74T; 1500 1.58T 247.75T; 1600 1.88T 420.62T; 1700 6.68T 1.04q; 1800 23.48T 3.21q"
 const WALL_REBUILD_TABLE := "1 16.00M 16.00M; 10 23.21M 196.03M; 20 31.37M 472.81M; 30 39.98M 833.36M; 40 49.45M 1.28B; 50 60.28M 1.84B; 60 150.51M 3.22B; 70 182.21M 4.89B; 80 231.80M 6.98B; 90 281.18M 9.56B; 100 341.30M 12.69B; 110 894.47M 20.90B; 120 1.08B 30.86B; 130 1.47B 43.66B; 140 1.77B 59.93B; 150 2.12B 79.47B; 160 8.79B 160.81B; 170 10.44B 257.63B; 180 14.93B 384.84B; 190 17.56B 548.32B; 200 20.54B 739.97B; 210 71.71B 1.41T; 220 83.06B 2.19T; 230 95.76B 3.09T; 240 109.90B 4.12T; 250 125.59B 5.31T; 260 571.70B 10.71T; 270 648.06B 16.84T; 280 731.87B 23.77T; 290 823.55B 31.59T; 300 923.56B 40.37T"
@@ -338,7 +344,8 @@ func _upgrade_checks() -> void:
 		knock_right = knock_right and GameSettings.tower_number(GameSettings.tower_coin_cost("knockback_force", i)) == force_prices[i] and is_equal_approx(GameSettings.tower_value("knockback_force", i + 1), 0.4 + 0.142 * (i + 1))
 	check(knock_right and GameSettings.tower_value_text("knockback_force", 30) == "4.66" and GameSettings.tower_value_text("knockback_force", 40) == "6.08", "every price in both Knockback tables matches, up to a force of 6.08")
 	for entry: Array in [["orb_speed", ORB_SPEED_PRICES, 38, 0.4, 0.15, 342980.0], ["orbs", "3.00K 20.00K 120.00K 350.00K", 4, 0.0, 1.0, 493000.0], ["shock_size", SHOCK_PRICES, 35, 0.6, 0.05, 600130.0], ["shock_time", SHOCK_PRICES, 40, 20.0, -0.15, 973740.0],
-			["mine_chance", MINE_CHANCE_PRICES, 50, 0.0, 0.006, 15.46e6], ["mine_radius", MINE_RADIUS_PRICES, 50, 0.5, 0.02, 77.52e9], ["defy", DEFY_PRICES, 75, 0.0, 0.004, 1.72e9]]:
+			["mine_chance", MINE_CHANCE_PRICES, 50, 0.0, 0.006, 15.46e6], ["mine_radius", MINE_RADIUS_PRICES, 50, 0.5, 0.02, 77.52e9], ["defy", DEFY_PRICES, 75, 0.0, 0.004, 1.72e9],
+			["free_attack", FREE_PRICES, 99, 0.0, 0.005, 4.047e6], ["free_defence", FREE_PRICES, 99, 0.0, 0.005, 4.047e6], ["free_utility", FREE_UTILITY_PRICES, 99, 0.0, 0.005, 4.049e6], ["interest", INTEREST_PRICES, 99, 0.0, 0.0006, 7.36e6]]:
 		var listed: PackedStringArray = entry[1].split(" ")
 		var matching: bool = GameSettings.TOWER_UPGRADES[entry[0]]["max"] == entry[2] and listed.size() >= entry[2]
 		var spent := 0.0
@@ -357,7 +364,7 @@ func _upgrade_checks() -> void:
 		var big := {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "q": 1e15}
 		mine_rows += int(GameSettings.tower_number(GameSettings.tower_coin_cost("mine_damage", mine_level - 1)) == cells[1] and absf(mine_total / (cells[2].to_float() * big.get(cells[2].right(1), 1.0)) - 1.0) < 0.005)
 	for entry: Array in [["wall_health", WALL_HEALTH_TABLE, 1800, 2.0], ["wall_rebuild", WALL_REBUILD_TABLE, 300, 600.0],
-			["cash_bonus", CASH_TABLE, 149, 2.49], ["wave_cash", CASH_TABLE, 149, 596.0]]:
+			["cash_bonus", CASH_TABLE, 149, 2.49], ["wave_cash", CASH_TABLE, 149, 596.0], ["coin_bonus", COIN_TABLE, 149, 2.49], ["wave_coins", COIN_TABLE, 149, 150.0]]:
 		var fits := 0
 		var outlay := 0.0
 		var reached := 0
@@ -1324,17 +1331,103 @@ func _orb_checks() -> void:
 	rules = quiet_rules()
 	rules.workshop = {"cash_bonus": 149, "wave_cash": 149}
 	rules.cash = 100.0
-	rules._pay_wave(1000)
+	rules._pay_wave()
 	check(is_equal_approx(rules.cash, 100.0 + 596.0 * 2.49), "Cash / wave is multiplied by Cash bonus")
 	rules.gear["plus"] = {"interest": 0.1}
+	rules.labs = {"max_interest": 15}
 	rules.cash = 100.0
-	rules._pay_wave(1000)
+	rules._pay_wave()
 	check(is_equal_approx(rules.cash, (100.0 + 596.0 * 2.49) * 1.1), "and paid before Interest, which Cash bonus doesn't change")
 	rules.labs = {"cash_bonus": 99, "wave_cash": 99}
-	check(is_equal_approx(rules.value("cash_bonus"), 1.0 + 1.49 * 2.98) and is_equal_approx(rules.value("wave_cash"), 596.0 * 2.98), "research makes each level add more, up to ×5.44 and $1,776")
+	check(is_equal_approx(rules.value("cash_bonus"), 2.49 * 2.98) and is_equal_approx(rules.value("wave_cash"), 596.0 * 2.98), "research multiplies the whole value, up to ×7.42 and $1,776")
 	var saver := TowerProgress.new()
 	saver.coins = 40
 	check(not saver.is_open("cash_bonus") and saver.next_unlock("utility") == "cash" and saver.buy_unlock("utility") and saver.is_open("wave_cash") and saver.coins == 0, "40 coins open both")
+
+	# Coins / kill and Coins / wave.
+	saver.coins = 100
+	check(not saver.is_open("coin_bonus") and saver.next_unlock("utility") == "coins" and saver.buy_unlock("utility") and saver.is_open("wave_coins") and saver.coins == 0, "then 100 coins open Coins / kill and Coins / wave")
+	rules = quiet_rules()
+	rules.tier = 2
+	rules.workshop = {"coin_bonus": 149, "wave_coins": 149}
+	rules.labs = {"coin_bonus": 99, "wave_coins": 99}
+	check(is_equal_approx(rules.value("coin_bonus"), 2.49 * 2.98) and is_equal_approx(rules.value("wave_coins"), 447.0), "their research takes them to ×7.42 and 447")
+	rules.gear["special"] = {"kill_coins": 0.6}
+	rules.cards = {"treasure_map": 7}
+	rules.perks.state["taken"] = {"coins": 5}
+	rules.perks.refresh(rules)
+	check(is_equal_approx(rules.value("coin_bonus"), (2.49 * 2.98 + 0.6) * 1.45 * 1.75), "Coins / kill is (Workshop x Lab + module) x card x perks")
+	rules.coins_earned = 0.0
+	rules._destroy(rules.spawn("brute"), none)
+	check(is_equal_approx(rules.coins_earned, GameSettings.TOWER_ENEMIES["brute"]["coins"] * 1.8 * (2.49 * 2.98 + 0.6) * 1.45 * 1.75), "and the tier multiplies it, with nothing counted twice")
+	rules.coins_earned = 0.0
+	rules._pay_wave()
+	check(is_equal_approx(rules.coins_earned, 447.0 * 1.8 * 1.45 * 1.75), "Coins / wave gets the card, the perk and the tier, but not Coins / kill")
+
+	# Interest / wave.
+	rules = quiet_rules()
+	rules.workshop = {"interest": 99}
+	rules.labs = {"interest": 99}
+	check(is_equal_approx(rules.value("interest"), 0.0594 * 2.98), "research takes Interest / wave to 17.7%")
+	rules.cash = 100.0
+	var before_full := rules.is_interest_full()
+	rules.cash = 10000.0
+	check(not before_full and rules.is_interest_full(), "the $ knows when interest has reached the most")
+	rules._pay_wave()
+	check(is_equal_approx(rules.cash, 10050.0), "one wave pays $50 at most to begin with")
+	rules.labs["max_interest"] = 3
+	rules.cash = 10000.0
+	rules._pay_wave()
+	check(is_equal_approx(rules.cash, 10300.0), "and $300 with 3 levels of Max interest")
+
+	# Free upgrades.
+	saver.coins = 800
+	check(not saver.is_open("free_attack") and saver.next_unlock("utility") == "free" and saver.buy_unlock("utility") and saver.is_open("free_defence") and saver.is_open("free_utility") and saver.coins == 0, "800 coins open all three Free upgrades")
+	saver.coins = 5000
+	check(not saver.is_open("interest") and saver.next_unlock("utility") == "interest" and saver.buy_unlock("utility") and saver.is_open("interest") and saver.next_unlock("utility") == "recovery", "then 5,000 coins open Interest, before Recovery packages")
+	rules = quiet_rules()
+	rules.workshop = {"free_attack": 99, "free_defence": 99, "free_utility": 99}
+	rules.cards = {"free_upgrades": 7}
+	rules.labs = {"unlock_perks": 1, "perk_bonus": 25}
+	rules.perks.state["taken"] = {"free": 5}
+	rules.perks.refresh(rules)
+	check(is_equal_approx(rules.value("free_attack"), 0.9075) and is_equal_approx(rules.value("free_utility"), 0.9075), "with the card and perk they reach 90.75%, as Ciaran's text says")
+	rules.cards = {}
+	rules.perks.state["taken"] = {}
+	rules.perks.refresh(rules)
+	rules.workshop = {}
+	rules.gear["plus"] = {"free_attack": 1.1}
+	var doubles := 0
+	for i in 1000:
+		rules.last_free_upgrades.clear()
+		rules.bought = {}
+		for id: String in GameSettings.TOWER_UPGRADES:
+			rules.bought[id] = 0
+		rules._free_upgrades([] as Array[TowerRules.Event])
+		doubles += int(rules.last_free_upgrades.size() == 2)
+		if rules.last_free_upgrades.is_empty() or rules.last_free_upgrades.size() > 2:
+			doubles = -9999
+	check(absi(doubles - 100) < 40, "110%% is one upgrade, and two about 10%% of the time (%d of 1,000)" % doubles)
+	rules.gear["plus"] = {"free_attack": 1.0}
+	rules.last_free_upgrades.clear()
+	for id: String in GameSettings.TOWER_UPGRADES:
+		if GameSettings.TOWER_UPGRADES[id]["tab"] == "attack" and id != "damage":
+			rules.workshop[id] = GameSettings.TOWER_UPGRADES[id]["max"]
+	rules._free_upgrades([] as Array[TowerRules.Event])
+	check(rules.last_free_upgrades == (["damage"] as Array[String]), "it never picks one that's maxed")
+	rules.workshop = {}
+	rules.cards = {"wave_skip": 7}
+	var fair := true
+	var most := 0
+	for i in 300:
+		rules._begin_wave(2)
+		var happened: Array[TowerRules.Event] = []
+		rules._survived_wave(happened)
+		rules._next_wave(happened)
+		var skipped := happened.count(TowerRules.Event.WAVE_SKIPPED)
+		most = maxi(most, skipped)
+		fair = fair and rules.last_free_upgrades.size() == 1 + skipped and rules.free_last_wave == 1 + skipped
+	check(fair and most > 0, "each wave skipped gives another go")
 
 	# The Wall.
 	rules = quiet_rules()
@@ -2005,12 +2098,18 @@ func _lab_checks() -> void:
 			var cells := row.split(" ")
 			done += int(GameSettings.tower_lab_cost(id, done) == int(cells[3]) and floori(GameSettings.tower_lab_time(id, done, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]))
 		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
+	for entry: Array in [["interest", INTEREST_RESEARCH, "×2.98"], ["max_interest", MAX_INTEREST_RESEARCH, "$15,000"]]:
+		var done := 0
+		for row: String in entry[1].split("; "):
+			var cells := row.split(" ")
+			done += int(GameSettings.tower_lab_cost(entry[0], done) == int(cells[3]) and floori(GameSettings.tower_lab_time(entry[0], done, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]))
+		check(done == GameSettings.TOWER_LABS[entry[0]]["max"] and GameSettings.tower_lab_text(entry[0], done) == entry[2], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[entry[0]]["name"], done])
 	var cash_research := 0
 	for row: String in METRE_RESEARCH.split("; "): # the times are the same
 		var cells := row.split(" ")
-		for id in ["cash_bonus", "wave_cash"]:
+		for id in ["cash_bonus", "wave_cash", "coin_bonus", "wave_coins"]:
 			cash_research += int(GameSettings.tower_lab_cost(id, int(cells[0]) - 1) == CASH_RESEARCH[int(cells[0]) - 1] and floori(GameSettings.tower_lab_time(id, int(cells[0]) - 1, 0) / 60.0 + 0.001) == (int(cells[1]) * 24 + int(cells[2])) * 60 + int(cells[3]))
-	check(cash_research == 198, "every row of Ciaran's Cash bonus and Cash / wave research tables matches (%d of 198)" % cash_research)
+	check(cash_research == 396, "every row of Ciaran's four cash and coin research tables matches (%d of 396)" % cash_research)
 	for id: String in WALL_RESEARCH:
 		var done := 0
 		for row: String in WALL_RESEARCH[id].split("; "):
@@ -2154,7 +2253,7 @@ func _far_shot_checks() -> void:
 	# Super criticals: only when a critical lands.
 	rules.workshop = {"super_chance": 100, "super_factor": 120}
 	rules.labs = {"super_chance": 50, "super_factor": 40}
-	check(is_equal_approx(rules.value("super_chance"), 0.25) and is_equal_approx(rules.value("super_factor"), 22.8), "research takes Super criticals to 25%% and ×22.8 (×%.2f)" % rules.value("super_factor"))
+	check(is_equal_approx(rules.value("super_chance"), 0.25) and is_equal_approx(rules.value("super_factor"), 23.76), "research takes Super criticals to 25%% and ×23.76 (×%.2f)" % rules.value("super_factor"))
 	rules.labs = {}
 	var kinds := {}
 	for crit: float in [1.0, -1.0]:

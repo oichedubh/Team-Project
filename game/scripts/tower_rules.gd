@@ -159,11 +159,10 @@ func value_at(id: String, at_level: int) -> float:
 		match GameSettings.TOWER_LABS[id].get("how", ""):
 			"add":
 				amount += lab
-			"steps":
-				var start: float = GameSettings.TOWER_UPGRADES[id]["base"]
-				amount = start + (amount - start) * (1.0 + lab)
 			_:
 				amount *= 1.0 + lab
+	if id == "coin_bonus": # Ciaran's formula: (Workshop x Lab + module) x card x perks
+		amount = (amount + special("kill_coins")) * perks.factor("coins")
 	for card: String in cards:
 		var info: Dictionary = GameSettings.TOWER_CARDS[card]
 		if info["changes"].has(id):
@@ -201,9 +200,20 @@ func card_value(card: String) -> float:
 	return GameSettings.tower_card_value(card, cards[card]) if cards.has(card) else 0.0
 
 
-## What every coin earned is multiplied by: upgrades, Lab, cards and the tier.
+## What every coin earned is multiplied by: the tier, packs, modules, the Coins
+## card and perks. Coins for enemies are multiplied by Coins / kill as well.
 func coin_rate() -> float:
-	var rate := value("coin_bonus") * float(GameSettings.TOWER_TIERS[tier - 1]["coins"]) * perks.factor("coins") * float(gear["times"].get("coins", 1.0))
+	return _base_coin_rate() * perks.factor("coins") * (card_value("treasure_map") if cards.has("treasure_map") else 1.0)
+
+
+## What coins for destroying enemies are multiplied by. Coins / kill already
+## counts the Coins card and perks.
+func kill_coin_rate() -> float:
+	return _base_coin_rate() * value("coin_bonus")
+
+
+func _base_coin_rate() -> float:
+	var rate := float(GameSettings.TOWER_TIERS[tier - 1]["coins"]) * float(gear["times"].get("coins", 1.0))
 	for id: String in packs:
 		rate *= pow(GameSettings.TOWER_STORE[id].get("coins", 1.0), packs[id])
 	return rate
@@ -946,10 +956,11 @@ func _next_wave(events: Array[Event]) -> int:
 	var last_cash := wave_earned_cash * GameSettings.TOWER_SKIP_PAY
 	var last_coins := wave_earned_coins * GameSettings.TOWER_SKIP_PAY
 	while cards.has("wave_skip") and wave > 1 and not is_boss_wave(next, tier) and _rng.randf() < card_value("wave_skip"):
-		_pay_wave(next)
+		_pay_wave()
 		cash += last_cash
 		cash_total += last_cash
 		coins_earned += last_coins
+		_free_upgrades(events)
 		events.append(Event.WAVE_SKIPPED)
 		next += 1
 	return next
@@ -958,19 +969,9 @@ func _next_wave(events: Array[Event]) -> int:
 func _survived_wave(events: Array[Event]) -> void:
 	events.append(Event.WAVE_SURVIVED)
 	_note("waves")
-	_pay_wave(wave)
+	_pay_wave()
 	last_free_upgrades.clear()
-	for tab: String in ["attack", "defence", "utility"]:
-		if _rng.randf() >= value("free_" + tab):
-			continue
-		var choices: Array = GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool:
-			return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and is_open(id) and not is_maxed(id))
-		if not choices.is_empty():
-			last_free_upgrades.append(choices[_rng.randi_range(0, choices.size() - 1)])
-			_add_level(last_free_upgrades.back())
-	free_last_wave = last_free_upgrades.size()
-	if not last_free_upgrades.is_empty():
-		events.append(Event.FREE_UPGRADE)
+	_free_upgrades(events)
 	if is_open("recovery") and _rng.randf() < value("package_chance"):
 		health = minf(value("health"), health + value("health") * value("recovery"))
 		if has_special("second_breath"):
@@ -980,11 +981,38 @@ func _survived_wave(events: Array[Event]) -> void:
 		events.append(Event.PACKAGE)
 
 
+## A chance of a free upgrade from each tab. Past 100%, the rest is the chance
+## of one more. Happens after each wave, and again for each one skipped.
+func _free_upgrades(events: Array[Event]) -> void:
+	for tab: String in ["attack", "defence", "utility"]:
+		var chance := value("free_" + tab)
+		for i in int(chance) + int(_rng.randf() < fmod(chance, 1.0)):
+			var choices: Array = GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool:
+				return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and is_open(id) and not is_maxed(id))
+			if choices.is_empty():
+				break
+			last_free_upgrades.append(choices[_rng.randi_range(0, choices.size() - 1)])
+			_add_level(last_free_upgrades.back())
+	free_last_wave = last_free_upgrades.size()
+	if not last_free_upgrades.is_empty() and not events.has(Event.FREE_UPGRADE):
+		events.append(Event.FREE_UPGRADE)
+
+
+## The most cash that one wave's interest can pay.
+func most_interest() -> float:
+	return GameSettings.TOWER_INTEREST_MOST[int(labs.get("max_interest", 0))]
+
+
+## Whether interest would pay the most it can if the wave ended now.
+func is_interest_full() -> bool:
+	return (cash + value("wave_cash") * value("cash_bonus")) * value("interest") >= most_interest()
+
+
 ## The cash, interest and coins for getting past a wave.
-func _pay_wave(number: int) -> void:
+func _pay_wave() -> void:
 	var paid := value("wave_cash") * value("cash_bonus")
 	cash += paid
-	var interest := minf(cash * value("interest"), GameSettings.TOWER_INTEREST_LIMIT * number) # counts what was just paid
+	var interest := minf(cash * value("interest"), most_interest()) # counts what was just paid
 	cash += interest
 	wave_earned_cash += paid
 	cash_total += paid + interest
@@ -1237,9 +1265,9 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	cash_total += earned
 	var coins := 0.0
 	if not is_sprinting():
-		coins = (info["coins"] + int(enemy.has("extra_coin"))) * coin_rate()
+		coins = (info["coins"] + int(enemy.has("extra_coin"))) * kill_coin_rate()
 	coins *= gold * (GameSettings.TOWER_MARK_COINS if enemy.has("marked") else 1.0)
-	coins *= (1.0 + special("kill_coins") / value("coin_bonus")) * (1.0 + special("lucky_dip") / 100.0 * free_last_wave)
+	coins *= (1.0 + special("lucky_dip") / 100.0 * free_last_wave)
 	coins_earned += coins
 	wave_earned_coins += coins
 	just_killed.append({"pos": enemy["pos"], "kind": enemy["kind"], "cash": earned, "coins": coins, "stones": enemy.get("stones", 0)})

@@ -29,6 +29,8 @@ const INFO_SCRIPT := preload("res://scripts/tower_wave_info.gd")
 const TIP_SCRIPT := preload("res://scripts/tower_tip_box.gd")
 const GOLD := Color("ffe08a")
 const CASH := Color("6fe36a")
+const CASH_SIGN := Color("5fa85f") # the $ at the top of a run...
+const CASH_FULL := Color("39ff14") # ...and when interest pays the most it can
 const GEM := Color("f08cf0")
 const STONE := Color("3fe05a")
 const SOFT := Color(0.8, 0.8, 0.94)
@@ -82,6 +84,7 @@ var tip_box: Control # what an upgrade, weapon, perk or research does
 var info_box: Control # the waves and numbers of this run
 var board: Control
 var cash_label: Label
+var cash_sign: TowerIcon # bright green when interest pays the most it can
 var coins_label: Label
 var gems_label: Label
 var stones_label: Label
@@ -422,7 +425,8 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		_say_what_opened()
 	if events.has(TowerRules.Event.FREE_UPGRADE):
 		Sound.play("upgrade_ding")
-		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, " and ".join(rules.last_free_upgrades.map(func(id: String) -> String: return GameSettings.TOWER_UPGRADES[id]["name"]))])
+		var names := rules.last_free_upgrades.map(func(id: String) -> String: return GameSettings.TOWER_UPGRADES[id]["name"])
+		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, " and ".join(names) if names.size() < 4 else "upgrades: %d" % names.size()])
 	if events.has(TowerRules.Event.PACKAGE):
 		Sound.play("upgrade_ding")
 		_show_banner("Wave %d   ·   A recovery package repaired the tower" % rules.wave)
@@ -932,6 +936,7 @@ func _refresh_shop() -> void:
 ## The top of the screen in a run: money, the tower, the wave and what to press.
 func _refresh_run() -> void:
 	cash_label.text = GameSettings.tower_number(floorf(rules.cash))
+	cash_sign.colour = CASH_FULL if rules.is_interest_full() else CASH_SIGN
 	coins_label.text = GameSettings.tower_number(progress.coins + floori(rules.coins_earned) - _banked)
 	gems_label.text = GameSettings.tower_number(progress.gems)
 	stones_label.text = GameSettings.tower_number(progress.stones)
@@ -942,7 +947,7 @@ func _refresh_run() -> void:
 	health_label.text = "%s / %s" % [GameSettings.tower_number(minf(ceilf(rules.health), roundf(full))), GameSettings.tower_number(full)]
 	stats_label.text = GameSettings.tower_number(rules.value("damage") + rules.rage())
 	regen_label.text = _value_text("regen")
-	coin_label.text = "×%s" % (("%.2f" % rules.coin_rate()) if rules.coin_rate() < 100.0 else GameSettings.tower_number(rules.coin_rate()))
+	coin_label.text = "×%s" % (("%.2f" % rules.kill_coin_rate()) if rules.kill_coin_rate() < 100.0 else GameSettings.tower_number(rules.kill_coin_rate()))
 	tier_note.text = "Tier %d" % rules.tier
 	wave_label.text = "Wave %d" % rules.wave
 	wave_bar.value = rules.wave_progress()
@@ -1277,11 +1282,12 @@ func _build_run() -> void:
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	phone.add_child(money)
 	var made := {}
-	for entry in [["cash_sign", CASH], ["coin", GOLD], ["gem", GEM], ["stone", STONE]]:
+	for entry in [["cash_sign", CASH_SIGN], ["coin", GOLD], ["gem", GEM], ["stone", STONE]]:
 		var row := _icon_label(entry[0], entry[1], 24, 23)
 		money.add_child(row)
 		made[entry[0]] = row.get_child(1)
 	cash_label = made["cash_sign"]
+	cash_sign = cash_label.get_parent().get_child(0)
 	coins_label = made["coin"]
 	gems_label = made["gem"]
 	stones_label = made["stone"]
