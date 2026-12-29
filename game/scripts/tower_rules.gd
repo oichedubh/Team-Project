@@ -551,7 +551,7 @@ func mine_reach() -> float:
 
 ## What a Land mine does. Critical shots are averaged in, not rolled.
 func mine_strike() -> float:
-	return value("mine_damage") * value("damage") * (1.0 + value("crit_factor") * value("crit_chance")) \
+	return value("mine_damage") * value("damage") * (1.0 + (card_value("area_of_effect") if cards.has("area_of_effect") else 0.0)) * (1.0 + value("crit_factor") * value("crit_chance")) \
 		* (1.0 + value("super_factor") * value("super_chance") * value("crit_chance"))
 
 
@@ -740,6 +740,8 @@ func _second_wind() -> void:
 	second_wind_used = true
 	health = value("health") * GameSettings.TOWER_REVIVE_HEALTH
 	guard_time = maxf(guard_time, card_value("second_wind"))
+	if is_open("wall_health"):
+		wall_left = maxf(wall_left, wall_full())
 
 
 # --- Saving a run in progress ---

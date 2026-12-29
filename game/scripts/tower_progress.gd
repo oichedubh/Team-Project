@@ -24,6 +24,7 @@ var research: Array[Dictionary] = [] # running now: id, lab (which slot, from 0)
 var lab_slots := 1
 var copies := {} # card id -> how many found
 var equipped: Array[String] = []
+var card_gift := false # whether the Cards screen has given its gems
 var card_slots := 1
 var presets: Array = [] # sets of equipped cards
 var preset_names: Array[String] = []
@@ -86,7 +87,7 @@ func save() -> void:
 		GameSettings.TOWER_MILESTONES_KEY: claimed,
 		GameSettings.TOWER_WORKSHOP_KEY: workshop.merged({"version": TowerRules.LEVELS_VERSION}),
 		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 3, "choice": lab_choice},
-		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names},
+		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names, "gift": card_gift},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan,
 		GameSettings.TOWER_HIDE_MAXED_KEY: hide_maxed,
@@ -170,6 +171,7 @@ func _load() -> void:
 			var level: int = GameSettings.TOWER_CARD_OLD_COPIES.filter(func(needed: int) -> bool: return copies[id] >= needed).size()
 			if level > 0:
 				copies[id] = mini(GameSettings.TOWER_CARD_COPIES[level - 1] + copies[id] - GameSettings.TOWER_CARD_OLD_COPIES[level - 1], GameSettings.TOWER_CARD_COPIES.back())
+	card_gift = cards.get("gift") == true
 	card_slots = clampi(int(cards.get("slots", 1)), 1, GameSettings.TOWER_CARD_SLOTS.size())
 	for id in cards.get("equipped", []):
 		if copies.get(id, 0) > 0 and equipped.size() < card_slots and not equipped.has(id):
@@ -759,6 +761,23 @@ func equipped_levels() -> Dictionary:
 	return levels
 
 
+## The Cards screen opens after two runs. Anyone who used it before that rule keeps it.
+func cards_open() -> bool:
+	return history.size() >= GameSettings.TOWER_CARD_RUNS or best(1) > GameSettings.TOWER_LAB_WAVE or card_slots > 1 or copies.values().max() > 0
+
+
+## Gems for the first two cards, on the first visit. Returns whether it paid.
+func claim_card_gift() -> bool:
+	if card_gift or not cards_open():
+		return false
+	card_gift = true
+	var new_here: bool = copies.values().max() == 0
+	if new_here:
+		gems += GameSettings.TOWER_CARD_GIFT
+	save()
+	return new_here
+
+
 ## Buys this many random cards with gems. Returns what add_card() says of each,
 ## or an empty list if there aren't enough gems.
 func buy_cards(count: int) -> Array[Dictionary]:
@@ -782,8 +801,8 @@ func card_chances() -> Dictionary:
 	var pools := {}
 	for id: String in GameSettings.TOWER_CARDS:
 		var info: Dictionary = GameSettings.TOWER_CARDS[id]
-		if copies[id] < GameSettings.TOWER_CARD_COPIES.back() and bests.max() >= info.get("needs_wave", 0) \
-				and (not info.has("needs_unlock") or unlocks.has(info["needs_unlock"])) and (not info.has("needs_weapon") or ultimates.has(info["needs_weapon"])):
+		var needed: Array = info.get("needs_milestone", [1, 0])
+		if copies[id] < GameSettings.TOWER_CARD_COPIES.back() and (claimed[needed[0] - 1] >= needed[1] or copies[id] > 0):
 			pools.get_or_add(info["rarity"], []).append(id)
 	var chances := {}
 	var spare := 0.0
@@ -803,6 +822,8 @@ func card_chances() -> Dictionary:
 
 ## A random card. Returns its id and the level it's now at.
 func find_card() -> Dictionary:
+	if copies.values().max() == 0:
+		return add_card(GameSettings.TOWER_FIRST_CARDS[_rng.randi_range(0, 1)])
 	var chances := card_chances()
 	var roll := _rng.randf() * 100.0
 	for id: String in chances:

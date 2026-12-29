@@ -48,11 +48,17 @@ func open() -> void:
 		message.text = game.progress.cards_stuck()
 		if message.text == "":
 			message.text = "Cards you change here change in your run too. Padlocked ones stay until it ends."
+	if not game.progress.cards_open():
+		message.text = "Cards open after you've finished %d runs." % GameSettings.TOWER_CARD_RUNS
+	elif game.progress.claim_card_gift():
+		message.text = "Here are %d gems for your first two cards." % GameSettings.TOWER_CARD_GIFT
 	refresh()
 	buy_one.grab_focus.call_deferred()
 
 
 func _buy(count: int) -> void:
+	if not game.progress.cards_open():
+		return # the message says why
 	var found: Array[Dictionary] = game.progress.buy_cards(count)
 	if found.is_empty():
 		message.text = "Every card is at its top level." if game.progress.card_chances().is_empty() else "Not enough gems. Overlords and milestones give them."

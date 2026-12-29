@@ -2259,11 +2259,18 @@ func _card_checks() -> void:
 	var total := 0.0
 	for id: String in chances:
 		total += chances[id]
-	check(is_equal_approx(total, 100.0) and not chances.has("death_ray") and not chances.has("package_chance"), "the chances add up to 100%, without cards that aren't open yet")
-	progress.reach_wave(1, 250)
-	progress.unlocks.append("recovery")
-	chances = progress.card_chances()
-	check(chances.has("death_ray") and chances.has("package_chance"), "wave 250 opens Death ray, and Recovery its card")
+	check(is_equal_approx(total, 100.0) and not chances.has("nuke") and not chances.has("package_chance"), "the chances add up to 100%, without cards that aren't open yet")
+	for needed: Array in [["package_chance", 2, 750], ["mine_stun", 7, 250], ["nuke", 11, 10], ["ultimate_crit", 14, 50], ["area_of_effect", 20, 80]]:
+		progress.reach_wave(needed[1], needed[2])
+		var early := progress.card_chances().has(needed[0])
+		progress.claimed[needed[1] - 1] = needed[2]
+		var milestone: Dictionary = GameSettings.TOWER_MILESTONES.filter(func(each: Dictionary) -> bool: return each["wave"] == needed[2])[0]
+		check(not early and progress.card_chances().has(needed[0]) and GameSettings.tower_milestone_reward(milestone, "free", needed[1]) == {"opens": needed[0]}, "claiming tier %d's wave %d milestone adds %s" % [needed[1], needed[2], needed[0]])
+	var newcomer := TowerProgress.new()
+	check(not newcomer.cards_open() and not newcomer.claim_card_gift(), "cards aren't open at first")
+	newcomer.history = [{}, {}]
+	check(newcomer.claim_card_gift() and newcomer.gems == 40 and not newcomer.claim_card_gift(), "2 runs open them, with 40 gems once")
+	check(newcomer.buy_cards(1)[0]["id"] in ["keen_edge", "quick_hands"], "the first card is Damage or Attack speed")
 	var counts := {"common": 0, "rare": 0, "epic": 0}
 	for i in 4000:
 		progress.copies.keys().map(func(id: String) -> void: progress.copies[id] = 1)

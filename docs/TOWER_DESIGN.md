@@ -538,10 +538,12 @@ Equip cards on the Cards screen. There are 22 slots. The first is free, and the 
 | **Wave accelerator** 🔒 | epic | Shortens the breather between waves by this much | 30% | 54% |
 | **Berserker** | epic | This share of all the damage the tower has taken this run is added to its own, up to 7 times its Damage (8 in all) | 0.8% | 1.4% |
 | **Ultimate crit** | epic | Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire | 1.00% | 3.00% |
-| **Area of effect** | epic | More damage from Seekers, Spark mines and Mire | 5% | 25% |
+| **Area of effect** | epic | More damage from Seekers, Land mines, Spark mines and Mire | 5% | 25% |
 | **Nuke** 🔒 | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint | 25% | 100% |
 
-Death ray joins the draw at wave 250, Recovery package once its Workshop upgrades are unlocked, and Mine stun once you unlock Land mines.
+The Cards screen opens after your first two runs, with 40 gems on the first visit. The first card is always Damage or Attack speed.
+
+Five cards only join the draw once you claim a milestone: Recovery package (tier 2, wave 750), Mine stun (tier 7, wave 250), Nuke (tier 11, wave 10), Ultimate crit (tier 14, wave 50) and Area of effect (tier 20, wave 80). Anyone who already had one keeps it and can still draw it.
 
 The effects, values, 🔒 cards and set rules are from Ciaran's list. The slot prices were looked up at [towerstats.org](https://towerstats.org/guide/cards/) and match his total. **Our own:** what counts as "just before" Overlords come into range for Plasma cannon, and Wave skip never skipping an Overlord.
 

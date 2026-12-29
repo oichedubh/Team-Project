@@ -208,7 +208,7 @@ func _refresh_milestones(progress: TowerProgress, ready: int) -> void:
 			var icon: TowerIcon = row[column][0]
 			var text: Label = row[column][1]
 			var mark: TowerIcon = row[column][2]
-			icon.show_kind("coin" if reward.has("coins") else "gem" if reward.has("gems") else "stone" if reward.has("stones") else "battle" if reward.get("opens") == "tier" else "module" if reward.get("opens") in ["modules", "assist"] else "lab")
+			icon.show_kind("coin" if reward.has("coins") else "gem" if reward.has("gems") else "stone" if reward.has("stones") else "battle" if reward.get("opens") == "tier" else "module" if reward.get("opens") in ["modules", "assist"] else "cards" if GameSettings.TOWER_CARDS.has(reward.get("opens")) else "lab")
 			icon.colour = game.GOLD if reward.has("coins") else game.GEM if reward.has("gems") else game.STONE if reward.has("stones") else game.LAB_COLOUR
 			text.text = GameSettings.tower_reward_text(reward, tier).to_upper()
 			mark.show_kind("tick" if claimed else "lock")

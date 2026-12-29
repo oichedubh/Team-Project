@@ -1226,6 +1226,9 @@ const TOWER_PRESET_NAME := 12 # most letters in a set's name
 const TOWER_GEMS_KEY := "tower_gems"
 const TOWER_BOSS_GEMS := 5 # from each Overlord
 const TOWER_CARD_GEMS := 20 # for one random card
+const TOWER_CARD_RUNS := 2 # the Cards screen opens after this many runs...
+const TOWER_CARD_GIFT := 40 # ...with this many gems
+const TOWER_FIRST_CARDS := ["keen_edge", "quick_hands"] # the first card is one of these
 const TOWER_CARD_PACK := 10 # cards in the big pack, at the same price each
 # Cards: copies of the same card raise its level (its stars). Equipped cards
 # work for a whole run. "changes" lists the upgrades a card affects: "times"
@@ -1259,21 +1262,21 @@ const TOWER_CARDS := {
 	"extra_orb": {"name": "Extra orb", "icon": "orb", "rarity": "rare", "changes": [], "how": "speed", "values": [2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.1], "tip": "An orb circles the tower the other way round from the Workshop's orbs. It makes this many turns a minute, plus Orb speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
 	"plasma_cannon": {"name": "Plasma cannon", "locked": true, "icon": "cannon", "rarity": "rare", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "One big shot at each Overlord, just before it comes into range, takes off this share of its full health."},
 	"critical_coin": {"name": "Critical coin", "icon": "critcoin", "rarity": "rare", "changes": [], "how": "percent", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "This share of Drifters carry 1 extra coin."},
-	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_unlock": "land_mines", "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Land mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
+	"mine_stun": {"name": "Mine stun", "icon": "burst", "rarity": "rare", "changes": [], "how": "seconds", "needs_milestone": [7, 250], "values": [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8], "tip": "Land mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long."},
 	"wave_skip": {"name": "Wave skip", "icon": "skip", "rarity": "rare", "changes": [], "how": "percent", "values": [0.09, 0.1, 0.11, 0.13, 0.15, 0.17, 0.19], "tip": "Chance after a wave to skip the next one. You're paid for it, plus 1.1 times what the last one earned, and it can happen again straight away. Overlord waves aren't skipped."},
 	"intro_sprint": {"name": "Intro sprint", "locked": true, "icon": "sprint", "rarity": "rare", "changes": [], "how": "wave", "values": [20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0], "tip": "Jumps ahead 10 waves at a time, up to this wave or your best on this tier. Every wave on the way has an Overlord and pays no coins."},
-	"package_chance": {"name": "Recovery package", "icon": "parcel", "rarity": "rare", "changes": ["package_chance"], "how": "plus", "needs_unlock": "recovery", "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Adds to Package chance."},
-	"death_ray": {"name": "Death ray", "icon": "ray", "rarity": "epic", "changes": [], "how": "seconds", "needs_wave": 250, "values": [2.3, 2.7, 3.1, 3.5, 3.9, 4.4, 4.9], "tip": "Every 11 seconds, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
+	"package_chance": {"name": "Recovery package", "icon": "parcel", "rarity": "rare", "changes": ["package_chance"], "how": "plus", "needs_milestone": [2, 750], "values": [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33], "tip": "Adds to Package chance."},
+	"death_ray": {"name": "Death ray", "icon": "ray", "rarity": "epic", "changes": [], "how": "seconds", "values": [2.3, 2.7, 3.1, 3.5, 3.9, 4.4, 4.9], "tip": "Every 11 seconds, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects."},
 	"energy_net": {"name": "Energy net", "locked": true, "icon": "net", "rarity": "epic", "changes": [], "how": "seconds", "values": [2.5, 2.8, 3.1, 3.4, 3.7, 4.0, 4.3], "tip": "Holds each Overlord still for this long when it comes into range."},
 	"super_tower": {"name": "Super tower", "locked": true, "icon": "tower", "rarity": "epic", "changes": [], "how": "times", "values": [2.5, 2.9, 3.3, 3.7, 4.1, 4.5, 5.0], "tip": "Multiplies Damage for 15 seconds, after every 30 seconds of rest."},
-	"second_wind": {"name": "Second wind", "locked": true, "icon": "wind", "rarity": "epic", "changes": [], "how": "seconds", "values": [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0], "tip": "Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long."},
+	"second_wind": {"name": "Second wind", "locked": true, "icon": "wind", "rarity": "epic", "changes": [], "how": "seconds", "values": [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0], "tip": "Once a run, when the tower would fall, it gets half its health back, the Wall is rebuilt, and it can't be hurt for this long."},
 	"demon_mode": {"name": "Demon mode", "locked": true, "icon": "demon", "rarity": "epic", "changes": [], "how": "seconds", "values": [180.0, 200.0, 220.0, 240.0, 260.0, 280.0, 300.0], "tip": "Once a run, press its button (or F): the tower can't be hurt and its bolts do 300 times the damage for this long. Not during Intro sprint."},
 	"energy_shield": {"name": "Energy shield", "locked": true, "icon": "bubble", "rarity": "epic", "changes": [], "how": "minutes", "values": [20.0, 18.0, 16.0, 14.0, 12.0, 10.0, 8.0], "tip": "Blocks one hit completely, then takes this long to recharge."},
 	"wave_accelerator": {"name": "Wave accelerator", "locked": true, "icon": "fast", "rarity": "epic", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "Shortens the breather between waves by this much."},
 	"berserker": {"name": "Berserker", "icon": "rage", "rarity": "epic", "changes": [], "how": "percent1", "values": [0.008, 0.009, 0.01, 0.011, 0.012, 0.013, 0.014], "tip": "This share of all the damage the tower has taken this run is added to its own, up to 7 times its Damage."},
-	"ultimate_crit": {"name": "Ultimate crit", "icon": "critcoin", "rarity": "epic", "changes": [], "how": "percent2", "values": [0.01, 0.0133, 0.0166, 0.02, 0.0233, 0.0266, 0.03], "tip": "Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire."},
-	"area_of_effect": {"name": "Area of effect", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.25], "tip": "More damage from Seekers, Spark mines and Mire."},
-	"nuke": {"name": "Nuke", "locked": true, "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint."},
+	"ultimate_crit": {"name": "Ultimate crit", "icon": "critcoin", "rarity": "epic", "changes": [], "how": "percent2", "needs_milestone": [14, 50], "values": [0.01, 0.0133, 0.0166, 0.02, 0.0233, 0.0266, 0.03], "tip": "Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire."},
+	"area_of_effect": {"name": "Area of effect", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "needs_milestone": [20, 80], "values": [0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.25], "tip": "More damage from Seekers, Land mines, Spark mines and Mire."},
+	"nuke": {"name": "Nuke", "locked": true, "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "needs_milestone": [11, 10], "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint."},
 }
 # Orbs make value("orb_speed") turns a minute. The Workshop's are 60 m out, plus
 # this share of any Range past that (our guess: Ciaran's text only says it's
@@ -2177,6 +2180,10 @@ static func tower_milestone_reward(milestone: Dictionary, column: String, tier: 
 		return milestone[column]
 	if tier == TOWER_ASSIST_TIER and milestone["wave"] == TOWER_ASSIST_WAVE and column == "free":
 		return {"opens": "assist"}
+	if column == "free":
+		for id: String in TOWER_CARDS:
+			if TOWER_CARDS[id].get("needs_milestone") == [tier, milestone["wave"]]:
+				return {"opens": id}
 	var listed: int = mini(tier, TOWER_TIER_MILESTONES.keys().max())
 	var row: PackedStringArray = TOWER_TIER_MILESTONES[listed].split(" ")
 	var cell := row[TOWER_MILESTONES.find(milestone)].split("/")[0 if column == "free" else 1]
@@ -2221,6 +2228,8 @@ static func tower_reward_text(reward: Dictionary, tier: int) -> String:
 		var more := TOWER_LABS.keys().filter(func(id: String) -> bool:
 			return id != reward["opens"] and TOWER_LABS[id].get("needs_wave", 0) == lab.get("needs_wave", 0) and TOWER_LABS[id].get("needs_tier", 1) == lab.get("needs_tier", 1)).size()
 		return "%s research%s" % [lab["name"], " and %d more" % more if more > 0 else ""]
+	if TOWER_CARDS.has(reward["opens"]):
+		return "%s card joins the draw" % TOWER_CARDS[reward["opens"]]["name"]
 	if reward["opens"] == "modules":
 		return "Opens Modules"
 	if reward["opens"] == "assist":
