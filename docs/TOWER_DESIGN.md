@@ -12,15 +12,15 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 
 ## Main menu
 
-The game opens here. It shows your coins, a close-up of the tower, and:
+The game opens here. It shows your coins, gems and stones, a close-up of the tower, and:
 
 - **Milestones**: see below. The button says how many are ready to claim.
-- **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop × Coins in the Lab × the Treasure map card × the tier).
+- **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop and the Lab × the Coins card × the tier).
 - **Difficulty**: pick a tier, and see your highest wave on it.
 - **Start battle**, or **Resume battle** when a run is saved. **New run** then sits under it, and asks before ending the saved run.
 - Tabs for the **Workshop**, **Lab** and **Cards**, a cog for **Settings**, and **All games**.
 
-The layout follows Ciaran's screenshot. The icons and the tower are our own, drawn in code. Ads, a shop, gems, tournaments, events, guilds, leaderboards and mail are left out.
+The layout follows Ciaran's screenshot. The icons and the tower are our own, drawn in code. Ads, a shop, tournaments, events, guilds, leaderboards and mail are left out.
 
 ## Difficulty tiers
 
@@ -44,40 +44,43 @@ One-off rewards the first time you reach a wave, on every tier. There are two co
 | Wave | Reward | Bonus |
 |------|--------|-------|
 | 10 | 40 coins | 50 coins |
-| 20 | 1 card* | 1 card* |
-| 30 | opens the Lab | 1 card* |
+| 20 | 10 gems | 10 gems |
+| 30 | opens the Lab | 10 gems |
 | 40 | 150 coins | 300 coins |
-| 50 | 1 card* | 1 card* |
-| 60 | 300 coins* | 1 card* |
+| 50 | 15 gems | 15 gems |
+| 60 | 300 coins* | 20 gems |
 | 70 | 400 coins* | 600 coins |
 | 80 | 1,500 coins | 8,000 coins |
-| 90 | 1 card* | 1 card* |
-| 100 | opens tier 2 | 3 cards* |
-| 150 | Lab speed +3 levels* | 2,500 coins |
-| 200 | 1 card* | 1 card* |
-| 250 | 10,000 coins* | 30,000 coins |
-| 300 | 1 card* | 1 card* |
-| 400 | 25,000 coins* | 100,000 coins |
-| 500 | 1 card* | 2 cards* |
-| 750, 1000, 1250, 2000 | 2 cards* | 2 cards* |
-| 1500 | 100,000 coins* | 200,000 coins* |
-| 2500 | 300,000 coins* | 200,000 coins* |
-| 4500 | 500,000 coins* | 300,000 coins* |
+| 90 | 20 gems | 20 gems |
+| 100 | opens tier 2 | 50 gems |
+| 150 | opens Lab speed research | 2,500 coins |
+| 200 | 20 gems | 25 gems |
+| 250 | opens More round stats research | 30,000 coins |
+| 300 | 25 gems | 25 gems |
+| 400 | opens Card presets research | 100,000 coins |
+| 500 | 25 gems | 30 gems |
+| 750 | 30 gems | 35 gems |
+| 1000, 1250, 2000 | 30 gems | 40 gems |
+| 1500 | 5 stones | 10 stones |
+| 2500 | 300,000 coins* | 10 stones |
+| 4500 | 500,000 coins* | 15 stones |
 
-Rewards marked * are our swaps, for things this game doesn't have: gems became cards, stones became coins, and the tournament, event, extra statistics, presets, skin and relic became coins. The rest are the numbers in the screenshots.
+Rewards marked * are our swaps for things this game doesn't have (a tournament, an event, a skin and a relic). The rest are from the screenshots.
 
-Higher tiers use the same list with coins multiplied by the tier's coin bonus. There, wave 30 gives a card, and wave 100 on the last tier gives 3 cards.
+Higher tiers use the same list with coins multiplied by the tier's coin bonus. Rewards that open something already open are gems there instead: 10 at wave 30, and 20 at waves 150, 250 and 400.
 
-The Lab opens at wave 30 on tier 1. Anyone who used the Lab before this rule keeps it.
+Anyone who used the Lab or Lab speed research before these rules keeps them.
 
-## Two kinds of money
+## Money
 
 | Money | Comes from | Buys | After the run |
 |-------|-----------|------|---------------|
 | **Cash** ($) | beating enemies, surviving waves, interest | upgrades for this run | gone |
-| **Coins** | sometimes from enemies, always from Overlords and survived waves | permanent upgrades in the **Workshop**, research in the **Lab**, more card slots | kept |
+| **Coins** | sometimes from enemies, always from Overlords and survived waves | permanent upgrades and unlocks in the **Workshop**, research in the **Lab** | kept |
+| **Gems** | 5 from every Overlord, milestones | **cards**, card slots, more labs, rushing research | kept |
+| **Stones** | the Overlord on every 50th wave (one for each tier), late milestones | **ultimate weapons** | kept |
 
-Workshop levels are where every later run starts. They don't make cash prices go up.
+Nothing is for sale for real money. Workshop levels are where every later run starts. They don't make cash prices go up.
 
 ## Enemies
 
@@ -121,59 +124,115 @@ Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game
 
 After wave 525 health and hits keep rising along the same curve, and speeds rise gently (a Dart gains about 0.13 every 100 waves). The mix and the number of enemies stay as they are.
 
-## Upgrades
+## The Workshop
 
-- **Attack:** Damage, Attack speed, Critical chance, Critical factor, Range, Multishot (chance to shoot 3 at once).
-- **Defence:** Health, Health regen, Defence (ignores a share of each hit), Thorns (hurts enemies that touch the tower), Life steal, Knockback.
-- **Utility:** Cash bonus, Cash per wave, Interest, Coin bonus, Coins per wave, Free upgrade (chance after each wave).
+Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock their group, in order:
+
+- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range (50 coins) and Multishot (1,000), the chance to shoot 3 at once.
+- **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage. Then Life steal (2,000) and Knockback (4,000).
+- **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
+- **Ultimate:** weapons bought with stones. There's one so far, the **Aegis** (10 stones): when something hits the tower a shell goes up for 20 seconds, blocks 31% of damage and makes the tower do 1% more, then recharges for 5 minutes. Stones improve all three.
+
+The values and coin prices follow curves drawn through the screenshots, and the tests check them (for example Defence absolute 55 costs 3,829 coins). **Estimated:** which level each screenshot shows and so the size of one step, every cash price inside a run, the unlock prices of Multishot and Knockback, the Recovery upgrades, and the Aegis's 20 seconds.
 
 Hover over an upgrade (or stop on it with a controller) to see what it does and its next value.
 
 ## The Lab
 
-The Lab opens at wave 30. Research costs coins and takes real time. It carries on during runs and while the game is closed, and its bonus is permanent. You can start research at any time, even in the middle of a run.
+The Lab opens at wave 30. Research costs coins and takes real time. It carries on during runs and while the game is closed, and its bonus is permanent.
 
-- 8 kinds: Damage, Health, Health regen, Cash and Coins (+2% a level), Attack speed (+1%), Starting cash (+$20) and Lab speed (research 5% faster). Each has 30 levels, except Lab speed with 20.
-- The first level takes 5 minutes. Each level takes 20% longer than the last, up to a day, and costs 25% more coins.
-- One piece of research runs at a time. A second slot costs 200 coins and a third 2,000.
+- You start with one lab. Four more cost 100, 400, 1,400 and 3,000 gems. Each lab runs one piece of research.
+- **Rush** finishes research now for gems: about 7 for an hour, 163 for a day, 1,000 for a week.
+
+| Group | Research | A level gives | Levels |
+|-------|----------|---------------|--------|
+| Main | Starting cash | +$5 | 99 |
+| Main | Lab coin discount | 0.3% off all research | 99 |
+| Main | Lab speed (from wave 150) | +0.02 | 99 |
+| Main | More round stats (from wave 250) | more numbers when a run ends, and a history of the last 20 | 1 |
+| Main | Card presets (from wave 400) | 3 sets of equipped cards to switch between | 1 |
+| Attack | Damage, Attack speed | +0.02 | 100, 99 |
+| Attack | Critical factor | +0.03 | 99 |
+| Defence | Health, Health regen, Defence absolute | +0.03 | 100 |
+| Utility | Cash bonus, Cash / wave, Coin bonus, Coins / wave | +0.02 | 99 |
+
+What a level costs, before any discount or Lab speed:
+
+| Level | 1 | 2 | 5 | 10 | 20 | 50 | 100 |
+|-------|---|---|---|----|----|----|-----|
+| Most research | 30, 15 s | 71, 6 m | 772, 52 m | 6,170, 4 h 32 m | 46,540, 1 day | 623,890, 9 days | 4.31M, 50 days |
+
+More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and nearly 14.
+
+The numbers fit all of Ciaran's screenshots once their Lab speed (×1.10) and discount (0.9%) are taken off. The levels in between were looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** level 10 and up of Lab speed and Lab coin discount, except the last; Rush prices between known points; and levels between the ones listed in `TOWER_LAB_CURVES`.
+
+Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 
 The Lab goes by the computer's clock, so moving the clock forward finishes research early. That's fine for a game you play by yourself.
 
 ## Cards
 
-Every Overlord you beat drops one random card. Copies of the same card level it up: levels 2 to 5 need 3, 6, 10 and 15 copies in total. Spare copies after that pay 25 coins.
+Cards cost 20 gems each, or 200 for 10, and are random: 80% common, 17% rare and 3% epic. Copies raise a card's level (its stars): levels 1 to 7 need 1, 3, 8, 16, 28, 48 and 80 copies in total. A finished card is never drawn again.
 
-Equip cards in the Workshop; they work for the whole run and can't be changed until it ends. You start with 2 slots. More cost 150, 1,000 and 5,000 coins, up to 5.
+Equip cards on the Cards screen; they work for the whole run, and a saved run keeps the ones it started with. The first slot is free. The next nine cost 50, 100, 200, 300, 400, 500, 600, 750 and 1,000 gems.
 
-| Card | Rarity | What it does | Level 1 | Level 5 |
+| Card | Rarity | What it does | Level 1 | Level 7 |
 |------|--------|--------------|---------|---------|
-| **Keen edge** | common | Damage | ×1.20 | ×1.60 |
-| **Thick walls** | common | Health | ×1.20 | ×1.60 |
-| **Fresh mortar** | common | Health regen | ×1.30 | ×1.90 |
-| **Quick hands** | common | Attack speed | ×1.10 | ×1.30 |
-| **Deep pockets** | common | cash from enemies | ×1.20 | ×1.60 |
-| **Spyglass** | rare | Range | ×1.10 | ×1.26 |
-| **Weak spots** | rare | Critical chance | +5% | +17% |
-| **Treasure map** | rare | coins earned | ×1.15 | ×1.35 |
-| **Second wind** | epic | once a run, stops the tower falling, pushes enemies back and recovers some health | 30% | 70% |
-| **Cold ring** | epic | enemies in range move slower | 12% | 28% |
+| **Damage** | common | Multiplies Damage | ×1.50 | ×4.00 |
+| **Attack speed** | common | Multiplies Attack speed | ×1.25 | ×2.15 |
+| **Health** | common | Multiplies Health | ×1.50 | ×4.00 |
+| **Health regen** | common | Multiplies Health regen | ×1.40 | ×2.60 |
+| **Range** | common | Multiplies Range | ×1.15 | ×1.45 |
+| **Cash** | common | Multiplies the cash enemies drop | ×1.20 | ×2.40 |
+| **Coins** | common | Multiplies all the coins you earn | ×1.15 | ×1.45 |
+| **Slow aura** | common | Enemies inside the tower's range move this much slower | 13% | 31% |
+| **Critical chance** | common | Adds to Critical chance | +5% | +11% |
+| **Enemy balance** | common | More enemies in every wave, and more cash from each | ×1.30 | ×1.90 |
+| **Extra defence** | common | Adds to Defence % | +5% | +11% |
+| **Fortress** | common | Multiplies Defence absolute | ×1.30 | ×2.20 |
+| **Free upgrades** | rare | Adds to all three Free upgrade chances | +4% | +10% |
+| **Extra orb** | rare | An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords or rare enemies | 2.6 | 5.1 |
+| **Plasma cannon** | rare | One big shot at each Overlord in range takes off this share of its full health | 30% | 54% |
+| **Critical coin** | rare | Chance of extra coins from an enemy finished by a critical hit | 15% | 33% |
+| **Wave skip** | rare | Chance after a wave to skip the next one and still be paid 1.1 times the last one's cash and coins. Overlord waves aren't skipped | 9% | 19% |
+| **Intro sprint** | rare | Jumps ahead 10 waves at a time up to this wave. No coins or Overlords on the way, so it suits a strong tower | wave 20 | wave 100 |
+| **Recovery package** | rare | Adds to Package chance | +15% | +33% |
+| **Death ray** | epic | Every minute, a beam sweeps a quarter circle for this long. It destroys anything it touches except Overlords | 2.3 s | 4.9 s |
+| **Energy net** | epic | Holds each Overlord still for this long when it comes into range | 2.5 s | 4.3 s |
+| **Super tower** | epic | Multiplies Damage for 15 seconds, then rests for 30 | ×2.50 | ×5.00 |
+| **Second wind** | epic | Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long | 10 s | 40 s |
+| **Demon mode** | epic | Once a run, press its button (or F): the tower can't be hurt and does 3 times the damage for this long | 180 s | 300 s |
+| **Energy shield** | epic | Blocks one hit completely, then takes this long to recharge | 20 min | 8 min |
+| **Wave accelerator** | epic | Shortens the breather between waves by this much | 30% | 54% |
+| **Berserker** | epic | This share of all the damage the tower has taken this run is added to its own, up to 8 times its Damage | 0.8% | 1.4% |
+| **Nuke** | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords | 25% | 100% |
 
-A drop is common 70% of the time, rare 24% and epic 6%.
+Death ray joins the draw at wave 250, and Recovery package once its Workshop upgrades are unlocked. Demon mode and Nuke are used with their buttons in a run (or F and G).
+
+**From Ciaran's screenshots:** every level of Attack speed, Coins, Cash, Extra orb and Critical chance. **Looked up:** the rest, at [towerstats.org](https://towerstats.org/guide/cards/), [atwiki](https://w.atwiki.jp/the_tower/pages/17.html), [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Cards) and [tower-hub.com](https://tower-hub.com/wiki/card/cards). **Not confirmed:**
+
+- Extra orb: the websites give 0.30 to 0.90; the screenshot's 2.6 to 5.1 is used.
+- Death ray levels 6 and 7: the websites disagree, so 4.4 and 4.9 are a choice. Its one-minute wait is our estimate.
+- How Enemy balance splits between more enemies and more cash, and the exact way Plasma cannon, Nuke and the orb work, are our own.
+
+Four cards are left out because they change things this game doesn't have: Land mine stun, Cells, Ultimate crit and Area of effect.
 
 ## Controls
 
 | Action | Keyboard / mouse | Controller |
 |--------|------------------|------------|
-| Buy, research or equip | click it, or 1 to 9 and 0 | d-pad or stick, then A |
+| Buy an upgrade | click it, or 1 to 9 and 0 | d-pad or stick, then A |
 | Change tab | click it, or Q / E | LB / RB |
-| Game speed (×1, ×1.5, ×2, ×3, ×4, ×5) | the - and + buttons or keys | X |
+| Game speed (×1 to ×5 in steps of 0.5) | the - and + buttons or keys | X |
 | Change tier (main menu) | the < and > buttons, or Q / E | LB / RB |
+| Demon mode, Nuke | their buttons, or F and G | d-pad or stick, then A |
 | Pause / carry on | Esc | Start (B also works) |
 
 ## Screens
 
 - **Main menu** (the game opens here): see above. Esc goes to All games.
-- **Workshop**: spend coins, research, equip cards, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
+- **Workshop**: spend coins and stones, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
+- **Lab** and **Cards**: opened from the main menu. Esc or Main menu goes back.
 - **Playing**: the field on the left, upgrades on the right.
 - **Paused**: Resume, Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
@@ -181,6 +240,8 @@ A drop is common 70% of the time, rare 24% and epic 6%.
 ## Saving
 
 Everything is saved in `settings.cfg`, including one run in progress: its tier, wave, enemies, health, cash, upgrades and cards. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Workshop and Lab upgrades you get while a run is saved also help that run.
+
+Saves from before the Workshop, Cards and Lab were rebuilt carry over: Workshop, card and Lab levels, card slots, labs and running research are all kept, and anything already bought counts as unlocked. The old Free upgrade level goes to all three new ones. Starting cash and Lab speed levels are multiplied, because each level is now worth less.
 
 ## Tuning
 
@@ -190,7 +251,7 @@ All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower"
 godot --headless --path game -s res://tests/tower_balance.gd
 ```
 
-Three practice games with the current numbers, all on tier 1: the first runs fall at the Overlords on waves 10 and 20, wave 30 comes around run 3 to 5, wave 100 around run 6 to 8, wave 250 around run 7 or 8 and wave 451 around run 9 to 11. Milestones make a big difference: before them, wave 250 took 12 to 16 runs. The jump comes at wave 80, where the bonus column pays 8,000 coins and a run pays about 500. The practice player claims milestones, researches in the Lab and equips the cards it finds.
+Three practice games with the current numbers, all on tier 1: the first runs fall around wave 20, wave 100 comes around run 7 or 8, wave 250 around run 11 to 15 and wave 451 around run 16 or 17 in two games (the third got to 387 in 20 runs). That's slower than before the Workshop was rebuilt (wave 250 in run 7 or 8), because upgrades start smaller and gems now buy the cards.
 
 A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about half an hour at ×5. Wave 451 is about 4 hours 20 minutes at ×1, or 53 minutes at ×5, and wave 502 just under an hour at ×5.
 
@@ -200,4 +261,4 @@ A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 a
 - A wave information screen showing the current enemy numbers.
 - Coins for time away, like Gatewarden.
 - Buying several levels at once.
-- Special weapons to unlock, such as mines or a slowing field.
+- More ultimate weapons, such as mines or a slowing field.

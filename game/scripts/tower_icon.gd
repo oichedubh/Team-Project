@@ -2,7 +2,7 @@ class_name TowerIcon
 extends Control
 ## The Tower's little menu pictures, drawn in code. `kind` is battle,
 ## workshop, lab, cards, coin,
-## settings, tick or lock. Our own designs.
+## settings, tick, lock, gem, stone, shell, star or one of the card pictures. Our own designs.
 
 var kind := "battle"
 var colour := Color.WHITE:
@@ -54,6 +54,130 @@ func _draw() -> void:
 		"lock":
 			draw_arc(Vector2(16, 14), 6.0, PI, TAU, 16, colour, 3.0, true)
 			_shape([7, 14, 25, 14, 25, 28, 7, 28])
+		"gem":
+			_shape([9, 5, 23, 5, 29, 12, 16, 28, 3, 12])
+			draw_polyline(PackedVector2Array([Vector2(3, 12), Vector2(29, 12)]), colour, 2.0, true)
+			draw_polyline(PackedVector2Array([Vector2(11, 12), Vector2(16, 28), Vector2(21, 12)]), colour, 1.5, true)
+		"stone": # a rune stone
+			_shape([10, 4, 21, 3, 28, 13, 25, 27, 8, 29, 4, 15])
+			draw_polyline(PackedVector2Array([Vector2(12, 23), Vector2(12, 10), Vector2(20, 15), Vector2(12, 18)]), colour, 2.0, true)
+		"shell": # the Aegis: a shell round the tower
+			_ring(13.0, 3.0)
+			_ring(9.0, 1.5)
+			_shape([13, 13, 19, 13, 19, 19, 13, 19])
+		"star":
+			var tips := []
+			for i in 10:
+				var at := Vector2(16, 17) + Vector2.from_angle(-PI / 2 + TAU * i / 10) * (14.0 if i % 2 == 0 else 6.0)
+				tips.append_array([at.x, at.y])
+			_shape(tips, 1.0)
+		"sword":
+			_shape([26, 4, 28, 6, 14, 22, 10, 18])
+			draw_line(Vector2(8, 15), Vector2(17, 24), colour, 3.0, true)
+			draw_line(Vector2(11, 21), Vector2(5, 27), colour, 4.0, true)
+		"gauge":
+			draw_arc(Vector2(16, 21), 12.0, PI, TAU, 24, colour, 4.0, true)
+			draw_line(Vector2(16, 21), Vector2(23, 12), colour, 3.0, true)
+			draw_circle(Vector2(16, 21), 3.0, colour)
+		"heart":
+			_shape([16, 28, 4, 15, 4, 9, 9, 5, 13, 6, 16, 10, 19, 6, 23, 5, 28, 9, 28, 15])
+		"plus":
+			_shape([12, 4, 20, 4, 20, 12, 28, 12, 28, 20, 20, 20, 20, 28, 12, 28, 12, 20, 4, 20, 4, 12, 12, 12])
+		"cash":
+			for at: Vector2 in [Vector2(6, 22), Vector2(16, 13), Vector2(26, 24)]:
+				_dollar(at)
+		"target":
+			_ring(12.0, 2.0)
+			_ring(6.0, 2.0)
+			for i in 4:
+				draw_line(Vector2(16, 16) + Vector2.from_angle(PI / 2 * i) * 9.0, Vector2(16, 16) + Vector2.from_angle(PI / 2 * i) * 15.0, colour, 2.0, true)
+		"burst":
+			var spikes := []
+			for i in 16:
+				var at := Vector2(16, 16) + Vector2.from_angle(TAU * i / 16) * (14.0 if i % 2 == 0 else 7.0)
+				spikes.append_array([at.x, at.y])
+			_shape(spikes)
+		"balance": # enemies against cash
+			_shape([3, 5, 13, 5, 13, 15, 3, 15])
+			draw_line(Vector2(7, 28), Vector2(25, 4), colour, 2.5, true)
+			_dollar(Vector2(24, 25))
+		"orb":
+			_ring(13.0, 1.5)
+			draw_circle(Vector2(16, 16), 4.0, Color(colour, 0.5))
+			draw_circle(Vector2(25, 7), 5.0, colour)
+		"sprint": # a stopwatch in a hurry
+			draw_arc(Vector2(19, 17), 9.0, 0, TAU, 28, colour, 2.5, true)
+			draw_line(Vector2(19, 17), Vector2(23, 12), colour, 2.0, true)
+			draw_line(Vector2(16, 4), Vector2(22, 4), colour, 3.0, true)
+			for y: float in [12.0, 18.0, 24.0]:
+				draw_line(Vector2(2, y), Vector2(7, y), colour, 2.0, true)
+		"wind": # up again
+			for y: float in [6.0, 14.0]:
+				_shape([16, y, 27, y + 10, 22, y + 10, 16, y + 5, 10, y + 10, 5, y + 10])
+		"shield", "keep", "bubble":
+			if kind == "bubble":
+				_ring(13.0, 2.5)
+				_shape([16, 8, 11, 17, 15, 17, 14, 24, 21, 14, 17, 14])
+			else:
+				_shape([16, 3, 27, 7, 26, 19, 16, 29, 6, 19, 5, 7])
+				_shape([14, 10, 18, 10, 18, 14, 22, 14, 22, 18, 18, 18, 18, 22, 14, 22, 14, 18, 10, 18, 10, 14, 14, 14] if kind == "shield" else [10, 20, 10, 10, 13, 10, 13, 13, 15, 13, 15, 10, 17, 10, 17, 13, 19, 13, 19, 10, 22, 10, 22, 20], 0.8)
+		"up":
+			_ring(13.0, 2.0)
+			_shape([16, 7, 23, 15, 18, 15, 18, 24, 14, 24, 14, 15, 9, 15], 0.8)
+		"cannon":
+			draw_circle(Vector2(20, 12), 7.0, colour)
+			for i in 3:
+				draw_line(Vector2(13 - i, 9 + i * 5), Vector2(4 + i * 2, 18 + i * 5), colour, 2.0, true)
+		"critcoin":
+			draw_arc(Vector2(13, 19), 9.0, 0, TAU, 28, colour, 2.5, true)
+			_shape([22, 2, 24, 8, 30, 8, 25, 12, 27, 18, 22, 14, 17, 14, 19, 9])
+		"skip":
+			_shape([4, 7, 14, 16, 4, 25])
+			_shape([14, 7, 24, 16, 14, 25])
+			draw_line(Vector2(27, 7), Vector2(27, 25), colour, 3.0, true)
+		"fast":
+			_shape([5, 7, 16, 16, 5, 25])
+			_shape([16, 7, 27, 16, 16, 25])
+		"parcel":
+			_shape([5, 10, 27, 10, 27, 27, 5, 27])
+			draw_line(Vector2(16, 10), Vector2(16, 27), colour, 2.0, true)
+			_shape([16, 10, 9, 4, 13, 3, 16, 10, 19, 3, 23, 4])
+		"ray":
+			draw_circle(Vector2(7, 25), 4.0, colour)
+			draw_line(Vector2(7, 25), Vector2(28, 4), colour, 4.0, true)
+			draw_line(Vector2(7, 25), Vector2(20, 3), Color(colour, 0.4), 2.0, true)
+			draw_line(Vector2(7, 25), Vector2(29, 12), Color(colour, 0.4), 2.0, true)
+		"net":
+			for i in 4:
+				draw_line(Vector2(4 + i * 8, 4), Vector2(4 + i * 8, 28), colour, 1.5, true)
+				draw_line(Vector2(4, 4 + i * 8), Vector2(28, 4 + i * 8), colour, 1.5, true)
+		"tower":
+			_shape([9, 29, 9, 11, 13, 11, 13, 14, 19, 14, 19, 11, 23, 11, 23, 29])
+			_shape([16, 1, 21, 7, 11, 7], 0.9)
+		"demon":
+			_shape([6, 3, 11, 9, 21, 9, 26, 3, 27, 16, 22, 26, 16, 29, 10, 26, 5, 16])
+			draw_line(Vector2(9, 15), Vector2(14, 18), colour, 2.5, true)
+			draw_line(Vector2(23, 15), Vector2(18, 18), colour, 2.5, true)
+		"rage":
+			_shape([16, 2, 23, 12, 25, 20, 21, 28, 11, 28, 7, 20, 11, 14, 13, 17])
+			_shape([16, 17, 20, 23, 16, 27, 12, 23], 0.8)
+		"nuke":
+			draw_circle(Vector2(16, 16), 3.0, colour)
+			for i in 3:
+				var wedge := PackedVector2Array()
+				for k in 7:
+					wedge.append(Vector2(16, 16) + Vector2.from_angle(-PI / 2 + TAU / 3 * i - PI / 6 + PI / 3 * k / 6) * 13.0)
+				for k in 7:
+					wedge.append(Vector2(16, 16) + Vector2.from_angle(-PI / 2 + TAU / 3 * i + PI / 6 - PI / 3 * k / 6) * 5.0)
+				draw_colored_polygon(wedge, colour)
+		"cold":
+			for i in 3:
+				var arm := Vector2.from_angle(PI / 3 * i + PI / 2) * 13.0
+				draw_line(Vector2(16, 16) - arm, Vector2(16, 16) + arm, colour, 2.0, true)
+			for i in 6:
+				var tip := Vector2(16, 16) + Vector2.from_angle(PI / 3 * i + PI / 2) * 9.0
+				draw_line(tip, tip + Vector2.from_angle(PI / 3 * i + PI / 2 + 0.8) * 5.0, colour, 1.5, true)
+				draw_line(tip, tip + Vector2.from_angle(PI / 3 * i + PI / 2 - 0.8) * 5.0, colour, 1.5, true)
 		"settings": # a cog
 			var points := []
 			for i in 32:
@@ -64,10 +188,18 @@ func _draw() -> void:
 			draw_arc(Vector2(16, 16), 4.0, 0, TAU, 20, colour, 2.0, true)
 
 
-func _shape(numbers: Array) -> void:
+func _ring(radius: float, width: float) -> void:
+	draw_arc(Vector2(16, 16), radius, 0, TAU, 32, colour, width, true)
+
+
+func _dollar(at: Vector2) -> void:
+	draw_string(get_theme_default_font(), at + Vector2(-6, 6), "$", HORIZONTAL_ALIGNMENT_CENTER, 12, 15, colour)
+
+
+func _shape(numbers: Array, fill := 0.25) -> void:
 	var points := PackedVector2Array()
 	for i in range(0, numbers.size(), 2):
 		points.append(Vector2(numbers[i], numbers[i + 1]))
-	draw_colored_polygon(points, Color(colour, 0.25))
+	draw_colored_polygon(points, Color(colour, fill))
 	points.append(points[0])
 	draw_polyline(points, colour, 2.0, true)

@@ -9,9 +9,10 @@ const RUNS := 20
 const LONGEST_RUN := 4.6 * 3600.0 # seconds at x1, about wave 474; then it moves on
 # How much the player likes each upgrade: it buys the one with the lowest
 # cost divided by this.
-const LIKES := {"damage": 3.0, "attack_speed": 2.5, "health": 2.0, "regen": 1.5, "crit_chance": 1.0, "crit_factor": 1.0,
-	"range": 0.7, "multishot": 1.2, "defence": 1.5, "thorns": 0.8, "life_steal": 0.8, "knockback": 0.6,
-	"cash_bonus": 1.2, "wave_cash": 1.2, "interest": 0.8, "coin_bonus": 0.6, "wave_coins": 0.5, "free_upgrade": 0.6}
+const LIKES := {"damage": 3.0, "attack_speed": 2.5, "health": 2.0, "regen": 1.0, "crit_chance": 1.2, "crit_factor": 1.0,
+	"range": 0.7, "multishot": 1.2, "defence": 1.2, "defence_flat": 1.8, "thorns": 0.8, "life_steal": 0.8, "knockback": 0.6,
+	"cash_bonus": 1.2, "wave_cash": 1.2, "interest": 0.1, "coin_bonus": 0.8, "wave_coins": 0.8,
+	"free_attack": 0.6, "free_defence": 0.6, "free_utility": 0.4, "package_chance": 0.5, "recovery": 0.5}
 
 
 func _initialize() -> void:
@@ -22,6 +23,8 @@ func _initialize() -> void:
 	progress._rng.seed = game
 	rules.workshop = progress.workshop
 	rules.labs = progress.labs
+	rules.unlocks = progress.unlocks
+	rules.ultimates = progress.ultimates
 	# Research runs on the player's clock, which ticks once for every 3 seconds
 	# of game time (playing at x3, with no breaks between runs).
 	var clock := [0.0]
@@ -37,7 +40,8 @@ func _initialize() -> void:
 			rules.step(1.0 / 30.0)
 			for kill in rules.just_killed:
 				if kill["kind"] == "boss":
-					progress.find_card()
+					progress.gems += GameSettings.TOWER_BOSS_GEMS
+					progress.stones += kill["stones"]
 			time += 1.0 / 30.0
 			if time >= next_buy:
 				next_buy = time + 1.0
@@ -51,20 +55,29 @@ func _initialize() -> void:
 		progress.reach_wave(1, rules.wave)
 		progress.claim_milestones()
 		_spend_coins(rules, progress)
-		print("  run %2d  wave %3d  %5.1f min at x1  %5d coins   (total %.0f min)" % [run + 1, rules.wave, time / 60.0, earned, total_minutes])
+		print("  run %2d  wave %3d  %5.1f min at x1  %6d coins   (total %.0f min)" % [run + 1, rules.wave, time / 60.0, earned, total_minutes])
 	quit()
 
 
 ## Research first, then room for cards, then the Workshop.
 func _spend_coins(rules: TowerRules, progress: TowerProgress) -> void:
-	for id in ["damage", "health", "attack_speed", "coin_bonus", "cash_bonus", "regen"]:
-		if GameSettings.tower_lab_cost(id, progress.labs[id]) < progress.coins / 4:
+	for id in ["damage", "health", "attack_speed", "coin_bonus", "defence_flat", "wave_coins", "crit_factor", "cash_bonus", "regen"]:
+		if progress.research_cost(id) < progress.coins / 4:
 			progress.start_research(id)
-	if progress.lab_slot_cost() * 3 < progress.coins:
+	if progress.gems >= progress.lab_slot_cost() and progress.lab_slots < 2:
 		progress.buy_lab_slot()
-	if progress.card_slot_cost() * 3 < progress.coins:
+	if progress.card_slot_cost() > 0 and progress.gems >= progress.card_slot_cost():
 		progress.buy_card_slot()
-	for id in ["keen_edge", "thick_walls", "quick_hands", "second_wind", "deep_pockets", "fresh_mortar", "cold_ring", "weak_spots", "treasure_map", "spyglass"]:
+	while not progress.buy_cards(1).is_empty():
+		pass
+	progress.buy_weapon("aegis")
+	for part in ["block", "cooldown", "amplify"]:
+		progress.buy_part("aegis", part)
+	for tab in ["attack", "defence", "utility"]:
+		if progress.next_unlock(tab) != "" and GameSettings.TOWER_UNLOCKS[progress.next_unlock(tab)]["coins"] * 2 < progress.coins:
+			progress.buy_unlock(tab)
+	progress.equipped.clear() # the best cards go on first
+	for id in ["keen_edge", "extra_orb", "super_tower", "thick_walls", "quick_hands", "treasure_map", "second_wind", "deep_pockets", "enemy_balance", "fortress", "plasma_cannon", "cold_ring", "critical_coin", "death_ray", "energy_shield", "extra_defence", "fresh_mortar", "weak_spots", "spyglass"]:
 		if not progress.equipped.has(id):
 			progress.toggle_card(id)
 	while progress.buy_upgrade(_favourite(rules, true)):
@@ -75,7 +88,7 @@ func _favourite(rules: TowerRules, in_workshop: bool) -> String:
 	var best := "damage"
 	var best_score := INF
 	for id in LIKES:
-		if (rules.workshop.get(id, 0) if in_workshop else rules.level(id)) >= GameSettings.TOWER_UPGRADES[id]["max"]:
+		if not rules.is_open(id) or (rules.workshop.get(id, 0) if in_workshop else rules.level(id)) >= GameSettings.TOWER_UPGRADES[id]["max"]:
 			continue
 		var price := GameSettings.tower_coin_cost(id, rules.workshop.get(id, 0)) if in_workshop else rules.cost(id)
 		if price / LIKES[id] < best_score:

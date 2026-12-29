@@ -12,6 +12,8 @@ const BOLT := Color("d9fff3")
 const CRITICAL := Color("ffd65c")
 const CASH := Color("8ff08a")
 const COIN := Color("ffd65c")
+const SHELL := Color("6fe07a")
+const ORB := Color("9fe8ff")
 const HURT := Color("ff5470")
 const ENEMY_COLOURS := {
 	"drifter": Color("ff9a4d"), "dart": Color("ffe066"), "brute": Color("c07bff"),
@@ -113,6 +115,23 @@ func _draw() -> void:
 		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS["lancer"], 0.35 * strength), 12.0)
 		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS["lancer"], strength), 3.0)
 	_draw_tower()
+	if rules.shell_time > 0.0:
+		_draw_shell()
+	if rules.is_super():
+		draw_arc(rules.centre(), 33.0 + sin(_time * 8.0) * 2.0, 0, TAU, 40, Color(CRITICAL, 0.8), 3.0, true)
+	if rules.guard_time > 0.0:
+		draw_circle(rules.centre(), 38.0, Color(HURT if rules.demon_time > 0.0 else TOWER, 0.25 + 0.1 * sin(_time * 5.0)))
+	if rules.cards.has("energy_shield") and rules.shield_wait <= 0.0:
+		draw_arc(rules.centre(), 54.0, 0, TAU, 48, Color(ORB, 0.6), 2.0, true)
+	if rules.ray_time > 0.0:
+		var ray_end := rules.centre() + Vector2.from_angle(rules.ray_angle) * rules.value("range")
+		draw_line(rules.centre(), ray_end, Color(HURT, 0.35), GameSettings.TOWER_RAY_WIDTH * 2.0, true)
+		draw_line(rules.centre(), ray_end, Color.WHITE.lerp(HURT, 0.3), GameSettings.TOWER_RAY_WIDTH * 0.6, true)
+	if rules.cards.has("extra_orb"):
+		var orb := rules.orb_position()
+		draw_arc(rules.centre(), GameSettings.TOWER_ORB_REACH, rules.orb_angle - 0.7, rules.orb_angle, 16, Color(ORB, 0.3), 4.0, true)
+		draw_circle(orb, GameSettings.TOWER_ORB_SIZE + 4.0, Color(ORB, 0.25))
+		draw_circle(orb, GameSettings.TOWER_ORB_SIZE, ORB)
 	for piece in _pieces:
 		var fade: float = 1.0 - piece["age"] / PIECE_TIME
 		draw_rect(Rect2(piece["pos"] - Vector2(2.5, 2.5), Vector2(5, 5)), Color(piece["colour"], fade))
@@ -147,6 +166,18 @@ func _draw_tower() -> void:
 		draw_arc(middle + Vector2.from_angle(PI / 4 + i * PI / 2) * radius, 5.0, 0, TAU, 12, colour, 2.0, true)
 	draw_circle(middle, 7.0 + sin(_time * 4.0), Color(colour, 0.35))
 	draw_circle(middle, 4.5, Color.WHITE.lerp(colour, 0.3))
+
+
+## The Aegis: two eight-sided shells turning against each other. It flickers
+## in its last 3 seconds.
+func _draw_shell() -> void:
+	var strength := 0.9 if rules.shell_time > 3.0 or fmod(_time, 0.3) < 0.2 else 0.3
+	draw_circle(rules.centre(), 46.0, Color(SHELL, 0.1 * strength))
+	var outer := _polygon(rules.centre(), 48.0, 8, _time * 0.5)
+	var inner := _polygon(rules.centre(), 42.0, 8, -_time * 0.5)
+	for i in 8:
+		draw_line(outer[i], outer[(i + 1) % 8], Color(SHELL, strength), 2.5, true)
+		draw_line(inner[i], inner[(i + 1) % 8], Color(SHELL, 0.5 * strength), 1.5, true)
 
 
 func _draw_enemy(enemy: Dictionary) -> void:
@@ -185,6 +216,9 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			var charge: float = 1.0 - enemy["hit_timer"] / GameSettings.TOWER_ENEMIES["lancer"]["hit_time"]
 			draw_circle(at + Vector2(radius * 1.7, 0).rotated(facing), 6.0 * clampf(charge, 0.0, 1.0), Color(colour, 0.7))
 		"boss":
+			if enemy.get("held", 0.0) > 0.0:
+				for i in 4: # the Energy net
+					draw_arc(at, radius * (0.6 + 0.25 * i), 0, TAU, 8, Color(ORB, 0.6), 1.5, true)
 			var points := PackedVector2Array()
 			for i in 16:
 				points.append(at + Vector2.from_angle(_time * 0.5 + TAU * i / 16) * (radius if i % 2 == 0 else radius * 0.72))

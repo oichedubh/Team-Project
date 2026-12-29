@@ -12,12 +12,14 @@ const REACHED := Color("d65cff")
 const AHEAD := Color("4a3fb0")
 const TICK := Color("5ff08a")
 const ROW_HEIGHT := 60.0
-const TABS := [["Battle", "battle", ""], ["Workshop", "workshop", "attack"], ["Lab", "lab", "lab"], ["Cards", "cards", "cards"]]
+const TABS := [["Battle", "battle", ""], ["Workshop", "workshop", "attack"], ["Cards", "cards", "cards"], ["Lab", "lab", "lab"]]
 
 var game: Control
 
 var preview: Control
 var coins_label: Label
+var gems_label: Label
+var stones_label: Label
 var milestones_button: Button
 var bonus_label: Label
 var tier_label: Label
@@ -28,6 +30,8 @@ var tier_info: Label
 var battle_button: Button
 var new_run_button: Button
 var settings_button: Button
+var history_button: Button # once More round stats is researched
+var history_box: Control
 var milestone_box: Control
 var milestone_note: Label
 var milestone_heading: Label
@@ -59,6 +63,8 @@ func handle_key(event: InputEvent) -> bool:
 	if event.is_action_pressed("ui_cancel"):
 		if milestone_box.visible:
 			_close_milestones()
+		elif history_box.visible:
+			_close_history()
 		else:
 			game._to_all_games()
 		return true
@@ -91,6 +97,19 @@ func _open_settings() -> void:
 	_settings.closed.connect(settings_button.grab_focus.call_deferred)
 
 
+func _open_history() -> void:
+	var lines: Array = game.progress.history.map(func(run: Dictionary) -> String:
+		return "Tier %d, wave %d   ·   %s   ·   %s coins   ·   %s beaten" % [run["tier"], run["wave"], GameSettings.tower_time_text(run["time"]), GameSettings.format_number(run["coins"]), GameSettings.format_number(run["kills"])])
+	history_box.get_node("%Text").text = "\n".join(lines) if not lines.is_empty() else "No runs yet."
+	history_box.show()
+	history_box.get_node("%Back").grab_focus.call_deferred()
+
+
+func _close_history() -> void:
+	history_box.hide()
+	history_button.grab_focus.call_deferred()
+
+
 # --- Milestones ---
 
 func _open_milestones() -> void:
@@ -119,12 +138,10 @@ func _claim() -> void:
 	var won: Dictionary = game.progress.claim_milestones()
 	Sound.play("away_fanfare")
 	var text := "%s coins" % GameSettings.format_number(won["coins"])
-	if won["cards"].size() > 3:
-		text += " and %d cards" % won["cards"].size()
-	elif not won["cards"].is_empty():
-		text += " and " + ", ".join(won["cards"])
+	for money: String in ["gems", "stones"]:
+		if won[money] > 0:
+			text += ", %d %s" % [won[money], money]
 	milestone_note.text = "You got %s!" % text
-	game._empty_field() # an equipped card may have levelled up
 	refresh()
 	milestone_box.get_node("%Back").grab_focus.call_deferred()
 
@@ -135,6 +152,8 @@ func refresh() -> void:
 	var progress: TowerProgress = game.progress
 	var tier := progress.tier
 	coins_label.text = GameSettings.format_number(progress.coins)
+	gems_label.text = GameSettings.format_number(progress.gems)
+	stones_label.text = GameSettings.format_number(progress.stones)
 	bonus_label.text = "×%.2f" % game.rules.coin_rate()
 
 	tier_label.text = "Tier %d" % tier
@@ -148,7 +167,8 @@ func refresh() -> void:
 	if tier == progress.tiers_open() and tier < GameSettings.TOWER_TIERS.size():
 		tier_info.text += "\nReach wave %d to open tier %d" % [GameSettings.TOWER_TIER_WAVE, tier + 1]
 
-	game.banner.visible = not milestone_box.visible # it would cover the heading
+	game.banner.visible = not milestone_box.visible and not history_box.visible # it would cover the heading
+	history_button.visible = progress.labs["round_stats"] > 0
 	var saved := progress.saved_run
 	battle_button.text = "Start battle" if saved.is_empty() else "Resume battle\nTier %d, wave %d" % [saved.get("tier", 1), saved["wave"]]
 	new_run_button.visible = not saved.is_empty()
@@ -177,8 +197,8 @@ func _refresh_milestones(progress: TowerProgress, ready: int) -> void:
 			var icon: TowerIcon = row[column][0]
 			var text: Label = row[column][1]
 			var mark: TowerIcon = row[column][2]
-			icon.show_kind("coin" if reward.has("coins") else "cards" if reward.has("cards") else "battle" if reward.get("opens") == "tier" else "lab")
-			icon.colour = game.GOLD if reward.has("coins") else game.TAB_COLOURS["cards"] if reward.has("cards") else game.TAB_COLOURS["lab"]
+			icon.show_kind("coin" if reward.has("coins") else "gem" if reward.has("gems") else "stone" if reward.has("stones") else "battle" if reward.get("opens") == "tier" else "lab")
+			icon.colour = game.GOLD if reward.has("coins") else game.GEM if reward.has("gems") else game.STONE if reward.has("stones") else game.LAB_COLOUR
 			text.text = GameSettings.tower_reward_text(reward, tier)
 			mark.show_kind("tick" if claimed else "lock")
 			mark.colour = TICK if claimed else game.GREY
@@ -208,8 +228,16 @@ func _build() -> void:
 	add_child(bar)
 	bar.add_child(TowerIcon.new("coin", game.GOLD, 36))
 	coins_label = game._label("", 28, game.GOLD)
-	coins_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(coins_label)
+	bar.add_child(TowerIcon.new("gem", game.GEM, 34))
+	gems_label = game._label("", 28, game.GEM)
+	bar.add_child(gems_label)
+	bar.add_child(TowerIcon.new("stone", game.STONE, 34))
+	stones_label = game._label("", 28, game.STONE)
+	stones_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(stones_label)
+	history_button = game._small_button("Run history", "Your last %d runs" % GameSettings.TOWER_HISTORY_LENGTH, _open_history, "RunHistory")
+	bar.add_child(history_button)
 	settings_button = game._small_button("", "Settings", _open_settings, "Settings")
 	settings_button.custom_minimum_size = Vector2(52, 48)
 	_put_icon(settings_button, TowerIcon.new("settings", Color.WHITE))
@@ -248,7 +276,7 @@ func _build() -> void:
 	bonus_label = game._label("", 26, game.GOLD)
 	bonus.add_child(bonus_label)
 	var bonus_card: PanelContainer = game._status_card([bonus])
-	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from Coin bonus in the Workshop, Coins in the Lab,\nthe Treasure map card and the difficulty tier."
+	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from Coin bonus in the Workshop, Coins in the Lab,\nthe Coins card and the difficulty tier."
 	column.add_child(bonus_card)
 
 	var picker := HBoxContainer.new()
@@ -271,6 +299,9 @@ func _build() -> void:
 
 	_build_tabs()
 	_build_milestones()
+	history_box = game._make_popup("Your last runs", "", [["Back", _close_history]])
+	history_box.get_node("%Text").add_theme_font_size_override("font_size", 17)
+	add_child(history_box)
 
 
 func _build_tabs() -> void:
@@ -281,8 +312,8 @@ func _build_tabs() -> void:
 	add_child(tabs)
 	for entry in TABS:
 		var here: bool = entry[2] == ""
-		var action: Callable = battle_button.grab_focus if here else game._show_workshop.bind(entry[2])
-		var colour: Color = PURPLE.lightened(0.4) if here else game.TAB_COLOURS[entry[2]]
+		var action: Callable = battle_button.grab_focus if here else game._show_cards if entry[2] == "cards" else game._show_lab if entry[2] == "lab" else game._show_workshop.bind(entry[2])
+		var colour: Color = PURPLE.lightened(0.4) if here else game.GEM if entry[2] == "cards" else game.LAB_COLOUR if entry[2] == "lab" else game.TAB_COLOURS[entry[2]]
 		if entry[2] == "attack":
 			colour = game.GOLD
 		var button: Button = game._small_button("", "You are here" if here else "", action, entry[0])
