@@ -1,6 +1,6 @@
 # Assets: Gatewarden
 
-Kept up to date by Steve (`steve-art-sound`). Every asset here is **original**: drawn or synthesised from scratch by the scripts in `tools/`, with no downloaded art, samples or fonts. To rebuild everything, run from the repository root (needs Python 3 with Pillow and numpy, plus ffmpeg for the music):
+Kept up to date by Steve (`steve-art-sound`). All the art and sound is **original**: drawn or synthesised from scratch by the scripts in `tools/`, with no downloaded art or samples. The one thing from outside is a free font, Exo 2, used in The Tower (see Licences). To rebuild everything, run from the repository root (needs Python 3 with Pillow and numpy, plus ffmpeg for the music):
 
 ```
 python3 tools/art/make_art.py
@@ -98,7 +98,11 @@ All effects are 16-bit mono WAV at 44.1 kHz. Music is OGG Vorbis.
 Tip: hits happen every second or so, so give the hit sounds a little random pitch (`pitch_scale` between 0.9 and 1.1) so they don't sound repetitive.
 
 ## Licences
-Everything is made by the scripts in `tools/` for this project. No third-party assets are used.
+All the art and sound is made by the scripts in `tools/` for this project. One third-party asset is used:
+
+| Asset | Used in | Made by | Source | Licence |
+|-------|---------|---------|--------|---------|
+| `game/assets/fonts/exo2.ttf` (Exo 2 font) | Game 5: The Tower | The Exo 2 Project Authors | https://github.com/google/fonts/tree/main/ofl/exo2 | SIL Open Font Licence 1.1: free to use and share in a game, but the licence text must stay with it (`exo2_OFL.txt`) and the font can't be sold by itself |
 
 ## Gear and inventory icons
 

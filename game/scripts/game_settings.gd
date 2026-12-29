@@ -1233,6 +1233,28 @@ const TOWER_STUN_CHANCE := 0.4 # for the Mine stun card
 const TOWER_AEGIS_LEAST := 0.0001 # share of a hit that always gets through
 
 
+## The same without noughts on the end, for prizes: 100K, 2.5K.
+static func tower_short(value: float) -> String:
+	var text := tower_number(value)
+	var digits := text.rstrip("KMBTqQsSONDabcdefghij")
+	return (digits.rstrip("0").trim_suffix(".") if digits.contains(".") else digits) + text.substr(digits.length())
+
+
+## The Tower's numbers: whole up to 999, then 1.23K, 12.17K, 5.51M and so on.
+static func tower_number(value: float) -> String:
+	if absf(value) < 999.5:
+		return str(roundi(value))
+	if absf(value) < 999995.0:
+		return "%.2fK" % (value / 1000.0)
+	var units := ["M", "B", "T", "q", "Q", "s", "S", "O", "N", "D", "aa", "ab", "ac", "ad", "ae", "af", "ag", "ah", "ai", "aj"]
+	var scaled := value / 1e6
+	var unit := 0
+	while unit < units.size() - 1 and absf(scaled) >= 999.995:
+		scaled /= 1000.0
+		unit += 1
+	return "%.2f%s" % [scaled, units[unit]]
+
+
 static func tower_value(id: String, level: int) -> float:
 	if TOWER_VALUES.has(id):
 		var curve: Dictionary = TOWER_VALUES[id]
@@ -1275,7 +1297,7 @@ static func tower_ultimate_max(weapon: String, part: String) -> int:
 static func tower_format(value: float, format: String) -> String:
 	match format:
 		"per_second":
-			return ("%.2f/s" % value) if value < 100.0 else format_number(value) + "/s"
+			return ("%.2f/s" % value) if value < 100.0 else tower_number(value) + "/s"
 		"percent":
 			if value > 0.0 and value < 0.01 - 0.00001:
 				return "%.2f%%" % (value * 100.0)
@@ -1283,7 +1305,7 @@ static func tower_format(value: float, format: String) -> String:
 		"time":
 			return "%dm %ds" % [int(value) / 60, int(value) % 60]
 		"times":
-			return "×%.2f" % value if value < 1000.0 else "×" + format_number(value)
+			return "×%.2f" % value if value < 1000.0 else "×" + tower_number(value)
 		"seconds":
 			return "%d s" % value
 		"metres":
@@ -1291,8 +1313,8 @@ static func tower_format(value: float, format: String) -> String:
 		"degrees":
 			return "%d°" % value
 		"cash":
-			return "$" + format_number(value)
-	return format_number(value)
+			return "$" + tower_number(value)
+	return tower_number(value)
 
 
 static func tower_value_text(id: String, level: int) -> String:
@@ -1485,7 +1507,7 @@ static func _tier_step(steps: Array, tier: int) -> int:
 
 static func tower_reward_text(reward: Dictionary, tier: int) -> String:
 	if reward.has("coins"):
-		return "%s coins" % format_number(reward["coins"])
+		return "%s coins" % tower_short(reward["coins"])
 	if reward.has("gems"):
 		return "%d gems" % reward["gems"]
 	if reward.has("stones"):

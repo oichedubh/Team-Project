@@ -5,14 +5,15 @@ extends Control
 ## screen, which also lends its button and box looks.
 
 const LISTS := {
-	"first": ["First choice", "Heads your first offers. Click a standard perk to add it."],
-	"banned": ["Ban", "Banned perks are never offered. Click a perk to ban it or allow it."],
-	"ranking": ["Ranking", "Auto pick takes the highest one on offer. Click perks in the order you want them."],
+	"first": ["First choice", "Heads your first offers. Press a standard perk to add it."],
+	"banned": ["Ban", "Banned perks are never offered. Press a perk to ban it or allow it."],
+	"ranking": ["Ranking", "Auto pick takes the highest one on offer. Press perks in the order you want them."],
 }
 
 var game: Control
 
 var list := "first"
+var header: Dictionary
 var message: Label
 var tabs := {} # list -> its button
 var clear_button: Button
@@ -64,9 +65,10 @@ func _toggle_auto() -> void:
 
 func refresh() -> void:
 	var progress: TowerProgress = game.progress
+	game.fill_header(header)
 	for id: String in tabs:
-		tabs[id].text = "%s  %d/%d" % [LISTS[id][0], progress.perk_plan[id].size(), progress.plan_size(id)]
-		tabs[id].modulate.a = 1.0 if id == list else 0.55
+		tabs[id].text = "%s\n%d/%d" % [LISTS[id][0], progress.perk_plan[id].size(), progress.plan_size(id)]
+		TowerUI.neon_if_new(tabs[id], TowerUI.LIME if id == list else TowerUI.BLUE, 1.0 if id == list else 0.6)
 	auto_button.visible = progress.labs["auto_perk"] > 0
 	auto_button.text = "Auto pick: %s" % ("on" if progress.perk_plan["auto"] else "off")
 	var chosen: Array = progress.perk_plan[list]
@@ -85,47 +87,47 @@ func refresh() -> void:
 		button.tooltip_text = "%s perk, up to %d a run\n%s" % [GameSettings.TOWER_PERK_KINDS[info["kind"]]["name"], info["most"], game.rules.perks.text(game.rules, id, 1)]
 		if info.has("weapon") and not progress.ultimates.has(info["weapon"]):
 			button.tooltip_text += "\nOnly offered once you own the weapon"
-		for look in ["normal", "hover", "pressed"]:
-			button.add_theme_stylebox_override(look, game._box(game.CARD.lerp(colour, (0.45 if mark != "" else 0.05) + (0.1 if look == "hover" else 0.0)), colour, 4))
+		TowerUI.tile_if_new(button, TowerUI.TILE.lerp(colour, 0.45 if mark != "" else 0.04), colour if mark != "" else colour.darkened(0.25), 6)
 
 
 func _build() -> void:
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(20, 12)
-	bar.size = Vector2(1240, 48)
-	bar.add_theme_constant_override("separation", 12)
-	add_child(bar)
-	var title: Label = game._label("Perks", 34, game.GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(title)
+	header = game.make_header(self, "PERKS")
+	auto_button = game._head_button("", "Whether perks are picked for you", _toggle_auto, "AutoPick", TowerUI.BLUE)
+	header["row"].add_child(auto_button)
+	clear_button = game._head_button("Clear", "Empty this list", _clear, "Clear")
+	header["row"].add_child(clear_button)
+	game.make_footer(self, game._show_menu)
+	var row := HBoxContainer.new()
+	row.position = Vector2(TowerUI.MARGIN, TowerUI.HEADER_HEIGHT + 12)
+	row.size = Vector2(TowerUI.INSIDE, 58)
+	row.add_theme_constant_override("separation", 8)
+	add_child(row)
 	for id: String in LISTS:
 		tabs[id] = game._small_button("", LISTS[id][1], _choose_list.bind(id), id.to_pascal_case())
-		bar.add_child(tabs[id])
-	clear_button = game._small_button("Clear", "Empty this list", _clear, "Clear")
-	bar.add_child(clear_button)
-	auto_button = game._small_button("", "Whether perks are picked for you", _toggle_auto, "AutoPick")
-	bar.add_child(auto_button)
-	bar.add_child(game._small_button("Main menu", "", game._show_menu, "MainMenu"))
-	message = game._label("", 18, game.SOFT)
-	message.position = Vector2(20, 68)
-	add_child(message)
+		tabs[id].custom_minimum_size = Vector2(0, 58)
+		tabs[id].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs[id].add_theme_font_size_override("font_size", 17)
+		row.add_child(tabs[id])
 
-	var column := VBoxContainer.new()
-	column.position = Vector2(20, 100)
-	column.add_theme_constant_override("separation", 6)
-	add_child(column)
+	var column: VBoxContainer = game.make_list(self, TowerUI.HEADER_HEIGHT + 74)
+	message = game._label("", 16, game.SOFT)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.custom_minimum_size = Vector2(0, 46)
+	column.add_child(message)
 	for kind: String in GameSettings.TOWER_PERK_KINDS:
-		column.add_child(game._label(GameSettings.TOWER_PERK_KINDS[kind]["name"], 18, GameSettings.TOWER_PERK_KINDS[kind]["colour"]))
-		var grid := GridContainer.new()
-		grid.columns = 5
-		grid.add_theme_constant_override("h_separation", 10)
-		grid.add_theme_constant_override("v_separation", 8)
+		var heading: Label = game._label("%s PERKS" % GameSettings.TOWER_PERK_KINDS[kind]["name"].to_upper(), 20, GameSettings.TOWER_PERK_KINDS[kind]["colour"])
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.custom_minimum_size = Vector2(0, 36)
+		column.add_child(heading)
+		var grid: GridContainer = game._tile_grid()
 		column.add_child(grid)
 		for id: String in GameSettings.TOWER_PERKS:
 			if GameSettings.TOWER_PERKS[id]["kind"] != kind:
 				continue
-			var button: Button = game._small_button("", "", _press.bind(id), id)
-			button.custom_minimum_size = Vector2(240, 58)
+			var button: Button = game._bare_button(_press.bind(id), id)
+			button.custom_minimum_size = Vector2(game.TILE_WIDTH, 66)
 			button.add_theme_font_size_override("font_size", 16)
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			buttons[id] = button
 			grid.add_child(button)
