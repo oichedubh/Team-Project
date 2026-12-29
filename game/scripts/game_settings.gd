@@ -459,7 +459,7 @@ const TOWER_DEFENCE_MOST := 0.98
 const TOWER_SLOW_MOST := 0.9
 const TOWER_DEFY_MOST := 0.5
 const TOWER_LEAST_WAIT := {"mines": 37.0, "all": 5.0} # seconds an ultimate weapon always waits
-const TOWER_RAPID := [4.0, 0.7] # Rapid fire: this many times faster, for this many seconds before any sub-effect
+const TOWER_RAPID := 4.0 # Rapid fire: this many times faster
 const TOWER_TOUCH_REST := 0.5 # seconds before the same orb or moonlet effect works on an enemy again
 const TOWER_MOONLET_REACH := 62.0 # pixels from the tower
 const TOWER_MOONLET_HIT := 0.15 # of the health an enemy has left
@@ -519,8 +519,8 @@ const TOWER_MODULE_EFFECTS := {
 		"damage_metre": {"name": "Damage / metre", "values": [0.005, 0.01, 0.025, 0.04, 0.075, 0.15], "format": "+%s", "to": ["plus", "damage_metre", 1.0]},
 		"multishot": {"name": "Multishot chance", "values": [0, 3, 5, 7, 10, 13], "format": "+%s%%", "to": ["plus", "multishot", 0.01]},
 		"multishot_targets": {"name": "Multishot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["plus", "multishot_targets", 1.0]},
-		"rapid_chance": {"name": "Rapid fire chance", "values": [0, 2, 4, 6, 9, 12], "format": "+%s%%", "to": ["special", "rapid_chance", 0.01]},
-		"rapid_time": {"name": "Rapid fire time", "values": [0, 0.4, 0.8, 1.4, 2.5, 3.5], "format": "+%s s", "to": ["special", "rapid_time", 1.0]},
+		"rapid_chance": {"name": "Rapid fire chance", "values": [0, 2, 4, 6, 9, 12], "format": "+%s%%", "to": ["plus", "rapid_chance", 0.01]},
+		"rapid_time": {"name": "Rapid fire duration", "values": [0, 0.4, 0.8, 1.4, 2.5, 3.5], "format": "+%s s", "to": ["plus", "rapid_time", 1.0]},
 	},
 	"armour": {
 		"regen": {"name": "Health regen", "values": [20, 40, 60, 100, 200, 400], "format": "+%s%%", "to": ["times", "regen", 0.01]},
@@ -1055,6 +1055,8 @@ const TOWER_UPGRADES := {
 	"damage_metre": {"tab": "attack", "name": "Damage / metre", "unlock": "range", "max": 200, "cost": 5.0, "growth": 1.068, "format": "per_metre", "tip": "Bolts hit harder the further away an enemy is. This is the extra for each whole metre: ×0.01 is 1% more a metre."},
 	"multishot": {"tab": "attack", "name": "Multishot chance", "base": 0.0, "step": 0.005, "unlock": "multishot", "max": 99, "cost": 7.0, "growth": 1.04, "format": "percent", "tip": "Chance to shoot at several enemies at once. Multishot targets says how many."},
 	"multishot_targets": {"tab": "attack", "name": "Multishot targets", "base": 2.0, "step": 1.0, "unlock": "multishot", "max": 7, "cost": 50.0, "growth": 3.0, "format": "number", "tip": "How many enemies a multishot shoots at, if enough are in range."},
+	"rapid_chance": {"tab": "attack", "name": "Rapid fire chance", "base": 0.0, "step": 0.004, "unlock": "rapid", "max": 85, "cost": 10.0, "growth": 1.058, "format": "percent", "tip": "Chance with each shot to start Rapid fire, which makes the tower shoot 4 times as fast for a moment."},
+	"rapid_time": {"tab": "attack", "name": "Rapid fire duration", "base": 0.6, "step": 0.05, "unlock": "rapid", "max": 99, "cost": 10.0, "growth": 1.058, "format": "short_time", "tip": "How long Rapid fire lasts."},
 	"health": {"tab": "defence", "name": "Health", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
 	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
@@ -1100,7 +1102,7 @@ const TOWER_VALUES := {
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed, Critical chance, Range and Multishot are every row of
+# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot and Rapid fire are every row of
 # Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. Damage's price jumps at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
@@ -1158,6 +1160,13 @@ const TOWER_PRICES := {
 		[61, 44750], [62, 46440], [63, 48160], [64, 49910], [65, 51710], [66, 53530], [67, 55400], [68, 57300], [69, 59240], [70, 61210], [71, 63220], [72, 65270], [73, 67360], [74, 69480], [75, 71650],
 		[76, 77540], [77, 79890], [78, 82280], [79, 84710], [80, 87180], [81, 89690], [82, 92240], [83, 94830], [84, 97460], [85, 100140], [86, 102860], [87, 105610], [88, 108410], [89, 111250], [90, 114140],
 		[91, 117060], [92, 120030], [93, 123040], [94, 126090], [95, 129190], [96, 132320], [97, 135510], [98, 138730], [99, 142000]]},
+	"rapid_chance": {"points": [[1, 120], [2, 183], [3, 257], [4, 343], [5, 444], [6, 560], [7, 693], [8, 845], [9, 1010], [10, 1200], [11, 1410], [12, 1650], [13, 1900], [14, 2170], [15, 2470],
+		[16, 2790], [17, 3140], [18, 3510], [19, 3900], [20, 4320], [21, 4760], [22, 5230], [23, 5730], [24, 6250], [25, 6810], [26, 7380], [27, 7990], [28, 8630], [29, 9290], [30, 9980],
+		[31, 10700], [32, 11450], [33, 12240], [34, 13050], [35, 13890], [36, 14760], [37, 15660], [38, 16600], [39, 17560], [40, 18560], [41, 19590], [42, 20650], [43, 21750], [44, 22870], [45, 24030],
+		[46, 25230], [47, 26460], [48, 27720], [49, 29010], [50, 30340], [51, 32650], [52, 34090], [53, 35570], [54, 37080], [55, 38630], [56, 40210], [57, 41830], [58, 43490], [59, 45190], [60, 46920],
+		[61, 48690], [62, 50500], [63, 52340], [64, 54230], [65, 56150], [66, 58110], [67, 60110], [68, 62150], [69, 64220], [70, 66340], [71, 68500], [72, 70690], [73, 72930], [74, 75200], [75, 77520],
+		[76, 83860], [77, 86380], [78, 88940], [79, 91540], [80, 94180], [81, 96870], [82, 99600], [83, 102370], [84, 105190], [85, 108050], [86, 110950], [87, 113900], [88, 116900], [89, 119930], [90, 123020],
+		[91, 126140], [92, 129310], [93, 132530], [94, 135790], [95, 139100], [96, 142450], [97, 145850], [98, 149300], [99, 152790]]},
 	"multishot_targets": {"points": [[1, 450], [2, 2000], [3, 5000], [4, 12500], [5, 40000], [6, 120000], [7, 350000]]},
 	"defence": {"points": [[1, 50], [2, 76], [3, 109], [4, 151], [5, 203], [6, 266], [7, 340], [8, 426], [9, 525], [10, 636], [18, 2020], [20, 2520], [40, 11210], [60, 28280], [80, 56350], [99, 90730]]},
 	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [26, 3843], [40, 9530], [60, 23900], [80, 47200], [99, 75700]]},
@@ -1173,13 +1182,14 @@ const TOWER_PRICES := {
 		[100, 1.95e8], [127, 5.6e8], [178, 2.6e9], [227, 7.3e9], [276, 1.57e10], [300, 2.1e10]]},
 }
 # These cost the same as another upgrade, plus this many coins.
-const TOWER_SAME_PRICE := {"wave_cash": ["cash_bonus", 0], "wave_coins": ["coin_bonus", 0], "free_defence": ["free_attack", 0], "free_utility": ["free_attack", 25], "recovery": ["package_chance", 0]}
+const TOWER_SAME_PRICE := {"rapid_time": ["rapid_chance", 0], "wave_cash": ["cash_bonus", 0], "wave_coins": ["coin_bonus", 0], "free_defence": ["free_attack", 0], "free_utility": ["free_attack", 25], "recovery": ["package_chance", 0]}
 # Some upgrades have to be opened in the Workshop first. Each tab offers one
 # at a time, in this order. Range, Life steal and Recovery prices are from
 # Ciaran's screenshots; the other two were looked up.
 const TOWER_UNLOCKS := {
 	"range": {"tab": "attack", "name": "Range upgrades", "coins": 50},
 	"multishot": {"tab": "attack", "name": "Multishot upgrades", "coins": 400},
+	"rapid": {"tab": "attack", "name": "Rapid fire upgrades", "coins": 1500},
 	"life_steal": {"tab": "defence", "name": "Life steal upgrades", "coins": 2000},
 	"knockback": {"tab": "defence", "name": "Knockback upgrades", "coins": 5000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},
@@ -1404,6 +1414,8 @@ static func tower_format(value: float, format: String) -> String:
 			return "×%.2f" % value if value < 1000.0 else "×" + tower_number(value)
 		"seconds":
 			return "%d s" % value
+		"short_time":
+			return "%.2f s" % value
 		"metres":
 			return "%d m" % value
 		"per_metre":

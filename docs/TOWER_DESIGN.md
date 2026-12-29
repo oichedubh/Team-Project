@@ -233,12 +233,12 @@ Past wave 870 health and hits rise along a curve to wave 4500, from the tier 24 
 
 Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock their group, in order:
 
-- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range and Damage / metre (50 coins for both), then Multishot chance and Multishot targets (400 for both). A multishot shoots at several enemies at once.
+- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range and Damage / metre (50 coins for both), then Multishot chance and Multishot targets (400 for both), then Rapid fire chance and duration (1,500 for both). Rapid fire makes the tower shoot 4 times as fast; each shot can start it, unless it's already going. A multishot shoots at several enemies at once.
 - **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage (an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance; Overlords lose half as much). Then Life steal (2,000) and Knockback (5,000).
 - **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
 - **Ultimate:** weapons bought with stones: see below.
 
-Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. Every Damage, Attack speed, Critical chance, Range, Multishot chance and Multishot targets level is from the tables Ciaran sent: values, prices and running totals. His Critical factor table lists every 10th level, and the prices between are worked out so the running totals match to within 0.2% from level 20 on. Its price jumps at levels 101, 111, 121, 131 and 141. His Damage / metre table is the same kind: levels 1 to 79 cost the same as Range, the rest fit his running totals, and prices jump at the start of every ten levels from 101. Past level 5,000 the price of Damage jumps at the start of each hundred levels, because that is what the running totals add up to. The rest match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
+Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. Every Damage, Attack speed, Critical chance, Range, Multishot and Rapid fire level is from the tables Ciaran sent: values, prices and running totals. His Critical factor table lists every 10th level, and the prices between are worked out so the running totals match to within 0.2% from level 20 on. Its price jumps at levels 101, 111, 121, 131 and 141. His Damage / metre table is the same kind: levels 1 to 79 cost the same as Range, the rest fit his running totals, and prices jump at the start of every ten levels from 101. Past level 5,000 the price of Damage jumps at the start of each hundred levels, because that is what the running totals add up to. The rest match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
 
 | Upgrade | Levels | Level 1 | Top level | Coins for them all |
 |---------|--------|---------|-----------|--------------------|
@@ -250,6 +250,8 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 | Damage / metre | 200 | ×0.00079 | ×0.059 | 315.6T |
 | Multishot chance | 99 | 0.5% | 49.5% | 4.26M |
 | Multishot targets | 7 | 3 | 9 | 530K |
+| Rapid fire chance | 85 | 0.4% | 34% | 2.79M |
+| Rapid fire duration | 99 | 0.65 s | 5.55 s | 4.63M |
 | Health | 6,000 | 10 | 6.71B | 748T |
 | Health regen | 6,000 | 0.04 | 10.17B | 74.8T |
 | Defence % | 99 | 0.5% | 49.5% | 2.77M |
@@ -269,7 +271,7 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 - The websites only list some levels (the first 10 of most upgrades, then every 10th or 100th). The ones between follow a smooth curve.
 - Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends, the total, and the 55 coins for level 2 in Ciaran's screenshots.
 - Cash prices inside a run: no site gives them. Damage, Attack speed, Critical chance, Critical factor, Thorn damage, the three Free upgrades and Interest follow a curve through the prices in Ciaran's screenshots: the first price + rise × (levels bought in the run)^2.82. Its shape comes from six Thorn damage prices ($328 at 34% to $1.37K at 57%). The others only have one price each, and we assume Workshop levels don't count. Every other cash price is still our own guess.
-- Damage / metre between the levels Ciaran listed: a smooth curve up to level 70 that hits every listed value. Its cash price in a run, and the one for Multishot targets, are our own guess.
+- Damage / metre between the levels Ciaran listed: a smooth curve up to level 70 that hits every listed value. Its cash price in a run, and the ones for Multishot targets and Rapid fire, are our own guess.
 - A metre is 4.67 pixels, so the starting 30 m is the same ring as before.
 
 The other game also makes you unlock the first Defence and Utility upgrades. Here they're open from the start.
@@ -510,7 +512,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 - Research prices for each level, where only the total was given. The four "main bonus" ones cost far more in the original (38.35S in all) than this game can count, so ours are 1 to 9Q a level. For the same reason no slot level costs more than 9Q.
 - Shards from missions (10, and 2 more a tier) and fleets (5, and 1 more a tier).
 - The chances for elites and packages, and how much less often an epic comes once you have it at 5 stars (half).
-- Rapid fire is 4 times faster for 0.7 seconds before sub-effects. The reach and timing of moonlets, small orbs, Watchful eye and Second breath are ours too.
+- Rapid fire sub-effects add to the Workshop's chance and duration, and work before those are unlocked. The reach and timing of moonlets, small orbs, Watchful eye and Second breath are ours too.
 
 **Left out:** the Vault, guilds, events, mail, the Guardian and featured banners; sub-effects for bounce shot, super crit, rend armour, shockwave, land mines, the wall and max recovery; and 11 unique effects that need things this game doesn't have.
 

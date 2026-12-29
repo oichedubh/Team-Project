@@ -11,6 +11,7 @@ var failures := 0
 
 
 const RANGE_PRICES := "50 78 114 160 217 285 366 461 569 691 828 980 1.15K 1.33K 1.53K 1.74K 1.98K 2.23K 2.49K 2.78K 3.08K 3.40K 3.74K 4.09K 4.47K 4.86K 5.27K 5.71K 6.16K 6.63K 7.12K 7.63K 8.16K 8.71K 9.29K 9.88K 10.49K 11.13K 11.78K 12.46K 13.16K 13.88K 14.62K 15.38K 16.17K 16.98K 17.81K 18.66K 19.53K 20.43K 21.99K 22.96K 23.95K 24.97K 26.01K 27.08K 28.17K 29.28K 30.42K 31.59K 32.78K 33.99K 35.22K 36.49K 37.77K 39.09K 40.42K 41.79K 43.17K 44.59K 46.03K 47.49K 48.98K 50.50K 52.04K 56.29K 57.96K 59.67K 61.40K"
+const RAPID_PRICES := "120 183 257 343 444 560 693 845 1.01K 1.20K 1.41K 1.65K 1.90K 2.17K 2.47K 2.79K 3.14K 3.51K 3.90K 4.32K 4.76K 5.23K 5.73K 6.25K 6.81K 7.38K 7.99K 8.63K 9.29K 9.98K 10.70K 11.45K 12.24K 13.05K 13.89K 14.76K 15.66K 16.60K 17.56K 18.56K 19.59K 20.65K 21.75K 22.87K 24.03K 25.23K 26.46K 27.72K 29.01K 30.34K 32.65K 34.09K 35.57K 37.08K 38.63K 40.21K 41.83K 43.49K 45.19K 46.92K 48.69K 50.50K 52.34K 54.23K 56.15K 58.11K 60.11K 62.15K 64.22K 66.34K 68.50K 70.69K 72.93K 75.20K 77.52K 83.86K 86.38K 88.94K 91.54K 94.18K 96.87K 99.60K 102.37K 105.19K 108.05K 110.95K 113.90K 116.90K 119.93K 123.02K 126.14K 129.31K 132.53K 135.79K 139.10K 142.45K 145.85K 149.30K 152.79K"
 const MULTISHOT_PRICES := "60 103 156 220 299 392 501 627 770 932 1.11K 1.31K 1.54K 1.78K 2.04K 2.33K 2.64K 2.97K 3.32K 3.70K 4.10K 4.53K 4.98K 5.45K 5.96K 6.49K 7.04K 7.62K 8.23K 8.86K 9.53K 10.22K 10.94K 11.68K 12.46K 13.26K 14.10K 14.96K 15.85K 16.77K 17.73K 18.71K 19.72K 20.77K 21.84K 22.95K 24.09K 25.26K 26.46K 27.70K 29.83K 31.17K 32.54K 33.95K 35.39K 36.86K 38.37K 39.91K 41.49K 43.10K 44.75K 46.44K 48.16K 49.91K 51.71K 53.53K 55.40K 57.30K 59.24K 61.21K 63.22K 65.27K 67.36K 69.48K 71.65K 77.54K 79.89K 82.28K 84.71K 87.18K 89.69K 92.24K 94.83K 97.46K 100.14K 102.86K 105.61K 108.41K 111.25K 114.14K 117.06K 120.03K 123.04K 126.09K 129.19K 132.32K 135.51K 138.73K 142.00K"
 # Damage / metre: level, value, price as the game writes it, coins in total.
 const METRE_TABLE := [[1, 0.00079, "50", 0], [10, 0.00742, "691", 2.99e3], [20, 0.01376, "2.78K", 2.002e4], [30, 0.01913, "6.63K", 6.741e4], [40, 0.02365, "12.46K", 1.6407e5],
@@ -197,6 +198,13 @@ func _upgrade_checks() -> void:
 	for i in shot_prices.size():
 		shot_right = shot_right and GameSettings.tower_number(GameSettings.tower_coin_cost("multishot", i)) == shot_prices[i] and is_equal_approx(GameSettings.tower_value("multishot", i + 1), 0.005 * (i + 1))
 	check(shot_right, "every row of Ciaran's Multishot chance table matches")
+	var rapid_prices := RAPID_PRICES.split(" ")
+	var rapid_right := rapid_prices.size() == 99 and GameSettings.TOWER_UPGRADES["rapid_chance"]["max"] == 85 and GameSettings.TOWER_UPGRADES["rapid_time"]["max"] == 99
+	for i in 99:
+		for id: String in ["rapid_chance", "rapid_time"]:
+			rapid_right = rapid_right and (i >= GameSettings.TOWER_UPGRADES[id]["max"] or GameSettings.tower_number(GameSettings.tower_coin_cost(id, i)) == rapid_prices[i])
+		rapid_right = rapid_right and is_equal_approx(GameSettings.tower_value("rapid_chance", i + 1), 0.004 * (i + 1)) and GameSettings.tower_value_text("rapid_time", i + 1) == "%.2f s" % (0.65 + 0.05 * i)
+	check(rapid_right, "every row of both his Rapid fire tables matches, up to 34% and 5.55 s")
 	var targets_right: bool = GameSettings.TOWER_UPGRADES["multishot_targets"]["max"] == 7 and GameSettings.tower_value("multishot_targets", 0) == 2.0
 	for i in 7:
 		targets_right = targets_right and GameSettings.tower_coin_cost("multishot_targets", i) == [450, 2000, 5000, 12500, 40000, 120000, 350000][i] and GameSettings.tower_value("multishot_targets", i + 1) == 3.0 + i
@@ -256,7 +264,10 @@ func _upgrade_checks() -> void:
 	check(progress.buy_unlock("attack") and progress.coins == 399 and progress.is_open("range") and not progress.is_open("multishot"), "50 coins unlock it")
 	check(not progress.buy_unlock("attack") and progress.next_unlock("attack") == "multishot", "and the next group waits for its own price")
 	progress.coins = 1000
-	check(progress.coins == 1000 and progress.buy_unlock("attack") and progress.coins == 600 and progress.next_unlock("attack") == "", "until every group on the tab is open")
+	check(progress.coins == 1000 and progress.buy_unlock("attack") and progress.coins == 600 and progress.next_unlock("attack") == "rapid", "Rapid fire comes after Multishot")
+	progress.coins = 1500
+	check(progress.buy_unlock("attack") and progress.coins == 0 and progress.is_open("rapid_chance") and progress.is_open("rapid_time") and progress.next_unlock("attack") == "", "and 1,500 coins open both parts, the last on the tab")
+	progress.coins = 600
 	progress.stones = 40
 	progress.stones = 100
 	var offered := progress.offer_weapons().duplicate()
@@ -988,8 +999,8 @@ func _module_run_checks() -> void:
 	for id: String in GameSettings.TOWER_MODULES:
 		if GameSettings.TOWER_MODULES[id].has("unique"):
 			rules.gear["special"][id] = float(GameSettings.TOWER_MODULES[id]["unique"][0])
-	rules.gear["special"].merge({"rapid_chance": 0.5, "rapid_time": 1.0, "knock_force": 1.0, "orbs": 1.0})
-	rules.gear["plus"] = {"range": 40.0, "damage_metre": 0.1, "multishot": 0.5, "multishot_targets": 2.0, "knockback": 0.3, "package_chance": 1.0}
+	rules.gear["special"].merge({"knock_force": 1.0, "orbs": 1.0})
+	rules.gear["plus"] = {"range": 40.0, "rapid_chance": 0.5, "rapid_time": 1.0, "damage_metre": 0.1, "multishot": 0.5, "multishot_targets": 2.0, "knockback": 0.3, "package_chance": 1.0}
 	rules.unlocks = ["recovery"] as Array[String]
 	rules.workshop = {"health": 2000, "damage": 60}
 	rules.new_run()
@@ -1657,6 +1668,16 @@ func _far_shot_checks() -> void:
 		rules.spawn("drifter", rules.centre() + Vector2.from_angle(i * 0.5) * 80.0)["health"] = 1e9
 	rules._step_shooting(0.0, none)
 	check(rules.bolts.size() == 9, "all 7 levels of Multishot targets shoot at 9 enemies (%d)" % rules.bolts.size())
+	rules.workshop = {"rapid_time": 99}
+	rules.gear["plus"] = {"rapid_chance": 1.0}
+	rules._shot_timer = 0.0
+	rules.enemies[0]["incoming"] = 0.0
+	rules._step_shooting(0.0, none)
+	check(is_equal_approx(rules.rapid_time, 5.55) and rules.haste() == 4.0 and is_equal_approx(rules._shot_timer, 0.25 / rules.value("attack_speed")), "Rapid fire shoots 4 times as fast for 5.55 s")
+	rules.rapid_time = 2.0
+	rules._shot_timer = 0.0
+	rules._step_shooting(0.0, none)
+	check(rules.rapid_time == 2.0, "and doesn't start again while it's going")
 	var progress := TowerProgress.new()
 	progress.unlocks = ["range", "multishot"] as Array[String]
 	check(progress.is_open("damage_metre") and progress.is_open("multishot_targets"), "a save with Range and Multishot open has the new ones open too")

@@ -1001,8 +1001,8 @@ func _step_shooting(delta: float, events: Array[Event]) -> void:
 	var targets := _targets(count)
 	if targets.is_empty():
 		return
-	if rapid_time <= 0.0 and _rolls("rapid_chance"):
-		rapid_time = GameSettings.TOWER_RAPID[1] + special("rapid_time")
+	if rapid_time <= 0.0 and value("rapid_chance") > 0.0 and _rng.randf() < value("rapid_chance"):
+		rapid_time = value("rapid_time")
 	_shot_timer = 1.0 / (value("attack_speed") * haste())
 	var bolt_damage := strength()
 	for enemy in targets:
@@ -1017,7 +1017,7 @@ func _step_shooting(delta: float, events: Array[Event]) -> void:
 ## How much faster Rapid fire and Second breath make the tower shoot.
 func haste() -> float:
 	var times := 1.0 + GameSettings.TOWER_BREATH[0] * minf(1.0, breath_time / GameSettings.TOWER_BREATH[1])
-	return times * (GameSettings.TOWER_RAPID[0] if rapid_time > 0.0 else 1.0)
+	return times * (GameSettings.TOWER_RAPID if rapid_time > 0.0 else 1.0)
 
 
 ## The nearest enemies in range. Ones that bolts already in the air will
