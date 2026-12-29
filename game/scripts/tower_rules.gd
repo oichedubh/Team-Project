@@ -460,8 +460,13 @@ func strength() -> float:
 	if trophy_time > 0.0:
 		amount *= GameSettings.TOWER_TROPHY_DAMAGE
 	if cards.has("berserker"):
-		amount += minf(hurt_total * card_value("berserker"), value("damage") * GameSettings.TOWER_BERSERK_LIMIT)
+		amount += rage()
 	return amount
+
+
+## What Berserker adds to each bolt: up to 7 times the Damage, so 8 in all.
+func rage() -> float:
+	return minf(hurt_total * card_value("berserker"), value("damage") * GameSettings.TOWER_BERSERK_LIMIT)
 
 
 ## The two cards with a button. True if it worked.

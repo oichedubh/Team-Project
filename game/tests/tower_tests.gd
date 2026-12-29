@@ -10,6 +10,23 @@ const FRAME := 1.0 / 60.0
 var failures := 0
 
 
+const ATTACK_SPEED_PRICES := "30 56 92 140 200 274 363 467 588 725 879 1.05K 1.24K 1.45K 1.68K 1.92K 2.19K 2.47K 2.78K 3.11K 3.45K 3.82K 4.21K 4.62K 5.06K 5.51K 5.99K 6.49K 7.01K 7.56K 8.13K 8.72K 9.34K 9.98K 10.64K 11.33K 12.05K 12.78K 13.55K 14.33K 15.15K 15.98K 16.85K 17.73K 18.65K 19.59K 20.56K 21.55K 22.57K 23.61K 25.43K 26.56K 27.72K 28.90K 30.12K 31.36K 32.63K 33.93K 35.26K 36.62K 38.01K 39.42K 40.87K 42.34K 43.84K 45.37K 46.94K 48.53K 50.15K 51.80K 53.48K 55.19K 56.93K 58.70K 60.50K 65.45K 67.41K 69.40K 71.42K 73.47K 75.56K 77.68K 79.83K 82.01K 84.23K 86.48K 88.76K 91.08K 93.43K 95.81K 98.23K 100.68K 103.17K 105.69K 108.24K 110.83K 113.45K 116.11K 118.80K"
+# Level, value, price and total for Workshop Damage, from Ciaran.
+const DAMAGE_TABLE := """
+1 6 30 0; 100 1.05K 80.73K 2.50M; 200 3.64K 643.07K 32.86M; 300 7.77K 1.59M 141.20M; 400 13.44K 3.03M 368.88M; 500 20.65K 5.00M 766.77M;
+600 29.40K 7.52M 1.39B; 700 39.69K 10.61M 2.29B; 800 51.52K 14.32M 3.54B; 900 64.89K 18.64M 5.18B; 1000 79.80K 23.60M 7.29B; 1100 97.55K 29.21M 9.93B;
+1200 119.74K 35.50M 13.16B; 1300 146.60K 42.47M 17.06B; 1400 178.27K 50.14M 21.69B; 1500 214.84K 58.53M 27.12B; 1600 257.99K 67.63M 33.42B; 1700 309.86K 77.47M 40.68B;
+1800 370.86K 88.05M 48.95B; 1900 441.24K 99.39M 58.32B; 2000 521.19K 111.49M 68.87B; 2100 613.22K 124.36M 80.66B; 2200 720.92K 138.02M 93.78B; 2300 845.27K 152.48M 108.30B;
+2400 986.89K 167.73M 124.32B; 2500 1.15M 183.79M 141.89B; 2600 1.33M 200.67M 161.12B; 2700 1.53M 218.37M 182.07B; 2800 1.77M 236.91M 204.84B; 2900 2.04M 256.28M 229.50B;
+3000 2.34M 276.51M 256.14B; 3100 2.68M 297.58M 284.85B; 3200 3.07M 319.52M 315.71B; 3300 3.52M 342.32M 348.80B; 3400 4.02M 365.99M 384.22B; 3500 4.59M 390.55M 422.06B;
+3600 5.24M 415.99M 462.39B; 3700 5.97M 442.32M 505.31B; 3800 6.82M 469.55M 550.91B; 3900 7.77M 497.69M 599.28B; 4000 8.85M 526.73M 650.51B; 4100 10.05M 556.69M 704.69B;
+4200 11.42M 587.56M 761.91B; 4300 12.95M 619.37M 822.26B; 4400 14.66M 652.10M 885.84B; 4500 16.55M 685.77M 952.74B; 4600 18.64M 720.38M 1.02T; 4700 20.93M 755.93M 1.10T;
+4800 23.42M 792.44M 1.17T; 4900 26.13M 829.90M 1.26T; 5000 29.05M 868.32M 1.34T; 5100 32.19M 1.82B 1.52T; 5200 35.56M 3.79B 1.89T; 5300 39.16M 7.92B 2.66T;
+5400 42.99M 16.51B 4.28T; 5500 47.06M 43.00B 8.50T; 5600 51.37M 111.93B 19.47T; 5700 55.93M 291.14B 48.02T; 5800 60.74M 756.76B 122.26T; 5900 65.80M 1.97T 315.16T;
+6000 71.11M 5.10T 816.09T;
+"""
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -101,10 +118,47 @@ func _upgrade_checks() -> void:
 	# Ciaran's Workshop screenshots: upgrade, level, what the Lab and cards
 	# multiplied it by, value shown and price of the next level.
 	for row in [["defence", 17, 1.0, "8.5%", 2020], ["defence_flat", 26, 1.21, "55", 3829], ["thorns", 25, 1.0, "25%", 3843], ["cash_bonus", 10, 1.2, "×1.32", 816], ["wave_cash", 9, 1.0, "$36", 674],
-			["coin_bonus", 24, 1.0, "×1.24", 5857], ["wave_coins", 29, 1.1, "33", 8841], ["free_defence", 12, 1.0, "6%", 1528], ["free_utility", 33, 1.0, "16.5%", 11320], ["interest", 7, 1.0, "0.42%", 881]]:
+			["coin_bonus", 24, 1.0, "×1.24", 5857], ["wave_coins", 29, 1.1, "33", 8841], ["free_defence", 12, 1.0, "6%", 1528], ["free_utility", 33, 1.0, "16.5%", 11320], ["interest", 7, 1.0, "0.42%", 881],
+			["damage", 1, 1.0, "6", 55], ["health", 1, 1.0, "10", 55], ["regen", 1, 1.0, "0.04/s", 55]]:
 		var shown := GameSettings.tower_format(GameSettings.tower_value(row[0], row[1]) * row[2], GameSettings.TOWER_UPGRADES[row[0]]["format"])
 		var asked := GameSettings.tower_coin_cost(row[0], row[1])
 		check(shown == row[3] and absf(asked / float(row[4]) - 1.0) < 0.003, "%s at %s costs %d coins, as in the screenshot (%s, %d)" % [row[0], row[3], row[4], shown, asked])
+
+	# Ciaran's table for Damage: level, value, price of that level, coins in total.
+	var paid := 0.0
+	var rows_right := 0
+	var up_to := 0
+	for row in DAMAGE_TABLE.split(";", false):
+		var cells := row.strip_edges().split(" ")
+		if cells.size() < 4:
+			continue
+		while up_to < int(cells[0]):
+			paid += GameSettings.tower_coin_cost("damage", up_to)
+			up_to += 1
+		var unit: float = {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12}.get(cells[3].right(1), 1.0)
+		var good := GameSettings.tower_number(GameSettings.tower_value("damage", up_to)) == cells[1] and GameSettings.tower_number(GameSettings.tower_coin_cost("damage", up_to - 1)) == cells[2] \
+			and (up_to == 1 or absf(paid / (cells[3].to_float() * unit) - 1.0) < 0.005)
+		rows_right += int(good)
+		if not good:
+			print("  Damage level %s is %s, %s, %s" % [cells[0], GameSettings.tower_value("damage", up_to), GameSettings.tower_coin_cost("damage", up_to - 1), paid])
+	check(rows_right == 61, "every row of Ciaran's Damage table matches (%d of 61)" % rows_right)
+
+	# And for Attack speed: every price, some totals, and 0.05 more each level.
+	var speed_prices := ATTACK_SPEED_PRICES.strip_edges().split(" ")
+	var speed_right := speed_prices.size() == 99
+	var speed_paid := 0.0
+	for i in speed_prices.size():
+		var asked := GameSettings.tower_coin_cost("attack_speed", i)
+		speed_paid += asked
+		speed_right = speed_right and GameSettings.tower_number(asked) == speed_prices[i] and is_equal_approx(GameSettings.tower_value("attack_speed", i + 1), 1.0 + 0.05 * (i + 1))
+		if {10: 2940.0, 50: 378510.0, 75: 1.42e6, 99: 3.6e6}.has(i + 1):
+			speed_right = speed_right and absf(speed_paid / {10: 2940.0, 50: 378510.0, 75: 1.42e6, 99: 3.6e6}[i + 1] - 1.0) < 0.005
+	check(speed_right, "every row of Ciaran's Attack speed table matches")
+
+	# Cash prices in Ciaran's screenshots: upgrade, levels bought in the run, price.
+	for row in [["damage", 27, 333], ["attack_speed", 17, 238], ["crit_chance", 22, 308], ["crit_factor", 28, 402], ["thorns", 34, 328], ["thorns", 51, 1010], ["thorns", 57, 1370], ["free_utility", 40, 1170], ["interest", 11, 77]]:
+		var asked := GameSettings.tower_cash_cost(row[0], row[1])
+		check(absf(asked / float(row[2]) - 1.0) < 0.006, "%s costs $%d after %d levels in a run (%d)" % [row[0], row[2], row[1], asked])
 
 	# From the websites: level, value, price of that level, coins in total.
 	for row in [["damage", 1, 6.0, 30, 0], ["damage", 100, 1050, 80730, 2.5e6], ["damage", 1000, 79800, 2.36e7, 7.29e9], ["damage", 3000, 2.34e6, 0, 2.5614e11], ["damage", 6000, 7.111e7, 5.1e12, 8.1609e14],
@@ -225,6 +279,7 @@ func _wave_checks() -> void:
 	for number in range(1, 700):
 		rising = rising and GameSettings.tower_enemy_health(number + 1) > GameSettings.tower_enemy_health(number) \
 			and GameSettings.tower_enemy_damage(number + 1) > GameSettings.tower_enemy_damage(number)
+	check(is_equal_approx(GameSettings.tower_enemy_health(870), 1.7979e8) and is_equal_approx(GameSettings.tower_enemy_damage(870), 267440.0), "wave 870 matches the screenshot")
 	check(rising, "health and damage rise every wave, past 525 too")
 	check(GameSettings.tower_wave_enemies(1000) == 32 and is_equal_approx(GameSettings.tower_enemy_chance("drifter", 1000), 62), "the mix and number of enemies stay put after wave 525")
 	var dart := GameSettings.tower_enemy_speed("dart", 625) / GameSettings.TOWER_SPEED_UNIT
@@ -1800,6 +1855,40 @@ func _screen_checks() -> void:
 	game.rules.cash = 1000.0
 	game.upgrade_buttons[1].pressed.emit()
 	check(game.rules.bought["attack_speed"] == 1, "clicking an upgrade button buys it")
+	game.upgrade_buttons[0].get_node("About").pressed.emit()
+	var tip: Control = game.tip_box
+	check(tip.visible and tip.title.text == "Damage" and tip.facts.get_child(0).get_child(1).text == str(game.rules.level("damage")) and tip.facts.get_child(1).get_child(1).text == "6000" and game.rules.bought["damage"] == 1, "clicking its name says what it does, and doesn't buy it")
+	game.tip_box.close()
+	for spot in [game.upgrade_buttons[0].get_node("About"), game.upgrade_buttons[0].get_node("%Price")]: # real clicks: the name, then the price
+		await wait_seconds(0.1)
+		var level: int = game.rules.bought["damage"]
+		for down in [true, false]:
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = down
+			click.position = spot.get_global_rect().get_center()
+			click.global_position = click.position
+			root.push_input(click, true)
+			await process_frame
+		var on_name: bool = spot.name == "About"
+		check(tip.visible == on_name and game.rules.bought["damage"] == level + int(not on_name), "a mouse click on the %s" % ("name opens the box" if on_name else "price buys"))
+		game.tip_box.close()
+	game.upgrade_buttons[0].get_node("About").pressed.emit()
+	var clock: float = game.rules.wave_time
+	await wait_seconds(0.2)
+	check(game.rules.wave_time == clock, "the run waits while you read")
+	await press(KEY_ESCAPE)
+	check(not tip.visible and game.state == game.State.PLAYING, "Esc closes it without pausing")
+	game.upgrade_buttons[1].grab_focus()
+	await press_pad(JOY_BUTTON_Y)
+	check(tip.visible and tip.title.text == "Attack speed" and tip.is_ancestor_of(root.gui_get_focus_owner()), "Y on a controller opens it too")
+	await press_pad(JOY_BUTTON_A)
+	await process_frame
+	check(not tip.visible and game.upgrade_buttons[1].has_focus(), "A closes it, back on the same upgrade")
+	await press(KEY_T)
+	check(tip.visible, "and so does T")
+	await press(KEY_T)
+	check(not tip.visible, "which closes it again")
 	await press(KEY_E)
 	check(game.tab == "defence" and game.upgrade_buttons[0].get_node("%Name").text == "Health", "E opens the Defence tab")
 	await press_pad(JOY_BUTTON_LEFT_SHOULDER)
@@ -1895,6 +1984,10 @@ func _screen_checks() -> void:
 	check(game.state == game.State.PERKS and game.perks_screen.visible, "the main menu opens the Perks screen")
 	game.perks_screen._choose_list("banned")
 	game.perks_screen.buttons["regen"].pressed.emit()
+	for id: String in GameSettings.TOWER_PERKS:
+		game.perks_screen.buttons[id].get_meta("about").call()
+		check(game.tip_box.visible and game.tip_box.about.text.length() > 10 and not game.tip_box.about.text.contains("%s"), "%s has a description" % id)
+	game.tip_box.close()
 	check(game.progress.perk_plan["banned"] == ["regen"] and game.perks_screen.buttons["regen"].text.contains("Banned"), "clicking a perk bans it")
 	await press(KEY_ESCAPE)
 	check(game.state == game.State.MENU, "Esc goes back")
@@ -1995,6 +2088,9 @@ func _screen_checks() -> void:
 	var lab: Control = game.lab_screen
 	var workshop_level: int = game.progress.workshop["damage"]
 	lab.buttons["damage"].pressed.emit()
+	game.tip_box.action_button.pressed.emit()
+	check(game.tip_box.visible and game.tip_box.note.text.begins_with("Reach wave 30"), "and the box says why you can't start")
+	game.tip_box.close()
 	check(game.state == game.State.LAB and lab.visible and game.progress.research.is_empty() and lab.message.text.begins_with("Reach wave 30"), "the Lab stays shut until you reach wave 30")
 	game.progress.reach_wave(1, 30)
 	lab.labs[0]["start"].pressed.emit()
@@ -2003,7 +2099,12 @@ func _screen_checks() -> void:
 	check(not lab.list_box.visible and game.state == game.State.LAB, "Esc closes the list first")
 	lab.labs[0]["start"].pressed.emit()
 	lab.buttons["damage"].pressed.emit()
-	check(not lab.list_box.visible, "and so does picking some")
+	check(tip.visible and tip.title.text == "Damage Lv.1" and tip.change.text == "×1.00 » ×1.02" and tip.price.text == "30" and tip.time.text == "0:15" and game.progress.research.is_empty(), "pressing some says what it does, its price and its time (%s, %s, %s)" % [tip.title.text, tip.change.text, tip.time.text])
+	tip.cancel_button.pressed.emit()
+	check(not tip.visible and lab.list_box.visible and game.progress.research.is_empty(), "Cancel starts nothing")
+	lab.buttons["damage"].pressed.emit()
+	tip.action_button.pressed.emit()
+	check(not lab.list_box.visible, "Research starts it and closes the list")
 	check(game.progress.is_researching("damage") and lab.labs[0]["title"].text == "Damage Lv.1" and lab.labs[0]["rush"].is_visible_in_tree() and lab.labs[1]["unlock"].is_visible_in_tree() and not lab.labs[2]["card"].visible, "clicking research starts it in lab 1, and lab 2 can be unlocked")
 	game.progress.gems = 1
 	lab.labs[0]["rush"].pressed.emit()
@@ -2039,6 +2140,7 @@ func _screen_checks() -> void:
 	game.progress.labs["health"] = 0
 	game._show_lab()
 	lab.buttons["health"].pressed.emit()
+	game.tip_box.action_button.pressed.emit()
 	game.progress.research[0]["finish"] = 0.0
 	await process_frame
 	await process_frame

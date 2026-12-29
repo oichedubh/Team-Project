@@ -212,7 +212,7 @@ When they come was looked up on [tower-hub.com](https://www.tower-hub.com/wiki/e
 
 ### Wave table
 
-Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game fills in the waves between them smoothly.
+Waves 50, 114, 226, 250, 451, 502, 525 and 870 are Ciaran's balance targets. The game fills in the waves between them smoothly.
 
 | Wave | Health | Hit | Drifter speed | Dart speed | Drifter / Dart / Brute / Spitter | Enemies |
 |------|--------|-----|---------------|------------|----------------------------------|---------|
@@ -225,8 +225,9 @@ Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game
 | 451 | 2,539,500 | 27,620 | 1.35 | 4.33 | 62 / 13 / 16 / 9% | 32 |
 | 502 | 4,563,500 | 39,250 | 1.37 | 4.70 | 62 / 13 / 16 / 9% | 32 |
 | 525 | 5,514,500 | 45,030 | 1.38 | 4.73 | 62 / 13 / 16 / 9% | 32 |
+| 870 | 179,790,000 | 267,440 | - | - | - | - |
 
-After wave 525 health and hits rise along a curve to wave 4500, from the tier 24 screenshot, and speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
+Past wave 870 health and hits rise along a curve to wave 4500, from the tier 24 screenshot. Past wave 525 speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
 
 ## The Workshop
 
@@ -237,7 +238,7 @@ Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock
 - **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
 - **Ultimate:** weapons bought with stones: see below.
 
-Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. They match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
+Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. Every Damage and Attack speed level is from the tables Ciaran sent: values, prices and running totals. Past level 5,000 the price of Damage jumps at the start of each hundred levels, because that is what the running totals add up to. The rest match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
 
 | Upgrade | Levels | Level 1 | Top level | Coins for them all |
 |---------|--------|---------|-----------|--------------------|
@@ -264,13 +265,15 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 **Estimated:**
 
 - The websites only list some levels (the first 10 of most upgrades, then every 10th or 100th). The ones between follow a smooth curve.
-- Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends.
-- Every cash price inside a run: no site gives them.
+- Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends, the total, and the 55 coins for level 2 in Ciaran's screenshots.
+- Cash prices inside a run: no site gives them. Damage, Attack speed, Critical chance, Critical factor, Thorn damage, the three Free upgrades and Interest follow a curve through the prices in Ciaran's screenshots: the first price + rise × (levels bought in the run)^2.82. Its shape comes from six Thorn damage prices ($328 at 34% to $1.37K at 57%). The others only have one price each, and we assume Workshop levels don't count. Every other cash price is still our own guess.
 - Range in our own units.
 
 The other game also makes you unlock the first Defence and Utility upgrades. Here they're open from the start.
 
-Hover over an upgrade (or stop on it with a controller) to see what it does and its next value.
+**Damage shown** = Workshop × Lab × Damage card × module × perks, plus what Berserker adds, with no rounding on the way. The perk part is (1 + 0.15 × how many) × (1 + Standard perk bonus). Berserker adds at most 7 times the rest, so 8 times in all. **Attack speed** = Workshop × Lab × card, plus module sub-effects. Both formulas are Ciaran's; relics and enhancements aren't in this game.
+
+Press an upgrade's name to see what it does, its value now and next, its level and its top level. Pressing the price buys it. See "What things do" under Screens.
 
 ## Ultimate weapons
 
@@ -382,7 +385,7 @@ Equip cards on the Cards screen. There are 22 slots. The first is free, and the 
 | **Demon mode** 🔒 | epic | Once a run, press its button (or F): the tower can't be hurt and its bolts do 300 times the damage for this long. Not during Intro sprint | 180 s | 300 s |
 | **Energy shield** 🔒 | epic | Blocks one hit completely, then takes this long to recharge | 20 min | 8 min |
 | **Wave accelerator** 🔒 | epic | Shortens the breather between waves by this much | 30% | 54% |
-| **Berserker** | epic | This share of all the damage the tower has taken this run is added to its own, up to 8 times its Damage | 0.8% | 1.4% |
+| **Berserker** | epic | This share of all the damage the tower has taken this run is added to its own, up to 7 times its Damage (8 in all) | 0.8% | 1.4% |
 | **Ultimate crit** | epic | Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire | 1.00% | 3.00% |
 | **Area of effect** | epic | More damage from Seekers, Spark mines and Mire | 5% | 25% |
 | **Nuke** 🔒 | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint | 25% | 100% |
@@ -517,6 +520,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Hide or show upgrades at their top level (in a run, the Workshop and the Lab; remembered) | the Hide maxed button, or H outside the Lab | d-pad or stick, then A |
 | Draw, equip, merge and reroll modules | click on the Modules screen | d-pad or stick, then A |
 | Wave information | the wave box, or I | d-pad or stick, then A |
+| What something does (upgrade, ultimate weapon, perk) | its name, the i on a perk, or T | Y |
 | Pause / carry on | Esc, or the menu button | Start (B also works) |
 
 ## Screens
@@ -532,6 +536,7 @@ The whole game is drawn as a tall phone-shaped screen, 540 wide and at least 960
 - **Store**, **Daily missions** and **Perks**: Esc goes back.
 - **Playing**: the field on top, upgrades below, and the money over the field. An Overlord's health shows at the top.
 - **Wave information**: press the wave box, or I, in a run. It lists every enemy's chance, health, attack, speed and mass now, and a second page shows how the run has gone. The game waits while it's open.
+- **What things do**: a box with a name, a plain description, the value now and next, and the level out of the top level. It opens from an upgrade's name, an ultimate weapon's name or picture, the name of one of its parts, and the i on a perk. Pressing any research opens one with its price and time too, and nothing starts until you press Research. If you can't start it, the box says why. A run waits while a box is open. Modules and cards have their own boxes.
 - **Paused**: Resume, Cards and Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
 

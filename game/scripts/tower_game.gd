@@ -26,6 +26,7 @@ const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
 const MODULES_SCRIPT := preload("res://scripts/tower_module_screen.gd")
 const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
 const INFO_SCRIPT := preload("res://scripts/tower_wave_info.gd")
+const TIP_SCRIPT := preload("res://scripts/tower_tip_box.gd")
 const GOLD := Color("ffe08a")
 const CASH := Color("6fe36a")
 const GEM := Color("f08cf0")
@@ -77,6 +78,7 @@ var tier_note: Label
 var enemy_health_label: Label
 var regen_label: Label
 var coin_label: Label
+var tip_box: Control # what an upgrade, weapon, perk or research does
 var info_box: Control # the waves and numbers of this run
 var board: Control
 var cash_label: Label
@@ -320,6 +322,7 @@ func _set_state(new_state: State) -> void:
 	weapon_box.visible = false
 	perk_box.visible = false
 	info_box.visible = false
+	tip_box.hide()
 	perks_screen.visible = state == State.PERKS
 	modules_screen.visible = state == State.MODULES
 	menu.visible = state == State.MENU
@@ -375,7 +378,7 @@ func _resume() -> void:
 func _process(delta: float) -> void:
 	_check_research()
 	_check_missions()
-	if state == State.PAUSED or perk_box.visible or info_box.visible: # these stop the clock
+	if state == State.PAUSED or perk_box.visible or info_box.visible or (tip_box.visible and state == State.PLAYING): # these stop the clock
 		return
 	var game_delta := delta * speed()
 	if state == State.PLAYING:
@@ -774,6 +777,17 @@ func _close_weapon_box() -> void:
 func _input(event: InputEvent) -> void:
 	if menu.settings_open():
 		return # the Settings window handles its own keys
+	var asks: bool = event.is_action_pressed("item_options") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_T)
+	if tip_box.visible:
+		if asks or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			tip_box.close()
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if asks and focused != null and focused.has_meta("about"): # Y or T: what is this?
+		get_viewport().set_input_as_handled()
+		focused.get_meta("about").call()
+		return
 	if state == State.OVER:
 		if event.is_action_pressed("ui_cancel") and over_box.visible:
 			get_viewport().set_input_as_handled()
@@ -918,7 +932,7 @@ func _refresh_run() -> void:
 	health_bar.max_value = full
 	health_bar.value = rules.health
 	health_label.text = "%s / %s" % [GameSettings.tower_number(minf(ceilf(rules.health), roundf(full))), GameSettings.tower_number(full)]
-	stats_label.text = GameSettings.tower_number(rules.value("damage"))
+	stats_label.text = GameSettings.tower_number(rules.value("damage") + rules.rage())
 	regen_label.text = _value_text("regen")
 	coin_label.text = "×%s" % (("%.2f" % rules.coin_rate()) if rules.coin_rate() < 100.0 else GameSettings.tower_number(rules.coin_rate()))
 	tier_note.text = "Tier %d" % rules.tier
@@ -1061,6 +1075,59 @@ func _short(value: float) -> String:
 	return "%.1f" % value if value < 100.0 else GameSettings.tower_number(value)
 
 
+# --- What things do ---
+
+## Opens the box about the upgrade or weapon on button `index`.
+func _about_item(index: int) -> void:
+	var items := tab_items()
+	if state not in [State.PLAYING, State.WORKSHOP] or index >= items.size():
+		return
+	if tab == "ultimate":
+		_about_weapon(items[index], upgrade_buttons[index])
+		return
+	var id: String = items[index]
+	var info: Dictionary = GameSettings.TOWER_UPGRADES[id]
+	var level := rules.level(id)
+	tip_box.open({"title": info["name"], "text": info["tip"],
+		"change": _value_text(id) if rules.is_maxed(id) else "%s » %s" % [_value_text(id), GameSettings.tower_format(rules.value_at(id, level + 1), info["format"])],
+		"facts": [["Current level", str(level)], ["Top level", str(info["max"])]]}, upgrade_buttons[index])
+
+
+## An ultimate weapon: what it does, and each of its parts now.
+func _about_weapon(id: String, back_to: Control) -> void:
+	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]
+	var levels: Array = rules.armoury()[id].values() if rules.armoury()[id] is Dictionary else rules.armoury()[id]
+	var facts := []
+	for i in info["parts"].size():
+		var part: String = info["parts"].keys()[i]
+		facts.append([info["parts"][part]["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, levels[i]), info["parts"][part]["format"])])
+	tip_box.open({"small": "ULTIMATE WEAPON", "title": info["name"], "text": info["tip"], "facts": facts}, back_to)
+
+
+func _about_part(id: String, part: String) -> void:
+	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]["parts"][part]
+	var level: int = progress.ultimates[id][part]
+	var top := GameSettings.tower_ultimate_max(id, part)
+	var change := GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level), info["format"])
+	if level < top:
+		change += " » " + GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level + 1), info["format"])
+	tip_box.open({"small": GameSettings.TOWER_ULTIMATES[id]["name"].to_upper(), "title": info["name"], "text": info["tip"], "change": change,
+		"facts": [["Current level", str(level)], ["Top level", str(top)]]}, weapon_rows[id]["cells"][part])
+
+
+## An unseen button over a name, which opens the box about it. Y or T does the
+## same for `owner_button`, so the controller's frame skips this one.
+func _name_button(over: Control, action: Callable, owner_button: Button = null) -> Button:
+	var button := _bare_button(action, "About")
+	button.focus_mode = Control.FOCUS_NONE
+	TowerUI.dress(button, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.1)), TowerUI.flat(Color(1, 1, 1, 0.2)))
+	TowerUI.fill(button)
+	over.add_child(button)
+	if owner_button != null:
+		owner_button.set_meta("about", action)
+	return button
+
+
 # --- Building the screen ---
 
 func _build_screen() -> void:
@@ -1121,6 +1188,8 @@ func _build_screen() -> void:
 	phone.add_child(banner)
 	info_box = _add_screen(INFO_SCRIPT)
 	info_box.hide()
+	tip_box = _add_screen(TIP_SCRIPT)
+	tip_box.hide()
 	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Cards", _save_and_show_cards], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
 	over_box = _make_popup("The tower has fallen", "", [["Workshop", _show_workshop], ["Play again", _start_run], ["Main menu", _show_menu]])
 	over_text = over_box.get_node("%Text")
@@ -1164,9 +1233,9 @@ func _layout() -> void:
 ## What the keys do here, shown beside the phone when there's room.
 func _keys_text() -> String:
 	if state in [State.PLAYING, State.PAUSED, State.OVER]:
-		return "1 to 9 and 0   buy\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nH   hide maxed\nEsc or Start   pause"
+		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nH   hide maxed\nEsc or Start   pause"
 	if state == State.WORKSHOP:
-		return "1 to 9 and 0   buy\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
+		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
 	return "Q / E or LB / RB   change tier\nEsc or B   all games" if state == State.MENU else "Esc or B   back"
 
 
@@ -1468,6 +1537,7 @@ func _upgrade_button(index: int) -> Button:
 	name_label.size_flags_vertical = Control.SIZE_FILL
 	row.add_child(name_label)
 	row.add_child(_cell(button, 106, 18, 15))
+	TowerUI.fill(_name_button(button, _about_item.bind(index), button), 2, 2, 114, 2)
 	_own(button, [name_label] + button.get_meta("parts"))
 	return button
 
@@ -1514,14 +1584,21 @@ func _weapon_card(id: String) -> Dictionary:
 	heading.custom_minimum_size = Vector2(0, 32)
 	heading.add_theme_stylebox_override("normal", TowerUI.flat(TowerUI.STRIP.darkened(0.25)))
 	column.add_child(heading)
+	var about := func() -> void: _about_weapon(id, weapon_rows[id]["cells"].values()[0])
+	heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	_name_button(heading, about)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	row.custom_minimum_size = Vector2(0, 84)
+	row.custom_minimum_size = Vector2(0, 92)
 	column.add_child(row)
 	var picture := CenterContainer.new()
 	picture.custom_minimum_size = Vector2(98, 0)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.add_child(TowerIcon.new(info["icon"], Color("7df0ff"), 62))
+	var over := Control.new() # a container would squeeze the button
+	over.custom_minimum_size = Vector2(90, 84)
+	picture.add_child(over)
+	_name_button(over, about)
 	row.add_child(picture)
 	var cells := {}
 	for part: String in info["parts"]:
@@ -1536,6 +1613,8 @@ func _weapon_card(id: String) -> Dictionary:
 		var name_label := _label("", 13, Color.WHITE)
 		name_label.name = "Name"
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.custom_minimum_size = Vector2(0, 26)
+		_name_button(name_label, _about_part.bind(id, part), button)
 		stack.add_child(name_label)
 		var cell := _cell(button, 0, 17, 14)
 		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
