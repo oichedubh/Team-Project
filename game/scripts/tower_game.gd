@@ -1,44 +1,64 @@
 extends Control
 ## Game 5, The Tower (docs/TOWER_DESIGN.md). Reached from box 5 on the start menu.
+## It opens on its own main menu (tower_menu.gd).
 ##
 ## The tower shoots by itself. You spend cash on upgrades while waves close
 ## in, until the tower falls. Coins earned on the way are kept, and buy
-## permanent upgrades in the Workshop between runs and research in the Lab.
-## Overlords drop cards to equip. What the player keeps, including a run in
+## permanent upgrades in the Workshop between runs and research in the Lab
+## (tower_lab.gd).
+## Gems from Overlords buy cards to equip (tower_cards.gd), and stones buy
+## ultimate weapons. What the player keeps, including a run in
 ## progress, is in tower_progress.gd.
 ##
 ## The screen is built in code: a top bar, the play area (tower_board.gd) on
 ## the left and the upgrade panel on the right. The same panel is the shop in
 ## a run (cash) and the Workshop (coins). The rules are in tower_rules.gd.
 
-enum State { WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, STORE, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
+const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
+const LAB_SCRIPT := preload("res://scripts/tower_lab.gd")
+const STORE_SCRIPT := preload("res://scripts/tower_store.gd")
+const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
+const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
 const BACKGROUND := Color("090b1a")
 const CARD := Color("171b3d")
 const BUTTON := Color("2f4f8f")
 const GOLD := Color(1, 0.84, 0.3)
 const CASH := Color("8ff08a")
+const GEM := Color("e08bff")
+const STONE := Color("6fe07a")
 const SOFT := Color(0.75, 0.78, 0.92)
 const GREY := Color(0.55, 0.57, 0.7)
 const DIM_EDGE := Color("39407a")
-const TAB_COLOURS := {"attack": Color("4db8ff"), "defence": Color("ff6b8b"), "utility": Color("ffc94d"), "lab": Color("5fe0c0"), "cards": Color("c79bff")}
-const TAB_NAMES := {"attack": "Attack", "defence": "Defence", "utility": "Utility", "lab": "Lab", "cards": "Cards"}
-const BUTTON_COUNT := 10 # the Cards tab has the most
+const TAB_COLOURS := {"attack": Color("4db8ff"), "defence": Color("ff6b8b"), "utility": Color("ffc94d"), "ultimate": Color("6fe07a")}
+const LAB_COLOUR := Color("5fe0c0")
+const TAB_NAMES := {"attack": "Attack", "defence": "Defence", "utility": "Utility", "ultimate": "Ultimate"}
+const BUTTON_COUNT := 10 # the Utility tab has the most
 const PANEL_X := 796.0
 const PANEL_WIDTH := 468.0
 const TOP := 72.0
 const END_PAUSE := 1.0 # seconds to see the tower fall before the pop-up
 
 var rules := TowerRules.new()
-var state := State.WORKSHOP
+var state := State.MENU
 var tab := "attack"
 var speed_index := 0
 var progress: TowerProgress
 
+var menu: Control # the main menu
+var cards_screen: Control
+var lab_screen: Control
+var missions_screen: Control
+var store_screen: Control
+var play_parts: Array[Control] = [] # everything those five hide
 var board: Control
 var cash_label: Label
 var coins_label: Label
+var gems_label: Label
+var stones_label: Label
+var unlock_button: Button
 var best_label: Label
 var health_bar: ProgressBar
 var health_label: Label
@@ -50,10 +70,9 @@ var speed_label: Label
 var tab_heading: Label
 var tab_buttons := {}
 var upgrade_buttons: Array[Button] = []
+var card_buttons := {} # card id -> its button on the field
 var workshop_card: Control
-var slot_row: Control
 var slot_label: Label
-var slot_button: Button
 var intro: Label
 var continue_button: Button
 var start_button: Button
@@ -70,6 +89,7 @@ var _end_timer := 0.0
 var _banner_timer := 0.0
 var _new_best := false
 var _save_timer := 0.0
+var _banner_after := "" # shown when the banner now up has had its time
 
 
 func _ready() -> void:
@@ -78,9 +98,11 @@ func _ready() -> void:
 	progress = TowerProgress.new(Prefs)
 	rules.workshop = progress.workshop
 	rules.labs = progress.labs
+	rules.unlocks = progress.unlocks
+	rules.ultimates = progress.ultimates
+	rules.packs = progress.packs
 	_build_screen()
-	_empty_field()
-	_set_state(State.WORKSHOP)
+	_show_menu()
 	_check_research()
 
 
@@ -98,8 +120,7 @@ func _bank_coins() -> void:
 	if earned > _banked:
 		progress.coins += earned - _banked
 		_banked = earned
-	if rules.wave > progress.best:
-		progress.best = rules.wave
+	if progress.reach_wave(rules.tier, rules.wave):
 		_new_best = true
 
 
@@ -110,12 +131,13 @@ func _save_run() -> void:
 	progress.saved_run = rules.save_run()
 	progress.saved_run["banked"] = _banked
 	progress.saved_run["new_best"] = _new_best
-	progress.saved_run["speed"] = speed_index
+	progress.saved_run["pace"] = speed()
 	progress.save()
 
 
 func _end_run() -> void:
 	_bank_coins()
+	progress.add_history({"tier": rules.tier, "wave": rules.wave, "coins": _banked, "kills": rules.kills, "time": rules.run_time})
 	progress.saved_run = {}
 	progress.save()
 
@@ -127,37 +149,36 @@ func _ask_new_run() -> void:
 	if progress.saved_run.is_empty():
 		_start_run()
 		return
-	new_run_text.text = "This ends your saved run on wave %d.\nYou keep the coins it earned." % progress.saved_run["wave"]
+	new_run_text.text = "This ends your saved run on tier %d, wave %d.\nYou keep the coins it earned." % [progress.saved_run.get("tier", 1), progress.saved_run["wave"]]
 	new_run_box.show()
 	new_run_box.get_node("%KeepIt").grab_focus.call_deferred()
 
 
 func _close_new_run_box() -> void:
 	new_run_box.hide()
-	continue_button.grab_focus.call_deferred()
+	(menu.battle_button if state == State.MENU else continue_button).grab_focus.call_deferred()
 
 
 func _start_run() -> void:
 	new_run_box.hide()
-	rules.cards = progress.equipped_levels()
-	rules.new_run()
-	_banked = 0
+	_empty_field()
 	_new_best = false
 	_enter_run("Wave 1")
 
 
 func _continue_run() -> void:
 	rules.load_run(progress.saved_run)
+	progress.tier = rules.tier
 	_banked = int(progress.saved_run.get("banked", 0))
 	_new_best = bool(progress.saved_run.get("new_best", false))
-	speed_index = clampi(int(progress.saved_run.get("speed", 0)), 0, GameSettings.TOWER_SPEEDS.size() - 1)
+	speed_index = clampi(GameSettings.TOWER_SPEEDS.find(float(progress.saved_run.get("pace", 1.0))), 0, GameSettings.TOWER_SPEEDS.size() - 1)
 	_enter_run("Back to wave %d" % rules.wave)
 
 
 func _enter_run(text: String) -> void:
 	_end_timer = 0.0
 	board.clear_effects()
-	if tab in ["lab", "cards"]:
+	if tab == "ultimate":
 		tab = "attack"
 	_set_state(State.PLAYING)
 	_show_banner(text)
@@ -175,15 +196,49 @@ func _give_up() -> void:
 	_show_workshop()
 
 
-func _show_workshop() -> void:
+## `open_tab` is attack, defence, utility, or ultimate.
+func _show_workshop(open_tab := tab) -> void:
+	tab = open_tab
+	_leave_field(State.WORKSHOP)
+
+
+func _show_menu() -> void:
+	_leave_field(State.MENU)
+
+
+func _show_cards() -> void:
+	_leave_field(State.CARDS)
+
+
+func _show_lab() -> void:
+	_leave_field(State.LAB)
+
+
+func _show_store() -> void:
+	_leave_field(State.STORE)
+
+
+func _show_missions() -> void:
+	_leave_field(State.MISSIONS)
+
+
+## Pause > Main menu: the run waits, saved.
+func _save_and_show_menu() -> void:
+	_save_run()
+	_show_menu()
+
+
+func _leave_field(new_state: State) -> void:
 	_end_timer = 0.0
 	banner.text = ""
+	_banner_after = ""
 	_empty_field()
-	_set_state(State.WORKSHOP)
+	_set_state(new_state)
 
 
 ## An empty field, with the tower as it will start the next run.
 func _empty_field() -> void:
+	rules.tier = progress.tier
 	rules.cards = progress.equipped_levels()
 	rules.new_run()
 	_banked = 0
@@ -199,6 +254,15 @@ func _set_state(new_state: State) -> void:
 	pause_box.visible = state == State.PAUSED
 	over_box.visible = state == State.OVER and _end_timer <= 0.0
 	new_run_box.visible = false
+	menu.visible = state == State.MENU
+	cards_screen.visible = state == State.CARDS
+	lab_screen.visible = state == State.LAB
+	missions_screen.visible = state == State.MISSIONS
+	store_screen.visible = state == State.STORE
+	for part in play_parts:
+		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE]
+	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE] else Vector2(16, TOP + 14)
+	banner.visible = true
 	workshop_card.visible = state == State.WORKSHOP
 	continue_button.visible = not progress.saved_run.is_empty()
 	intro.visible = not continue_button.visible
@@ -207,6 +271,16 @@ func _set_state(new_state: State) -> void:
 	start_button.text = "New run" if continue_button.visible else "Start run"
 	if state == State.PAUSED:
 		pause_box.get_node("%Resume").grab_focus.call_deferred()
+	elif state == State.MENU:
+		menu.battle_button.grab_focus.call_deferred()
+	elif state == State.CARDS:
+		cards_screen.open()
+	elif state == State.LAB:
+		lab_screen.open()
+	elif state == State.MISSIONS:
+		missions_screen.open()
+	elif state == State.STORE:
+		store_screen.open()
 	elif state == State.WORKSHOP:
 		(continue_button if continue_button.visible else start_button).grab_focus.call_deferred()
 	elif state == State.PLAYING:
@@ -220,6 +294,7 @@ func _resume() -> void:
 
 func _process(delta: float) -> void:
 	_check_research()
+	_check_missions()
 	if state == State.PAUSED:
 		return
 	var game_delta := delta * speed()
@@ -238,6 +313,10 @@ func _process(delta: float) -> void:
 		_banner_timer -= delta
 		if _banner_timer <= 0.0:
 			banner.text = ""
+			if _banner_after != "":
+				Sound.play("away_fanfare")
+				_show_banner(_banner_after)
+				_banner_after = ""
 	board.animate(game_delta if state == State.PLAYING else delta)
 	_refresh()
 
@@ -253,9 +332,25 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		board.flash_tower()
 	if events.has(TowerRules.Event.WAVE_STARTED):
 		_show_banner("Wave %d" % rules.wave)
+		if rules.wave >= GameSettings.TOWER_LAB_WAVE and rules.tier == 1 and not progress.lab_open():
+			_banner_after = "The Lab is open!"
+			_save_run()
+		if rules.wave >= GameSettings.TOWER_TIER_WAVE and progress.tiers_open() == rules.tier and rules.tier < GameSettings.TOWER_TIERS.size():
+			_banner_after = "Tier %d is open! Pick it on the main menu" % (rules.tier + 1)
+			_save_run()
 	if events.has(TowerRules.Event.FREE_UPGRADE):
 		Sound.play("upgrade_ding")
-		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, GameSettings.TOWER_UPGRADES[rules.last_free_upgrade]["name"]])
+		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, " and ".join(rules.last_free_upgrades.map(func(id: String) -> String: return GameSettings.TOWER_UPGRADES[id]["name"]))])
+	if events.has(TowerRules.Event.PACKAGE):
+		Sound.play("upgrade_ding")
+		_show_banner("Wave %d   ·   A recovery package repaired the tower" % rules.wave)
+	if events.has(TowerRules.Event.WAVE_SKIPPED):
+		Sound.play("upgrade_ding")
+		_show_banner("Wave %d skipped! You're paid for it anyway" % (rules.wave - 1))
+	if events.has(TowerRules.Event.RAY):
+		Sound.play("stone_ward_shimmer")
+	if events.has(TowerRules.Event.SHELL_UP):
+		Sound.play("stone_ward_shimmer")
 	if events.has(TowerRules.Event.BOSS_ARRIVED):
 		Sound.play("boss_war_horn")
 		_show_banner("Wave %d: an Overlord is coming!" % rules.wave)
@@ -264,7 +359,7 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		_show_banner("Second wind! The tower stands back up")
 	for kill in rules.just_killed:
 		if kill["kind"] == "boss":
-			_find_card()
+			_beat_overlord(kill["stones"])
 	if events.has(TowerRules.Event.GAME_OVER):
 		Sound.play("smoke_poof")
 		_end_run()
@@ -272,18 +367,18 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		_set_state(State.OVER)
 
 
-func _find_card() -> void:
-	var found := progress.find_card()
-	var card_name: String = GameSettings.TOWER_CARDS[found["id"]]["name"]
+func _beat_overlord(stones: int) -> void:
+	progress.gems += GameSettings.TOWER_BOSS_GEMS
+	progress.stones += stones
 	Sound.play("away_fanfare")
-	if found["coins"] > 0:
-		_show_banner("Spare card: %s (+%d coins)" % [card_name, found["coins"]])
-	elif found["new_level"]:
-		_show_banner(("New card: %s!" % card_name) if found["level"] == 1 else "Card found: %s is now level %d!" % [card_name, found["level"]])
+	var text := "Overlord beaten: +%d gems" % GameSettings.TOWER_BOSS_GEMS
+	if stones > 0:
+		text += ", +%d stone%s" % [stones, "" if stones == 1 else "s"]
+	_show_banner(text)
+	if rules.over:
+		progress.save()
 	else:
-		_show_banner("Card found: another %s" % card_name)
-	if not rules.over:
-		_save_run() # so the Overlord can't be beaten twice for two cards
+		_save_run() # so the Overlord can't be beaten twice for twice the gems
 
 
 ## Finishes research that's due, even while paused or just after opening.
@@ -293,14 +388,28 @@ func _check_research() -> void:
 		return
 	Sound.play("away_fanfare")
 	_show_banner("Research done: %s" % ", ".join(done.map(func(id: String) -> String: return GameSettings.TOWER_LABS[id]["name"])))
-	if state == State.WORKSHOP:
+	if state in [State.MENU, State.CARDS, State.LAB, State.WORKSHOP]:
 		_empty_field()
+
+
+## Brings in new missions, and counts what the run did towards them.
+func _check_missions() -> void:
+	progress.update_missions()
+	progress.count_missions(rules.did)
+	rules.did.clear()
+	if not progress.missions_finished.is_empty():
+		Sound.play("away_fanfare")
+		_show_banner("Mission done: %s" % ", ".join(progress.missions_finished))
+		progress.missions_finished.clear()
 
 
 func _show_over_box() -> void:
 	_end_timer = 0.0
-	over_text.text = "You reached wave %d\n%s enemies beaten\n+%s coins to spend in the Workshop" % [rules.wave, GameSettings.format_number(rules.kills), GameSettings.format_number(_banked)]
-	over_note.text = "New best wave!" if _new_best else "Best: wave %d" % progress.best
+	over_text.text = "You reached wave %d on tier %d\n%s enemies beaten\n+%s coins to spend in the Workshop" % [rules.wave, rules.tier, GameSettings.format_number(rules.kills), GameSettings.format_number(_banked)]
+	over_note.text = "New best wave!" if _new_best else "Best: wave %d" % progress.best(rules.tier)
+	if progress.labs["round_stats"] > 0:
+		over_text.text += "\n\nTime %s   ·   %s coins a minute\nDamage dealt %s   ·   Damage taken %s\nCash earned $%s" % [GameSettings.tower_time_text(rules.run_time),
+			GameSettings.format_number(_banked / maxf(1.0, rules.run_time / 60.0)), GameSettings.format_number(rules.damage_dealt), GameSettings.format_number(rules.hurt_total), GameSettings.format_number(rules.cash_total)]
 	if _new_best:
 		Sound.play("away_fanfare")
 	_set_state(State.OVER)
@@ -333,29 +442,30 @@ func _next_tab(by: int) -> void:
 	_choose_tab(ids[posmod(ids.find(tab) + by, ids.size())])
 
 
-## What the open tab lists, in button order: upgrade, research or card ids.
+## What the open tab lists, in button order: upgrade or ultimate part ids.
 func tab_items() -> Array:
-	if tab == "lab":
-		return GameSettings.TOWER_LABS.keys()
-	if tab == "cards":
-		return GameSettings.TOWER_CARDS.keys()
-	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool: return GameSettings.TOWER_UPGRADES[id]["tab"] == tab)
+	if tab == "ultimate":
+		return GameSettings.TOWER_ULTIMATES["aegis"]["parts"].keys() if progress.ultimates.has("aegis") else []
+	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool: return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and progress.is_open(id))
 
 
-## Presses button number `index` on the open tab: buys, researches or equips.
+## Presses button number `index` on the open tab: buys it. The
+## number after the last one presses the unlock button.
 func _buy(index: int) -> void:
 	var items := tab_items()
-	if index >= items.size() or state not in [State.PLAYING, State.WORKSHOP] or new_run_box.visible:
+	if state not in [State.PLAYING, State.WORKSHOP] or new_run_box.visible:
+		return
+	if index == items.size():
+		_buy_unlock()
+	if index >= items.size():
 		return
 	var id: String = items[index]
 	var worked := false
-	if tab == "lab":
-		worked = progress.start_research(id)
-	elif tab == "cards":
+	if tab == "ultimate":
 		if state == State.PLAYING:
-			_show_banner("Change cards in the Workshop, between runs")
+			_show_banner("Upgrade it in the Workshop, between runs")
 		else:
-			worked = progress.toggle_card(id)
+			worked = progress.buy_part("aegis", id)
 	elif state == State.PLAYING:
 		worked = rules.buy(id)
 	else:
@@ -367,14 +477,31 @@ func _buy(index: int) -> void:
 	_refresh()
 
 
-func _buy_slot() -> void:
-	if progress.buy_lab_slot() if tab == "lab" else progress.buy_card_slot():
-		_refresh()
+## Demon mode and Nuke, once a run each.
+func _use_card(card: String) -> void:
+	if state == State.PLAYING and rules.use_card(card):
+		Sound.play("boss_war_horn" if card == "demon_mode" else "smoke_poof")
+		board.add_effects()
+		upgrade_buttons[0].grab_focus.call_deferred()
+	_refresh()
+
+
+## The wide button under the upgrades: opens more of them, or buys the Aegis.
+func _buy_unlock() -> void:
+	if state != State.WORKSHOP or not unlock_button.visible:
+		return
+	if progress.buy_weapon("aegis") if tab == "ultimate" else progress.buy_unlock(tab):
+		Sound.play("away_fanfare")
+		_empty_field()
+		upgrade_buttons[tab_items().size() - 1].grab_focus.call_deferred()
+	_refresh()
 
 
 # --- Input ---
 
 func _input(event: InputEvent) -> void:
+	if menu.settings_open():
+		return # the Settings window handles its own keys
 	if state == State.OVER:
 		if event.is_action_pressed("ui_cancel") and over_box.visible:
 			get_viewport().set_input_as_handled()
@@ -385,6 +512,15 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_close_new_run_box()
 		return
+	if state == State.MENU:
+		if menu.handle_key(event):
+			get_viewport().set_input_as_handled()
+		return
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE]:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_show_menu()
+		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if state == State.PLAYING:
@@ -392,7 +528,7 @@ func _input(event: InputEvent) -> void:
 		elif state == State.PAUSED:
 			_resume()
 		else:
-			_to_all_games()
+			_show_menu()
 		return
 	if state == State.PAUSED:
 		return
@@ -409,6 +545,10 @@ func _input(event: InputEvent) -> void:
 			_buy(event.physical_keycode - KEY_1)
 		elif event.physical_keycode == KEY_0:
 			_buy(9)
+		elif event.physical_keycode == KEY_F:
+			_use_card("demon_mode")
+		elif event.physical_keycode == KEY_G:
+			_use_card("nuke")
 	elif event.is_action_pressed("cheer"): # X on a controller: next speed, then back to ×1
 		speed_index = (speed_index + 1) % GameSettings.TOWER_SPEEDS.size()
 
@@ -416,63 +556,69 @@ func _input(event: InputEvent) -> void:
 # --- What the screen shows ---
 
 func _refresh() -> void:
+	if state == State.MENU:
+		menu.refresh()
+		return
+	if state == State.LAB:
+		lab_screen.refresh()
+	elif state == State.MISSIONS:
+		missions_screen.refresh()
+	elif state == State.STORE:
+		store_screen.refresh()
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE]:
+		return # Cards changes only when something is pressed
 	var in_workshop := state == State.WORKSHOP
 	cash_label.text = "" if in_workshop else "$ " + GameSettings.format_number(floorf(rules.cash))
 	coins_label.text = "Coins  " + GameSettings.format_number(progress.coins + floori(rules.coins_earned) - _banked)
-	best_label.text = "Best  wave %d" % progress.best if progress.best > 0 else ""
+	gems_label.text = "Gems  " + GameSettings.format_number(progress.gems)
+	stones_label.text = "Stones  " + GameSettings.format_number(progress.stones)
+	best_label.text = "Best  wave %d" % progress.best(rules.tier) if progress.best(rules.tier) > 0 else ""
 
 	var full := rules.value("health")
 	health_bar.max_value = full
 	health_bar.value = rules.health
 	health_label.text = "%s / %s" % [GameSettings.format_number(minf(ceilf(rules.health), roundf(full))), GameSettings.format_number(full)]
 	stats_label.text = "Damage %s    Regen %s" % [_value_text("damage"), _value_text("regen")]
-	wave_label.text = "Workshop" if in_workshop else "Wave %d" % rules.wave
+	wave_label.text = "Workshop" if in_workshop else "Tier %d  ·  Wave %d" % [rules.tier, rules.wave]
 	wave_bar.modulate.a = 0.0 if in_workshop else 1.0
 	wave_bar.value = 0.0 if in_workshop else rules.wave_progress()
 	enemy_label.text = "Upgrades here last forever" if in_workshop else "Enemy hit %s    Health %s" % [
-		_short(GameSettings.tower_enemy_damage(rules.wave)), _short(GameSettings.tower_enemy_health(rules.wave))]
+		_short(rules.enemy_damage()), _short(rules.enemy_health())]
 	speed_label.text = "Speed  ×%.1f" % speed()
 
-	if tab == "lab":
-		tab_heading.text = "Lab"
-	elif tab == "cards":
-		tab_heading.text = "Cards"
+	if tab == "ultimate":
+		tab_heading.text = "Ultimate weapons"
 	else:
 		tab_heading.text = ("Workshop: %s" if in_workshop else "%s upgrades") % TAB_NAMES[tab]
 	tab_heading.add_theme_color_override("font_color", TAB_COLOURS[tab])
 	for id: String in tab_buttons:
 		tab_buttons[id].add_theme_stylebox_override("normal", _box(CARD if id != tab else CARD.lerp(TAB_COLOURS[id], 0.45), TAB_COLOURS[id], 4))
+	for card: String in card_buttons:
+		card_buttons[card].visible = state in [State.PLAYING, State.PAUSED] and rules.can_use(card)
 	_refresh_slots()
 	var items := tab_items()
 	for i in upgrade_buttons.size():
 		upgrade_buttons[i].visible = i < items.size()
 		if i >= items.size():
 			continue
-		if tab == "lab":
-			_refresh_lab(upgrade_buttons[i], items[i])
-		elif tab == "cards":
-			_refresh_card(upgrade_buttons[i], items[i])
+		if tab == "ultimate":
+			_refresh_part(upgrade_buttons[i], items[i])
 		else:
 			_refresh_upgrade(upgrade_buttons[i], items[i], in_workshop)
+	_refresh_unlock(in_workshop)
 
 
-## The line above the Lab and Cards buttons: slots in use, and buying another.
+## The line above the Ultimate buttons.
 func _refresh_slots() -> void:
-	slot_row.visible = tab in ["lab", "cards"]
-	if not slot_row.visible:
-		return
-	var price := 0
-	if tab == "lab":
-		slot_label.text = "%d of %d researching. Carries on while the game's closed." % [progress.research.size(), progress.lab_slots]
-		price = progress.lab_slot_cost()
+	slot_label.visible = tab == "ultimate"
+	if not progress.ultimates.has("aegis"):
+		slot_label.text = "The Overlord on every %dth wave drops stones: one for each tier." % GameSettings.TOWER_STONE_WAVES
+	elif state != State.PLAYING:
+		slot_label.text = GameSettings.TOWER_ULTIMATES["aegis"]["name"] + ". " + GameSettings.TOWER_ULTIMATES["aegis"]["tip"]
+	elif rules.shell_time > 0.0:
+		slot_label.text = "Aegis: up for %d s" % ceili(rules.shell_time)
 	else:
-		slot_label.text = "%d of %d equipped. Each Overlord you beat drops a card." % [progress.equipped.size(), progress.card_slots]
-		if state == State.PLAYING:
-			slot_label.text = "This run: " + (", ".join(rules.cards.keys().map(func(id: String) -> String: return GameSettings.TOWER_CARDS[id]["name"])) if not rules.cards.is_empty() else "no cards")
-		price = progress.card_slot_cost()
-	slot_button.visible = price >= 0
-	slot_button.text = "+1 slot\n%s coins" % GameSettings.format_number(price)
-	slot_button.add_theme_color_override("font_color", GOLD if progress.coins >= price else GREY)
+		slot_label.text = "Aegis: ready" if rules.shell_wait <= 0.0 else "Aegis: ready in %s" % GameSettings.tower_time_text(rules.shell_wait)
 
 
 func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
@@ -488,59 +634,53 @@ func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
 		TAB_COLOURS[tab] if affordable else DIM_EDGE)
 
 
-func _refresh_lab(button: Button, id: String) -> void:
-	var info: Dictionary = GameSettings.TOWER_LABS[id]
-	var level: int = progress.labs[id]
-	var running := progress.is_researching(id)
+func _refresh_part(button: Button, part: String) -> void:
+	var info: Dictionary = GameSettings.TOWER_ULTIMATES["aegis"]["parts"][part]
+	var level: int = progress.ultimates["aegis"][part]
 	var maxed: bool = level >= info["max"]
-	var can := progress.can_research(id)
-	var price_text := "Max"
-	if running:
-		price_text = GameSettings.tower_time_text(progress.time_left(id)) + " left"
-	elif not maxed:
-		price_text = "%s coins" % GameSettings.format_number(GameSettings.tower_lab_cost(id, level))
+	var price := GameSettings.tower_ultimate_cost("aegis", part, level)
+	var can := not maxed and progress.stones >= price
 	var tip := "%s\nLevel %d of %d" % [info["tip"], level, info["max"]]
 	if not maxed:
-		tip += "\nNext level: %s, takes %s" % [GameSettings.tower_lab_text(id, level + 1), GameSettings.tower_time_text(progress.research_time(id))]
-	_fill_button(button, info["name"], GameSettings.tower_lab_text(id, level), price_text,
-		TAB_COLOURS["lab"] if running else GOLD if can else GREY, tip,
-		TAB_COLOURS["lab"] if can or running else DIM_EDGE, TAB_COLOURS["lab"] if running else Color.BLACK)
+		tip += "\nNext level: %s" % GameSettings.tower_format(GameSettings.tower_ultimate_value("aegis", part, level + 1), info["format"])
+	_fill_button(button, info["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value("aegis", part, level), info["format"]),
+		"Max" if maxed else "%d stones" % price, STONE if can else GREY, tip, TAB_COLOURS["ultimate"] if can else DIM_EDGE)
 
 
-func _refresh_card(button: Button, id: String) -> void:
-	var info: Dictionary = GameSettings.TOWER_CARDS[id]
-	var rarity: Dictionary = GameSettings.TOWER_CARD_RARITIES[info["rarity"]]
-	var level := progress.card_level(id)
-	var on: bool = rules.cards.has(id) if state == State.PLAYING else progress.equipped.has(id)
-	var tip := "%s card\n%s" % [rarity["name"], info["tip"]]
-	var level_text := "Not found"
-	if level > 0:
-		level_text = "Level %d" % level
-		if level < GameSettings.TOWER_CARD_COPIES.size():
-			tip += "\nLevel %d: %s, at %d copies (you have %d)" % [level + 1, GameSettings.tower_card_text(id, level + 1), GameSettings.TOWER_CARD_COPIES[level], progress.copies[id]]
-		else:
-			tip += "\nTop level"
-		tip += "\nEquipped" if on else ""
-	_fill_button(button, info["name"], GameSettings.tower_card_text(id, maxi(level, 1)), level_text,
-		GOLD if on else SOFT if level > 0 else GREY, tip,
-		rarity["colour"] if level > 0 else DIM_EDGE, rarity["colour"] if on else Color.BLACK)
+## Unlocks are bought between runs, so a run doesn't show the button.
+func _refresh_unlock(in_workshop: bool) -> void:
+	var text := ""
+	var can := false
+	if tab == "ultimate":
+		var weapon: Dictionary = GameSettings.TOWER_ULTIMATES["aegis"]
+		if not progress.ultimates.has("aegis"):
+			text = "New ultimate weapon: %s\n%d stones" % [weapon["name"], weapon["stones"]]
+			can = progress.stones >= weapon["stones"]
+			unlock_button.tooltip_text = weapon["tip"]
+	elif progress.next_unlock(tab) != "":
+		var group := progress.next_unlock(tab)
+		var info: Dictionary = GameSettings.TOWER_UNLOCKS[group]
+		text = "Unlock %s\n%s coins" % [info["name"], GameSettings.format_number(info["coins"])]
+		can = progress.coins >= info["coins"]
+		unlock_button.tooltip_text = "\n".join(progress.group_ids(group).map(func(id: String) -> String: return "%s: %s" % [GameSettings.TOWER_UPGRADES[id]["name"], GameSettings.TOWER_UPGRADES[id]["tip"]]))
+	unlock_button.visible = text != "" and in_workshop
+	unlock_button.text = text
+	unlock_button.add_theme_color_override("font_color", (STONE if tab == "ultimate" else GOLD) if can else GREY)
 
 
-## Sets a button's words and colours. A `glow` colour fills it in, for
-## equipped cards and running research.
-func _fill_button(button: Button, title: String, value: String, price: String, price_colour: Color, tip: String, border: Color, glow := Color.BLACK) -> void:
+## Sets a button's words and colours.
+func _fill_button(button: Button, title: String, value: String, price: String, price_colour: Color, tip: String, border: Color) -> void:
 	button.get_node("%Name").text = title
 	button.get_node("%Value").text = value
 	button.get_node("%Price").text = price
 	button.get_node("%Price").add_theme_color_override("font_color", price_colour)
 	button.tooltip_text = tip
 	# Not "disabled", so tooltips and the controller frame still work on it.
-	if button.get_meta("look", []) != [border, glow]:
-		button.set_meta("look", [border, glow])
-		var fill := CARD if glow == Color.BLACK else CARD.lerp(glow, 0.3)
-		button.add_theme_stylebox_override("normal", _box(fill, border, 4))
-		button.add_theme_stylebox_override("hover", _box(fill.lightened(0.1), border.lightened(0.2), 4))
-		button.add_theme_stylebox_override("pressed", _box(fill.darkened(0.2), border, 4))
+	if button.get_meta("look", Color.BLACK) != border:
+		button.set_meta("look", border)
+		button.add_theme_stylebox_override("normal", _box(CARD, border, 4))
+		button.add_theme_stylebox_override("hover", _box(CARD.lightened(0.1), border.lightened(0.2), 4))
+		button.add_theme_stylebox_override("pressed", _box(CARD.darkened(0.2), border, 4))
 
 
 func _value_text(id: String) -> String:
@@ -565,16 +705,20 @@ func _build_screen() -> void:
 	var bar := HBoxContainer.new()
 	bar.position = Vector2(20, 12)
 	bar.size = Vector2(1240, 48)
-	bar.add_theme_constant_override("separation", 36)
+	bar.add_theme_constant_override("separation", 24)
 	add_child(bar)
 	var title := _label("The Tower", 34, GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(title)
 	cash_label = _label("", 28, CASH)
 	bar.add_child(cash_label)
-	coins_label = _label("", 24, GOLD)
+	coins_label = _label("", 22, GOLD)
 	bar.add_child(coins_label)
-	best_label = _label("", 24, SOFT)
+	gems_label = _label("", 20, GEM)
+	bar.add_child(gems_label)
+	stones_label = _label("", 20, STONE)
+	bar.add_child(stones_label)
+	best_label = _label("", 20, SOFT)
 	bar.add_child(best_label)
 
 	board = BOARD_SCRIPT.new()
@@ -596,11 +740,39 @@ func _build_screen() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(hint)
 
+	var uses := HBoxContainer.new()
+	uses.position = Vector2(28, TOP + GameSettings.TOWER_FIELD.y - 56)
+	uses.add_theme_constant_override("separation", 8)
+	add_child(uses)
+	play_parts.append(uses)
+	for entry in [["demon_mode", "F"], ["nuke", "G"]]:
+		var info: Dictionary = GameSettings.TOWER_CARDS[entry[0]]
+		card_buttons[entry[0]] = _small_button("%s (%s)" % [info["name"], entry[1]], info["tip"], _use_card.bind(entry[0]), info["name"].to_pascal_case())
+		card_buttons[entry[0]].add_theme_font_size_override("font_size", 18)
+		uses.add_child(card_buttons[entry[0]])
+
 	_build_panel()
+	play_parts.append_array([bar, board, hint])
+	menu = MENU_SCRIPT.new()
+	menu.game = self
+	add_child(menu)
+	cards_screen = CARDS_SCRIPT.new()
+	cards_screen.game = self
+	add_child(cards_screen)
+	lab_screen = LAB_SCRIPT.new()
+	lab_screen.game = self
+	add_child(lab_screen)
+	missions_screen = MISSIONS_SCRIPT.new()
+	missions_screen.game = self
+	add_child(missions_screen)
+	store_screen = STORE_SCRIPT.new()
+	store_screen.game = self
+	add_child(store_screen)
+	move_child(banner, cards_screen.get_index()) # messages show over all five
 	_build_workshop_card()
 
-	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Workshop", _save_and_leave], ["Give up", _give_up], ["All games", _to_all_games]])
-	over_box = _make_popup("The tower has fallen", "", [["Workshop", _show_workshop], ["Play again", _start_run], ["All games", _to_all_games]])
+	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
+	over_box = _make_popup("The tower has fallen", "", [["Workshop", _show_workshop], ["Play again", _start_run], ["Main menu", _show_menu]])
 	over_text = over_box.get_node("%Text")
 	over_note = _label("", 24, GOLD)
 	over_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -620,6 +792,7 @@ func _build_panel() -> void:
 	column.size = Vector2(PANEL_WIDTH, 632)
 	column.add_theme_constant_override("separation", 8)
 	add_child(column)
+	play_parts.append(column)
 
 	var status := HBoxContainer.new()
 	status.add_theme_constant_override("separation", 8)
@@ -650,21 +823,9 @@ func _build_panel() -> void:
 	row.add_child(speed_label)
 	row.add_child(_small_button("+", "Faster", _change_speed.bind(1), "Faster"))
 
-	slot_row = HBoxContainer.new()
-	slot_row.add_theme_constant_override("separation", 8)
-	column.add_child(slot_row)
 	slot_label = _label("", 15, SOFT)
 	slot_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	slot_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slot_row.add_child(slot_label)
-	slot_button = _small_button("", "Buy another slot", _buy_slot, "BuySlot")
-	slot_button.custom_minimum_size = Vector2(120, 50)
-	slot_button.add_theme_font_size_override("font_size", 14)
-	for look in ["normal", "hover", "pressed"]:
-		var style: StyleBoxFlat = slot_button.get_theme_stylebox(look).duplicate()
-		style.set_content_margin_all(3)
-		slot_button.add_theme_stylebox_override(look, style)
-	slot_row.add_child(slot_button)
+	column.add_child(slot_label)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -677,8 +838,13 @@ func _build_panel() -> void:
 		upgrade_buttons.append(button)
 		grid.add_child(button)
 
+	unlock_button = _small_button("", "", _buy_unlock, "Unlock")
+	unlock_button.custom_minimum_size = Vector2(0, 62)
+	unlock_button.add_theme_font_size_override("font_size", 17)
+	column.add_child(unlock_button)
+
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
+	tabs.add_theme_constant_override("separation", 6)
 	column.add_child(tabs)
 	for id: String in TAB_NAMES:
 		var button := Button.new()
@@ -686,7 +852,7 @@ func _build_panel() -> void:
 		button.name = TAB_NAMES[id]
 		button.custom_minimum_size = Vector2(0, 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 18)
+		button.add_theme_font_size_override("font_size", 16)
 		button.add_theme_stylebox_override("hover", _box(CARD.lerp(TAB_COLOURS[id], 0.3), TAB_COLOURS[id], 4))
 		button.add_theme_stylebox_override("pressed", _box(CARD.lerp(TAB_COLOURS[id], 0.6), TAB_COLOURS[id], 4))
 		button.pressed.connect(_choose_tab.bind(id))
@@ -763,7 +929,7 @@ func _build_workshop_card() -> void:
 	workshop_card.add_child(continue_button)
 	start_button = _small_button("Start run", "", _ask_new_run, "StartRun")
 	workshop_card.add_child(start_button)
-	workshop_card.add_child(_small_button("All games", "", _to_all_games, "AllGames"))
+	workshop_card.add_child(_small_button("Main menu", "", _show_menu, "MainMenu"))
 
 
 func _small_button(text: String, tip: String, action: Callable, node_name: String) -> Button:
