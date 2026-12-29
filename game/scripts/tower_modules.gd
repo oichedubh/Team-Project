@@ -265,7 +265,7 @@ func new_run() -> void:
 
 ## What a beaten Overlord or fleet leaves: {"rerolls": n, "module": item}, both
 ## optional. Elites and recovery packages leave things less often: `share`.
-func drop(tier: int, wave: int, share := 1.0) -> Dictionary:
+func drop(tier: int, wave: int, share := 1.0, more_commons := 0.0) -> Dictionary:
 	var left := {}
 	if not opened:
 		return left
@@ -277,7 +277,7 @@ func drop(tier: int, wave: int, share := 1.0) -> Dictionary:
 		return left
 	if rng.randf() < (GameSettings.TOWER_DROP_RARE + _lab("drop_rare")) * share:
 		left["module"] = _random_of("rare")
-	elif wave - common_wave > GameSettings.TOWER_DROP_REST and rng.randf() < (GameSettings.TOWER_DROP_COMMON + _lab("drop_common")) * share:
+	elif wave - common_wave > GameSettings.TOWER_DROP_REST and rng.randf() < (GameSettings.TOWER_DROP_COMMON + _lab("drop_common")) * share + more_commons:
 		common_wave = wave
 		left["module"] = _random_of("common")
 	return left

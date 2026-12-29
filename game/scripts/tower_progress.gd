@@ -47,7 +47,7 @@ var vault := {} # Vault upgrade id -> level, for ones bought
 var power := {} # the same for its Power tab, by Workshop upgrade
 var vault_choice := {} # Vault upgrade id -> the number of its choice, for ones bought; 1 for ones without choices
 var rescues: Array[String] = [] # what saves the tower, in order
-var box_keys := 0 # keys from the weekly challenge
+var box_keys := 0 # keys from missions and their weekly boxes
 var loadouts: Array = [] # each {} or {"cards", "modules", "perks"}: which set
 var perk_sets: Array = [] # the choices of perk_plan, for each set
 var perk_set := 0
@@ -413,7 +413,7 @@ func _load_vault(saved: Dictionary) -> void:
 				if saved.get("choices") is Dictionary and saved["choices"].has(id):
 					choose_in_vault(id, int(saved["choices"][id]))
 	if saved.get("power") is Dictionary:
-		for id: String in GameSettings.TOWER_POWER:
+		for id: String in GameSettings.tower_power_ids():
 			var level := clampi(int(saved["power"].get(id, 0)), 0, GameSettings.tower_vault_keys(id).size())
 			if level > 0:
 				power[id] = level
@@ -464,11 +464,11 @@ func open_section(section: String) -> bool:
 
 
 func _vault_info(id: String) -> Dictionary:
-	return GameSettings.TOWER_POWER[id] if GameSettings.TOWER_POWER.has(id) else GameSettings.TOWER_VAULT[id]
+	return GameSettings.tower_power_info(id) if GameSettings.tower_is_power(id) else GameSettings.TOWER_VAULT[id]
 
 
 func vault_level(id: String) -> int:
-	return power.get(id, 0) if GameSettings.TOWER_POWER.has(id) else vault.get(id, 0)
+	return power.get(id, 0) if GameSettings.tower_is_power(id) else vault.get(id, 0)
 
 
 ## Keys for the next level of a Harmony or Power upgrade, or -1 at the top.
@@ -481,7 +481,7 @@ func buy_vault(id: String) -> bool:
 	var price := vault_cost(id)
 	if not vault_open() or not section_open(_vault_info(id)["section"]) or price < 0 or keys() < price:
 		return false
-	if GameSettings.TOWER_POWER.has(id):
+	if GameSettings.tower_is_power(id):
 		power[id] = vault_level(id) + 1
 	else:
 		_own(id, vault_level(id) + 1)
@@ -656,6 +656,7 @@ func claim_mission(id: String) -> Dictionary:
 		if modules.opened:
 			won["shards"] = GameSettings.TOWER_MISSION_SHARDS[0] + GameSettings.TOWER_MISSION_SHARDS[1] * (tiers_open() - 1) + int(labs["mission_shards"])
 			won["kind"] = modules.find_shards(won["shards"], int(vault_choice.get("shard_kind", 0)))
+		won["keys"] = GameSettings.TOWER_MISSION_KEYS if vault_open() else 0
 		week_done += 1
 		for box: Dictionary in GameSettings.TOWER_BOXES:
 			if box["missions"] == week_done:

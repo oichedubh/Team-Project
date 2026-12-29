@@ -606,8 +606,8 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 **Where keys come from** (all ours, in `TOWER_KEYS` and next to it):
 
 - Milestones at waves 100, 500, 1,000, 2,000 and 4,500 pay 5, 5, 10, 15 and 25 keys on tiers 1 to 3. Every 3 tiers after that pay once more of the same, so tiers 22 to 24 pay 8 times as many. All 24 tiers add up to 6,480 keys.
-- Each of the 7 weekly challenge boxes has 10 keys once the Vault is open, so up to 70 a week. These never run out.
-- The whole of Power costs 11,505 keys, and what's here of Harmony 995.
+- Once the Vault is open, each daily mission pays 10 keys and each of the 7 weekly boxes 30. That's up to 630 a week (42 missions), and it never runs out.
+- Everything costs 72,632 keys: 995 for Harmony (what's in the game), 11,505 for Power and 60,132 for Enemies. With every mission done, that's about 2 years. Harmony takes 1 to 2 weeks, and Power about 4 months more, or less with milestones from higher tiers.
 - Keys are counted from the milestones you've claimed, so ones claimed before there was a Vault pay as well.
 
 **Gameplay, open from the start**
@@ -709,7 +709,26 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 | Ultimate weapons | Searchlight bonus | +5% of the final value | usual |
 | Ultimate weapons | Gravity well size | +5% of the final value | usual |
 
-**Our reading, where the page doesn't say:** chances, Defence %, Defy death and Orbs add to the final value, seconds come off it, and everything else multiplies it, Thorn damage included. Shockwaves and the Wall keep their shortest times (7 s and 150 s). Max recovery's percentages add to its own, because it's a share of Health. Gold rush's bonus multiplies.
+**Enemies.** Simple is free to open, Advanced costs 50 keys, Elites 100 and Fleets 150. Each enemy has three upgrades with 30 levels, and each of those costs 25 keys for the first level up to 103 for the last (1,662 in all). A level is 1%, up to 30%, unless the table says otherwise. Every enemy also has less **health**.
+
+| Section | Enemy | First | Third |
+|---|---|---|---|
+| Simple | Drifter | less attack | +0.01 coins each, up to +0.30 |
+| Simple | Dart | less attack | slower |
+| Simple | Brute | less attack | less mass, so Knockback pushes it further |
+| Advanced | Overlord | less attack | +0.1% chance of a Common module, up to +3% |
+| Advanced | Spitter | less attack | shorter range, so it comes closer |
+| Advanced | Bulwark | less attack | less mass |
+| Elites | Leech | drains less | attacks less often |
+| Elites | Splitter | less attack, and its halves | attacks less often |
+| Elites | Lancer | less attack | takes longer to charge |
+| Fleets | Gremlin | tries less often to switch a weapon off | chance that it fails |
+| Fleets | Herald | pulses give less extra health | pulses less often |
+| Fleets | Dynamo | less attack | its hits grow more slowly |
+
+**Our reading, where the page doesn't say:** reductions multiply the enemy's final value. 30% less attack speed means 1.43 times the wait. 30% off a Herald's pulse is off the extra health it gives. 30% off a Dynamo's exponent makes each hit 1.4 ^ 0.7 = 1.27 times the last, not 1.4. The page's total of 129 at level 8 is a typo for 239.
+
+**Our reading for Power:** chances, Defence %, Defy death and Orbs add to the final value, seconds come off it, and everything else multiplies it, Thorn damage included. Shockwaves and the Wall keep their shortest times (7 s and 150 s). Max recovery's percentages add to its own, because it's a share of Health. Gold rush's bonus multiplies.
 - Free upgrade chances can pass 100% with the Vault. The part above that is the chance of a second one, as before.
 - Any limit on Interest still applies.
 
@@ -719,7 +738,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 - Sizes (Gravity well, Mire, Orbs) have a few steps to choose from instead of a slider.
 - Loadouts can't be used during a run.
 
-**Left out:** Bots and Guardian, because the game has neither. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between. Enhancements discount, because Workshop Enhancements aren't in the game. The Enemies tab waits for its numbers.
+**Left out:** Bots and Guardian, because the game has neither. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between. Enhancements discount, because Workshop Enhancements aren't in the game.
 
 ## Perks
 

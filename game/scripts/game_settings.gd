@@ -1212,11 +1212,12 @@ const TOWER_VAULT_KEY := "tower_vault"
 const TOWER_VAULT_MILESTONE := [5, 100] # tier and wave to claim
 const TOWER_KEYS := {100: 5, 500: 5, 1000: 10, 2000: 15, 4500: 25} # by milestone wave...
 const TOWER_KEY_TIERS := 3 # ...once more of them for every this many tiers
-const TOWER_BOX_KEYS := 10 # in each box of the weekly challenge, once the Vault is open
+const TOWER_MISSION_KEYS := 10 # for each daily mission...
+const TOWER_BOX_KEYS := 30 # and in each box of the weekly challenge, once the Vault is open
 # Sections open with keys. Each upgrade has its price for each level.
 # "choices" are [what it says, its number, the level it needs], and "start" is
 # the one it has at first.
-const TOWER_VAULT_TABS := {"harmony": "Harmony", "power": "Power"}
+const TOWER_VAULT_TABS := {"harmony": "Harmony", "power": "Power", "enemies": "Enemies"}
 const TOWER_VAULT_SECTIONS := {
 	"gameplay": {"tab": "harmony", "name": "Gameplay", "keys": 0},
 	"cards": {"tab": "harmony", "name": "Cards", "keys": 5},
@@ -1227,6 +1228,10 @@ const TOWER_VAULT_SECTIONS := {
 	"defence": {"tab": "power", "name": "Defence", "keys": 25},
 	"utility": {"tab": "power", "name": "Utility", "keys": 25},
 	"ultimate": {"tab": "power", "name": "Ultimate weapons", "keys": 25},
+	"simple": {"tab": "enemies", "name": "Simple", "keys": 0},
+	"advanced": {"tab": "enemies", "name": "Advanced", "keys": 50},
+	"elites": {"tab": "enemies", "name": "Elites", "keys": 100},
+	"fleets": {"tab": "enemies", "name": "Fleets", "keys": 150},
 }
 const TOWER_VAULT := {
 	"auto_restart": {"section": "gameplay", "name": "Auto restart", "keys": [20], "choices": [["Off", 0], ["On", 1]], "tip": "Starts a new run by itself when the tower falls. Give up in the pause menu still stops."},
@@ -1305,6 +1310,23 @@ const TOWER_POWER := {
 	"w_mire": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Mire damage", "tip": "Damage of the Mire."},
 	"w_lights": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Searchlight bonus", "tip": "How much more damage lit enemies take."},
 	"w_well": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Gravity well size", "tip": "How far from its middle a Gravity well reaches."},
+}
+# Enemies: three upgrades each, "kind/attack", "kind/health" and "kind/third",
+# worth 1% a level unless "step" says otherwise.
+const TOWER_FOE_KEYS := [25, 26, 28, 29, 30, 32, 34, 35, 37, 39, 41, 43, 45, 47, 49, 52, 55, 57, 60, 63, 66, 70, 73, 77, 81, 85, 89, 93, 98, 103]
+const TOWER_FOES := {
+	"drifter": {"section": "simple", "attack": ["attack", "Its hits do less damage."], "third": ["coins", "Every Drifter you beat pays this much more of a coin."], "step": 0.01, "format": "decimal"},
+	"dart": {"section": "simple", "attack": ["attack", "Its hits do less damage."], "third": ["speed", "It moves slower."]},
+	"brute": {"section": "simple", "attack": ["attack", "Its hits do less damage."], "third": ["mass", "Knockback pushes it further."]},
+	"boss": {"section": "advanced", "attack": ["attack", "Its hits do less damage."], "third": ["drops", "Adds to the chance that it leaves a Common module."], "step": 0.001},
+	"spitter": {"section": "advanced", "attack": ["attack", "Its shots do less damage."], "third": ["range", "It has to come closer before it shoots."]},
+	"bulwark": {"section": "advanced", "attack": ["attack", "Its hits do less damage."], "third": ["mass", "Knockback pushes it further."]},
+	"leech": {"section": "elites", "attack": ["attack", "Its beam drains less health."], "third": ["attack speed", "It waits longer between drains."]},
+	"splitter": {"section": "elites", "attack": ["attack", "Its hits do less damage. So do its halves'."], "third": ["attack speed", "It waits longer between hits, and so do its halves."]},
+	"lancer": {"section": "elites", "attack": ["attack", "Its beam does less damage."], "third": ["attack speed", "Its beam takes longer to charge."]},
+	"gremlin": {"section": "fleets", "attack": ["attack speed", "It waits longer between tries at switching a weapon off."], "third": ["misses", "Chance that it fails to switch a weapon off."], "step": 0.01},
+	"herald": {"section": "fleets", "attack": ["pulse", "Its pulses give enemies less extra health."], "third": ["pulse speed", "It waits longer between pulses."]},
+	"dynamo": {"section": "fleets", "attack": ["attack", "Its hits do less damage."], "third": ["growth", "Its hits grow more slowly."]},
 }
 const TOWER_RESCUES := {"defy": "Defy death", "energy_shield": "Energy shield", "second_wind": "Second wind", "demon_mode": "Demon mode", "nuke": "Nuke"} # what can save the tower, in the usual order
 const TOWER_LOADOUTS := 3
@@ -2400,25 +2422,53 @@ static func tower_milestone_keys(wave: int, tier: int) -> int:
 	return TOWER_KEYS.get(wave, 0) * ceili(float(tier) / TOWER_KEY_TIERS)
 
 
+## Power and Enemies upgrades in the Vault: their ids, and what TOWER_POWER says
+## of one, or the same made from TOWER_FOES.
+static func tower_power_ids() -> Array:
+	var ids := TOWER_POWER.keys()
+	for kind: String in TOWER_FOES:
+		for what in ["attack", "health", "third"]:
+			ids.append("%s/%s" % [kind, what])
+	return ids
+
+
+static func tower_is_power(id: String) -> bool:
+	return TOWER_POWER.has(id) or id.contains("/")
+
+
+static func tower_power_info(id: String) -> Dictionary:
+	if TOWER_POWER.has(id):
+		return TOWER_POWER[id]
+	var kind := id.get_slice("/", 0)
+	var what := id.get_slice("/", 1)
+	var foe: Dictionary = TOWER_FOES[kind]
+	var words: Array = ["health", "It has less health."] if what == "health" else foe[what]
+	return {"section": foe["section"], "name": "%s %s" % [TOWER_ENEMIES[kind]["name"], words[0]], "tip": words[1], "keys": TOWER_FOE_KEYS, "how": "times",
+		"step": foe.get("step", -0.01) if what == "third" else -0.01, "format": foe.get("format", "percent") if what == "third" else "percent"}
+
+
 static func tower_power_amount(id: String, level: int) -> float:
-	if TOWER_POWER[id].has("values"):
-		return TOWER_POWER[id]["values"][level - 1] if level > 0 else 0.0
-	return TOWER_POWER[id]["step"] * level
+	var info := tower_power_info(id)
+	if info.has("values"):
+		return info["values"][level - 1] if level > 0 else 0.0
+	return info["step"] * level
 
 
 static func tower_power_text(id: String, level: int) -> String:
 	var amount := tower_power_amount(id, level)
-	match TOWER_POWER[id].get("format", "percent"):
+	match tower_power_info(id).get("format", "percent"):
+		"decimal":
+			return "+%.2f" % amount
 		"count":
 			return "+%d" % roundi(amount)
 		"seconds":
 			return "%d s" % roundi(amount)
-	return "+%s%%" % str(snappedf(amount * 100.0, 0.1)).trim_suffix(".0")
+	return "%s%s%%" % ["+" if amount > 0.0 else "", str(snappedf(amount * 100.0, 0.1)).trim_suffix(".0")]
 
 
 ## The prices in keys of each level of a Vault upgrade, Harmony or Power.
 static func tower_vault_keys(id: String) -> Array:
-	return TOWER_POWER[id].get("keys", TOWER_POWER_KEYS) if TOWER_POWER.has(id) else TOWER_VAULT[id]["keys"]
+	return tower_power_info(id).get("keys", TOWER_POWER_KEYS) if tower_is_power(id) else TOWER_VAULT[id]["keys"]
 
 
 static func tower_wave_enemies(wave: int) -> int:

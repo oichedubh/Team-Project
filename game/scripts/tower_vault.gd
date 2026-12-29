@@ -15,6 +15,7 @@ var keys_label: Label
 var tabs := {} # tab -> its button
 var sections := {} # section -> heading, open (its button) and grid
 var buttons := {} # upgrade id -> its tile
+var list: ScrollContainer
 var back_button: Button
 
 var box: Control # about one upgrade
@@ -47,6 +48,7 @@ func close_box() -> bool:
 
 func _choose_tab(id: String) -> void:
 	tab = id
+	list.scroll_vertical = 0
 	refresh()
 
 
@@ -79,13 +81,14 @@ func _choose(number: int) -> void:
 func _look(id: String, on := -1) -> void:
 	picked = id
 	var progress: TowerProgress = game.progress
-	var is_power := GameSettings.TOWER_POWER.has(id)
+	var is_power := GameSettings.tower_is_power(id)
 	var level := progress.vault_level(id)
 	var top := GameSettings.tower_vault_keys(id).size()
 	box.get_node("%Title").text = _title(id)
 	if is_power:
-		var how: String = "Multiplies the final value." if GameSettings.TOWER_POWER[id]["how"] == "times" else "Adds to the final value." if GameSettings.TOWER_POWER[id]["step"] > 0.0 else "Comes off the final value."
-		box.get_node("%Text").text = "%s\n%s" % [_power_info(id)["tip"], how]
+		var info := GameSettings.tower_power_info(id)
+		var how := "\nMultiplies the final value." if info["how"] == "times" else "\nAdds to the final value." if info["step"] > 0.0 else "\nComes off the final value."
+		box.get_node("%Text").text = _power_info(id)["tip"] + (how if GameSettings.TOWER_POWER.has(id) else "")
 	else:
 		box.get_node("%Text").text = GameSettings.TOWER_VAULT[id]["tip"]
 	box_facts.text = "Level %d of %d" % [level, top] if top > 1 else "Bought" if level > 0 else ""
@@ -96,7 +99,7 @@ func _look(id: String, on := -1) -> void:
 	for old in box_choices.get_children():
 		box_choices.remove_child(old)
 		old.queue_free()
-	if level > 0:
+	if level > 0 and not is_power:
 		_add_choices(id, on)
 	box_choices.visible = box_choices.get_child_count() > 0
 
@@ -162,12 +165,13 @@ func _choice(text: String, action: Callable, lit: bool, width: float) -> Button:
 
 
 func _title(id: String) -> String:
-	return _power_info(id)["name"] if GameSettings.TOWER_POWER.has(id) else GameSettings.TOWER_VAULT[id]["name"]
+	return _power_info(id)["name"] if GameSettings.tower_is_power(id) else GameSettings.TOWER_VAULT[id]["name"]
 
 
 ## Where a Power upgrade's name and words are: the Workshop's, unless it has its own.
 func _power_info(id: String) -> Dictionary:
-	return GameSettings.TOWER_POWER[id] if GameSettings.TOWER_POWER[id].has("name") else GameSettings.TOWER_UPGRADES[id]
+	var info := GameSettings.tower_power_info(id)
+	return info if info.has("name") else GameSettings.TOWER_UPGRADES[id]
 
 
 func _keys(count: int) -> String:
@@ -193,7 +197,7 @@ func refresh() -> void:
 		var level := progress.vault_level(id)
 		var price := progress.vault_cost(id)
 		var value := ""
-		if GameSettings.TOWER_POWER.has(id):
+		if GameSettings.tower_is_power(id):
 			value = GameSettings.tower_power_text(id, level)
 		elif level > 0:
 			value = "Bought" if price < 0 else "Level %d" % level
@@ -201,7 +205,7 @@ func refresh() -> void:
 				if choice[1] == progress.vault_choice[id]:
 					value = choice[0]
 		var affordable := price >= 0 and progress.keys() >= price
-		buttons[id].text = "%s\n%s" % [_title(id), "   ·   ".join([value, _keys(price) if price >= 0 else "Top" if GameSettings.TOWER_POWER.has(id) else ""].filter(func(part: String) -> bool: return part != ""))]
+		buttons[id].text = "%s\n%s" % [_title(id), "   ·   ".join([value, _keys(price) if price >= 0 else "Top" if GameSettings.tower_is_power(id) else ""].filter(func(part: String) -> bool: return part != ""))]
 		TowerUI.tile_if_new(buttons[id], TowerUI.TILE if level > 0 or affordable else TowerUI.TILE.darkened(0.35), KEY if affordable else TowerUI.EDGE if level > 0 else TowerUI.EDGE.darkened(0.45))
 
 
@@ -209,7 +213,7 @@ func _build() -> void:
 	header = game.make_header(self, "THE VAULT")
 	var held: HBoxContainer = game._icon_label("key", KEY, 28, 23)
 	keys_label = held.get_child(1)
-	held.tooltip_text = "Keys come from milestones, and from the weekly challenge"
+	held.tooltip_text = "Keys come from milestones and daily missions"
 	header["row"].add_child(held)
 	back_button = game.make_footer(self, game._show_menu)
 	var row := HBoxContainer.new()
@@ -224,7 +228,8 @@ func _build() -> void:
 		row.add_child(tabs[id])
 
 	var column: VBoxContainer = game.make_list(self, TowerUI.HEADER_HEIGHT + 66)
-	var about: Label = game._label("Keys come from milestones (waves %s) and from the boxes of the weekly challenge." % ", ".join(GameSettings.TOWER_KEYS.keys().map(func(wave: int) -> String: return str(wave))), 15, game.SOFT)
+	list = column.get_parent().get_parent()
+	var about: Label = game._label("Keys come from daily missions and their weekly boxes, and from milestones (waves %s)." % ", ".join(GameSettings.TOWER_KEYS.keys().map(func(wave: int) -> String: return str(wave))), 15, game.SOFT)
 	about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(about)
@@ -243,14 +248,18 @@ func _build() -> void:
 		var grid: GridContainer = game._tile_grid()
 		all.add_child(grid)
 		sections[id] = {"all": all, "open": opener, "grid": grid}
-	for list: Dictionary in [GameSettings.TOWER_VAULT, GameSettings.TOWER_POWER]:
-		for id: String in list:
-			var button: Button = game._bare_button(_look.bind(id), "Vault_" + id)
-			button.custom_minimum_size = Vector2(game.TILE_WIDTH, 66)
-			button.add_theme_font_size_override("font_size", 16)
-			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			buttons[id] = button
-			sections[list[id]["section"]]["grid"].add_child(button)
+	for id: String in GameSettings.TOWER_VAULT.keys() + GameSettings.tower_power_ids():
+		var button: Button = game._bare_button(_look.bind(id), "Vault_" + id.replace("/", "_"))
+		var info: Dictionary = GameSettings.tower_power_info(id) if GameSettings.tower_is_power(id) else GameSettings.TOWER_VAULT[id]
+		var grid: GridContainer = sections[info["section"]]["grid"]
+		var small := id.contains("/") # a row of three for each enemy
+		button.custom_minimum_size = Vector2((TowerUI.INSIDE - TowerUI.GAP * 2.0) / 3.0 if small else game.TILE_WIDTH, 66)
+		button.add_theme_font_size_override("font_size", 14 if small else 16)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		buttons[id] = button
+		if small:
+			grid.columns = 3
+		grid.add_child(button)
 
 	box = game._make_popup("", "", [["Buy", _buy]], close_box)
 	add_child(box)

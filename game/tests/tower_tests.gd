@@ -207,6 +207,7 @@ func _run() -> void:
 	_range_checks()
 	_full_run_checks()
 	await _screen_checks()
+	await _vault_screen_checks()
 	await _start_menu_checks()
 
 	DirAccess.remove_absolute(prefs.path)
@@ -2686,10 +2687,9 @@ func _vault_checks() -> void:
 	var cost := {}
 	for id: String in GameSettings.TOWER_VAULT_SECTIONS:
 		cost[id] = GameSettings.TOWER_VAULT_SECTIONS[id]["keys"]
-	for list: Dictionary in [GameSettings.TOWER_VAULT, GameSettings.TOWER_POWER]:
-		for id: String in list:
-			cost[list[id]["section"]] += GameSettings.tower_vault_keys(id).reduce(func(a: int, b: int) -> int: return a + b)
-	check(cost == {"gameplay": 215, "cards": 430, "weapons": 90, "modules": 235, "workshop": 25, "attack": 3025, "defence": 3525, "utility": 2805, "ultimate": 2150}, "each section costs what Ciaran's page says (%s)" % cost)
+	for id: String in GameSettings.TOWER_VAULT.keys() + GameSettings.tower_power_ids():
+			cost[(GameSettings.tower_power_info(id) if GameSettings.tower_is_power(id) else GameSettings.TOWER_VAULT[id])["section"]] += GameSettings.tower_vault_keys(id).reduce(func(a: int, b: int) -> int: return a + b)
+	check(cost == {"gameplay": 215, "cards": 430, "weapons": 90, "modules": 235, "workshop": 25, "attack": 3025, "defence": 3525, "utility": 2805, "ultimate": 2150, "simple": 14958, "advanced": 15008, "elites": 15058, "fleets": 15108}, "each section costs what Ciaran's page says (%s)" % cost)
 
 	# Keys.
 	var progress := TowerProgress.new()
@@ -2703,16 +2703,15 @@ func _vault_checks() -> void:
 	check(not progress.open_section("modules"), "0 keys open nothing")
 	progress.missions.assign([{"id": "play", "have": 999999}] if GameSettings.TOWER_MISSIONS.has("play") else [{"id": GameSettings.TOWER_MISSIONS.keys()[0], "have": 999999}])
 	progress.week_done = 4
-	check(progress.claim_mission(progress.missions[0]["id"])["keys"] == 10 and progress.keys() == 10, "a weekly box has 10 keys")
+	check(progress.claim_mission(progress.missions[0]["id"])["keys"] == 40 and progress.keys() == 40, "a mission has 10 keys and a weekly box 30")
 
 	progress.box_keys = 100000
 	for id: String in GameSettings.TOWER_VAULT_SECTIONS:
 		progress.open_section(id)
-	for list: Dictionary in [GameSettings.TOWER_VAULT, GameSettings.TOWER_POWER]:
-		for id: String in list:
-			while progress.buy_vault(id):
-				pass
-	check(progress.vault.size() == GameSettings.TOWER_VAULT.size() and progress.power.size() == 47 and progress.keys() == 100030 + 0 - cost.values().reduce(func(a: int, b: int) -> int: return a + b), "everything can be bought to the top")
+	for id: String in GameSettings.TOWER_VAULT.keys() + GameSettings.tower_power_ids():
+		while progress.buy_vault(id):
+			pass
+	check(progress.vault.size() == GameSettings.TOWER_VAULT.size() and progress.power.size() == 83 and progress.keys() == 100030 - cost.values().reduce(func(a: int, b: int) -> int: return a + b), "everything can be bought to the top")
 	check(progress.card_room() == 7 and progress.modules.sets.size() == 5 and progress.perk_sets.size() == 4, "with 6 card slots, 3 module sets and 3 perk sets more")
 	check(progress.vault_choice["auto_shatter"] == 0 and progress.vault_choice["orb_ring"] == 100 and progress.choose_in_vault("demon_auto", 2) and not progress.choose_in_vault("demon_auto", 7), "nothing changes until you choose it")
 
@@ -2839,6 +2838,42 @@ func _vault_checks() -> void:
 	var strike := rules.weapons.damage(rules, "seekers")
 	rules.power = {"w_all": 5, "w_seekers": 5, "w_arc": 5}
 	check(is_equal_approx(rules.weapons.damage(rules, "seekers"), strike * 1.25 * 1.25), "Ultimate damage and a weapon's own multiply")
+	rules = quiet_rules()
+	rules.wave = 200
+	var plain := {}
+	for kind: String in GameSettings.TOWER_FOES:
+		plain[kind] = rules.spawn(kind, middle + Vector2(300, 0))
+		plain[kind]["hit"] = rules._hit_strength(plain[kind])
+		plain[kind]["wait"] = rules._hit_time(plain[kind])
+		plain[kind]["info"] = rules.enemy_info(kind)
+	rules.enemies.clear()
+	for kind: String in GameSettings.TOWER_FOES:
+		for what in ["attack", "health", "third"]:
+			rules.power["%s/%s" % [kind, what]] = 30
+	var weaker := 0
+	var slower := []
+	for kind: String in GameSettings.TOWER_FOES:
+		var foe := rules.spawn(kind, middle + Vector2(300, 0))
+		weaker += int(is_equal_approx(foe["health"], plain[kind]["health"] * 0.7) and is_equal_approx(rules._hit_strength(foe), plain[kind]["hit"] * 0.7) \
+			and is_equal_approx(rules.enemy_info(kind)["health"], foe["max_health"]) and is_equal_approx(rules.enemy_info(kind)["damage"], plain[kind]["info"]["damage"] * 0.7))
+		if is_equal_approx(rules._hit_time(foe), plain[kind]["wait"] / 0.7):
+			slower.append(kind)
+		if kind == "dart":
+			check(is_equal_approx(foe["speed"], plain[kind]["speed"] * 0.7), "Darts are 30% slower")
+		if kind == "spitter":
+			check(is_equal_approx(foe["stop"], plain[kind]["stop"] * 0.7), "Spitters come 30% closer")
+	check(weaker == 12, "all 12 enemies have 30%% less health and attack (%d)" % weaker)
+	check(slower == ["leech", "splitter", "lancer", "gremlin", "herald"], "and five wait longer between attacks (%s)" % [slower])
+	check(is_equal_approx(rules.enemy_info("brute")["mass"], plain["brute"]["info"]["mass"] * 0.7) and is_equal_approx(rules.enemy_info("drifter")["mass"], plain["drifter"]["info"]["mass"]), "Brutes are lighter")
+	var dynamo := {"kind": "dynamo"}
+	rules._heat_up(dynamo)
+	check(is_equal_approx(dynamo["heat"], pow(1.4, 0.7)), "a Dynamo's hits grow more slowly")
+	var pulsed := rules.spawn("brute", middle + Vector2(200, 0))
+	var pulse_health: float = pulsed["health"]
+	rules._pulse(rules.spawn("herald", middle + Vector2(200, 0)))
+	check(is_equal_approx(pulsed["health"], pulse_health * (1.0 + (GameSettings.TOWER_HERALD_BOOST - 1.0) * 0.7)), "a Herald's pulse is weaker")
+	paid_for_drifters(rules)
+	check(GameSettings.tower_power_text("drifter/third", 5) == "+0.05" and GameSettings.tower_power_text("boss/third", 30) == "+3%" and GameSettings.tower_power_text("dart/health", 30) == "-30%", "and the words match the page")
 	rules = weapon_rules("goldrush")
 	rules.weapons._fire(rules, "goldrush")
 	var rush := rules.weapons.gold(rules)
@@ -2857,6 +2892,16 @@ func _vault_checks() -> void:
 	var held := rules.weapons.can_barrage(rules)
 	rules._hurt_tower(1.0, none)
 	check(held and not rules.weapons.can_barrage(rules), "the barrage can wait until the tower is hit")
+
+
+func paid_for_drifters(rules: TowerRules) -> void:
+	var coins := []
+	for level in [0, 30]:
+		rules.power["drifter/third"] = level
+		rules.coins_earned = 0.0
+		rules._damage_enemy(rules.spawn("drifter", GameSettings.TOWER_FIELD / 2.0 + Vector2(200, 0)), 1e12, false, [] as Array[TowerRules.Event])
+		coins.append(rules.coins_earned)
+	check(is_equal_approx(coins[1], coins[0] * 1.3), "Drifters pay 1.3 coins instead of 1")
 
 
 # --- The Lab ---
@@ -3052,9 +3097,9 @@ func _save_checks() -> void:
 	check(again.masteries == ["keen_edge"] and again.kept_out == ["damage"], "masteries are saved, but only for cards at the top level")
 
 	prefs.set_values({GameSettings.TOWER_MILESTONES_KEY: [4500, 0, 0, 0, 4500], GameSettings.TOWER_VAULT_KEY: {"sections": ["cards", "attic"], "levels": {"card_room": 99, "save_order": 1, "nuke_auto": 1, "dragon": 3, "perk_sets": 1},
-		"choices": {"nuke_auto": 2}, "power": {"orbs": 9, "damage": 2}, "rescues": ["nuke", "defy", "energy_shield", "second_wind", "demon_mode"], "keys": 5000}})
+		"choices": {"nuke_auto": 2}, "power": {"orbs": 9, "damage": 2, "dart/health": 99, "dragon/health": 3}, "rescues": ["nuke", "defy", "energy_shield", "second_wind", "demon_mode"], "keys": 5000}})
 	again = TowerProgress.new(prefs)
-	check(again.vault_open() and again.vault["card_room"] == 6 and not again.vault.has("dragon") and again.vault_choice["nuke_auto"] == 0 and again.power == {"damage": 2, "orbs": 2} and again.rescues[0] == "nuke", "the Vault comes back, without anything that isn't right")
+	check(again.vault_open() and again.vault["card_room"] == 6 and not again.vault.has("dragon") and again.vault_choice["nuke_auto"] == 0 and again.power == {"damage": 2, "orbs": 2, "dart/health": 30} and again.rescues[0] == "nuke", "the Vault comes back, without anything that isn't right")
 	again.use_perk_set(3)
 	again.save_loadout(2)
 	again.save()
@@ -4078,6 +4123,54 @@ func _screen_checks() -> void:
 
 
 # --- Box 5 on the start menu ---
+
+func _vault_screen_checks() -> void:
+	var game: Control = load("res://scenes/tower.tscn").instantiate()
+	root.add_child(game)
+	current_scene = game
+	await process_frame
+	var progress: TowerProgress = game.progress
+	check(not game.menu.vault_button.visible, "there's no Vault button at first")
+	progress.saved_run = {}
+	progress.claimed[4] = 100
+	progress.box_keys = 90000
+	game._refresh()
+	check(game.menu.vault_button.visible, "tier 5's wave 100 brings it")
+	game.menu.vault_button.pressed.emit()
+	await process_frame
+	var vault: Control = game.vault_screen
+	check(game.state == game.State.VAULT and vault.visible, "it opens the Vault")
+	for id: String in GameSettings.TOWER_VAULT_SECTIONS:
+		vault._open_section(id)
+	var shown := 0
+	for id: String in vault.buttons:
+		vault._look(id)
+		vault._buy()
+		shown += int(vault.box.visible and progress.vault_level(id) == 1)
+	check(shown == GameSettings.TOWER_VAULT.size() + 83, "every upgrade can be bought from its box (%d)" % shown)
+	vault._look("orb_ring")
+	vault.box_choices.get_child(0).pressed.emit()
+	check(game.rules.vault["orb_ring"] == 60, "a choice reaches the rules")
+	vault._look("save_order")
+	vault.box_choices.get_child(4).pressed.emit()
+	check(game.rules.rescues[0] == "nuke", "and so does the order of rescues")
+	vault._look("loadouts")
+	vault.box_choices.get_child(2).pressed.emit()
+	vault.box_choices.get_child(1).pressed.emit()
+	check(not progress.loadouts[0].is_empty() and vault.box_note.text.contains("is on"), "a loadout can be saved and used")
+	await press(KEY_ESCAPE)
+	var closed: bool = not vault.box.visible and game.state == game.State.VAULT
+	await press(KEY_ESCAPE)
+	check(closed and game.state == game.State.MENU, "Esc closes the box, then the Vault")
+	progress.choose_in_vault("auto_restart", 1)
+	game._start_run()
+	game.rules.cards = {}
+	game.rules.health = 0.0
+	await wait_seconds(2.0)
+	check(game.state == game.State.PLAYING and not game.rules.over, "Auto restart starts the next run")
+	game.queue_free()
+	await process_frame
+
 
 func _start_menu_checks() -> void:
 	var menu: Control = load("res://scenes/start_menu.tscn").instantiate()

@@ -508,7 +508,7 @@ func _beat_overlord(stones: int) -> void:
 	if stones > 0:
 		text += ", +%d stone%s" % [stones, "" if stones == 1 else "s"]
 	_show_banner(text)
-	_find(progress.modules.drop(rules.tier, rules.wave))
+	_find(progress.modules.drop(rules.tier, rules.wave, 1.0, rules.foe("boss", "third")))
 	if rules.over:
 		progress.save()
 	else:

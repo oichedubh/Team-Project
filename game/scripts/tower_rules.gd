@@ -214,6 +214,13 @@ func power_times(id: String) -> float:
 	return 1.0 + GameSettings.tower_power_amount(id, int(power.get(id, 0)))
 
 
+## What the Vault changes about a kind of enemy: "attack", "health" or "third",
+## as -0.3 for 30% less.
+func foe(kind: String, what: String) -> float:
+	var id := "%s/%s" % ["splitter" if kind == "shard" else kind, what]
+	return GameSettings.tower_power_amount(id, power[id]) if power.has(id) else 0.0
+
+
 ## Whether a card's mastery works: it's mastered and equipped.
 func has_mastery(card: String) -> bool:
 	return masteries.has(card) and cards.has(card)
@@ -1181,6 +1188,12 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 		"cash": float(info["cash"]) * GameSettings.TOWER_ENEMY_CASH * (1.0 + GameSettings.TOWER_CASH_GROWTH * (wave - 1)),
 		"hit_timer": 0.0, "incoming": 0.0, "flash": 0.0,
 	}
+	enemy["health"] *= 1.0 + foe(kind, "health")
+	enemy["max_health"] = enemy["health"]
+	if kind == "dart":
+		enemy["speed"] *= 1.0 + foe(kind, "third")
+	if kind == "spitter":
+		enemy["stop"] *= 1.0 + foe(kind, "third")
 	if weapons.rush_on(self):
 		enemy["rush"] = weapons.state["rush"]
 	if kind == "boss":
@@ -1257,6 +1270,8 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 			_hurt_wall(_hit_strength(enemy))
 			_after_wall_hit(enemy, events)
 			continue
+		if enemy["kind"] == "gremlin" and foe("gremlin", "third") > 0.0 and _rng.randf() < foe("gremlin", "third"):
+			continue
 		if enemy["kind"] == "gremlin":
 			weapons.steal(self, enemy)
 			_thorns(enemy, events)
@@ -1271,12 +1286,12 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 
 ## What an enemy's next hit would do, before the tower's defences.
 func _hit_strength(enemy: Dictionary) -> float:
-	return enemy["damage"] * enemy.get("heat", 1.0) * weapons.softened(self, enemy) * weapons.weakened(self, enemy)
+	return enemy["damage"] * (1.0 + foe(enemy["kind"], "attack")) * enemy.get("heat", 1.0) * weapons.softened(self, enemy) * weapons.weakened(self, enemy)
 
 
 ## Every hit makes an enemy's next one harder.
 func _heat_up(enemy: Dictionary) -> void:
-	enemy["heat"] = enemy.get("heat", 1.0) * (GameSettings.TOWER_DYNAMO_GROWTH if enemy["kind"] == "dynamo" else GameSettings.TOWER_HEAT)
+	enemy["heat"] = enemy.get("heat", 1.0) * (pow(GameSettings.TOWER_DYNAMO_GROWTH, 1.0 + foe("dynamo", "third")) if enemy["kind"] == "dynamo" else GameSettings.TOWER_HEAT)
 
 
 func _shoot_tower(enemy: Dictionary) -> void:
@@ -1287,10 +1302,12 @@ func _shoot_tower(enemy: Dictionary) -> void:
 func _drain_tower(events: Array[Event]) -> void:
 	if guard_time > 0.0:
 		return
-	drain_time = GameSettings.TOWER_HIT_TIME * _hit_wait() + MAX_STEP * 2.0 # until its next
-	var amount := value("health") * GameSettings.TOWER_LEECH_DRAIN
-	if amount >= health and _defies():
-		return
+	drain_time = GameSettings.TOWER_HIT_TIME * _hit_wait() / _foe_pace("leech") + MAX_STEP * 2.0 # until its next
+	var amount := value("health") * GameSettings.TOWER_LEECH_DRAIN * (1.0 + foe("leech", "attack"))
+	if amount >= health:
+		for rescue: String in GameSettings.TOWER_RESCUES if rescues.is_empty() else rescues:
+			if rescue != "energy_shield" and _rescue(rescue, amount, events): # no shield stops a Leech
+				return
 	health -= amount
 	hurt_total += amount
 	events.append(Event.TOWER_HIT)
@@ -1306,7 +1323,7 @@ func _pulse(herald: Dictionary) -> void:
 			continue
 		enemy["pulses"] = pulses + 1
 		for what in ["health", "max_health"]:
-			enemy[what] *= GameSettings.TOWER_HERALD_BOOST
+			enemy[what] *= 1.0 + (GameSettings.TOWER_HERALD_BOOST - 1.0) * (1.0 + foe("herald", "attack"))
 
 
 ## Thorn damage, for an enemy whose hit has just landed on the tower, even if
@@ -1324,7 +1341,17 @@ func _thorns(enemy: Dictionary, events: Array[Event], part := 1.0) -> void:
 
 
 func _hit_time(enemy: Dictionary) -> float:
-	return GameSettings.TOWER_ENEMIES[enemy["kind"]].get("hit_time", GameSettings.TOWER_HIT_TIME) * _hit_wait()
+	return GameSettings.TOWER_ENEMIES[enemy["kind"]].get("hit_time", GameSettings.TOWER_HIT_TIME) * _hit_wait() / _foe_pace(enemy["kind"])
+
+
+## Attack speed left to elites and fleets after the Vault, from 1 down to 0.7.
+func _foe_pace(kind: String) -> float:
+	match kind:
+		"gremlin":
+			return 1.0 + foe(kind, "attack")
+		"leech", "splitter", "shard", "lancer", "herald":
+			return 1.0 + foe(kind, "third")
+	return 1.0
 
 
 ## How many times as long enemies wait between hits, with Cold hands and Fallout.
@@ -1471,7 +1498,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	var earned: float = gold * enemy["cash"] * value("cash_bonus") * perks.factor("kill_cash") * (card_value("enemy_balance") if cards.has("enemy_balance") else 1.0)
 	var coins := 0.0
 	if not is_sprinting():
-		coins = (info["coins"] + int(enemy.has("extra_coin"))) * kill_coin_rate()
+		coins = (info["coins"] + int(enemy.has("extra_coin")) + (foe("drifter", "third") if enemy["kind"] == "drifter" else 0.0)) * kill_coin_rate()
 	coins *= gold
 	if enemy.has("extra_coin") and has_mastery("critical_coin") and _rng.randf() < mastery("critical_coin"):
 		coins *= 2.0
@@ -1612,7 +1639,7 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		if target["health"] > 0.0 and _group(target) != "fleet" and target["kind"] != "lancer" and _rng.randf() < value("knockback"):
 			var away: Vector2 = target["pos"] - centre()
 			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK * value("knockback_force") \
-				/ (GameSettings.tower_enemy_mass(target["kind"], wave) * target.get("mass", 1.0))
+				/ (GameSettings.tower_enemy_mass(target["kind"], wave) * _foe_mass(target["kind"]) * target.get("mass", 1.0))
 		if value("bounce_chance") > 0.0:
 			_bounce(bolt, target)
 
@@ -1622,6 +1649,10 @@ func rend(enemy: Dictionary) -> float:
 	if not enemy.has("rend"):
 		return 1.0
 	return minf(1.0 + enemy["rend"], GameSettings.TOWER_REND_MOST + GameSettings.TOWER_LABS["rend_max"]["step"] * int(labs.get("rend_max", 0)) + special("rend_max"))
+
+
+func _foe_mass(kind: String) -> float:
+	return 1.0 + foe(kind, "third") if kind in ["brute", "bulwark"] else 1.0
 
 
 ## Feather shot and Slow leak, as a bolt hits.
@@ -1653,7 +1684,10 @@ func enemy_info(kind: String) -> Dictionary:
 		"boss":
 			chance = 100.0 if is_boss_wave(wave, tier) or is_sprinting() else 0.0
 	var made := {"chance": chance, "health": enemy_health() * float(info["health"]), "damage": enemy_damage() * float(info["damage"]),
-		"speed": GameSettings.tower_enemy_speed(kind, wave) * perks.factor("enemy_speed") / GameSettings.TOWER_SPEED_UNIT, "mass": GameSettings.tower_enemy_mass(kind, wave)}
+		"speed": GameSettings.tower_enemy_speed(kind, wave) * perks.factor("enemy_speed") / GameSettings.TOWER_SPEED_UNIT, "mass": GameSettings.tower_enemy_mass(kind, wave) * _foe_mass(kind)}
+	made["health"] *= 1.0 + foe(kind, "health")
+	if kind == "dart":
+		made["speed"] *= 1.0 + foe(kind, "third")
 	if kind == "boss":
 		made["health"] *= perks.factor("boss_health")
 		made["speed"] *= perks.factor("boss_speed")
@@ -1661,4 +1695,5 @@ func enemy_info(kind: String) -> Dictionary:
 		made["damage"] *= perks.factor("ranged_damage")
 	elif kind == "dynamo": # it grows with each hit
 		made["damage"] = GameSettings.tower_enemy_damage(1) * float(GameSettings.TOWER_TIERS[tier - 1]["damage"]) * perks.factor("enemy_damage")
+	made["damage"] *= 1.0 + foe(kind, "attack")
 	return made

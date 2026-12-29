@@ -108,6 +108,8 @@ func refresh() -> void:
 		parts["prize"].visible = not done
 		parts["swap"].visible = not done and progress.vault.has("swap_missions")
 		parts["prize"].text = "%s coins\n%d gems" % [GameSettings.tower_short(progress.mission_coins()), GameSettings.TOWER_MISSION_GEMS]
+		if progress.vault_open():
+			parts["prize"].text += "\n%d keys" % GameSettings.TOWER_MISSION_KEYS
 
 
 func _prize(index: int, progress: TowerProgress) -> String:
