@@ -10,6 +10,20 @@ const FRAME := 1.0 / 60.0
 var failures := 0
 
 
+const CRIT_CHANCE_PRICES := "50 76 109 153 206 271 349 439 542 659 790 935 1.10K 1.27K 1.46K 1.67K 1.89K 2.13K 2.39K 2.66K 2.95K 3.26K 3.58K 3.93K 4.29K 4.67K 5.06K 5.48K 5.92K 6.37K 6.84K 7.33K 7.85K 8.38K 8.93K 9.50K 10.09K 10.70K 11.33K 11.99K 12.66K 13.35K 14.07K 14.81K 15.56K 16.34K 17.14K 17.96K 18.81K 19.67K 21.17K 22.11K 23.07K 24.05K 25.06K 26.08K 27.14K 28.21K 29.31K 30.43K 31.58K 32.75K 33.94K 35.16K 36.40K 37.66K 38.95K 40.27K 41.61K 42.97K 44.36K 45.77K 47.21K 48.67K 50.16K 54.26K 55.87K 57.52K 59.18K"
+# Critical factor, from Ciaran: level, value, price and total.
+const CRIT_FACTOR_TABLE := "1 1.30 50 0; 10 2.20 593 2.65K; 20 3.20 2.28K 16.80K; 30 4.20 5.34K 55.23K; 40 5.20 9.92K 132.54K; 50 6.20 16.15K 264.61K; 60 7.20 24.82K 474.46K; 70 8.20 34.88K 776.42K; 80 9.20 49.21K 1.20M; 90 10.20 63.90K 1.77M; 100 11.20 80.75K 2.50M; 110 12.20 646.85K 8.40M; 120 13.20 6.28M 66.14M; 130 14.20 88.28M 841.09M; 140 15.20 1.41B 13.92B; 150 16.20 26.24B 259.20B"
+# Critical factor research, from Ciaran: level, days, hours, minutes, coins.
+const CRIT_FACTOR_RESEARCH := """1 0 0 0 30; 2 0 0 6 71; 3 0 0 16 178; 4 0 0 31 398; 5 0 0 52 772; 6 0 1 20 1340; 7 0 1 56 2120; 8 0 2 39 3170; 9 0 3 31 4510; 10 0 4 32 6170; 11 0 5 43 8170; 12 0 7 3 10560; 13 0 8 34 13350; 14 0 10
+15 16580; 15 0 12 7 20270; 16 0 14 10 24440; 17 0 16 25 29130; 18 0 18 52 34360; 19 0 21 31 40160; 20 1 0 22 46540; 21 1 3 26 53530; 22 1 6 44 61160; 23 1 10 14 69460; 24 1 13 58 78430; 25 1 17 56
+88120; 26 1 22 7 98530; 27 2 2 33 109700; 28 2 7 13 121650; 29 2 12 8 134390; 30 2 17 18 147950; 31 2 22 43 162350; 32 3 4 23 177620; 33 3 10 18 193780; 34 3 16 30 210830; 35 3 22 57 228820; 36 4 5 40
+247760; 37 4 12 40 267660; 38 4 19 55 288560; 39 5 3 28 310470; 40 5 11 17 333400; 41 5 19 24 357390; 42 6 3 47 382450; 43 6 12 28 408600; 44 6 21 26 435870; 45 7 6 42 464260; 46 7 16 15 493810; 47 8
+2 7 524530; 48 8 12 17 556430; 49 8 22 45 589550; 50 9 9 31 623890; 51 9 20 37 659490; 52 10 8 0 696340; 53 10 19 43 734490; 54 11 7 45 773940; 55 11 20 6 814710; 56 12 8 46 856830; 57 12 21 46
+900300; 58 13 11 5 945160; 59 14 0 44 991410; 60 14 14 43 1040000; 61 15 5 3 1090000; 62 15 19 42 1140000; 63 16 10 41 1190000; 64 17 2 1 1240000; 65 17 17 42 1300000; 66 18 9 43 1360000; 67 19 2 5
+1410000; 68 19 18 48 1470000; 69 20 11 52 1530000; 70 21 5 17 1600000; 71 21 23 4 1660000; 72 22 17 12 1730000; 73 23 11 41 1800000; 74 24 6 32 1870000; 75 25 1 46 1940000; 76 25 21 20 2010000; 77 26
+17 18 2080000; 78 27 13 37 2160000; 79 28 10 18 2240000; 80 29 7 22 2320000; 81 30 4 48 2400000; 82 31 2 37 2480000; 83 32 0 49 2570000; 84 32 23 24 2650000; 85 33 22 21 2740000; 86 34 21 42 2830000;
+87 35 21 26 2930000; 88 36 21 33 3020000; 89 37 22 3 3120000; 90 38 22 57 3220000; 91 40 0 15 3320000; 92 41 1 56 3420000; 93 42 4 1 3520000; 94 43 6 30 3630000; 95 44 9 23 3740000; 96 45 12 40
+3850000; 97 46 16 22 3960000; 98 47 20 27 4070000; 99 49 0 57 4190000"""
 const ATTACK_SPEED_PRICES := "30 56 92 140 200 274 363 467 588 725 879 1.05K 1.24K 1.45K 1.68K 1.92K 2.19K 2.47K 2.78K 3.11K 3.45K 3.82K 4.21K 4.62K 5.06K 5.51K 5.99K 6.49K 7.01K 7.56K 8.13K 8.72K 9.34K 9.98K 10.64K 11.33K 12.05K 12.78K 13.55K 14.33K 15.15K 15.98K 16.85K 17.73K 18.65K 19.59K 20.56K 21.55K 22.57K 23.61K 25.43K 26.56K 27.72K 28.90K 30.12K 31.36K 32.63K 33.93K 35.26K 36.62K 38.01K 39.42K 40.87K 42.34K 43.84K 45.37K 46.94K 48.53K 50.15K 51.80K 53.48K 55.19K 56.93K 58.70K 60.50K 65.45K 67.41K 69.40K 71.42K 73.47K 75.56K 77.68K 79.83K 82.01K 84.23K 86.48K 88.76K 91.08K 93.43K 95.81K 98.23K 100.68K 103.17K 105.69K 108.24K 110.83K 113.45K 116.11K 118.80K"
 # Level, value, price and total for Workshop Damage, from Ciaran.
 const DAMAGE_TABLE := """
@@ -154,6 +168,26 @@ func _upgrade_checks() -> void:
 		if {10: 2940.0, 50: 378510.0, 75: 1.42e6, 99: 3.6e6}.has(i + 1):
 			speed_right = speed_right and absf(speed_paid / {10: 2940.0, 50: 378510.0, 75: 1.42e6, 99: 3.6e6}[i + 1] - 1.0) < 0.005
 	check(speed_right, "every row of Ciaran's Attack speed table matches")
+
+	# Critical chance: every price, up to 80%. Critical factor: every 10th level.
+	var crit_prices := CRIT_CHANCE_PRICES.split(" ")
+	var crit_right := crit_prices.size() == 79
+	for i in crit_prices.size():
+		crit_right = crit_right and GameSettings.tower_number(GameSettings.tower_coin_cost("crit_chance", i)) == crit_prices[i] and is_equal_approx(GameSettings.tower_value("crit_chance", i + 1), 0.02 + 0.01 * i)
+	check(crit_right, "every row of Ciaran's Critical chance table matches")
+	var factor_right := true
+	var factor_paid := 0.0
+	var factor_level := 0
+	for row in CRIT_FACTOR_TABLE.split("; "):
+		var cells := row.split(" ")
+		while factor_level < int(cells[0]):
+			factor_paid += GameSettings.tower_coin_cost("crit_factor", factor_level)
+			factor_level += 1
+		factor_right = factor_right and is_equal_approx(GameSettings.tower_value("crit_factor", factor_level), cells[1].to_float()) and GameSettings.tower_number(GameSettings.tower_coin_cost("crit_factor", factor_level - 1)) == cells[2]
+		if factor_level > 1: # the table's first totals are 50 out
+			var unit: float = {"K": 1e3, "M": 1e6, "B": 1e9}[cells[3].right(1)]
+			factor_right = factor_right and absf(factor_paid / (cells[3].to_float() * unit) - 1.0) < (0.02 if factor_level == 10 else 0.002)
+	check(factor_right and factor_level == 150, "every row of Ciaran's Critical factor table matches, totals too")
 
 	# Cash prices in Ciaran's screenshots: upgrade, levels bought in the run, price.
 	for row in [["damage", 27, 333], ["attack_speed", 17, 238], ["crit_chance", 22, 308], ["crit_factor", 28, 402], ["thorns", 34, 328], ["thorns", 51, 1010], ["thorns", 57, 1370], ["free_utility", 40, 1170], ["interest", 11, 77]]:
@@ -1455,6 +1489,13 @@ func _lab_checks() -> void:
 		var level: int = row[0]
 		check(GameSettings.tower_lab_cost("damage", level - 1) == row[4] and is_equal_approx(GameSettings.tower_lab_time("damage", level - 1, 0), ((row[1] * 24 + row[2]) * 60 + row[3]) * 60.0) \
 			and GameSettings.tower_lab_text("damage", level) == row[5], "Damage research level %d matches Ciaran's table" % level)
+	var research_right := 0
+	for row in CRIT_FACTOR_RESEARCH.replace("\n", " ").split("; "):
+		var cells := row.split(" ")
+		var level := int(cells[0])
+		research_right += int(GameSettings.tower_lab_cost("crit_factor", level - 1) == int(cells[4]) and floori(GameSettings.tower_lab_time("crit_factor", level - 1, 0) / 60.0 + 0.001) == (int(cells[1]) * 24 + int(cells[2])) * 60 + int(cells[3]) \
+			and GameSettings.tower_lab_text("crit_factor", level) == "×%.2f" % (1.0 + 0.03 * level))
+	check(research_right == 99, "every row of Ciaran's Critical factor research table matches (%d of 99)" % research_right)
 	for row in [[1, 0, 0, 0, 40, "×1.02"], [2, 0, 0, 9, 83, "×1.04"], [6, 0, 1, 52, 2100, "×1.12"], [17, 1, 1, 6, 70780, "×1.34"], [30, 4, 12, 14, 444900, "×1.60"],
 			[39, 8, 20, 53, 1030000, "×1.78"], [55, 21, 12, 8, 3050000, "×2.10"], [72, 42, 23, 59, 7130000, "×2.44"], [88, 72, 0, 17, 13380000, "×2.76"], [99, 97, 10, 36, 19360000, "×2.98"]]:
 		var level: int = row[0]
