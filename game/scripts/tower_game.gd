@@ -78,6 +78,9 @@ var continue_button: Button
 var start_button: Button
 var new_run_box: Control
 var new_run_text: Label
+var weapon_box: Control
+var weapon_buttons: Array[Button] = []
+var weapon := "" # the ultimate weapon whose upgrades are open in the Workshop
 var banner: Label
 var pause_box: Control
 var over_box: Control
@@ -167,8 +170,9 @@ func _start_run() -> void:
 
 
 func _continue_run() -> void:
+	progress.tier = progress.saved_run.get("tier", 1)
+	rules.best_wave = progress.best(progress.tier)
 	rules.load_run(progress.saved_run)
-	progress.tier = rules.tier
 	_banked = int(progress.saved_run.get("banked", 0))
 	_new_best = bool(progress.saved_run.get("new_best", false))
 	speed_index = clampi(GameSettings.TOWER_SPEEDS.find(float(progress.saved_run.get("pace", 1.0))), 0, GameSettings.TOWER_SPEEDS.size() - 1)
@@ -178,6 +182,7 @@ func _continue_run() -> void:
 func _enter_run(text: String) -> void:
 	_end_timer = 0.0
 	board.clear_effects()
+	weapon = ""
 	if tab == "ultimate":
 		tab = "attack"
 	_set_state(State.PLAYING)
@@ -199,6 +204,7 @@ func _give_up() -> void:
 ## `open_tab` is attack, defence, utility, or ultimate.
 func _show_workshop(open_tab := tab) -> void:
 	tab = open_tab
+	weapon = ""
 	_leave_field(State.WORKSHOP)
 
 
@@ -222,6 +228,12 @@ func _show_missions() -> void:
 	_leave_field(State.MISSIONS)
 
 
+## Pause > Cards: some cards can be changed during a run.
+func _save_and_show_cards() -> void:
+	_save_run()
+	_show_cards()
+
+
 ## Pause > Main menu: the run waits, saved.
 func _save_and_show_menu() -> void:
 	_save_run()
@@ -240,6 +252,7 @@ func _leave_field(new_state: State) -> void:
 func _empty_field() -> void:
 	rules.tier = progress.tier
 	rules.cards = progress.equipped_levels()
+	rules.best_wave = progress.best(rules.tier)
 	rules.new_run()
 	_banked = 0
 	board.clear_effects()
@@ -254,6 +267,7 @@ func _set_state(new_state: State) -> void:
 	pause_box.visible = state == State.PAUSED
 	over_box.visible = state == State.OVER and _end_timer <= 0.0
 	new_run_box.visible = false
+	weapon_box.visible = false
 	menu.visible = state == State.MENU
 	cards_screen.visible = state == State.CARDS
 	lab_screen.visible = state == State.LAB
@@ -335,7 +349,7 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		if rules.wave >= GameSettings.TOWER_LAB_WAVE and rules.tier == 1 and not progress.lab_open():
 			_banner_after = "The Lab is open!"
 			_save_run()
-		if rules.wave >= GameSettings.TOWER_TIER_WAVE and progress.tiers_open() == rules.tier and rules.tier < GameSettings.TOWER_TIERS.size():
+		if rules.wave >= GameSettings.tower_unlock_wave(rules.tier + 1) and progress.tiers_open() == rules.tier and rules.tier < GameSettings.TOWER_TIERS.size():
 			_banner_after = "Tier %d is open! Pick it on the main menu" % (rules.tier + 1)
 			_save_run()
 	if events.has(TowerRules.Event.FREE_UPGRADE):
@@ -349,7 +363,7 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		_show_banner("Wave %d skipped! You're paid for it anyway" % (rules.wave - 1))
 	if events.has(TowerRules.Event.RAY):
 		Sound.play("stone_ward_shimmer")
-	if events.has(TowerRules.Event.SHELL_UP):
+	if events.has(TowerRules.Event.WEAPON):
 		Sound.play("stone_ward_shimmer")
 	if events.has(TowerRules.Event.BOSS_ARRIVED):
 		Sound.play("boss_war_horn")
@@ -434,6 +448,7 @@ func _change_speed(by: int) -> void:
 
 func _choose_tab(id: String) -> void:
 	tab = id
+	weapon = ""
 	_refresh()
 
 
@@ -442,10 +457,11 @@ func _next_tab(by: int) -> void:
 	_choose_tab(ids[posmod(ids.find(tab) + by, ids.size())])
 
 
-## What the open tab lists, in button order: upgrade or ultimate part ids.
+## What the open tab lists, in button order: upgrades, ultimate
+## weapons, or the parts of the weapon that's open.
 func tab_items() -> Array:
 	if tab == "ultimate":
-		return GameSettings.TOWER_ULTIMATES["aegis"]["parts"].keys() if progress.ultimates.has("aegis") else []
+		return progress.ultimates.keys() if weapon == "" else GameSettings.TOWER_ULTIMATES[weapon]["parts"].keys()
 	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool: return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and progress.is_open(id))
 
 
@@ -463,9 +479,12 @@ func _buy(index: int) -> void:
 	var worked := false
 	if tab == "ultimate":
 		if state == State.PLAYING:
-			_show_banner("Upgrade it in the Workshop, between runs")
+			_toggle_weapon(id)
+		elif weapon == "":
+			weapon = id
+			upgrade_buttons[0].grab_focus.call_deferred()
 		else:
-			worked = progress.buy_part("aegis", id)
+			worked = progress.buy_part(weapon, id)
 	elif state == State.PLAYING:
 		worked = rules.buy(id)
 	else:
@@ -477,6 +496,14 @@ func _buy(index: int) -> void:
 	_refresh()
 
 
+func _toggle_weapon(id: String) -> void:
+	var weapon_name: String = GameSettings.TOWER_ULTIMATES[id]["name"]
+	if rules.weapons.toggle(rules, id):
+		_show_banner("%s switched %s" % [weapon_name, "off" if rules.weapons.state["off"].has(id) else "on"])
+	else:
+		_show_banner("No switches left this run")
+
+
 ## Demon mode and Nuke, once a run each.
 func _use_card(card: String) -> void:
 	if state == State.PLAYING and rules.use_card(card):
@@ -486,15 +513,54 @@ func _use_card(card: String) -> void:
 	_refresh()
 
 
-## The wide button under the upgrades: opens more of them, or buys the Aegis.
+## The wide button under the upgrades: opens more of them, or offers a
+## new ultimate weapon.
 func _buy_unlock() -> void:
 	if state != State.WORKSHOP or not unlock_button.visible:
 		return
-	if progress.buy_weapon("aegis") if tab == "ultimate" else progress.buy_unlock(tab):
+	if tab == "ultimate" and weapon != "":
+		weapon = ""
+		upgrade_buttons[0].grab_focus.call_deferred()
+	elif tab == "ultimate":
+		_offer_weapons()
+	elif progress.buy_unlock(tab):
 		Sound.play("away_fanfare")
 		_empty_field()
 		upgrade_buttons[tab_items().size() - 1].grab_focus.call_deferred()
 	_refresh()
+
+
+## Three weapons to pick from. Closing it keeps the same three for next time.
+func _offer_weapons() -> void:
+	var offered := progress.offer_weapons()
+	weapon_box.get_node("%Text").text = "You have %s stones. One costs %s." % [GameSettings.format_number(progress.stones), GameSettings.format_number(progress.weapon_cost())]
+	for i in weapon_buttons.size():
+		var button: Button = weapon_buttons[i]
+		button.visible = i < offered.size()
+		if button.visible:
+			var info: Dictionary = GameSettings.TOWER_ULTIMATES[offered[i]]
+			button.text = "\n\n\n%s\n\n%s" % [info["name"], info["tip"]]
+			button.get_node("Icon").show_kind(info["icon"])
+	weapon_box.show()
+	weapon_buttons[0].grab_focus.call_deferred()
+
+
+func _pick_weapon(index: int) -> void:
+	var id: String = progress.offer_weapons()[index]
+	if not progress.buy_weapon(id):
+		weapon_box.get_node("%Text").text = "You need %s stones for one, and have %s." % [GameSettings.format_number(progress.weapon_cost()), GameSettings.format_number(progress.stones)]
+		return
+	Sound.play("away_fanfare")
+	weapon_box.hide()
+	weapon = id
+	_empty_field()
+	upgrade_buttons[0].grab_focus.call_deferred()
+	_refresh()
+
+
+func _close_weapon_box() -> void:
+	weapon_box.hide()
+	unlock_button.grab_focus.call_deferred()
 
 
 # --- Input ---
@@ -512,6 +578,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_close_new_run_box()
 		return
+	if weapon_box.visible:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			_close_weapon_box()
+		return
 	if state == State.MENU:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
@@ -519,7 +590,10 @@ func _input(event: InputEvent) -> void:
 	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
-			_show_menu()
+			if state == State.CARDS and cards_screen.rename_box.visible:
+				cards_screen.close_rename()
+			else:
+				_show_menu()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -527,6 +601,8 @@ func _input(event: InputEvent) -> void:
 			_set_state(State.PAUSED)
 		elif state == State.PAUSED:
 			_resume()
+		elif tab == "ultimate" and weapon != "":
+			_buy_unlock() # back to the list of weapons
 		else:
 			_show_menu()
 		return
@@ -602,7 +678,10 @@ func _refresh() -> void:
 		if i >= items.size():
 			continue
 		if tab == "ultimate":
-			_refresh_part(upgrade_buttons[i], items[i])
+			if weapon == "":
+				_refresh_weapon(upgrade_buttons[i], items[i], in_workshop)
+			else:
+				_refresh_part(upgrade_buttons[i], items[i])
 		else:
 			_refresh_upgrade(upgrade_buttons[i], items[i], in_workshop)
 	_refresh_unlock(in_workshop)
@@ -611,19 +690,17 @@ func _refresh() -> void:
 ## The line above the Ultimate buttons.
 func _refresh_slots() -> void:
 	slot_label.visible = tab == "ultimate"
-	if not progress.ultimates.has("aegis"):
-		slot_label.text = "The Overlord on every %dth wave drops stones: one for each tier." % GameSettings.TOWER_STONE_WAVES
-	elif state != State.PLAYING:
-		slot_label.text = GameSettings.TOWER_ULTIMATES["aegis"]["name"] + ". " + GameSettings.TOWER_ULTIMATES["aegis"]["tip"]
-	elif rules.shell_time > 0.0:
-		slot_label.text = "Aegis: up for %d s" % ceili(rules.shell_time)
+	if state in [State.PLAYING, State.PAUSED] and not progress.ultimates.is_empty():
+		slot_label.text = "Press a weapon to switch it on or off. %d switches left this run." % (GameSettings.TOWER_WEAPON_TOGGLES - rules.weapons.state["toggles"])
+	elif weapon != "":
+		slot_label.text = "%s. %s" % [GameSettings.TOWER_ULTIMATES[weapon]["name"], GameSettings.TOWER_ULTIMATES[weapon]["tip"]]
 	else:
-		slot_label.text = "Aegis: ready" if rules.shell_wait <= 0.0 else "Aegis: ready in %s" % GameSettings.tower_time_text(rules.shell_wait)
+		slot_label.text = "Overlords drop stones about every %d waves: one for each tier." % GameSettings.TOWER_STONE_WAVES
 
 
 func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
 	var info: Dictionary = GameSettings.TOWER_UPGRADES[id]
-	var price := GameSettings.tower_coin_cost(id, progress.workshop[id]) if in_workshop else rules.cost(id)
+	var price := progress.upgrade_cost(id) if in_workshop else rules.cost(id)
 	var maxed := rules.is_maxed(id)
 	var affordable := not maxed and (progress.coins >= price if in_workshop else rules.can_buy(id))
 	var next := "" if maxed else "\nNext level: %s" % GameSettings.tower_format(rules.value_at(id, rules.level(id) + 1), info["format"])
@@ -634,17 +711,42 @@ func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
 		TAB_COLOURS[tab] if affordable else DIM_EDGE)
 
 
+## A weapon you own: opens its upgrades in the Workshop, or switches it on and
+## off in a run.
+func _refresh_weapon(button: Button, id: String, in_workshop: bool) -> void:
+	var info: Dictionary = GameSettings.TOWER_ULTIMATES[id]
+	var levels := 0
+	for part: String in progress.ultimates[id]:
+		levels += progress.ultimates[id][part]
+	var value := "Lv. %d" % levels
+	var note := "Upgrade"
+	var on := true
+	if not in_workshop:
+		on = rules.weapons.is_on(rules, id)
+		value = "On" if on else "Off"
+		note = ""
+		if on and rules.weapons.time_left(id) > 0.0:
+			value = "%d s" % ceili(rules.weapons.time_left(id))
+			note = "working"
+		elif on and info["parts"].has("cooldown"):
+			note = "in " + GameSettings.tower_time_text(rules.weapons.wait_left(id))
+		elif not on and not rules.weapons.state["off"].has(id):
+			note = "Gremlin!"
+	_fill_button(button, info["name"], value, note, STONE if on else GREY, info["tip"], TAB_COLOURS["ultimate"] if on else DIM_EDGE)
+
+
 func _refresh_part(button: Button, part: String) -> void:
-	var info: Dictionary = GameSettings.TOWER_ULTIMATES["aegis"]["parts"][part]
-	var level: int = progress.ultimates["aegis"][part]
-	var maxed: bool = level >= info["max"]
-	var price := GameSettings.tower_ultimate_cost("aegis", part, level)
+	var info: Dictionary = GameSettings.TOWER_ULTIMATES[weapon]["parts"][part]
+	var level: int = progress.ultimates[weapon][part]
+	var top := GameSettings.tower_ultimate_max(weapon, part)
+	var maxed := level >= top
+	var price := 0 if maxed else GameSettings.tower_ultimate_cost(weapon, part, level)
 	var can := not maxed and progress.stones >= price
-	var tip := "%s\nLevel %d of %d" % [info["tip"], level, info["max"]]
+	var tip := "%s\nLevel %d of %d" % [info["tip"], level, top]
 	if not maxed:
-		tip += "\nNext level: %s" % GameSettings.tower_format(GameSettings.tower_ultimate_value("aegis", part, level + 1), info["format"])
-	_fill_button(button, info["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value("aegis", part, level), info["format"]),
-		"Max" if maxed else "%d stones" % price, STONE if can else GREY, tip, TAB_COLOURS["ultimate"] if can else DIM_EDGE)
+		tip += "\nNext level: %s" % GameSettings.tower_format(GameSettings.tower_ultimate_value(weapon, part, level + 1), info["format"])
+	_fill_button(button, info["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(weapon, part, level), info["format"]),
+		"Max" if maxed else "%s stones" % GameSettings.format_number(price), STONE if can else GREY, tip, TAB_COLOURS["ultimate"] if can else DIM_EDGE)
 
 
 ## Unlocks are bought between runs, so a run doesn't show the button.
@@ -652,11 +754,14 @@ func _refresh_unlock(in_workshop: bool) -> void:
 	var text := ""
 	var can := false
 	if tab == "ultimate":
-		var weapon: Dictionary = GameSettings.TOWER_ULTIMATES["aegis"]
-		if not progress.ultimates.has("aegis"):
-			text = "New ultimate weapon: %s\n%d stones" % [weapon["name"], weapon["stones"]]
-			can = progress.stones >= weapon["stones"]
-			unlock_button.tooltip_text = weapon["tip"]
+		if weapon != "":
+			text = "Back to all weapons"
+			can = true
+			unlock_button.tooltip_text = ""
+		elif progress.weapon_cost() >= 0:
+			text = "Choose a new ultimate weapon\n%s stones" % GameSettings.format_number(progress.weapon_cost())
+			can = progress.stones >= progress.weapon_cost()
+			unlock_button.tooltip_text = "Pick one of three. The choices stay the same until you buy one."
 	elif progress.next_unlock(tab) != "":
 		var group := progress.next_unlock(tab)
 		var info: Dictionary = GameSettings.TOWER_UNLOCKS[group]
@@ -771,7 +876,7 @@ func _build_screen() -> void:
 	move_child(banner, cards_screen.get_index()) # messages show over all five
 	_build_workshop_card()
 
-	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
+	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Cards", _save_and_show_cards], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
 	over_box = _make_popup("The tower has fallen", "", [["Workshop", _show_workshop], ["Play again", _start_run], ["Main menu", _show_menu]])
 	over_text = over_box.get_node("%Text")
 	over_note = _label("", 24, GOLD)
@@ -783,6 +888,35 @@ func _build_screen() -> void:
 	new_run_box = _make_popup("Start a new run?", "", [["Keep it", _close_new_run_box], ["Start new run", _start_run]])
 	new_run_text = new_run_box.get_node("%Text")
 	add_child(new_run_box)
+	_build_weapon_box()
+
+
+func _build_weapon_box() -> void:
+	weapon_box = _make_popup("Choose an ultimate weapon", "", [["Not now", _close_weapon_box]])
+	add_child(weapon_box)
+	weapon_box.get_child(0).gui_input.connect(func(event: InputEvent) -> void: # a click outside the card
+		if event is InputEventMouseButton and event.pressed:
+			_close_weapon_box())
+	weapon_box.get_child(1).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var column: Control = weapon_box.get_node("%Text").get_parent()
+	column.add_child(row)
+	column.move_child(row, weapon_box.get_node("%Text").get_index() + 1)
+	for i in GameSettings.TOWER_WEAPON_CHOICES:
+		var button := _small_button("", "", _pick_weapon.bind(i), "Weapon%d" % (i + 1))
+		button.custom_minimum_size = Vector2(260, 270)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.add_theme_font_size_override("font_size", 18)
+		for look in ["normal", "hover", "pressed"]:
+			button.add_theme_stylebox_override(look, _box(CARD.lerp(STONE, 0.25 if look == "hover" else 0.1), STONE))
+		var icon := TowerIcon.new("shield", STONE, 60)
+		icon.name = "Icon"
+		icon.position = Vector2(100, 18)
+		icon.size = Vector2(60, 60)
+		button.add_child(icon)
+		weapon_buttons.append(button)
+		row.add_child(button)
 
 
 ## The right side: tower health, wave, speed, 6 upgrade buttons and the tabs.

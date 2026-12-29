@@ -1,0 +1,376 @@
+class_name TowerWeapons
+extends RefCounted
+## The ultimate weapons during a run of The Tower: their timers, what they do
+## and the on/off switch. TowerRules makes one and calls it; `rules` is passed
+## in each time. The numbers are TOWER_ULTIMATES in game_settings.gd.
+
+const FIELD_EDGE := 520.0 # pixels from the tower: past the corners of the play area
+
+## Everything a saved run needs. waits: seconds until each weapon fires again;
+## times: seconds it's still working; off: switched off; toggles: switches used.
+var state := {}
+## Seekers in the air: pos, target, damage. Like bolts, they aren't saved.
+var seekers: Array[Dictionary] = []
+## For the board to draw, from the last step.
+var just_arcs: Array[Dictionary] = [] # from, to
+var just_blasts: Array[Vector2] = []
+
+var _stolen := {} # weapon id -> levels Gremlins have taken
+
+
+func _init() -> void:
+	reset()
+
+
+func reset() -> void:
+	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
+		"mark_rings": [], "well": Vector2.ZERO, "tick": 0.0, "charges": 0, "turn": 0.0}
+	seekers.clear()
+	_stolen.clear()
+	clear_drawing()
+
+
+func clear_drawing() -> void:
+	just_arcs.clear()
+	just_blasts.clear()
+
+
+func save() -> Dictionary:
+	return state.duplicate(true)
+
+
+## Takes only what looks right from a save.
+func load_state(saved: Variant) -> void:
+	reset()
+	if not saved is Dictionary:
+		return
+	for key: String in state:
+		if typeof(saved.get(key)) == typeof(state[key]):
+			state[key] = saved[key].duplicate(true) if saved[key] is Dictionary or saved[key] is Array else saved[key]
+	state["mines"] = state["mines"].filter(func(mine: Variant) -> bool: return mine is Vector2)
+	state["mark_rings"] = state["mark_rings"].filter(func(ring: Variant) -> bool: return ring is float)
+	for part in ["waits", "times"]:
+		for id in state[part].keys():
+			if not GameSettings.TOWER_ULTIMATES.has(id) or not (state[part][id] is float or state[part][id] is int):
+				state[part].erase(id)
+
+
+# --- Levels ---
+
+func owns(rules: TowerRules, id: String) -> bool:
+	return rules.ultimates.has(id)
+
+
+## Owned, switched on, and not shut down by Gremlins.
+func is_on(rules: TowerRules, id: String) -> bool:
+	return owns(rules, id) and not state["off"].has(id) and _stolen.get(id, 0) <= _total(rules, id)
+
+
+func _total(rules: TowerRules, id: String) -> int:
+	var total := 0
+	for part: String in rules.ultimates[id]:
+		total += int(rules.ultimates[id][part])
+	return total
+
+
+## A part's level, less what Gremlins have taken: always from the highest.
+func level(rules: TowerRules, id: String, part: String) -> int:
+	var owned: Dictionary = rules.ultimates[id]
+	var stolen: int = _stolen.get(id, 0)
+	if stolen == 0:
+		return int(owned.get(part, 0))
+	var levels := {}
+	for each: String in GameSettings.TOWER_ULTIMATES[id]["parts"]:
+		levels[each] = int(owned.get(each, 0))
+	for i in mini(stolen, _total(rules, id)):
+		var top: String = levels.keys()[0]
+		for each: String in levels:
+			if levels[each] > levels[top]:
+				top = each
+		levels[top] -= 1
+	return levels[part]
+
+
+func amount(rules: TowerRules, id: String, part: String) -> float:
+	return GameSettings.tower_ultimate_value(id, part, level(rules, id, part))
+
+
+## What a weapon's hit does: its multiplier x Damage x the average critical hit.
+func damage(rules: TowerRules, id: String) -> float:
+	var hit := amount(rules, id, "damage") * rules.value("damage") * (1.0 + rules.value("crit_factor") * rules.value("crit_chance"))
+	if id in ["seekers", "mines", "mire"] and rules.cards.has("area_of_effect"):
+		hit *= 1.0 + rules.card_value("area_of_effect")
+	return hit
+
+
+func time_left(id: String) -> float:
+	return state["times"].get(id, 0.0)
+
+
+func wait_left(id: String) -> float:
+	return state["waits"].get(id, 0.0)
+
+
+## Switches a weapon on or off. Switching on starts its wait again.
+func toggle(rules: TowerRules, id: String) -> bool:
+	if not owns(rules, id) or state["toggles"] >= GameSettings.TOWER_WEAPON_TOGGLES:
+		return false
+	state["toggles"] += 1
+	if state["off"].has(id):
+		state["off"].erase(id)
+	else:
+		state["off"].append(id)
+		state["times"].erase(id)
+		_stop(id)
+	state["waits"].erase(id)
+	return true
+
+
+## Clears away what a weapon has left on the field.
+func _stop(id: String) -> void:
+	match id:
+		"seekers":
+			seekers.clear()
+		"mines":
+			state["mines"].clear()
+		"reaper":
+			state["ring"] = -1.0
+			state["pool"] = 0.0
+			state["marks"] = 0
+			state["mark_rings"].clear()
+		"aegis":
+			state["charges"] = 0
+
+
+## Adds up what the Gremlins on screen have taken.
+func count_stolen(rules: TowerRules) -> void:
+	_stolen.clear()
+	for enemy in rules.enemies:
+		for id: String in enemy.get("stolen", []):
+			_stolen[id] = _stolen.get(id, 0) + 1
+
+
+## A Gremlin's hit: a level from a random weapon that still works.
+func steal(rules: TowerRules, gremlin: Dictionary) -> void:
+	var working := rules.ultimates.keys().filter(func(id: String) -> bool: return is_on(rules, id))
+	if working.is_empty():
+		return
+	gremlin.get_or_add("stolen", []).append(working[rules._rng.randi_range(0, working.size() - 1)])
+	count_stolen(rules)
+
+
+# --- Every step ---
+
+func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
+	state["turn"] = fmod(state["turn"] + GameSettings.TOWER_LIGHT_TURN * delta, TAU)
+	for id: String in rules.ultimates:
+		if state["times"].has(id):
+			state["times"][id] -= delta
+			if state["times"][id] <= 0.0:
+				state["times"].erase(id)
+		if not is_on(rules, id):
+			continue
+		if GameSettings.TOWER_ULTIMATES[id]["parts"].has("cooldown"):
+			# It waits once before its first use, then the wait starts again at once.
+			state["waits"][id] = state["waits"].get(id, amount(rules, id, "cooldown")) - delta
+			if state["waits"][id] <= 0.0:
+				state["waits"][id] += amount(rules, id, "cooldown")
+				_fire(rules, id)
+				events.append(TowerRules.Event.WEAPON)
+	_step_seekers(rules, delta, events)
+	_step_mines(rules, events)
+	_step_reaper(rules, delta, events)
+	_step_mire(rules, delta, events)
+
+
+func _fire(rules: TowerRules, id: String) -> void:
+	match id:
+		"seekers":
+			for i in int(amount(rules, id, "quantity")):
+				seekers.append({"pos": rules.centre() + Vector2.from_angle(TAU * i / amount(rules, id, "quantity")) * 30.0, "target": {}, "damage": damage(rules, id)})
+		"mines":
+			state["mines"].clear()
+			var count := int(amount(rules, id, "quantity"))
+			for i in count:
+				state["mines"].append(rules.centre() + Vector2.from_angle(TAU * i / count + rules._rng.randf()) * GameSettings.TOWER_MINE_REACH)
+		"reaper":
+			state["marks"] += int(amount(rules, id, "quantity"))
+			state["pool"] += damage(rules, id)
+		"well":
+			var angle := rules._rng.randf() * TAU
+			var nearest := rules._nearest_in_range()
+			if not nearest.is_empty():
+				angle = (nearest["pos"] - rules.centre()).angle()
+			state["well"] = rules.centre() + Vector2.from_angle(angle) * minf(rules.value("range"), 200.0)
+			state["times"][id] = amount(rules, id, "duration")
+		"aegis":
+			state["charges"] += 1
+		_:
+			state["times"][id] = amount(rules, id, "duration")
+
+
+## `critical` can come from the Ultimate crit card.
+func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event]) -> void:
+	var critical := rules.cards.has("ultimate_crit") and rules._rng.randf() < rules.card_value("ultimate_crit")
+	rules._damage_enemy(enemy, strike * light(rules, enemy) * (rules.value("crit_factor") if critical else 1.0), critical, events)
+
+
+func _blast(rules: TowerRules, at: Vector2, strike: float, events: Array[TowerRules.Event]) -> Array[Dictionary]:
+	just_blasts.append(at)
+	var caught: Array[Dictionary] = []
+	for enemy: Dictionary in rules.enemies.duplicate():
+		if enemy["pos"].distance_to(at) <= GameSettings.TOWER_BLAST + enemy["size"]:
+			caught.append(enemy)
+			_hit(rules, enemy, strike, events)
+	return caught
+
+
+func _step_seekers(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
+	for i in range(seekers.size() - 1, -1, -1):
+		var seeker := seekers[i]
+		if seeker["target"].get("health", 0.0) <= 0.0:
+			if rules.enemies.is_empty():
+				continue # it waits for something to chase
+			seeker["target"] = rules.enemies[rules._rng.randi_range(0, rules.enemies.size() - 1)]
+		var target: Dictionary = seeker["target"]
+		seeker["pos"] = seeker["pos"].move_toward(target["pos"], GameSettings.TOWER_SEEKER_SPEED * delta)
+		if seeker["pos"].distance_to(target["pos"]) <= target["size"]:
+			seekers.remove_at(i)
+			_blast(rules, seeker["pos"], seeker["damage"], events)
+
+
+func _step_mines(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
+	for i in range(state["mines"].size() - 1, -1, -1):
+		var mine: Vector2 = state["mines"][i]
+		if not is_on(rules, "mines") or not rules.enemies.any(func(enemy: Dictionary) -> bool: return enemy["pos"].distance_to(mine) <= enemy["size"] + 7.0):
+			continue
+		state["mines"].remove_at(i)
+		for enemy in _blast(rules, mine, damage(rules, "mines"), events):
+			if enemy["health"] > 0.0 and enemy["kind"] != "boss" and rules.cards.has("mine_stun") and rules._rng.randf() < GameSettings.TOWER_STUN_CHANCE:
+				enemy["held"] = maxf(enemy.get("held", 0.0), rules.card_value("mine_stun") * (0.5 if rules._group(enemy) == "fleet" else 1.0))
+
+
+## Marking waves first, one at a time, then the damage: a ring that sweeps out
+## again and again until its pool is spent.
+func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
+	if not is_on(rules, "reaper"):
+		return
+	if state["marks"] > 0:
+		state["mark_wait"] -= delta
+		if state["mark_wait"] <= 0.0:
+			state["mark_wait"] = GameSettings.TOWER_MARK_GAP
+			state["marks"] -= 1
+			state["mark_rings"].append(0.0)
+	var rings: Array = state["mark_rings"]
+	for i in range(rings.size() - 1, -1, -1):
+		var before: float = rings[i]
+		rings[i] += GameSettings.TOWER_REAPER_SPEED * delta
+		for enemy in _swept(rules, before, rings[i]):
+			enemy["marked"] = true
+		if rings[i] > FIELD_EDGE:
+			rings.remove_at(i)
+	if state["ring"] < 0.0:
+		if state["pool"] <= 0.0 or state["marks"] > 0 or not rings.is_empty() or rules.enemies.is_empty():
+			return
+		state["ring"] = 0.0
+	var from: float = state["ring"]
+	state["ring"] += GameSettings.TOWER_REAPER_SPEED * delta
+	for enemy in _swept(rules, from, state["ring"]):
+		var full: float = enemy["health"]
+		_hit(rules, enemy, minf(state["pool"], full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events)
+		state["pool"] = maxf(0.0, state["pool"] - (full - maxf(0.0, enemy["health"])))
+		if state["pool"] <= 0.0:
+			break
+	if state["ring"] > FIELD_EDGE or state["pool"] <= 0.0:
+		state["ring"] = -1.0
+
+
+## The enemies a growing ring has just passed over.
+func _swept(rules: TowerRules, from: float, to: float) -> Array[Dictionary]:
+	return rules.enemies.filter(func(enemy: Dictionary) -> bool:
+		var distance: float = enemy["pos"].distance_to(rules.centre())
+		return distance >= from and distance < to)
+
+
+func _step_mire(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
+	if time_left("mire") <= 0.0 or not is_on(rules, "mire"):
+		return
+	state["tick"] -= delta
+	if state["tick"] > 0.0:
+		return
+	state["tick"] = 1.0
+	var strike := damage(rules, "mire")
+	for enemy: Dictionary in rules.enemies.duplicate():
+		if enemy["pos"].distance_to(rules.centre()) <= mire_reach(rules) + enemy["size"]:
+			_hit(rules, enemy, strike, events)
+
+
+func mire_reach(_rules: TowerRules) -> float:
+	return GameSettings.TOWER_MIRE_REACH
+
+
+# --- What the rules ask about ---
+
+## Storm arc: called for each bolt that hits.
+func bolt_hit(rules: TowerRules, struck: Dictionary, events: Array[TowerRules.Event]) -> void:
+	if not is_on(rules, "arc") or rules._rng.randf() >= amount(rules, "arc", "chance"):
+		return
+	var strike := damage(rules, "arc")
+	var from: Vector2 = struck["pos"]
+	var near := rules.enemies.filter(func(enemy: Dictionary) -> bool: return enemy["pos"].distance_to(from) <= GameSettings.TOWER_ARC_REACH)
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["pos"].distance_squared_to(from) < b["pos"].distance_squared_to(from))
+	for enemy: Dictionary in near.slice(0, int(amount(rules, "arc", "quantity"))):
+		just_arcs.append({"from": from, "to": enemy["pos"]})
+		_hit(rules, enemy, strike, events)
+
+
+## Searchlights: what damage to this enemy is multiplied by.
+func light(rules: TowerRules, enemy: Dictionary) -> float:
+	if not is_on(rules, "lights"):
+		return 1.0
+	var angle: float = (enemy["pos"] - rules.centre()).angle()
+	var half := deg_to_rad(amount(rules, "lights", "angle")) / 2.0
+	for middle in light_angles(rules):
+		if absf(angle_difference(middle, angle)) <= half:
+			return amount(rules, "lights", "bonus")
+	return 1.0
+
+
+## Where the middle of each light points.
+func light_angles(rules: TowerRules) -> Array[float]:
+	var angles: Array[float] = []
+	var count := int(amount(rules, "lights", "quantity"))
+	for i in count:
+		angles.append(state["turn"] + TAU * i / count)
+	return angles
+
+
+## Time field: what an enemy's speed is multiplied by.
+func pace(rules: TowerRules, enemy: Dictionary) -> float:
+	if time_left("slowfield") <= 0.0 or not is_on(rules, "slowfield") or rules._distance(enemy) > rules.value("range"):
+		return 1.0
+	return 1.0 - amount(rules, "slowfield", "slow") * (0.5 if rules._group(enemy) == "fleet" else 1.0)
+
+
+## Gravity well: moves an enemy it has hold of. True if it does.
+func pull(rules: TowerRules, enemy: Dictionary, delta: float) -> bool:
+	if time_left("well") <= 0.0 or not is_on(rules, "well") or rules._group(enemy) != "normal" or enemy["pos"].distance_to(state["well"]) > well_reach(rules):
+		return false
+	enemy["pos"] = enemy["pos"].move_toward(state["well"], GameSettings.TOWER_WELL_PULL * delta)
+	return true
+
+
+func well_reach(rules: TowerRules) -> float:
+	return amount(rules, "well", "size") * GameSettings.TOWER_WELL_METRE
+
+
+## Gold rush: what cash and coins from an enemy are multiplied by.
+func gold(rules: TowerRules) -> float:
+	return amount(rules, "goldrush", "bonus") if time_left("goldrush") > 0.0 and is_on(rules, "goldrush") else 1.0
+
+
+## Aegis: the share of a hit that gets through.
+func shielded(rules: TowerRules, hit: float) -> float:
+	if not is_on(rules, "aegis"):
+		return hit
+	return hit * maxf(GameSettings.TOWER_AEGIS_LEAST, (1.0 - amount(rules, "aegis", "block")) * pow(1.0 - amount(rules, "aegis", "amplify"), state["charges"]))

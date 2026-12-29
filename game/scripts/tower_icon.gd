@@ -51,6 +51,35 @@ func _draw() -> void:
 			_shape([16, 10, 21, 16, 16, 22, 11, 16])
 		"tick":
 			draw_polyline(PackedVector2Array([Vector2(6, 17), Vector2(13, 25), Vector2(27, 8)]), colour, 5.0, true)
+		"arc": # forked lightning
+			draw_polyline(PackedVector2Array([Vector2(18, 3), Vector2(9, 16), Vector2(17, 16), Vector2(11, 29)]), colour, 3.0, true)
+			draw_polyline(PackedVector2Array([Vector2(17, 16), Vector2(24, 20), Vector2(22, 28)]), colour, 2.0, true)
+		"seeker": # a missile
+			_shape([16, 3, 20, 10, 20, 22, 25, 28, 7, 28, 12, 22, 12, 10])
+			draw_circle(Vector2(16, 13), 2.0, colour)
+		"wave":
+			for i in 3:
+				draw_arc(Vector2(16, 28), 8.0 + 8.0 * i, PI * 1.15, PI * 1.85, 16, colour, 3.0, true)
+		"clock":
+			draw_circle(Vector2(16, 16), 12.0, Color(colour, 0.25))
+			draw_arc(Vector2(16, 16), 12.0, 0, TAU, 32, colour, 3.0, true)
+			draw_polyline(PackedVector2Array([Vector2(16, 8), Vector2(16, 16), Vector2(22, 19)]), colour, 2.5, true)
+		"mine":
+			for i in 8:
+				draw_line(Vector2(16, 16), Vector2(16, 16) + Vector2.from_angle(TAU * i / 8) * 14.0, colour, 2.5, true)
+			draw_circle(Vector2(16, 16), 9.0, colour)
+			draw_circle(Vector2(16, 16), 4.0, Color.BLACK)
+		"mire": # bubbles over a pool
+			draw_arc(Vector2(16, 34), 15.0, PI * 1.15, PI * 1.85, 16, colour, 3.0, true)
+			for bubble in [Vector3(10, 14, 4), Vector3(20, 9, 3), Vector3(22, 17, 2)]:
+				draw_arc(Vector2(bubble.x, bubble.y), bubble.z, 0, TAU, 14, colour, 2.0, true)
+		"well": # a dark middle with arms winding in
+			draw_circle(Vector2(16, 16), 5.0, colour)
+			for i in 3:
+				draw_arc(Vector2(16, 16), 9.0 + 2.0 * i, TAU * i / 3, TAU * i / 3 + 2.6, 14, colour, 2.5, true)
+		"light": # a lamp and its beam
+			_shape([5, 13, 11, 13, 11, 19, 5, 19])
+			_shape([13, 14, 28, 5, 28, 27, 13, 18])
 		"lock":
 			draw_arc(Vector2(16, 14), 6.0, PI, TAU, 16, colour, 3.0, true)
 			_shape([7, 14, 25, 14, 25, 28, 7, 28])

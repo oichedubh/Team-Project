@@ -167,7 +167,7 @@ func refresh() -> void:
 	if tier > 1:
 		tier_info.text += "   ·   Enemy health ×%s, hits ×%s" % [_times(info["health"]), _times(info["damage"])]
 	if tier == progress.tiers_open() and tier < GameSettings.TOWER_TIERS.size():
-		tier_info.text += "\nReach wave %d to open tier %d" % [GameSettings.TOWER_TIER_WAVE, tier + 1]
+		tier_info.text += "\nReach wave %d to open tier %d" % [GameSettings.tower_unlock_wave(tier + 1), tier + 1]
 
 	game.banner.visible = not milestone_box.visible and not history_box.visible # it would cover the heading
 	history_button.visible = progress.labs["round_stats"] > 0

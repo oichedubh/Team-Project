@@ -64,6 +64,7 @@ func _run() -> void:
 	_mission_checks()
 	_store_checks()
 	_tier_checks()
+	_weapon_checks()
 	_full_run_checks()
 	await _screen_checks()
 	await _start_menu_checks()
@@ -126,8 +127,27 @@ func _upgrade_checks() -> void:
 	progress.coins = 1000
 	check(progress.coins == 1000 and progress.buy_unlock("attack") and progress.coins == 600 and progress.next_unlock("attack") == "", "until every group on the tab is open")
 	progress.stones = 40
-	check(not progress.buy_part("aegis", "block") and progress.buy_weapon("aegis") and progress.stones == 30 and not progress.buy_weapon("aegis"), "10 stones buy the Aegis, once")
-	check(progress.buy_part("aegis", "block") and progress.stones == 0 and progress.ultimates["aegis"]["block"] == 1 and not progress.buy_part("aegis", "cooldown"), "and more stones upgrade it")
+	progress.stones = 100
+	var offered := progress.offer_weapons().duplicate()
+	check(offered.size() == 3 and progress.offer_weapons() == offered, "three ultimate weapons are on offer, and stay the same")
+	var other: String = GameSettings.TOWER_ULTIMATES.keys().filter(func(id: String) -> bool: return not offered.has(id))[0]
+	check(not progress.buy_weapon(other) and progress.buy_weapon(offered[0]) and progress.stones == 95, "the first costs 5 stones, from those three")
+	check(progress.weapon_cost() == 50 and not progress.offer_weapons().has(offered[0]) and progress.offer_weapons().size() == 3, "the next costs 50, with new choices")
+	progress.stones = 13355
+	while progress.weapon_cost() >= 0 and progress.buy_weapon(progress.offer_weapons()[0]):
+		pass
+	check(progress.ultimates.size() == 10 and progress.stones == 5 and progress.offer_weapons().is_empty(), "all ten cost 13,355 stones")
+	progress.stones = 10
+	check(progress.buy_part("aegis", "block") and progress.stones == 0 and progress.ultimates["aegis"]["block"] == 1 and not progress.buy_part("aegis", "cooldown"), "and more stones upgrade them")
+	# Ciaran's Workshop screenshot: 31.0% costs 30, 1.0% costs 30, 5 minutes costs 20.
+	check(is_equal_approx(GameSettings.tower_ultimate_value("aegis", "block", 2), 0.31) and GameSettings.tower_ultimate_cost("aegis", "block", 2) == 30 and GameSettings.tower_ultimate_cost("aegis", "amplify", 0) == 30 and GameSettings.tower_ultimate_cost("aegis", "cooldown", 0) == 20, "the Aegis matches the screenshot")
+	for row in [["arc", 2, 7961, 1, 5, 0.05, 0.275], ["seekers", 10, 3021, 5, 20, 180, 20], ["reaper", 2, 9119, 1, 5, 300, 50], ["slowfield", 5, 40, 0.2, 0.75, 180, 60], ["mines", 10, 3021, 3, 6, 200, 50],
+			["goldrush", 5, 21, 15, 53, 300, 100], ["mire", 10, 3021, 30, 100, 125, 50], ["well", 30, 70, 15, 38, 200, 50], ["lights", 8, 43, 30, 90, 1, 4], ["aegis", 0.25, 0.8, 0.01, 0.2, 300, 50]]:
+		var parts: Array = GameSettings.TOWER_ULTIMATES[row[0]]["parts"].keys()
+		var right := parts.size() == 3
+		for i in 3:
+			right = right and is_equal_approx(GameSettings.tower_ultimate_value(row[0], parts[i], 0), row[1 + i * 2]) and is_equal_approx(GameSettings.tower_ultimate_value(row[0], parts[i], GameSettings.tower_ultimate_max(row[0], parts[i])), row[2 + i * 2])
+		check(right, "%s goes from the lowest to the highest values in the list" % GameSettings.TOWER_ULTIMATES[row[0]]["name"])
 
 	var rules := quiet_rules()
 	check(rules.cash == GameSettings.TOWER_START_CASH and rules.wave == 1 and rules.health == rules.value("health"), "a run starts on wave 1 with full health and some cash")
@@ -355,20 +375,21 @@ func _fleet_checks(middle: Vector2) -> void:
 	var rules := quiet_rules()
 	var owned := {"aegis": {"block": 2, "amplify": 0, "cooldown": 0}}
 	rules.ultimates = owned
-	var before := rules.aegis("block")
+	var before := rules.weapons.amount(rules, "aegis", "block")
 	var gremlin := rules.spawn("gremlin", middle + Vector2(GameSettings.TOWER_RADIUS + 18, 0))
 	gremlin["health"] = 1e9
 	rules._step_enemies(FRAME, none)
-	check(rules.sapped() == 1 and rules.aegis("block") < before and rules.health == rules.value("health"), "a Gremlin takes an ultimate weapon level and does no damage")
+	check(rules.weapons.amount(rules, "aegis", "block") < before and rules.health == rules.value("health"), "a Gremlin takes an ultimate weapon level and does no damage")
 	for i in 3:
 		gremlin["hit_timer"] = 0.0
 		rules._step_enemies(FRAME, none)
-	check(not rules.has_aegis() and owned["aegis"]["block"] == 2, "with no levels left the weapon is off, and the Workshop isn't touched")
+	check(not rules.weapons.is_on(rules, "aegis") and owned["aegis"]["block"] == 2, "with no levels left the weapon is off, and the Workshop isn't touched")
 	var again := quiet_rules()
+	again.ultimates = owned
 	again.load_run(str_to_var(var_to_str(rules.save_run())))
-	check(again.sapped() == rules.sapped() and rules.sapped() == 3, "a saved run remembers it")
+	check(not again.weapons.is_on(again, "aegis"), "a saved run remembers it")
 	rules._damage_enemy(gremlin, 1e12, false, none)
-	check(rules.has_aegis() and is_equal_approx(rules.aegis("block"), before), "the levels come back when it's beaten")
+	check(rules.weapons.is_on(rules, "aegis") and is_equal_approx(rules.weapons.amount(rules, "aegis", "block"), before), "the levels come back when it's beaten")
 
 	rules = quiet_rules()
 	var herald := rules.spawn("herald", middle + Vector2(130, 0))
@@ -398,6 +419,142 @@ func _fleet_checks(middle: Vector2) -> void:
 	tough["health"] = 500.0
 	rules._thorns(tough, none)
 	check(is_equal_approx(tough["health"], 500.0 - 500.0 * 0.2 * 0.15), "Thorns do little to a fleet")
+
+
+## Rules with one weapon at these levels, and no wave arriving.
+func weapon_rules(id: String, levels := [0, 0, 0]) -> TowerRules:
+	var rules := quiet_rules()
+	var parts: Array = GameSettings.TOWER_ULTIMATES[id]["parts"].keys()
+	rules.ultimates = {id: {parts[0]: levels[0], parts[1]: levels[1], parts[2]: levels[2]}}
+	rules.workshop = {"range": 0}
+	return rules
+
+
+func _weapon_checks() -> void:
+	var middle := GameSettings.TOWER_FIELD / 2.0
+	var none: Array[TowerRules.Event] = []
+	var tough := func(rules: TowerRules, kind: String, at: Vector2) -> Dictionary:
+		var enemy := rules.spawn(kind, middle + at)
+		enemy["max_health"] = 1e9
+		enemy["health"] = 1e9
+		enemy["speed"] = 0.0
+		return enemy
+
+	var rules := weapon_rules("arc", [3, 2, 15])
+	var base := rules.value("damage") * (1.0 + rules.value("crit_factor") * rules.value("crit_chance"))
+	check(is_equal_approx(rules.weapons.damage(rules, "arc"), 9.0 * base), "weapon damage follows the formula")
+	var group: Array[Dictionary] = []
+	for i in 5:
+		group.append(tough.call(rules, "brute", Vector2(100, i * 20)))
+	for i in 200:
+		rules.weapons.bolt_hit(rules, group[0], none)
+	var struck := group.filter(func(enemy: Dictionary) -> bool: return enemy["health"] < 1e9).size()
+	check(struck == 3 and rules.weapons.just_arcs.size() > 90 and rules.weapons.just_arcs.size() < 240, "Storm arc strikes 3 enemies, about 27.5%% of the time (%d strikes from 200 bolts)" % rules.weapons.just_arcs.size())
+
+	rules = weapon_rules("seekers", [0, 0, 16])
+	rules.bought["damage"] = 0
+	var target: Dictionary = tough.call(rules, "brute", Vector2(250, 0))
+	run_for(rules, 19.5)
+	check(rules.weapons.seekers.is_empty() and target["health"] == 1e9, "a weapon waits for its cooldown first")
+	run_for(rules, 3.0)
+	check(is_equal_approx(1e9 - target["health"], rules.weapons.damage(rules, "seekers") * 5) and is_equal_approx(rules.weapons.wait_left("seekers"), 17.5), "5 Seekers chase an enemy down, and the wait has started again (%.1f)" % rules.weapons.wait_left("seekers"))
+
+	rules = weapon_rules("mines", [0, 3, 0])
+	rules.weapons._fire(rules, "mines")
+	target = tough.call(rules, "brute", rules.weapons.state["mines"][0] - middle)
+	rules.weapons._step_mines(rules, none)
+	check(rules.weapons.state["mines"].size() == 5 and target["health"] < 1e9, "one of 6 Spark mines blows up when touched")
+	rules.cards = {"area_of_effect": 7}
+	check(is_equal_approx(rules.weapons.damage(rules, "mines"), 12.5 * base), "Area of effect adds 25%")
+
+	rules = weapon_rules("reaper", [5, 1, 0])
+	rules.weapons._fire(rules, "reaper")
+	target = tough.call(rules, "boss", Vector2(200, 0))
+	var pool: float = rules.weapons.state["pool"]
+	run_for(rules, 6.0)
+	check(target.has("marked") and rules.weapons.state["pool"] == pool, "Reaper wave marks enemies first")
+	run_for(rules, 6.0)
+	check(rules.weapons.state["pool"] == 0.0 and is_equal_approx(roundf(1e9 - target["health"]), roundf(pool)), "then does exactly the damage it holds")
+
+	rules = weapon_rules("slowfield", [0, 11, 0])
+	rules.weapons._fire(rules, "slowfield")
+	check(is_equal_approx(rules.weapons.pace(rules, tough.call(rules, "boss", Vector2(100, 0))), 0.25) and is_equal_approx(rules.weapons.pace(rules, tough.call(rules, "gremlin", Vector2(100, 0))), 0.625) and rules.weapons.pace(rules, tough.call(rules, "brute", Vector2(300, 0))) == 1.0, "Time field slows enemies in range by 75%, and fleets half as much")
+
+	rules = weapon_rules("goldrush")
+	var plain := rules.spawn("brute", middle + Vector2(100, 0))
+	rules._damage_enemy(plain, 1e9, false, none)
+	var paid: Dictionary = rules.just_killed.back()
+	rules.weapons._fire(rules, "goldrush")
+	rules._damage_enemy(rules.spawn("brute", middle + Vector2(100, 0)), 1e9, false, none)
+	check(is_equal_approx(rules.just_killed.back()["coins"], paid["coins"] * 5.0) and is_equal_approx(rules.just_killed.back()["cash"], paid["cash"] * 5.0), "Gold rush pays 5 times the cash and coins")
+
+	rules = weapon_rules("mire")
+	rules.weapons._fire(rules, "mire")
+	target = tough.call(rules, "brute", Vector2(100, 0))
+	for i in 180:
+		rules.weapons._step_mire(rules, FRAME, none)
+	check(is_equal_approx(roundf(1e9 - target["health"]), roundf(rules.weapons.damage(rules, "mire") * 3)), "Mire hurts what's in it once a second")
+
+	rules = weapon_rules("well", [0, 0, 0])
+	target = rules.spawn("drifter", middle + Vector2(130, 30))
+	target["health"] = 1e9
+	var big: Dictionary = tough.call(rules, "boss", Vector2(130, -30))
+	rules.weapons._fire(rules, "well")
+	run_for(rules, 3.0)
+	check(target["pos"].distance_to(rules.weapons.state["well"]) < 1.0 and big["pos"].distance_to(middle) > 130.0 and rules.health == rules.value("health"), "Gravity well holds ordinary enemies, but not an Overlord")
+
+	rules = weapon_rules("lights", [25, 60, 3])
+	target = tough.call(rules, "brute", Vector2(100, 0))
+	check(is_equal_approx(rules.weapons.light(rules, target), 43.0) and rules.weapons.light_angles(rules).size() == 4, "Searchlights multiply damage by up to 43")
+	rules = weapon_rules("lights")
+	target = tough.call(rules, "brute", Vector2(-100, 0))
+	check(rules.weapons.light(rules, target) == 1.0, "but not outside their light")
+
+	rules = weapon_rules("aegis", [0, 19, 25])
+	run_for(rules, 101.0)
+	check(rules.weapons.state["charges"] == 2 and is_equal_approx(rules.weapons.shielded(rules, 100.0), 100.0 * 0.75 * 0.8 * 0.8), "the Aegis gets stronger with each cooldown")
+	rules.health = rules.value("health")
+	rules._hurt_tower(1.0, none)
+	check(rules.weapons.state["charges"] == 0 and is_equal_approx(rules.weapons.shielded(rules, 100.0), 75.0), "until a hit does damage")
+
+	rules = weapon_rules("aegis")
+	check(rules.weapons.toggle(rules, "aegis") and not rules.weapons.is_on(rules, "aegis") and rules.weapons.shielded(rules, 100.0) == 100.0, "a weapon can be switched off")
+	for i in 39:
+		rules.weapons.toggle(rules, "aegis")
+	check(not rules.weapons.toggle(rules, "aegis") and rules.weapons.is_on(rules, "aegis"), "up to 40 switches a run")
+
+	# Everything at once, then saved and carried on.
+	rules = quiet_rules()
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		rules.ultimates[id] = {}
+		for part: String in GameSettings.TOWER_ULTIMATES[id]["parts"]:
+			rules.ultimates[id][part] = GameSettings.tower_ultimate_max(id, part)
+	rules.guard_time = 1e6
+	rules._begin_wave(40)
+	run_for(rules, 90.0)
+	check(rules.kills > 40, "all ten weapons work together (%d beaten)" % rules.kills)
+	rules.weapons.toggle(rules, "mire")
+	var saved: Dictionary = str_to_var(var_to_str(rules.save_run()))
+	var again := quiet_rules()
+	again.ultimates = rules.ultimates
+	again.load_run(saved)
+	check(TowerRules.is_good_save(saved) and JSON.stringify(again.weapons.state) == JSON.stringify(rules.weapons.state), "a saved run remembers its weapons")
+	saved["weapons"] = {"waits": {"nothing": 3, "arc": "x"}, "off": 5, "mines": ["x"]}
+	again.load_run(saved)
+	run_for(again, 1.0)
+	saved.erase("weapons")
+	again.load_run(saved)
+	check(again.weapons.state["mines"].is_empty() and again.weapons.state["toggles"] == 0, "damaged or missing weapon details are left out")
+
+	var prefs: Node = root.get_node("Prefs")
+	prefs.set_values({GameSettings.TOWER_ULTIMATES_KEY: {"aegis": {"block": 3, "amplify": 1, "cooldown": 20}}})
+	var progress := TowerProgress.new(prefs)
+	check(GameSettings.tower_ultimate_value("aegis", "block", progress.ultimates["aegis"]["block"]) >= 0.37 - 0.0001 and progress.ultimates["aegis"]["cooldown"] == 20 and progress.weapon_cost() == 50, "an older Aegis is kept, no weaker, and counts as the first weapon")
+	var choices := progress.offer_weapons().duplicate()
+	var level: int = progress.ultimates["aegis"]["block"]
+	progress = TowerProgress.new(prefs)
+	check(progress.offer_weapons() == choices and progress.ultimates["aegis"]["block"] == level, "the choices are saved")
+	prefs.set_values({GameSettings.TOWER_ULTIMATES_KEY: {}})
 
 
 func _fight_checks() -> void:
@@ -616,8 +773,10 @@ func _card_checks() -> void:
 		rules.spawn("drifter", middle + Vector2(300, i * 20))
 	rules.spawn("boss", middle + Vector2(300, 0))
 	check(rules.use_card("nuke") and rules.enemies.size() == 1 and rules.enemies[0]["kind"] == "boss" and not rules.use_card("nuke"), "Nuke clears everything but the Overlord, once")
+	rules._hurt_tower(1e9, [] as Array[TowerRules.Event])
+	check(is_equal_approx(rules.guard_time, 15.0) and rules.health == rules.value("health"), "and nothing hurts the tower for 15 seconds after")
 	var strong := rules.strength()
-	check(rules.use_card("demon_mode") and is_equal_approx(rules.strength(), strong * 3.0) and not rules.use_card("demon_mode"), "Demon mode does 3 times the damage, once")
+	check(rules.use_card("demon_mode") and is_equal_approx(rules.strength(), strong * 300.0) and not rules.use_card("demon_mode"), "Demon mode does 300 times the damage, once")
 	rules._hurt_tower(1e9, [] as Array[TowerRules.Event])
 	check(rules.health == rules.value("health"), "and the tower can't be hurt")
 
@@ -630,19 +789,102 @@ func _card_checks() -> void:
 
 	rules = TowerRules.new(3)
 	rules.cards = {"intro_sprint": 1}
+	rules.best_wave = 500
 	rules.workshop = {"health": 200, "damage": 100} # strong enough to get there
 	rules.new_run()
 	run_for(rules, 2.0 * rules.wave_length() + 1.0)
-	check(rules.wave == 20, "Intro sprint is at wave 20 after 2 waves (%d)" % rules.wave)
+	check(rules.wave == 20 and rules.coins_earned == 0.0, "Intro sprint is at wave 20 after 2 waves, with no coins (%d)" % rules.wave)
+	rules.cards["nuke"] = 1
+	rules._begin_wave(11)
+	check(rules._to_spawn[0] == "boss" and not rules.can_use("nuke"), "each sprint wave has an Overlord, and Nuke has to wait")
+	rules.best_wave = 15
+	check(rules._next_wave([] as Array[TowerRules.Event]) == 15, "and it stops at your best wave")
+
+	rules = quiet_rules()
+	rules.cards = {"super_tower": 1}
+	rules.new_run()
+	rules._to_spawn.clear()
+	rules.guard_time = 1e6
+	var resting := not rules.is_super()
+	run_for(rules, 29.0)
+	resting = resting and not rules.is_super()
+	run_for(rules, 2.0)
+	check(resting and rules.is_super(), "Super tower first works after 30 seconds")
+	rules.super_clock = 15.1
+	run_for(rules, 29.0)
+	check(not rules.is_super(), "then every 45")
+
+	rules = quiet_rules()
+	rules.cards = {"enemy_balance": 1, "critical_coin": 7}
+	var extra := 0
+	for i in 1000:
+		extra += int(rules.spawn("drifter").has("extra_coin"))
+	check(absi(extra - 330) < 60 and not rules.spawn("brute").has("extra_coin"), "about 33%% of Drifters carry an extra coin (%d of 1,000)" % extra)
+	rules.enemies.clear()
+	rules._begin_wave(1)
+	var waiting := rules._to_spawn.size()
+	rules.cards = {}
+	rules._begin_wave(1)
+	check(waiting > rules._to_spawn.size() * 1.3 and waiting <= rules._to_spawn.size() * 2, "Enemy balance brings nearly twice the Drifters (%d, not %d)" % [waiting, rules._to_spawn.size()])
+
+	rules = quiet_rules()
+	rules.cards = {"wave_skip": 7}
+	rules.workshop = {"wave_cash": 5, "wave_coins": 5}
+	var skips := []
+	for i in 2000:
+		rules._begin_wave(2)
+		rules.cash = 0.0
+		rules.coins_earned = 0.0
+		rules.wave_earned_cash = 100.0
+		var next := rules._next_wave([] as Array[TowerRules.Event])
+		skips.append(next)
+		if next == 4 and skips.count(4) == 1:
+			check(is_equal_approx(rules.cash, 110.0 + rules.value("wave_cash")) and rules.coins_earned > 0.0, "a skipped wave pays its own cash and coins, and 1.1 times the last one's")
+	check(absi(skips.count(3) - 1620) < 90 and skips.has(5), "Wave skip works about 19%% of the time, and can repeat (%d skipped)" % (2000 - skips.count(3)))
+	rules._begin_wave(1)
+	check(range(100).all(func(_i: int) -> bool: return rules._next_wave([] as Array[TowerRules.Event]) == 2), "but not after wave 1")
+
+	rules = quiet_rules()
+	rules.cards = {"plasma_cannon": 7}
+	var far := rules.spawn("boss", middle + Vector2(rules.value("range") + 60.0, 0))
+	rules._step_overlord_cards([] as Array[TowerRules.Event])
+	var untouched: bool = far["health"] == far["max_health"]
+	far["pos"].x = middle.x + rules.value("range") + far["size"] + 10.0
+	rules._step_overlord_cards([] as Array[TowerRules.Event])
+	rules._step_overlord_cards([] as Array[TowerRules.Event])
+	check(untouched and is_equal_approx(far["health"], far["max_health"] * 0.46), "Plasma cannon fires once, just before the Overlord is in range")
+
+	# Slots, padlocks and sets.
+	check(GameSettings.TOWER_CARD_SLOTS.size() == 22 and GameSettings.TOWER_CARD_SLOTS.reduce(func(a: int, b: int) -> int: return a + b) == 58400, "22 slots cost 58,400 gems")
+	check(GameSettings.TOWER_CARDS.size() == 31 and GameSettings.TOWER_CARDS.values().filter(func(card: Dictionary) -> bool: return card.has("locked")).size() == 10, "31 cards, 10 with a padlock")
+	progress = TowerProgress.new()
+	progress.card_slots = 3
+	for id in ["nuke", "keen_edge", "spyglass"]:
+		progress.copies[id] = 3
+	progress.toggle_card("nuke")
+	progress.toggle_card("keen_edge")
+	progress.presets[1] = ["spyglass", "nuke"]
+	progress.presets[2] = ["spyglass"]
+	rules = quiet_rules()
+	rules.cards = progress.equipped_levels()
+	progress.saved_run = rules.save_run()
+	check(not progress.toggle_card("nuke") and progress.toggle_card("spyglass") and progress.saved_run["cards"] == {"nuke": 2, "keen_edge": 2, "spyglass": 2}, "a run in progress takes card changes, but not padlocked ones")
+	check(not progress.use_preset(2) and progress.use_preset(1) and progress.saved_run["cards"].keys() == ["spyglass", "nuke"], "and only sets with the same padlocked cards")
+	rules.spawn("gremlin")
+	progress.saved_run = rules.save_run()
+	check(not progress.toggle_card("spyglass") and not progress.use_preset(0), "nothing changes while a fleet is on the field")
+	progress.saved_run = {}
+	check(progress.use_preset(2) and progress.toggle_card("nuke"), "between runs everything can change")
+	progress.rename_preset(1, "  Farming coins all night ")
+	progress.rename_preset(2, " ")
+	check(progress.preset_names[1] == "Farming coin" and progress.preset_names[2] == "Set 3", "sets can be renamed, up to 12 letters")
 
 	rules = quiet_rules()
 	rules.ultimates = {"aegis": {"block": 0, "amplify": 0, "cooldown": 0}}
-	rules.health = 1000.0
-	rules._hurt_tower(100.0, [] as Array[TowerRules.Event])
-	rules._hurt_tower(100.0, [] as Array[TowerRules.Event])
-	check(rules.shell_time > 0.0 and rules.health > 800.0, "the Aegis goes up when the tower is hit, and blocks part of the next hits")
-	run_for(rules, 21.0)
-	check(rules.shell_time <= 0.0 and rules.shell_wait > 0.0, "then has to recharge")
+	var whole := rules.value("health")
+	rules.health = whole
+	rules._hurt_tower(whole * 0.1, [] as Array[TowerRules.Event])
+	check(is_equal_approx(rules.health, whole * 0.925), "the Aegis blocks 25% of every hit")
 
 	var moved := []
 	for cards in [{}, {"cold_ring": 1}]:
@@ -737,12 +979,13 @@ func _save_checks() -> void:
 	progress.coins = 500
 	progress.add_card("cold_ring")
 	progress.toggle_card("cold_ring")
+	progress.add_card("keen_edge")
 	progress.start_research("cash_bonus")
 	progress.saved_run = rules.save_run()
 	progress.save()
 	prefs.load_settings() # read the file again, as when the game is reopened
 	var again := TowerProgress.new(prefs)
-	check(again.coins == progress.coins and again.equipped == ["cold_ring"] and again.is_researching("cash_bonus"), "coins, cards and research come back from the file")
+	check(again.coins == progress.coins and again.copies["cold_ring"] == 1 and again.equipped == ["keen_edge"] and again.is_researching("cash_bonus"), "coins, the run's cards and research come back from the file")
 	check(not again.saved_run.is_empty(), "so does the run in progress")
 
 	var loaded := TowerRules.new()
@@ -895,14 +1138,57 @@ func _store_checks() -> void:
 
 # --- Tiers and milestones ---
 
+func _all_tier_checks() -> void:
+	var bonuses := GameSettings.TOWER_TIERS.map(func(info: Dictionary) -> float: return info["coins"])
+	check(bonuses == [1.0, 1.8, 2.6, 3.4, 4.2, 5.0, 5.8, 6.6, 7.5, 8.7, 10.3, 12.2, 14.7, 17.6, 21.3, 25.2, 29.1, 33.0, 40.0, 48.0, 60.0, 72.0, 86.0, 103.0], "there are 24 tiers, with the coin bonuses from the table")
+	var progress := TowerProgress.new()
+	for tier in range(1, 24):
+		var needed := 300 if tier >= 15 else 100
+		progress.reach_wave(tier, needed - 1)
+		var before := progress.tiers_open()
+		progress.reach_wave(tier, needed)
+		if before != tier or progress.tiers_open() != tier + 1:
+			check(false, "wave %d on tier %d opens the next" % [needed, tier])
+	check(progress.tiers_open() == 24, "tiers open at wave 100, and from tier 16 at wave 300 of the one before")
+	var good := true
+	for tier in range(1, 25):
+		var opens := 0
+		for milestone: Dictionary in GameSettings.TOWER_MILESTONES:
+			for column in ["free", "bonus"]:
+				var reward := GameSettings.tower_milestone_reward(milestone, column, tier)
+				good = good and reward.size() == 1 and not GameSettings.tower_reward_text(reward, tier).is_empty() and (reward.has("opens") or reward.values()[0] > 0)
+				if reward.get("opens") == "tier":
+					opens += 1
+					good = good and milestone["wave"] == GameSettings.tower_unlock_wave(tier + 1)
+		good = good and opens == (1 if tier < 24 else 0)
+	check(good, "every milestone on every tier gives something, and the right one opens the next tier")
+	var tenth: Dictionary = GameSettings.TOWER_MILESTONES[0]
+	check(GameSettings.tower_milestone_reward(tenth, "free", 5) == {"coins": 150000} and GameSettings.tower_milestone_reward(tenth, "bonus", 19) == {"coins": 900000000000}, "coins read right, and grow past tier 18")
+	for row in [[13, 10], [14, 9], [15, 8], [16, 7], [17, 6], [18, 5], [24, 5]]:
+		check(TowerRules.is_boss_wave(row[1], row[0]) and not TowerRules.is_boss_wave(row[1] - 1, row[0]), "Overlords come every %d waves on tier %d" % [row[1], row[0]])
+	var rules := quiet_rules()
+	rules.tier = 14
+	var drops: Array[int] = []
+	for number in range(9, 200, 9):
+		rules.wave = number
+		if rules.spawn("boss").has("stones"):
+			drops.append(number)
+	check(drops == [54, 108, 153], "stones still come about every 50 waves (%s)" % str(drops))
+	progress.workshop["damage"] = 10
+	var full := progress.upgrade_cost("damage")
+	progress.labs["attack_discount"] = 99
+	check(progress.research_open("attack_discount") and progress.upgrade_cost("damage") == roundi(full * 0.703), "tier 2 opens Workshop discounts, which work")
+	check(GameSettings.format_number(4.2e17) == "420.0q" and GameSettings.format_number(3e46) == "30.0ad", "very big numbers can be written")
+
+
 func _tier_checks() -> void:
 	var rules := TowerRules.new(1)
 	rules.tier = 3
 	rules.new_run()
 	var enemy := rules.spawn("drifter")
-	check(is_equal_approx(enemy["health"], GameSettings.tower_enemy_health(1) * 12.0) and is_equal_approx(enemy["damage"], GameSettings.tower_enemy_damage(1) * 7.0), "tier 3 enemies are 12 times as tough and hit 7 times as hard")
+	check(is_equal_approx(enemy["health"], GameSettings.tower_enemy_health(1) * 60.0) and is_equal_approx(enemy["damage"], GameSettings.tower_enemy_damage(1) * 60.0), "tier 3 enemies are 60 times as tough and hit 60 times as hard")
 	rules._survived_wave([] as Array[TowerRules.Event])
-	check(is_equal_approx(rules.coins_earned, 2.0), "and coins are doubled")
+	check(is_equal_approx(rules.coins_earned, 2.6), "and coins are multiplied by 2.6")
 	var saved := rules.save_run()
 	var other := TowerRules.new(1)
 	other.load_run(saved)
@@ -925,7 +1211,8 @@ func _tier_checks() -> void:
 	var again := TowerProgress.new(prefs)
 	check(again.tier == 2 and again.best(1) == 540 and again.milestones_ready().is_empty(), "the tier, best waves and claims are saved")
 	again.reach_wave(2, 10)
-	check(again.claim_milestones()["coins"] == 135, "tier 2 milestones pay half as much again")
+	check(again.claim_milestones()["coins"] == 600, "tier 2 has its own milestone rewards")
+	_all_tier_checks()
 
 	var new_player := TowerProgress.new()
 	new_player.coins = 1000
@@ -947,14 +1234,14 @@ func _menu_checks(game: Control) -> void:
 	check(game.progress.tier == 1, "a tier that isn't open can't be picked")
 	game.progress.reach_wave(1, 100)
 	await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check(game.progress.tier == 2 and menu.tier_label.text == "Tier 2" and menu.bonus_label.text == "×1.50", "reaching wave 100 opens tier 2, and RB picks it")
+	check(game.progress.tier == 2 and menu.tier_label.text == "Tier 2" and menu.bonus_label.text == "×1.80", "reaching wave 100 opens tier 2, and RB picks it")
 
 	check(menu.store_label.text == "Store: free gems!", "the menu says when free gems are waiting")
 	menu.find_child("Store", true, false).pressed.emit()
 	var shop: Control = game.store_screen
 	shop.gems_button.pressed.emit()
 	shop.packs["starter"]["button"].pressed.emit()
-	check(game.state == game.State.STORE and shop.visible and game.progress.gems == 200 and is_equal_approx(game.rules.coin_rate(), 3.0) and shop.gems_button.text == "Claimed", "the Store gives the day's gems and a pack")
+	check(game.state == game.State.STORE and shop.visible and game.progress.gems == 200 and is_equal_approx(game.rules.coin_rate(), 3.6) and shop.gems_button.text == "Claimed", "the Store gives the day's gems and a pack")
 	await press(KEY_ESCAPE)
 	check(game.state == game.State.MENU and menu.store_label.text == "Store", "Esc goes back to the main menu")
 	game.progress.packs["starter"] = 0
@@ -1108,11 +1395,23 @@ func _screen_checks() -> void:
 	game.unlock_button.pressed.emit()
 	await process_frame
 	check(game.upgrade_buttons[4].visible and game.progress.coins == 0 and game.progress.is_open("range"), "which opens it for 50 coins")
-	game.progress.stones = 10
+	game.progress.stones = 4
+	game.progress.weapon_choices.assign(["arc", "aegis", "well"])
 	game.tab_buttons["ultimate"].pressed.emit()
 	game.unlock_button.pressed.emit()
 	await process_frame
-	check(game.progress.ultimates.has("aegis") and game.upgrade_buttons[2].visible and not game.upgrade_buttons[3].visible, "the Ultimate tab sells the Aegis, then lists its 3 parts")
+	check(game.weapon_box.visible and game.weapon_buttons[1].text.contains("Aegis"), "the Ultimate tab offers three weapons")
+	game.weapon_buttons[1].pressed.emit()
+	check(game.weapon_box.visible and game.progress.ultimates.is_empty(), "4 stones aren't enough")
+	await press(KEY_ESCAPE)
+	check(not game.weapon_box.visible and game.state == game.State.WORKSHOP, "Esc closes the choice")
+	game.progress.stones = 5
+	game.unlock_button.pressed.emit()
+	game.weapon_buttons[1].pressed.emit()
+	await process_frame
+	check(game.progress.ultimates.has("aegis") and not game.weapon_box.visible and game.upgrade_buttons[2].visible and not game.upgrade_buttons[3].visible, "buying one opens its 3 upgrades")
+	await press(KEY_ESCAPE)
+	check(game.weapon == "" and game.upgrade_buttons[0].visible and not game.upgrade_buttons[1].visible, "Esc goes back to the list of weapons")
 
 	# The Lab and Cards screens.
 	game.progress.coins = 100
@@ -1150,6 +1449,23 @@ func _screen_checks() -> void:
 	check(cards.preset_row.visible and game.progress.equipped.is_empty(), "Set 2 starts empty")
 	cards.preset_row.get_child(0).pressed.emit()
 	check(game.progress.equipped == ["spyglass"], "and Set 1 is still there")
+	var set_button: Button = cards.preset_row.get_child(1)
+	set_button.button_down.emit()
+	await wait_seconds(0.8)
+	check(cards.rename_box.visible, "holding a set's button lets you rename it")
+	cards.rename_field.text = "Coins"
+	await press(KEY_ENTER)
+	check(not cards.rename_box.visible and set_button.text == "Coins" and game.progress.preset == 0, "and Enter saves the name")
+	set_button.button_down.emit()
+	await wait_seconds(0.8)
+	await press(KEY_ESCAPE)
+	check(not cards.rename_box.visible and game.state == game.State.CARDS, "Esc closes it")
+	game.progress.card_slots = 22
+	cards.refresh()
+	await process_frame
+	check(cards.active_row.size.x <= 1280 - cards.LEFT * 2 + 1 and cards.active_row.size.y <= 172, "all 22 slots fit (%s)" % cards.active_row.size)
+	game.progress.card_slots = 1
+	cards.refresh()
 
 	# Leaving a run and carrying it on.
 	await press(KEY_ESCAPE)

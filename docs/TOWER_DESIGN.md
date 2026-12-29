@@ -8,7 +8,7 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 - The tower shoots the nearest enemy inside the dashed ring (its range). It won't waste shots on an enemy that bolts in the air will already finish off.
 - Enemies that reach the tower hit it once a second. The run ends when its health reaches 0.
 - Each wave has more and tougher enemies: see the wave table below.
-- Every 10th wave is led by an **Overlord**, the boss.
+- Every 10th wave is led by an **Overlord**, the boss. From tier 14 on they come more often.
 
 ## Main menu
 
@@ -24,18 +24,42 @@ The layout follows Ciaran's screenshot. The icons and the tower are our own, dra
 
 ## Difficulty tiers
 
-Reaching wave 100 on a tier opens the next one. Our own numbers:
+There are 24. Reaching wave 100 on a tier opens the next one; from tier 16 on, it takes wave 300 on the one before. The coin bonuses and those waves are Ciaran's.
 
-| Tier | Enemy health | Enemy hits | Coins |
-|------|--------------|------------|-------|
-| 1 | ×1 | ×1 | ×1 |
-| 2 | ×4 | ×3 | ×1.5 |
-| 3 | ×12 | ×7 | ×2 |
-| 4 | ×40 | ×18 | ×2.75 |
-| 5 | ×130 | ×45 | ×3.5 |
-| 6 | ×400 | ×110 | ×5 |
+| Tier | Enemy health | Enemy hits | Coins | Waves between Overlords |
+|------|--------------|------------|-------|----|
+| 1 | ×1 | ×1 | ×1 | 10 |
+| 2 | ×20 | ×20 | ×1.8 | 10 |
+| 3 | ×60 | ×60 | ×2.6 | 10 |
+| 4 | ×120 | ×120 | ×3.4 | 10 |
+| 5 | ×240 | ×240 | ×4.2 | 10 |
+| 6 | ×480 | ×480 | ×5 | 10 |
+| 7 | ×960 | ×960 | ×5.8 | 10 |
+| 8 | ×1,920 | ×1,920 | ×6.6 | 10 |
+| 9 | ×5,760 | ×5,760 | ×7.5 | 10 |
+| 10 | ×42,048 | ×17,856 | ×8.7 | 10 |
+| 11 | ×2.9M | ×232,128 | ×10.3 | 10 |
+| 12 | ×2.4B | ×14.9M | ×12.2 | 10 |
+| 13 | ×2.1T | ×163.4M | ×14.7 | 10 |
+| 14 | ×1.2q | ×1.1B | ×17.6 | 9 |
+| 15 | ×682.5q | ×7.6B | ×21.3 | 8 |
+| 16 | ×34.1Q | ×62.7B | ×25.2 | 7 |
+| 17 | ×1.0s | ×376.3B | ×29.1 | 6 |
+| 18 | ×25.6s | ×1.9T | ×33 | 5 |
+| 19 | ×33.3S | ×489.2T | ×40 | 5 |
+| 20 | ×39.9O | ×117.4q | ×48 | 5 |
+| 21 | ×47.9N | ×28.2Q | ×60 | 5 |
+| 22 | ×5.7aa | ×676.3s | ×72 | 5 |
+| 23 | ×690.0ab | ×16.2O | ×86 | 5 |
+| 24 | ×82.8ad | ×389.5N | ×103 | 5 |
 
-A saved run keeps the tier it started on. In a test with one upgraded tower, tiers 2, 4 and 6 all paid 15 to 30% more coins a minute than tier 1, in shorter runs.
+The big numbers go M, B, T, q, Q, s, S, O, N, D, aa, ab and so on, each 1,000 times the last.
+
+Health and hits were looked up at [towerstats.org](https://towerstats.org/guide/tier-progression/), which compares the tiers at wave 100. **Estimated:** using the same multipliers for every wave. **Left out:** the extra rules late tiers have there, such as enemies that resist orbs or thorns.
+
+Late waves are fitted to Ciaran's tier 24, wave 4500 screenshot: enemies there have 45.7ah health and hit for 11.5ab.
+
+A saved run keeps the tier it started on.
 
 ## Milestones
 
@@ -67,7 +91,7 @@ One-off rewards the first time you reach a wave, on every tier. There are two co
 
 Rewards marked * are our swaps for things this game doesn't have (a tournament, an event, a skin and a relic). The rest are from the screenshots.
 
-Higher tiers use the same list with coins multiplied by the tier's coin bonus. Rewards that open something already open are gems there instead: 10 at wave 30, and 20 at waves 150, 250 and 400.
+Tiers 2 to 18 have lists of their own for the same waves. Tiers 2 and 3 are from the table Ciaran sent, and the rest from Game Vault ([tiers 1 to 3](https://the-tower-idle-tower-defense.game-vault.net/wiki/Milestones/1_2_3) and its later pages). They are `TOWER_TIER_MILESTONES` in `game_settings.gd`. Rewards for things this game doesn't have pay gems instead: 20 on tier 2, and 5 more for each tier up to 100. **Estimated:** tiers 19 to 24, which use tier 18's list with 3 times the coins for each tier.
 
 Anyone who used the Lab or Lab speed research before these rules keeps them.
 
@@ -76,7 +100,7 @@ Anyone who used the Lab or Lab speed research before these rules keeps them.
 Small jobs that pay coins and gems. From Ciaran's screenshot, with the rest looked up.
 
 - 2 new missions arrive at 00:00, 08:00 and 16:00 Greenwich time, even while the game is closed. You can hold 8, all different. They stay until you claim them.
-- Each pays 3 gems, and coins by the highest tier you've opened: 25, 100, 1,000, 10,000, 25,000 or 80,000.
+- Each pays 3 gems, and coins by the highest tier you've opened: 25, 100, 1,000, 10,000, 25,000 or 80,000 for tiers 1 to 6. Each tier after that pays 2.5 times the last (our estimate).
 - **Weekly challenge:** every 5th mission you claim opens a box, up to 35. It starts again at 00:00 on Monday, Greenwich time.
 
 | Missions | Coins | Gems | Stones |
@@ -201,7 +225,7 @@ Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game
 | 502 | 4,563,500 | 39,250 | 1.37 | 4.70 | 62 / 13 / 16 / 9% | 32 |
 | 525 | 5,514,500 | 45,030 | 1.38 | 4.73 | 62 / 13 / 16 / 9% | 32 |
 
-After wave 525 health and hits keep rising along the same curve, and speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
+After wave 525 health and hits rise along a curve to wave 4500, from the tier 24 screenshot, and speeds rise gently (a Dart reaches 3.9 times a Drifter at wave 750). The mix and the number of enemies stay as they are.
 
 ## The Workshop
 
@@ -210,7 +234,7 @@ Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock
 - **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range (50 coins) and Multishot (400), the chance to shoot 3 at once.
 - **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage (an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance; Overlords lose half as much). Then Life steal (2,000) and Knockback (5,000).
 - **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
-- **Ultimate:** weapons bought with stones. There's one so far, the **Aegis** (10 stones): when something hits the tower a shell goes up for 20 seconds, blocks 31% of damage and makes the tower do 1% more, then recharges for 5 minutes. Stones improve all three.
+- **Ultimate:** weapons bought with stones: see below.
 
 Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. They match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
 
@@ -241,11 +265,44 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 - The websites only list some levels (the first 10 of most upgrades, then every 10th or 100th). The ones between follow a smooth curve.
 - Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends.
 - Every cash price inside a run: no site gives them.
-- Range in our own units, and the Aegis's 20 seconds.
+- Range in our own units.
 
 The other game also makes you unlock the first Defence and Utility upgrades. Here they're open from the start.
 
 Hover over an upgrade (or stop on it with a controller) to see what it does and its next value.
+
+## Ultimate weapons
+
+Bought with stones, on the Workshop's Ultimate tab. The first costs 5, then 50, 150, 300, 800, 1,250, 1,750, 2,400, 3,000 and 3,650. You pick from 3 at random. You can close the choice without buying, and the same 3 stay until you buy one.
+
+All the weapons you own work by themselves, at once. Each waits for its cooldown before its first use, then fires and starts waiting again straight away. In a run, the Ultimate tab switches them on and off, up to 40 times. Switching one on starts its wait again.
+
+Each has 3 parts to upgrade with stones:
+
+| Weapon | What it does | First to top level |
+|--------|--------------|--------------------|
+| **Storm arc** | A bolt that hits can set off lightning, which leaps to the nearest enemies. | Damage ×2.00 to ×7,961, Strikes 1 to 5, Chance 5% to 27.5% |
+| **Seekers** | Launches missiles that chase enemies and blow up. | Damage ×10.00 to ×3,021, Missiles 5 to 20, Cooldown 3m 0s to 0m 20s |
+| **Reaper wave** | Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies drop half as many coins again. | Damage ×2.00 to ×9,119, Marking waves 1 to 5, Cooldown 5m 0s to 0m 50s |
+| **Time field** | Slows every enemy inside the tower's range. | Duration 5 s to 40 s, Slow 20% to 75%, Cooldown 3m 0s to 1m 0s |
+| **Spark mines** | Lays mines close round the tower. They blow up when touched. | Damage ×10.00 to ×3,021, Mines 3 to 6, Cooldown 3m 20s to 0m 50s |
+| **Gold rush** | The tower turns gold, and every enemy it beats pays far more cash and coins. | Bonus ×5.00 to ×21.00, Duration 15 s to 53 s, Cooldown 5m 0s to 1m 40s |
+| **Mire** | A swamp round the tower hurts everything in it. | Damage ×10.00 to ×3,021, Duration 30 s to 100 s, Cooldown 2m 5s to 0m 50s |
+| **Gravity well** | Opens near the tower and drags ordinary enemies in, where they can't attack. | Size 30 m to 70 m, Duration 15 s to 38 s, Cooldown 3m 20s to 0m 50s |
+| **Searchlights** | Lights turn round the tower. Enemies in them take more damage from bolts and weapons. | Bonus ×8.00 to ×43.00, Angle 30° to 90°, Lights 1 to 4 |
+| **Aegis** | Blocks part of every hit. It gets stronger with time, until a hit does damage. | Block 25% to 80%, Amplification 1% to 20%, Cooldown 5m 0s to 0m 50s |
+
+Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor × Critical chance). Ciaran's formula also has super critical hits, which this game doesn't have.
+
+- The Aegis starts again from its basic Block when a hit does damage. It never stops more than 99.9% of a hit.
+- Time field slows fleets half as much. Gravity well doesn't pull Overlords, elites or fleets.
+- Gremlins take levels from a random weapon.
+
+The list, the first and top values and the shop's rules are Ciaran's. The steps between and the prices were looked up at [towerstats.org](https://towerstats.org/guide/ultimate-weapons/), [tower-hub.com](https://www.tower-hub.com/wiki/uw/the-dome) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Golden_Tower). The names and looks are our own.
+
+**Estimated:** the last 5 Cooldown prices of Reaper wave (they fit the right total), the Damage prices of Mire and Spark mines (the same as Seekers), one Storm arc value that looked like a misprint, how far and fast each weapon reaches in our units, and the half extra coins from marked enemies. Mire always sits round the tower.
+
+The first Aegis was a different weapon: a shell that went up for 20 seconds. Anyone who has it keeps it with at least the same Block, and it counts as the first weapon.
 
 ## The Lab
 
@@ -259,10 +316,12 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Main | Starting cash | +$5 | 99 |
 | Main | Lab coin discount | 0.3% off all research | 99 |
 | Main | Lab speed (from wave 150) | +0.02 | 99 |
+| Main | Attack, Defence and Utility discount (tier 2, waves 40, 50 and 60) | 0.3% off that tab in the Workshop | 99 |
 | Main | More round stats (from wave 250) | more numbers when a run ends, and a history of the last 20 | 1 |
-| Main | Card presets (from wave 400) | 3 sets of equipped cards to switch between | 1 |
+| Main | Card presets (from wave 400) | 5 sets of equipped cards to switch between | 1 |
 | Attack | Damage, Attack speed | +0.02 | 100, 99 |
 | Attack | Critical factor | +0.03 | 99 |
+| Attack | Orb speed (tier 3, wave 80) | +0.02 | 99 |
 | Defence | Health, Health regen, Defence absolute | +0.03 | 100 |
 | Utility | Cash bonus, Cash / wave, Coin bonus, Coins / wave | +0.02 | 99 |
 
@@ -277,7 +336,7 @@ More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and 
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
-All 100 levels of Damage and all 99 of Lab speed are from Ciaran's tables. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
+All 100 levels of Damage and all 99 of Lab speed are from Ciaran's tables. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 
@@ -287,7 +346,11 @@ The Lab goes by the computer's clock, so moving the clock forward finishes resea
 
 Cards cost 20 gems each, or 200 for 10, and are random: 80% common, 17% rare and 3% epic. Copies raise a card's level (its stars): levels 1 to 7 need 1, 3, 8, 16, 28, 48 and 80 copies in total. A finished card is never drawn again.
 
-Equip cards on the Cards screen; they work for the whole run, and a saved run keeps the ones it started with. The first slot is free. The next nine cost 50, 100, 200, 300, 400, 500, 600, 750 and 1,000 gems.
+Equip cards on the Cards screen. There are 22 slots. The first is free, and the rest cost 58,400 gems in all: 50, 100, 200, 300, 400, 500, 600, 750, 1,000, 1,200, 1,400, 1,600, 1,800, 2,500, 3,500, 4,500, 5,500, 6,500, 7,500, 8,500 and 10,000.
+
+**Changing cards in a run:** press Esc, then Cards. What you change there changes in the run when you go back. Cards marked 🔒 can't be put on or taken off until the run ends, and nothing can change while an Overlord or a fleet is on the field.
+
+**Sets:** Card presets research gives 5 sets to switch between. Hold a set's button to rename it. In a run you can only switch to a set with exactly the same 🔒 cards.
 
 | Card | Rarity | What it does | Level 1 | Level 7 |
 |------|--------|--------------|---------|---------|
@@ -300,35 +363,34 @@ Equip cards on the Cards screen; they work for the whole run, and a saved run ke
 | **Coins** | common | Multiplies all the coins you earn | ×1.15 | ×1.45 |
 | **Slow aura** | common | Enemies inside the tower's range move this much slower | 13% | 31% |
 | **Critical chance** | common | Adds to Critical chance | +5% | +11% |
-| **Enemy balance** | common | More enemies in every wave, and more cash from each | ×1.30 | ×1.90 |
+| **Enemy balance** 🔒 | common | Each Drifter has an 80% chance to bring another, and enemies drop this much more cash | ×1.30 | ×1.90 |
 | **Extra defence** | common | Adds to Defence % | +5% | +11% |
 | **Fortress** | common | Multiplies Defence absolute | ×1.30 | ×2.20 |
 | **Free upgrades** | rare | Adds to all three Free upgrade chances | +4% | +10% |
 | **Extra orb** | rare | An orb circles the tower at this speed. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.6 | 5.1 |
-| **Plasma cannon** | rare | One big shot at each Overlord in range takes off this share of its full health | 30% | 54% |
-| **Critical coin** | rare | Chance of extra coins from an enemy finished by a critical hit | 15% | 33% |
-| **Wave skip** | rare | Chance after a wave to skip the next one and still be paid 1.1 times the last one's cash and coins. Overlord waves aren't skipped | 9% | 19% |
-| **Intro sprint** | rare | Jumps ahead 10 waves at a time up to this wave. No coins or Overlords on the way, so it suits a strong tower | wave 20 | wave 100 |
+| **Plasma cannon** 🔒 | rare | One big shot at each Overlord, just before it comes into range, takes off this share of its full health | 30% | 54% |
+| **Critical coin** | rare | This share of Drifters carry 1 extra coin | 15% | 33% |
+| **Mine stun** | rare | Spark mines have a 40% chance to stun an enemy for this long, but not Overlords. Fleets are stunned for half as long | 1.4 s | 3.8 s |
+| **Wave skip** | rare | Chance after a wave to skip the next one. You're paid for it, plus 1.1 times what the last one earned, and it can happen again straight away. Overlord waves aren't skipped | 9% | 19% |
+| **Intro sprint** 🔒 | rare | Jumps ahead 10 waves at a time, up to this wave or your best on this tier. Every wave on the way has an Overlord and pays no coins | Wave 20 | Wave 100 |
 | **Recovery package** | rare | Adds to Package chance | +15% | +33% |
-| **Death ray** | epic | Every minute, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.3 s | 4.9 s |
-| **Energy net** | epic | Holds each Overlord still for this long when it comes into range | 2.5 s | 4.3 s |
-| **Super tower** | epic | Multiplies Damage for 15 seconds, then rests for 30 | ×2.50 | ×5.00 |
-| **Second wind** | epic | Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long | 10 s | 40 s |
-| **Demon mode** | epic | Once a run, press its button (or F): the tower can't be hurt and does 3 times the damage for this long | 180 s | 300 s |
-| **Energy shield** | epic | Blocks one hit completely, then takes this long to recharge | 20 min | 8 min |
-| **Wave accelerator** | epic | Shortens the breather between waves by this much | 30% | 54% |
+| **Death ray** | epic | Every 11 seconds, a beam sweeps a quarter circle for this long. It destroys ordinary enemies it touches, but not Overlords, elites or anything a Bulwark protects | 2.3 s | 4.9 s |
+| **Energy net** 🔒 | epic | Holds each Overlord still for this long when it comes into range | 2.5 s | 4.3 s |
+| **Super tower** 🔒 | epic | Multiplies Damage for 15 seconds, after every 30 seconds of rest | ×2.50 | ×5.00 |
+| **Second wind** 🔒 | epic | Once a run, when the tower would fall, it gets half its health back and can't be hurt for this long | 10 s | 40 s |
+| **Demon mode** 🔒 | epic | Once a run, press its button (or F): the tower can't be hurt and its bolts do 300 times the damage for this long. Not during Intro sprint | 180 s | 300 s |
+| **Energy shield** 🔒 | epic | Blocks one hit completely, then takes this long to recharge | 20 min | 8 min |
+| **Wave accelerator** 🔒 | epic | Shortens the breather between waves by this much | 30% | 54% |
 | **Berserker** | epic | This share of all the damage the tower has taken this run is added to its own, up to 8 times its Damage | 0.8% | 1.4% |
-| **Nuke** | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects | 25% | 100% |
+| **Ultimate crit** | epic | Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire | 1.00% | 3.00% |
+| **Area of effect** | epic | More damage from Seekers, Spark mines and Mire | 5% | 25% |
+| **Nuke** 🔒 | epic | Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint | 25% | 100% |
 
-Death ray joins the draw at wave 250, and Recovery package once its Workshop upgrades are unlocked. Demon mode and Nuke are used with their buttons in a run (or F and G).
+Death ray joins the draw at wave 250, Recovery package once its Workshop upgrades are unlocked, and Mine stun once you own Spark mines.
 
-**From Ciaran's screenshots:** every level of Attack speed, Coins, Cash, Extra orb and Critical chance. **Looked up:** the rest, at [towerstats.org](https://towerstats.org/guide/cards/), [atwiki](https://w.atwiki.jp/the_tower/pages/17.html), [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Cards) and [tower-hub.com](https://tower-hub.com/wiki/card/cards). **Not confirmed:**
+The effects, values, 🔒 cards and set rules are from Ciaran's list. The slot prices were looked up at [towerstats.org](https://towerstats.org/guide/cards/) and match his total. **Our own:** what counts as "just before" Overlords come into range for Plasma cannon, and Wave skip never skipping an Overlord.
 
-- Extra orb: the websites give 0.30 to 0.90; the screenshot's 2.6 to 5.1 is used.
-- Death ray levels 6 and 7: the websites disagree, so 4.4 and 4.9 are a choice. Its one-minute wait is our estimate.
-- How Enemy balance splits between more enemies and more cash, and the exact way Plasma cannon, Nuke and the orb work, are our own.
-
-Four cards are left out because they change things this game doesn't have: Land mine stun, Cells, Ultimate crit and Area of effect.
+One card is left out: Cells, because nothing here uses them. Lab research that boosts or recharges cards is left out too.
 
 ## Controls
 
@@ -347,7 +409,7 @@ Four cards are left out because they change things this game doesn't have: Land 
 - **Workshop**: spend coins and stones, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
 - **Lab**, **Cards**, **Store** and **Daily missions**: opened from the main menu. Esc or Main menu goes back.
 - **Playing**: the field on the left, upgrades on the right.
-- **Paused**: Resume, Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
+- **Paused**: Resume, Cards and Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
 
 ## Saving
@@ -377,8 +439,7 @@ A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 a
 
 ## Ideas for later
 
-- More enemy kinds, such as ones that shield others.
 - A wave information screen showing the current enemy numbers.
 - Coins for time away, like Gatewarden.
 - Buying several levels at once.
-- More ultimate weapons, such as mines or a slowing field.
+- Perks: choices during a run that change the rules. Ciaran has sent the rules for these.
