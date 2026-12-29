@@ -1979,6 +1979,7 @@ func _screen_checks() -> void:
 	await press(KEY_ESCAPE)
 	game.menu.find_child("Lab", true, false).pressed.emit()
 	var lab: Control = game.lab_screen
+	var workshop_level: int = game.progress.workshop["damage"]
 	lab.buttons["damage"].pressed.emit()
 	check(game.state == game.State.LAB and lab.visible and game.progress.research.is_empty() and lab.message.text.begins_with("Reach wave 30"), "the Lab stays shut until you reach wave 30")
 	game.progress.reach_wave(1, 30)
@@ -1987,6 +1988,36 @@ func _screen_checks() -> void:
 	game.progress.gems = 1
 	lab.labs[0]["rush"].pressed.emit()
 	check(game.progress.labs["damage"] == 1 and game.progress.gems == 0 and game.banner.text == "Research done: Damage", "Rush finishes it for gems, and says so")
+	check(lab.buttons["health"].visible and lab.buttons.keys().all(func(id: String) -> bool: return lab.buttons[id].visible == game.progress.research_open(id)) and not lab.buttons["lab_speed"].visible \
+		and not lab.headings["modules"].visible and lab.more_label.visible, "research that isn't open yet is hidden, headings and all")
+	game.progress.labs["health"] = GameSettings.TOWER_LABS["health"]["max"]
+	lab.refresh()
+	check(lab.buttons["health"].visible, "finished research shows")
+	lab.hide_button.pressed.emit()
+	check(not lab.buttons["health"].visible and lab.buttons["damage"].visible and lab.hide_button.text == "Show maxed", "until you press Hide maxed")
+	check(TowerProgress.new(prefs_node()).hide_maxed, "which is remembered")
+	game._show_workshop("attack")
+	var listed: Array = game.tab_items()
+	game.progress.workshop[listed[0]] = GameSettings.TOWER_UPGRADES[listed[0]]["max"]
+	var level_before: int = game.progress.workshop[listed[1]]
+	game._refresh()
+	check(game.tab_items() == listed.slice(1), "it hides upgrades at their top level in the Workshop")
+	game.rules.bought[listed[1]] = GameSettings.TOWER_UPGRADES[listed[1]]["max"]
+	check(game.tab_items() == listed.slice(2), "and ones that a run has brought to the top")
+	for id: String in listed:
+		game.progress.workshop[id] = GameSettings.TOWER_UPGRADES[id]["max"]
+	game.upgrade_buttons[0].grab_focus()
+	game._refresh()
+	check(game.tab_items().is_empty() and game.slot_label.text.begins_with("Everything") and game.hide_button.has_focus(), "with nothing left it says so")
+	await press(KEY_H)
+	check(not game.progress.hide_maxed and game.tab_items() == listed and game.upgrade_buttons[0].visible, "H brings them back")
+	for id: String in listed:
+		game.progress.workshop[id] = 0
+	game.progress.workshop[listed[0]] = workshop_level
+	game.progress.workshop[listed[1]] = level_before
+	game._empty_field()
+	game.progress.labs["health"] = 0
+	game._show_lab()
 	lab.buttons["health"].pressed.emit()
 	game.progress.research[0]["finish"] = 0.0
 	await process_frame
