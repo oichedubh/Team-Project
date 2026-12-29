@@ -5,7 +5,7 @@ extends Control
 ## box looks. What missions there are is in GameSettings.TOWER_MISSIONS.
 
 const BOX_WIDTH := 104.0
-const WEEK_HEIGHT := 224.0
+const WEEK_HEIGHT := 242.0
 const TICK := Color("43e86a")
 
 var game: Control
@@ -52,12 +52,21 @@ func _claim(index: int) -> void:
 	var text := "+%s coins, +%d gems" % [GameSettings.tower_short(won["coins"]), won["gems"]]
 	if won["stones"] > 0:
 		text += ", +%d stones" % won["stones"]
+	if won["keys"] > 0:
+		text += ", +%d keys" % won["keys"]
 	if won["shards"] > 0:
 		text += ", +%d %s shards" % [won["shards"], GameSettings.TOWER_MODULE_KINDS[won["kind"]]["name"]]
 	Sound.play("away_fanfare" if won["boxes"] > 0 else "upgrade_ding")
 	game._show_banner(("Box opened!  " if won["boxes"] > 0 else "") + text)
 	refresh()
 	_focus()
+
+
+func _swap(index: int) -> void:
+	var held: Array[Dictionary] = game.progress.missions
+	if index < held.size() and game.progress.swap_mission(held[index]["id"]):
+		Sound.play("upgrade_ding")
+	refresh()
 
 
 ## Called every frame while the screen shows, so the clocks tick.
@@ -97,13 +106,14 @@ func refresh() -> void:
 		parts["amount"].text = "%d/%d" % [mission["have"], info["target"]]
 		parts["claim"].visible = done
 		parts["prize"].visible = not done
+		parts["swap"].visible = not done and progress.vault.has("swap_missions")
 		parts["prize"].text = "%s coins\n%d gems" % [GameSettings.tower_short(progress.mission_coins()), GameSettings.TOWER_MISSION_GEMS]
 
 
 func _prize(index: int, progress: TowerProgress) -> String:
 	var box: Dictionary = GameSettings.TOWER_BOXES[index]
 	var text := "%s coins\n%d gems" % [GameSettings.tower_short(box["coins"] * progress.mission_coins()), box["gems"]]
-	return text + ("\n%d stones" % box["stones"] if box["stones"] > 0 else "\n")
+	return text + ("\n%d stones" % box["stones"] if box["stones"] > 0 else "") + ("\n%d keys" % GameSettings.TOWER_BOX_KEYS if progress.vault_open() else "") + "\n"
 
 
 func _build() -> void:
@@ -195,6 +205,11 @@ func _mission_card(index: int) -> Dictionary:
 	prize.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prize.custom_minimum_size = Vector2(100, 56)
 	row.add_child(prize)
+	var swap: Button = game._small_button("Swap", "Swap it for another mission", _swap.bind(index), "Swap%d" % (index + 1))
+	swap.custom_minimum_size = Vector2(64, 44)
+	swap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	swap.add_theme_font_size_override("font_size", 15)
+	row.add_child(swap)
 	var claim: Button = game._small_button("Claim", "", _claim.bind(index), "Claim%d" % (index + 1))
 	claim.custom_minimum_size = Vector2(100, 56)
 	TowerUI.neon(claim, TowerUI.LIME)
@@ -202,7 +217,7 @@ func _mission_card(index: int) -> Dictionary:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.TILE, TowerUI.EDGE, 10))
 	card.add_child(row)
-	return {"card": card, "icon": icon, "text": text, "bar": bar, "amount": amount, "prize": prize, "claim": claim}
+	return {"card": card, "icon": icon, "text": text, "bar": bar, "amount": amount, "prize": prize, "swap": swap, "claim": claim}
 
 
 func _text(parent: Control, at: Vector2, width: float, font_size: int, colour: Color, side: HorizontalAlignment) -> Label:

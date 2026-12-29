@@ -15,7 +15,7 @@ extends Control
 ## the upgrades below. The same upgrades are the shop in a run (cash) and the
 ## Workshop (coins). The look is in tower_ui.gd and the rules in tower_rules.gd.
 
-enum State { MENU, CARDS, LAB, MISSIONS, STORE, PERKS, MODULES, WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, STORE, PERKS, MODULES, VAULT, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
 const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
@@ -23,6 +23,7 @@ const LAB_SCRIPT := preload("res://scripts/tower_lab.gd")
 const STORE_SCRIPT := preload("res://scripts/tower_store.gd")
 const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
 const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
+const VAULT_SCRIPT := preload("res://scripts/tower_vault.gd")
 const MODULES_SCRIPT := preload("res://scripts/tower_module_screen.gd")
 const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
 const INFO_SCRIPT := preload("res://scripts/tower_wave_info.gd")
@@ -118,6 +119,7 @@ var perk_auto: Button
 var perk_button: Button # on the field
 var perks_screen: Control
 var modules_screen: Control
+var vault_screen: Control
 var weapon_buttons: Array[Button] = []
 var banner: Label
 var pause_box: Control
@@ -146,6 +148,9 @@ func _ready() -> void:
 	rules.packs = progress.packs
 	rules.masteries = progress.masteries
 	rules.kept_out = progress.kept_out
+	rules.vault = progress.vault_choice
+	rules.power = progress.power
+	rules.rescues = progress.rescues
 	rules.perk_plan = progress.perk_plan
 	_go_tall(true)
 	_build_screen()
@@ -285,6 +290,10 @@ func _show_modules() -> void:
 	_leave_field(State.MODULES)
 
 
+func _show_vault() -> void:
+	_leave_field(State.VAULT)
+
+
 func _show_missions() -> void:
 	_leave_field(State.MISSIONS)
 
@@ -335,6 +344,7 @@ func _set_state(new_state: State) -> void:
 	tip_box.hide()
 	perks_screen.visible = state == State.PERKS
 	modules_screen.visible = state == State.MODULES
+	vault_screen.visible = state == State.VAULT
 	menu.visible = state == State.MENU
 	cards_screen.visible = state == State.CARDS
 	lab_screen.visible = state == State.LAB
@@ -374,6 +384,8 @@ func _set_state(new_state: State) -> void:
 		perks_screen.open()
 	elif state == State.MODULES:
 		modules_screen.open()
+	elif state == State.VAULT:
+		vault_screen.open()
 	elif state == State.WORKSHOP:
 		(continue_button if continue_button.visible else start_button).grab_focus.call_deferred()
 	elif state == State.PLAYING:
@@ -400,7 +412,11 @@ func _process(delta: float) -> void:
 			_save_run()
 	elif state == State.OVER and _end_timer > 0.0:
 		_end_timer -= delta
-		if _end_timer <= 0.0:
+		if _end_timer <= 0.0 and progress.vault_choice.get("auto_restart", 0) == 1:
+			var ended := rules.wave
+			_start_run()
+			_show_banner("That run ended at wave %d. Here's a new one!" % ended)
+		elif _end_timer <= 0.0:
 			_show_over_box()
 	if _banner_timer > 0.0:
 		_banner_timer -= delta
@@ -515,7 +531,12 @@ func _beat_special(kind: String) -> void:
 
 ## Says what was left behind, after whatever the banner is showing now.
 func _find(left: Dictionary) -> void:
+	var broken := 0
 	if left.has("module"):
+		broken = progress.modules.shatter_new([left["module"]] as Array[Dictionary])
+	if broken > 0:
+		_banner_after = "Rare module found, and shattered for %d shards" % broken
+	elif left.has("module"):
 		_banner_after = "Module found: %s!" % progress.modules.title(left["module"])
 	elif left.has("rerolls"):
 		_banner_after = "+%d reroll shards" % left["rerolls"]
@@ -843,10 +864,10 @@ func _input(event: InputEvent) -> void:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES, State.VAULT]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
-			var here: Control = {State.CARDS: cards_screen, State.LAB: lab_screen, State.MODULES: modules_screen}.get(state)
+			var here: Control = {State.CARDS: cards_screen, State.LAB: lab_screen, State.MODULES: modules_screen, State.VAULT: vault_screen}.get(state)
 			if here == null or not here.close_box():
 				_show_menu()
 		return
@@ -913,7 +934,7 @@ func _refresh() -> void:
 		missions_screen.refresh()
 	elif state == State.STORE:
 		store_screen.refresh()
-	elif state not in [State.CARDS, State.PERKS, State.MODULES]: # those change only when something is pressed
+	elif state not in [State.CARDS, State.PERKS, State.MODULES, State.VAULT]: # those change only when something is pressed
 		_refresh_shop()
 
 
@@ -1223,6 +1244,7 @@ func _build_screen() -> void:
 	store_screen = _add_screen(STORE_SCRIPT)
 	perks_screen = _add_screen(PERKS_SCRIPT)
 	modules_screen = _add_screen(MODULES_SCRIPT)
+	vault_screen = _add_screen(VAULT_SCRIPT)
 
 	menu.add_boxes()
 	banner = _label("", 18, GOLD) # over every screen, and under the boxes below

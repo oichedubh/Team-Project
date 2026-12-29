@@ -1204,6 +1204,89 @@ const TOWER_RUSH := [[0.0, 1.0], [0.53, 5.0], [1.0, 7.5], [19.96, 136.0], [24.0,
 # turned off adverts renamed. "limit" is how many times it can be claimed, and
 # "coins" multiplies every coin earned from then on.
 const TOWER_STORE_KEY := "tower_store"
+const TOWER_VAULT_KEY := "tower_vault"
+# The Vault: upgrades that change how things work (Harmony) and make the tower
+# stronger (Power), bought with keys. Prices are from Ciaran's page. How many
+# keys you get, and the milestone that opens it, are ours: change them here and
+# saves follow, because keys are counted from the milestones you've claimed.
+const TOWER_VAULT_MILESTONE := [5, 100] # tier and wave to claim
+const TOWER_KEYS := {100: 5, 500: 5, 1000: 10, 2000: 15, 4500: 25} # by milestone wave...
+const TOWER_KEY_TIERS := 3 # ...once more of them for every this many tiers
+const TOWER_BOX_KEYS := 10 # in each box of the weekly challenge, once the Vault is open
+# Sections open with keys. Each upgrade has its price for each level.
+# "choices" are [what it says, its number, the level it needs], and "start" is
+# the one it has at first.
+const TOWER_VAULT_TABS := {"harmony": "Harmony", "power": "Power"}
+const TOWER_VAULT_SECTIONS := {
+	"gameplay": {"tab": "harmony", "name": "Gameplay", "keys": 0},
+	"cards": {"tab": "harmony", "name": "Cards", "keys": 5},
+	"weapons": {"tab": "harmony", "name": "Ultimate weapons", "keys": 5},
+	"modules": {"tab": "harmony", "name": "Modules", "keys": 5},
+	"workshop": {"tab": "harmony", "name": "Workshop", "keys": 10},
+	"attack": {"tab": "power", "name": "Attack", "keys": 25},
+	"defence": {"tab": "power", "name": "Defence", "keys": 25},
+}
+const TOWER_VAULT := {
+	"auto_restart": {"section": "gameplay", "name": "Auto restart", "keys": [20], "choices": [["Off", 0], ["On", 1]], "tip": "Starts a new run by itself when the tower falls. Give up in the pause menu still stops."},
+	"gem_stack": {"section": "gameplay", "name": "Gem savings", "keys": [10, 20, 40, 60], "tip": "Each level keeps one more day of free gems for you, if you miss a day. At the top, 5 days' worth wait in the Store."},
+	"damage_cap": {"section": "gameplay", "name": "Damage limit", "keys": [25], "choices": [["Off", 0], ["100%", 100], ["75%", 75], ["50%", 50], ["25%", 25], ["10%", 10], ["1%", 1]], "tip": "A bolt can't take more than this share of an enemy's full health. It lets orbs and other things finish them. Off during Intro sprint."},
+	"loadouts": {"section": "gameplay", "name": "Loadouts", "keys": [20], "tip": "Three loadouts. Each remembers which set of cards, modules and perks you use, and switches to all of them at once."},
+	"perk_sets": {"section": "gameplay", "name": "Perk sets", "keys": [20], "tip": "Three more sets of choices on the Perks screen."},
+	"card_room": {"section": "cards", "name": "More card slots", "keys": [5, 10, 20, 40, 60, 80], "tip": "Each level lets you equip one more card, on top of the slots you buy with gems."},
+	"hungry_berserker": {"section": "cards", "name": "Hungry Berserker", "keys": [5], "tip": "0.1% of the damage of every enemy you beat is added to Berserker, as if the tower had taken it."},
+	"demon_auto": {"section": "cards", "name": "Automatic Demon mode", "keys": [10, 25], "choices": [["Off", 0], ["As soon as it can", 1], ["To save the tower", 2, 2]], "tip": "Uses Demon mode for you. Level 2 can wait for a hit that would destroy the tower, and leaves it at 1 health."},
+	"nuke_auto": {"section": "cards", "name": "Automatic Nuke", "keys": [10, 25], "choices": [["Off", 0], ["As soon as it can", 1], ["To save the tower", 2, 2]], "tip": "Uses Nuke for you. Level 2 can wait for a hit that would destroy the tower, and leaves it at 1 health."},
+	"soft_ray": {"section": "cards", "name": "Soft Death ray", "keys": [15], "choices": [["Destroys", 0], ["Takes 99%", 1]], "tip": "Death ray can take 99% of the health enemies have left, so something else gets to beat them."},
+	"crowd_switch": {"section": "cards", "name": "Crowded waves switch", "keys": [20], "choices": [["On", 0], ["Off", 1]], "tip": "Switches off Crowded waves, the mastery of Wave accelerator."},
+	"save_order": {"section": "cards", "name": "Order of rescues", "keys": [50], "tip": "Which of these gets the first try at saving the tower. Press one to move it to the top."},
+	"careful_shield": {"section": "cards", "name": "Careful shield", "keys": [50], "choices": [["Any hit", 0], ["Deadly hits", 1]], "tip": "Energy shield can keep its block for a hit that would destroy the tower."},
+	"barrage_auto": {"section": "weapons", "name": "Automatic barrage", "keys": [10, 25], "choices": [["Off", 0], ["As soon as it can", 1], ["When the tower is hit", 2, 2]], "tip": "Launches the Seeker barrage for you, once it's researched."},
+	"well_size": {"section": "weapons", "name": "Gravity well size", "keys": [25], "choices": [["100%", 100], ["80%", 80], ["60%", 60], ["40%", 40], ["20%", 20]], "tip": "Makes Gravity wells smaller, if you want to pull fewer enemies in."},
+	"mire_size": {"section": "weapons", "name": "Mire size", "keys": [25], "choices": [["100%", 100], ["80%", 80], ["60%", 60], ["40%", 40], ["20%", 20]], "tip": "Makes the Mire smaller, if you want enemies to come closer first."},
+	"auto_shatter": {"section": "modules", "name": "Shatter Rares", "keys": [5], "choices": [["Off", 0], ["On", 1]], "tip": "Turns new Rare modules into shards as soon as you get them. You can't get them back."},
+	"shard_kind": {"section": "modules", "name": "Mission shards", "keys": [10], "choices": [["Random", 0], ["Cannon", 1], ["Armour", 2], ["Generator", 3], ["Core", 4]], "tip": "Which kind of module shards daily missions pay."},
+	"swap_missions": {"section": "modules", "name": "Swap missions", "keys": [15], "tip": "A button on each daily mission swaps it for another, as often as you like."},
+	"cheap_rerolls": {"section": "modules", "name": "Cheaper rerolls", "keys": [5, 10, 15, 20, 25, 30, 35, 40], "step": 0.025, "tip": "Each level takes 2.5% off the price of rerolling a module."},
+	"module_sets": {"section": "modules", "name": "Module sets", "keys": [20], "tip": "Three more sets of equipped modules."},
+	"orb_ring": {"section": "workshop", "name": "Orb adjuster", "keys": [15], "choices": [["60%", 60], ["80%", 80], ["100%", 100], ["120%", 120], ["140%", 140]], "start": 100, "tip": "How far from the tower the Workshop's orbs circle."},
+}
+# Power: "step" is what a level gives. "times" multiplies the upgrade's final
+# value and "plus" adds to it. "keys" are the prices when they aren't the usual
+# five, and "format" how it's written when it isn't a percentage.
+const TOWER_POWER_KEYS := [10, 20, 40, 70, 110]
+const TOWER_POWER := {
+	"damage": {"section": "attack", "step": 0.05, "how": "times"},
+	"attack_speed": {"section": "attack", "step": 0.05, "how": "times"},
+	"crit_chance": {"section": "attack", "step": 0.01, "how": "plus"},
+	"crit_factor": {"section": "attack", "step": 0.05, "how": "times"},
+	"damage_metre": {"section": "attack", "step": 0.05, "how": "times"},
+	"multishot": {"section": "attack", "step": 0.04, "how": "plus"},
+	"rapid_chance": {"section": "attack", "step": 0.04, "how": "plus"},
+	"bounce_chance": {"section": "attack", "step": 0.04, "how": "plus"},
+	"super_chance": {"section": "attack", "step": 0.02, "how": "plus"},
+	"super_factor": {"section": "attack", "step": 0.05, "how": "times"},
+	"rend_chance": {"section": "attack", "step": 0.04, "how": "plus"},
+	"rend_factor": {"section": "attack", "step": 0.05, "how": "times"},
+	"health": {"section": "defence", "step": 0.05, "how": "times"},
+	"regen": {"section": "defence", "step": 0.05, "how": "times"},
+	"defence": {"section": "defence", "step": 0.005, "how": "plus", "keys": [20, 40, 70]},
+	"defence_flat": {"section": "defence", "step": 0.05, "how": "times"},
+	"thorns": {"section": "defence", "step": 0.05, "how": "times"},
+	"knockback": {"section": "defence", "step": 0.01, "how": "plus"},
+	"knockback_force": {"section": "defence", "step": 0.05, "how": "times"},
+	"orb_speed": {"section": "defence", "step": 0.05, "how": "times"},
+	"orbs": {"section": "defence", "step": 1.0, "how": "plus", "keys": [20, 40], "format": "count"},
+	"shock_size": {"section": "defence", "step": 0.05, "how": "times"},
+	"shock_time": {"section": "defence", "step": -1.0, "how": "plus", "keys": [20, 40], "format": "seconds"},
+	"defy": {"section": "defence", "step": 0.02, "how": "plus", "keys": [20, 40, 80, 140, 220]},
+	"wall_health": {"section": "defence", "step": 0.05, "how": "times"},
+	"wall_rebuild": {"section": "defence", "step": -20.0, "how": "plus", "keys": [20, 40, 80, 140, 220], "format": "seconds"},
+}
+const TOWER_RESCUES := {"defy": "Defy death", "energy_shield": "Energy shield", "second_wind": "Second wind", "demon_mode": "Demon mode", "nuke": "Nuke"} # what can save the tower, in the usual order
+const TOWER_LOADOUTS := 3
+const TOWER_PERK_SETS := 3 # more of them, from the Vault
+const TOWER_MORE_MODULE_SETS := 3
+const TOWER_HUNGRY_SHARE := 0.001
 const TOWER_DAILY_GEMS := 50 # once a day, from 00:00 on the player's clock
 const TOWER_STORE := {
 	"holiday": {"name": "Holiday bundle", "icon": "gift", "colour": Color("ffd84d"), "limit": 2, "stones": 375, "gems": 375},
@@ -2286,6 +2369,26 @@ static func tower_reward_text(reward: Dictionary, tier: int) -> String:
 	if reward["opens"] == "assist":
 		return "Opens assist slots"
 	return "Opens the Lab" if reward["opens"] == "lab" else "Opens tier %d" % (tier + 1)
+
+
+## Keys for claiming the milestone at this wave.
+static func tower_milestone_keys(wave: int, tier: int) -> int:
+	return TOWER_KEYS.get(wave, 0) * ceili(float(tier) / TOWER_KEY_TIERS)
+
+
+static func tower_power_text(id: String, level: int) -> String:
+	var amount: float = TOWER_POWER[id]["step"] * level
+	match TOWER_POWER[id].get("format", "percent"):
+		"count":
+			return "+%d" % roundi(amount)
+		"seconds":
+			return "%d s" % roundi(amount)
+	return "+%s%%" % str(snappedf(amount * 100.0, 0.1)).trim_suffix(".0")
+
+
+## The prices in keys of each level of a Vault upgrade, Harmony or Power.
+static func tower_vault_keys(id: String) -> Array:
+	return TOWER_POWER[id].get("keys", TOWER_POWER_KEYS) if TOWER_POWER.has(id) else TOWER_VAULT[id]["keys"]
 
 
 static func tower_wave_enemies(wave: int) -> int:

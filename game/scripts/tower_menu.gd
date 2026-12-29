@@ -32,6 +32,7 @@ var gems_note: Label
 var settings_button: Button
 var history_button: Button # once More round stats is researched
 var history_box: Control
+var vault_button: Button # once it's open
 var perks_button: Button # once Unlock perks is researched
 var milestone_box: Control
 var milestone_header: Dictionary
@@ -144,7 +145,7 @@ func _claim() -> void:
 	var won: Dictionary = game.progress.claim_milestones()
 	Sound.play("away_fanfare")
 	var text := "%s coins" % GameSettings.tower_number(won["coins"])
-	for money: String in ["gems", "stones"]:
+	for money: String in ["gems", "stones", "keys"]:
 		if won[money] > 0:
 			text += ", %d %s" % [won[money], money]
 	game._show_banner("You got %s!" % text)
@@ -171,6 +172,7 @@ func refresh() -> void:
 		tier_info.text += ("\n" if tier_info.text != "" else "") + "Reach wave %d to open tier %d" % [GameSettings.tower_unlock_wave(tier + 1), tier + 1]
 
 	history_button.visible = progress.labs["round_stats"] > 0
+	vault_button.visible = progress.vault_open()
 	perks_button.visible = progress.labs["unlock_perks"] > 0
 	var saved := progress.saved_run
 	battle_button.text = "START BATTLE" if saved.is_empty() else "RESUME BATTLE\nTier %d, wave %d" % [saved.get("tier", 1), saved["wave"]]
@@ -211,6 +213,9 @@ func _refresh_milestones(progress: TowerProgress, ready: int) -> void:
 			icon.show_kind("coin" if reward.has("coins") else "gem" if reward.has("gems") else "stone" if reward.has("stones") else "battle" if reward.get("opens") == "tier" else "module" if reward.get("opens") in ["modules", "assist"] else "cards" if reward.get("opens") == "mastery" or GameSettings.TOWER_CARDS.has(reward.get("opens")) else "lab")
 			icon.colour = game.GOLD if reward.has("coins") else game.GEM if reward.has("gems") else game.STONE if reward.has("stones") else game.LAB_COLOUR
 			text.text = GameSettings.tower_reward_text(reward, tier).to_upper()
+			var keys := GameSettings.tower_milestone_keys(milestone["wave"], tier)
+			if column == "bonus" and keys > 0:
+				text.text += "\n+%d KEYS%s" % [keys, " + VAULT" if [tier, milestone["wave"]] == GameSettings.TOWER_VAULT_MILESTONE else ""]
 			mark.show_kind("tick" if claimed else "lock")
 			mark.colour = TICK if claimed else Color.WHITE
 			mark.modulate.a = 0.0 if reached and not claimed else 1.0 # nothing beside one that's ready
@@ -297,6 +302,8 @@ func _build() -> void:
 	left.add_child(gems_note)
 	perks_button = _picture_button("up", Color("ffd84d"), "Perks", "Ban perks, rank them, and choose the first", game._show_perk_plan)
 	left.add_child(perks_button)
+	vault_button = _picture_button("key", Color("ffcf5a"), "Vault", "Upgrades bought with keys", game._show_vault)
+	left.add_child(vault_button)
 
 	# Down the right: missions, settings and past runs.
 	var right := _side(10, "right")

@@ -526,7 +526,7 @@ func mire_rend(rules: TowerRules, enemy: Dictionary) -> float:
 
 
 func mire_reach(rules: TowerRules) -> float:
-	return (GameSettings.TOWER_MIRE_REACH + rules.lab_amount("mire_size") * GameSettings.TOWER_METRE) * (1.5 if rules.perks.count("w_mire") > 0 else 1.0) * (1.0 + rules.mastery("area_of_effect"))
+	return (GameSettings.TOWER_MIRE_REACH + rules.lab_amount("mire_size") * GameSettings.TOWER_METRE) * (1.5 if rules.perks.count("w_mire") > 0 else 1.0) * (1.0 + rules.mastery("area_of_effect")) * rules.vault.get("mire_size", 100) / 100.0
 
 
 # --- What the rules ask about ---
@@ -732,7 +732,7 @@ func misses(rules: TowerRules, enemy: Dictionary) -> bool:
 
 
 func well_reach(rules: TowerRules) -> float:
-	return amount(rules, "well", "size") * GameSettings.TOWER_WELL_METRE
+	return amount(rules, "well", "size") * GameSettings.TOWER_WELL_METRE * rules.vault.get("well_size", 100) / 100.0
 
 
 ## Gold rush: what cash and coins from an enemy are multiplied by.

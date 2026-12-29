@@ -25,9 +25,10 @@ func open() -> void:
 
 
 func _claim_gems() -> void:
+	var gems: int = game.progress.free_gems()
 	if game.progress.claim_gems():
 		Sound.play("away_fanfare")
-		game._show_banner("+%d gems" % GameSettings.TOWER_DAILY_GEMS)
+		game._show_banner("+%d gems" % gems)
 	refresh()
 
 
@@ -44,7 +45,7 @@ func refresh() -> void:
 	game.fill_header(header)
 	var ready := progress.gems_ready()
 	_show_claim(gems_button, ready)
-	gems_note.text = "Ready now. New ones come at 00:00." if ready else "More in %s, at 00:00" % GameSettings.tower_time_text(progress.next_gems_in())
+	gems_note.text = "%d gems ready. New ones come at 00:00." % progress.free_gems() if ready else "More in %s, at 00:00" % GameSettings.tower_time_text(progress.next_gems_in())
 	var times := 1.0
 	for id: String in packs:
 		var pack: Dictionary = GameSettings.TOWER_STORE[id]

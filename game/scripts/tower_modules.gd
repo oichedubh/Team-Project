@@ -24,6 +24,7 @@ var opened := false
 var bans := {} # kind -> effects a reroll never gives
 var sets: Array = [] # saved sets of equipped modules
 var set_now := 0
+var vault := {} # choices made in the Vault, shared with TowerProgress
 var labs := {} # the player's research, shared with TowerProgress
 var rng := RandomNumberGenerator.new()
 # The last waves this run that dropped these, so they rest in between.
@@ -296,9 +297,9 @@ func scavenge(tier: int, chance: float) -> Dictionary:
 	return {"rerolls": amount}
 
 
-## Shards of a random kind. Returns the kind.
-func find_shards(amount: int) -> String:
-	var kind: String = KINDS[rng.randi_range(0, KINDS.size() - 1)]
+## Shards of a random kind, or kind number `which`. Returns the kind.
+func find_shards(amount: int, which := 0) -> String:
+	var kind: String = KINDS[rng.randi_range(0, KINDS.size() - 1) if which == 0 else which - 1]
 	shards[kind] += amount
 	return kind
 
@@ -403,7 +404,7 @@ func _roll_sub(item: Dictionary, banned: Array) -> Array:
 
 
 func reroll_cost(item: Dictionary) -> int:
-	return GameSettings.TOWER_REROLL_COSTS[mini(item["locks"].size(), 7)]
+	return ceili(GameSettings.TOWER_REROLL_COSTS[mini(item["locks"].size(), 7)] * (1.0 - GameSettings.TOWER_VAULT["cheap_rerolls"]["step"] * int(vault.get("cheap_rerolls", 0))) - 0.0001)
 
 
 func can_reroll(item: Dictionary) -> bool:
@@ -507,6 +508,16 @@ func shatter(item: Dictionary) -> int:
 		shards[kind_of(item)] += amount
 		items.erase(item)
 	return amount
+
+
+## Shatter Rares: turns new Rare modules straight into shards. Returns how many shards.
+func shatter_new(found: Array[Dictionary]) -> int:
+	var total := 0
+	if int(vault.get("auto_shatter", 0)) == 1:
+		for item in found:
+			if item["rarity"] == 1:
+				total += shatter(item)
+	return total
 
 
 ## Shatters every common module that isn't a favourite or in use.

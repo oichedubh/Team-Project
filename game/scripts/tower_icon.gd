@@ -129,6 +129,11 @@ func _draw() -> void:
 			_shape([7, 14.5, 25, 14.5, 25, 28, 7, 28], 0.15)
 			draw_circle(Vector2(16, 20), 2.2, colour)
 			draw_line(Vector2(16, 20), Vector2(16, 25), colour, 2.0, true)
+		"key":
+			draw_arc(Vector2(10, 16), 5.5, 0.0, TAU, 24, colour, 3.2, true)
+			draw_line(Vector2(15.5, 16), Vector2(29, 16), colour, 3.2, true)
+			draw_line(Vector2(27, 16), Vector2(27, 22), colour, 3.2, true)
+			draw_line(Vector2(22, 16), Vector2(22, 20.5), colour, 3.2, true)
 		"gem":
 			_shape([9, 5, 23, 5, 29, 12, 16, 28, 3, 12])
 			draw_polyline(PackedVector2Array([Vector2(3, 12), Vector2(29, 12)]), colour, 2.0, true)

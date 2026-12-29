@@ -325,7 +325,7 @@ These are the same on all seven of Ciaran's screenshots, from wave 50 to 525. Hi
 
 **Land mines:** a beaten enemy may leave one where it was ([Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Land_Mine) says they come from kills). It blows up as soon as an enemy is within its radius, or when its time is up, and hits everything within it. Damage is Land mine damage × Damage × (1 + Critical factor × Critical chance) × (1 + Super critical factor × Super critical chance × Critical chance). Research adds to the Workshop's percentage. The perk (×3.5, up to 5) was looked up at [towerstats.org](https://towerstats.org/guide/perks/). **Our own estimates:** a radius of 1 is 10 m, a mine waits 10 seconds before research, and at most 60 lie about at once.
 
-**What saves the tower**, in this order: **Defy death** may ignore a hit that would destroy it. **Energy shield** blocks any hit that would do damage. **Second wind** brings it back. Demon mode and Nuke only work from their buttons, because the other game's research that sets them off by themselves isn't here.
+**What saves the tower**, in this order: **Defy death** may ignore a hit that would destroy it. **Energy shield** blocks any hit that would do damage. **Second wind** brings it back. Demon mode and Nuke can do it too with the Vault, which can also change the order.
 
 **The Wall** holds enemies back until its health is gone. Its health is a share of the tower's, 300% at most with research. While it's rebuilt it stops nothing, and when it's back it pushes everything inside out. That never takes less than 150 seconds. It only repairs itself with Wall regen research, and only goes past full with Thicker wall as well. Enemies that hit it take no Thorn damage without Wall thorns. A run starts with it up. **Our own estimates**, because neither Ciaran's text nor the websites say: it stands 13 m from the tower, shots stop at it, Defence % and Defence absolute protect it, a Lancer's beam and a Leech's drain go over it, and a Gremlin can't get past it.
 
@@ -598,6 +598,104 @@ A card at level 7 can be mastered for stones, from its box on the Cards screen a
 - Scavenger's shards are as many as an Overlord leaves on that tier.
 - Super weapons multiplies weapon damage by 35% of Super tower's number, so ×1.75 at level 7.
 - Cold hands and Fallout both make the wait between hits longer, and multiply together.
+
+## The Vault
+
+The Vault has upgrades bought with **keys**. **Harmony** changes how things work, and **Power** makes the tower stronger. It opens when you claim tier 5's wave 100 milestone, with a button on the main menu. No real money is involved.
+
+**Where keys come from** (all ours, in `TOWER_KEYS` and next to it):
+
+- Milestones at waves 100, 500, 1,000, 2,000 and 4,500 pay 5, 5, 10, 15 and 25 keys on tiers 1 to 3. Every 3 tiers after that pay once more of the same, so tiers 22 to 24 pay 8 times as many. All 24 tiers add up to 6,480 keys.
+- Each of the 7 weekly challenge boxes has 10 keys once the Vault is open, so up to 70 a week. These never run out.
+- Keys are counted from the milestones you've claimed, so ones claimed before there was a Vault pay as well.
+
+**Gameplay, open from the start**
+
+| Upgrade | Keys | What it does |
+|---|---|---|
+| **Auto restart** | 20 | Starts a new run by itself when the tower falls. Give up in the pause menu still stops. |
+| **Gem savings** | 10, 20, 40, 60 | Each level keeps one more day of free gems for you, if you miss a day. At the top, 5 days' worth wait in the Store. |
+| **Damage limit** | 25 | A bolt can't take more than this share of an enemy's full health. It lets orbs and other things finish them. Off during Intro sprint. |
+| **Loadouts** | 20 | Three loadouts. Each remembers which set of cards, modules and perks you use, and switches to all of them at once. |
+| **Perk sets** | 20 | Three more sets of choices on the Perks screen. |
+
+**Cards, 5 keys to open**
+
+| Upgrade | Keys | What it does |
+|---|---|---|
+| **More card slots** | 5, 10, 20, 40, 60, 80 | Each level lets you equip one more card, on top of the slots you buy with gems. |
+| **Hungry Berserker** | 5 | 0.1% of the damage of every enemy you beat is added to Berserker, as if the tower had taken it. |
+| **Automatic Demon mode** | 10, 25 | Uses Demon mode for you. Level 2 can wait for a hit that would destroy the tower, and leaves it at 1 health. |
+| **Automatic Nuke** | 10, 25 | Uses Nuke for you. Level 2 can wait for a hit that would destroy the tower, and leaves it at 1 health. |
+| **Soft Death ray** | 15 | Death ray can take 99% of the health enemies have left, so something else gets to beat them. |
+| **Crowded waves switch** | 20 | Switches off Crowded waves, the mastery of Wave accelerator. |
+| **Order of rescues** | 50 | Which of these gets the first try at saving the tower. Press one to move it to the top. |
+| **Careful shield** | 50 | Energy shield can keep its block for a hit that would destroy the tower. |
+
+**Ultimate weapons, 5 keys to open**
+
+| Upgrade | Keys | What it does |
+|---|---|---|
+| **Automatic barrage** | 10, 25 | Launches the Seeker barrage for you, once it's researched. |
+| **Gravity well size** | 25 | Makes Gravity wells smaller, if you want to pull fewer enemies in. |
+| **Mire size** | 25 | Makes the Mire smaller, if you want enemies to come closer first. |
+
+**Modules, 5 keys to open**
+
+| Upgrade | Keys | What it does |
+|---|---|---|
+| **Shatter Rares** | 5 | Turns new Rare modules into shards as soon as you get them. You can't get them back. |
+| **Mission shards** | 10 | Which kind of module shards daily missions pay. |
+| **Swap missions** | 15 | A button on each daily mission swaps it for another, as often as you like. |
+| **Cheaper rerolls** | 5, 10, 15, 20, 25, 30, 35, 40 | Each level takes 2.5% off the price of rerolling a module. |
+| **Module sets** | 20 | Three more sets of equipped modules. |
+
+**Workshop, 10 keys to open**
+
+| Upgrade | Keys | What it does |
+|---|---|---|
+| **Orb adjuster** | 15 | How far from the tower the Workshop's orbs circle. |
+
+**Power.** Each section costs 25 keys to open. A level costs 10, 20, 40, 70, then 110 keys unless the table says otherwise.
+
+| Section | Upgrade | Each level | Keys |
+|---|---|---|---|
+| Attack | Damage | +5% of the final value | usual |
+| Attack | Attack speed | +5% of the final value | usual |
+| Attack | Critical chance | +1% | usual |
+| Attack | Critical factor | +5% of the final value | usual |
+| Attack | Damage / metre | +5% of the final value | usual |
+| Attack | Multishot chance | +4% | usual |
+| Attack | Rapid fire chance | +4% | usual |
+| Attack | Bounce shot chance | +4% | usual |
+| Attack | Super critical chance | +2% | usual |
+| Attack | Super critical factor | +5% of the final value | usual |
+| Attack | Rend armour chance | +4% | usual |
+| Attack | Rend armour factor | +5% of the final value | usual |
+| Defence | Health | +5% of the final value | usual |
+| Defence | Health regen | +5% of the final value | usual |
+| Defence | Defence | +0.5% | 20, 40, 70 |
+| Defence | Defence absolute | +5% of the final value | usual |
+| Defence | Thorn damage | +5% of the final value | usual |
+| Defence | Knockback chance | +1% | usual |
+| Defence | Knockback force | +5% of the final value | usual |
+| Defence | Orb speed | +5% of the final value | usual |
+| Defence | Orbs | +1 | 20, 40 |
+| Defence | Shockwave size | +5% of the final value | usual |
+| Defence | Shockwave frequency | -1 s | 20, 40 |
+| Defence | Defy death | +2% | 20, 40, 80, 140, 220 |
+| Defence | Wall health | +5% of the final value | usual |
+| Defence | Wall rebuild | -20 s | 20, 40, 80, 140, 220 |
+
+**Our reading, where the page doesn't say:** chances, Defence %, Defy death and Orbs add to the final value, seconds come off it, and everything else multiplies it, Thorn damage included. Shockwaves and the Wall keep their shortest times (7 s and 300 s).
+
+- **Damage limit** works on bolts, as a share of an enemy's full health. It's set in the Vault, not during a run.
+- **Gem savings** keeps the free daily gems, because there are no ads here.
+- **Automatic Demon mode** and **Nuke** act once a run, because we have no research that recharges them (the page has no numbers for it).
+- Sizes (Gravity well, Mire, Orbs) have a few steps to choose from instead of a slider.
+- Loadouts can't be used during a run.
+
+**Left out:** Bots and Guardian, because the game has neither. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between. Enhancements discount, because Workshop Enhancements aren't in the game. The rest of Power and the Enemies tab wait for their numbers.
 
 ## Perks
 

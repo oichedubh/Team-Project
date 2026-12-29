@@ -42,6 +42,15 @@ var week_done := 0 # missions claimed this week
 var missions_finished: Array[String] = [] # texts to announce
 var packs := {} # claimed in the Store: id -> times
 var gem_day := -1 # the last day the free gems were claimed
+var vault_sections: Array[String] = [] # opened with keys; the ones that cost none are always open
+var vault := {} # Vault upgrade id -> level, for ones bought
+var power := {} # the same for its Power tab, by Workshop upgrade
+var vault_choice := {} # Vault upgrade id -> the number of its choice, for ones bought; 1 for ones without choices
+var rescues: Array[String] = [] # what saves the tower, in order
+var box_keys := 0 # keys from the weekly challenge
+var loadouts: Array = [] # each {} or {"cards", "modules", "perks"}: which set
+var perk_sets: Array = [] # the choices of perk_plan, for each set
+var perk_set := 0
 var saved_run := {} # from TowerRules.save_run(), plus "banked"; empty when there isn't one
 
 ## Gives the time now in seconds. The tests swap in their own clock.
@@ -65,6 +74,10 @@ func _init(from_store: Node = null) -> void:
 	for id in GameSettings.TOWER_STORE:
 		packs[id] = 0
 	modules.labs = labs
+	modules.vault = vault_choice
+	rescues.assign(GameSettings.TOWER_RESCUES.keys())
+	for i in GameSettings.TOWER_LOADOUTS:
+		loadouts.append({})
 	for i in GameSettings.TOWER_PRESETS:
 		presets.append([])
 		preset_names.append("Set %d" % (i + 1))
@@ -91,7 +104,8 @@ func save() -> void:
 		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 3, "choice": lab_choice},
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names, "gift": card_gift, "mastered": masteries, "kept_out": kept_out},
 		GameSettings.TOWER_HISTORY_KEY: history,
-		GameSettings.TOWER_PERKS_KEY: perk_plan,
+		GameSettings.TOWER_PERKS_KEY: perk_plan.merged({"sets": perk_sets, "set": perk_set}),
+		GameSettings.TOWER_VAULT_KEY: {"sections": vault_sections, "levels": vault, "power": power, "choices": vault_choice, "rescues": rescues, "keys": box_keys, "loadouts": loadouts},
 		GameSettings.TOWER_HIDE_MAXED_KEY: hide_maxed,
 		GameSettings.TOWER_MODULES_KEY: modules.save(),
 		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done},
@@ -108,6 +122,7 @@ func _load() -> void:
 	bests[0] = maxi(bests[0], int(store.get_value(GameSettings.TOWER_BEST_KEY, 0)))
 	tier = clampi(int(tiers.get("tier", 1)), 1, tiers_open())
 	_load_numbers(claimed, store.get_value(GameSettings.TOWER_MILESTONES_KEY, []))
+	_load_vault(_dictionary(GameSettings.TOWER_VAULT_KEY))
 	_load_levels(workshop, TowerRules.carry_over(_dictionary(GameSettings.TOWER_WORKSHOP_KEY)), func(id: String) -> int: return GameSettings.TOWER_UPGRADES[id]["max"])
 
 	gems = maxi(0, int(store.get_value(GameSettings.TOWER_GEMS_KEY, 0)))
@@ -180,7 +195,7 @@ func _load() -> void:
 		kept_out.assign(cards["kept_out"].filter(func(id: Variant) -> bool: return GameSettings.TOWER_UPGRADES.has(id)))
 	card_slots = clampi(int(cards.get("slots", 1)), 1, GameSettings.TOWER_CARD_SLOTS.size())
 	for id in cards.get("equipped", []):
-		if copies.get(id, 0) > 0 and equipped.size() < card_slots and not equipped.has(id):
+		if copies.get(id, 0) > 0 and equipped.size() < card_room() and not equipped.has(id):
 			equipped.append(id)
 
 	var sets: Variant = cards.get("presets")
@@ -204,6 +219,12 @@ func _load() -> void:
 		if plan.get(list) is Array:
 			perk_plan[list] = plan[list].filter(func(id: Variant) -> bool: return GameSettings.TOWER_PERKS.has(id)).slice(0, plan_size(list))
 	perk_plan["auto"] = plan.get("auto") != false
+	if plan.get("sets") is Array:
+		for i in mini(perk_sets.size(), plan["sets"].size()):
+			for list: String in PLAN_LABS:
+				if plan["sets"][i] is Dictionary and plan["sets"][i].get(list) is Array:
+					perk_sets[i][list] = plan["sets"][i][list].filter(func(id: Variant) -> bool: return GameSettings.TOWER_PERKS.has(id))
+	perk_set = clampi(int(plan.get("set", 0)), 0, maxi(0, perk_sets.size() - 1))
 	modules.load_from(_dictionary(GameSettings.TOWER_MODULES_KEY))
 	open_modules() # for saves that got far enough before there were any
 	var shop := _dictionary(GameSettings.TOWER_STORE_KEY)
@@ -224,7 +245,7 @@ func _load() -> void:
 	if not TowerRules.is_good_save(saved_run):
 		saved_run = {}
 	else: # the cards in use are the run's
-		equipped.assign(saved_run["cards"].keys().filter(func(id: String) -> bool: return copies[id] > 0).slice(0, card_slots))
+		equipped.assign(saved_run["cards"].keys().filter(func(id: String) -> bool: return copies[id] > 0).slice(0, card_room()))
 
 
 func _dictionary(key: String) -> Dictionary:
@@ -287,6 +308,7 @@ func draw_modules(count: int) -> Array[Dictionary]:
 		return found
 	gems -= modules.draw_cost(count)
 	found = modules.draw(count)
+	modules.shatter_new(found)
 	save()
 	return found
 
@@ -375,11 +397,178 @@ func milestones_ready() -> Array:
 	return ready
 
 
+# --- The Vault ---
+
+## Everything is checked on the way in, like the rest.
+func _load_vault(saved: Dictionary) -> void:
+	box_keys = maxi(0, int(saved.get("keys", 0)))
+	for section: String in GameSettings.TOWER_VAULT_SECTIONS:
+		if saved.get("sections") is Array and saved["sections"].has(section):
+			vault_sections.append(section)
+	if saved.get("levels") is Dictionary:
+		for id: String in GameSettings.TOWER_VAULT:
+			var level := clampi(int(saved["levels"].get(id, 0)), 0, GameSettings.TOWER_VAULT[id]["keys"].size())
+			if level > 0:
+				_own(id, level)
+				if saved.get("choices") is Dictionary and saved["choices"].has(id):
+					choose_in_vault(id, int(saved["choices"][id]))
+	if saved.get("power") is Dictionary:
+		for id: String in GameSettings.TOWER_POWER:
+			var level := clampi(int(saved["power"].get(id, 0)), 0, GameSettings.tower_vault_keys(id).size())
+			if level > 0:
+				power[id] = level
+	if saved.get("rescues") is Array:
+		var order: Array = saved["rescues"]
+		if order.size() == rescues.size() and rescues.all(func(id: String) -> bool: return order.has(id)):
+			rescues.assign(order)
+	if saved.get("loadouts") is Array:
+		for i in mini(loadouts.size(), saved["loadouts"].size()):
+			var loadout: Variant = saved["loadouts"][i]
+			if loadout is Dictionary and loadout.has_all(["cards", "modules", "perks"]):
+				loadouts[i] = {"cards": int(loadout["cards"]), "modules": int(loadout["modules"]), "perks": int(loadout["perks"])}
+
+
+func vault_open() -> bool:
+	return claimed[GameSettings.TOWER_VAULT_MILESTONE[0] - 1] >= GameSettings.TOWER_VAULT_MILESTONE[1]
+
+
+## Keys to spend. They're counted from the milestones claimed, so ones claimed
+## before there was a Vault pay as well.
+func keys() -> int:
+	var found := box_keys
+	for on_tier in range(1, claimed.size() + 1):
+		for wave: int in GameSettings.TOWER_KEYS:
+			if claimed[on_tier - 1] >= wave:
+				found += GameSettings.tower_milestone_keys(wave, on_tier)
+	for section in vault_sections:
+		found -= GameSettings.TOWER_VAULT_SECTIONS[section]["keys"]
+	for id: String in vault:
+		for level in vault[id]:
+			found -= GameSettings.TOWER_VAULT[id]["keys"][level]
+	for id: String in power:
+		for level in power[id]:
+			found -= GameSettings.tower_vault_keys(id)[level]
+	return maxi(0, found)
+
+
+func section_open(section: String) -> bool:
+	return GameSettings.TOWER_VAULT_SECTIONS[section]["keys"] == 0 or vault_sections.has(section)
+
+
+func open_section(section: String) -> bool:
+	if not vault_open() or section_open(section) or keys() < GameSettings.TOWER_VAULT_SECTIONS[section]["keys"]:
+		return false
+	vault_sections.append(section)
+	save()
+	return true
+
+
+func _vault_info(id: String) -> Dictionary:
+	return GameSettings.TOWER_POWER[id] if GameSettings.TOWER_POWER.has(id) else GameSettings.TOWER_VAULT[id]
+
+
+func vault_level(id: String) -> int:
+	return power.get(id, 0) if GameSettings.TOWER_POWER.has(id) else vault.get(id, 0)
+
+
+## Keys for the next level of a Harmony or Power upgrade, or -1 at the top.
+func vault_cost(id: String) -> int:
+	var prices := GameSettings.tower_vault_keys(id)
+	return prices[vault_level(id)] if vault_level(id) < prices.size() else -1
+
+
+func buy_vault(id: String) -> bool:
+	var price := vault_cost(id)
+	if not vault_open() or not section_open(_vault_info(id)["section"]) or price < 0 or keys() < price:
+		return false
+	if GameSettings.TOWER_POWER.has(id):
+		power[id] = vault_level(id) + 1
+	else:
+		_own(id, vault_level(id) + 1)
+	save()
+	return true
+
+
+## Sets a Harmony upgrade's level, and what comes with it.
+func _own(id: String, level: int) -> void:
+	var first := not vault.has(id)
+	vault[id] = level
+	var info: Dictionary = GameSettings.TOWER_VAULT[id]
+	if not info.has("choices"):
+		vault_choice[id] = level
+	elif first:
+		vault_choice[id] = info.get("start", info["choices"][0][1])
+	if first and id == "perk_sets":
+		for i in GameSettings.TOWER_PERK_SETS + 1:
+			perk_sets.append({"first": [], "banned": [], "ranking": []})
+	if first and id == "module_sets":
+		for i in GameSettings.TOWER_MORE_MODULE_SETS:
+			modules.sets.append({})
+
+
+## Picks one of an upgrade's choices. False if its level doesn't have it.
+func choose_in_vault(id: String, number: int) -> bool:
+	for choice: Array in GameSettings.TOWER_VAULT[id].get("choices", []):
+		if choice[1] == number and vault_level(id) >= (choice[2] if choice.size() > 2 else 1):
+			vault_choice[id] = number
+			return true
+	return false
+
+
+## Order of rescues: this one gets the first try.
+func rescue_first(id: String) -> void:
+	if vault.has("save_order"):
+		rescues.erase(id)
+		rescues.push_front(id)
+		save()
+
+
+## Cards that can be equipped: the slots from gems, and the Vault's.
+func card_room() -> int:
+	return card_slots + int(vault.get("card_room", 0))
+
+
+## Switches the Perks screen to another set of choices. Not during a run.
+func use_perk_set(number: int) -> bool:
+	if number == perk_set:
+		return true
+	if number < 0 or number >= perk_sets.size() or not saved_run.is_empty():
+		return false
+	for list: String in PLAN_LABS:
+		perk_sets[perk_set][list] = perk_plan[list].duplicate()
+		perk_plan[list] = perk_sets[number][list].slice(0, plan_size(list))
+	perk_set = number
+	save()
+	return true
+
+
+func save_loadout(number: int) -> void:
+	loadouts[number] = {"cards": preset, "modules": modules.set_now, "perks": perk_set}
+	save()
+
+
+## Switches cards, modules and perks at once. Returns why it can't, or "".
+func use_loadout(number: int) -> String:
+	var loadout: Dictionary = loadouts[number]
+	if loadout.is_empty():
+		return "Nothing is saved here yet."
+	if not saved_run.is_empty():
+		return "Loadouts can't change until your run ends."
+	if labs["presets"] > 0:
+		use_preset(clampi(loadout["cards"], 0, presets.size() - 1))
+	modules.use_set(clampi(loadout["modules"], 0, modules.sets.size() - 1))
+	if not perk_sets.is_empty():
+		use_perk_set(clampi(loadout["perks"], 0, perk_sets.size() - 1))
+	save()
+	return ""
+
+
 ## Pays out every milestone that's ready, both columns. Returns what it paid.
 func claim_milestones() -> Dictionary:
 	var paid := 0
 	var paid_stones := 0
 	var paid_gems := 0
+	var before := keys()
 	for entry in milestones_ready():
 		claimed[entry[0] - 1] = entry[1]["wave"]
 		for column in ["free", "bonus"]:
@@ -391,7 +580,7 @@ func claim_milestones() -> Dictionary:
 	stones += paid_stones
 	gems += paid_gems
 	save()
-	return {"coins": paid, "gems": paid_gems, "stones": paid_stones}
+	return {"coins": paid, "gems": paid_gems, "stones": paid_stones, "keys": keys() - before}
 
 
 # --- Daily missions ---
@@ -457,7 +646,7 @@ func count_missions(happened: Dictionary) -> void:
 ## Pays for a finished mission, and opens a box if it's the 5th, 10th and so
 ## on this week. Returns the money, and "boxes" opened.
 func claim_mission(id: String) -> Dictionary:
-	var won := {"coins": 0, "gems": 0, "stones": 0, "boxes": 0, "shards": 0, "kind": ""}
+	var won := {"coins": 0, "gems": 0, "stones": 0, "boxes": 0, "keys": 0, "shards": 0, "kind": ""}
 	for mission in missions:
 		if mission["id"] != id or not mission_done(mission):
 			continue
@@ -466,7 +655,7 @@ func claim_mission(id: String) -> Dictionary:
 		won["gems"] = GameSettings.TOWER_MISSION_GEMS
 		if modules.opened:
 			won["shards"] = GameSettings.TOWER_MISSION_SHARDS[0] + GameSettings.TOWER_MISSION_SHARDS[1] * (tiers_open() - 1) + int(labs["mission_shards"])
-			won["kind"] = modules.find_shards(won["shards"])
+			won["kind"] = modules.find_shards(won["shards"], int(vault_choice.get("shard_kind", 0)))
 		week_done += 1
 		for box: Dictionary in GameSettings.TOWER_BOXES:
 			if box["missions"] == week_done:
@@ -474,12 +663,28 @@ func claim_mission(id: String) -> Dictionary:
 				won["gems"] += box["gems"]
 				won["stones"] += box["stones"]
 				won["boxes"] += 1
+				won["keys"] += GameSettings.TOWER_BOX_KEYS if vault_open() else 0
 		coins += won["coins"]
 		gems += won["gems"]
 		stones += won["stones"]
+		box_keys += won["keys"]
 		save()
 		break
 	return won
+
+
+## Swaps an unfinished mission for another kind, with Swap missions. False if it can't.
+func swap_mission(id: String) -> bool:
+	var choices := GameSettings.TOWER_MISSIONS.keys().filter(_mission_open)
+	if not vault.has("swap_missions") or choices.is_empty():
+		return false
+	for mission in missions:
+		if mission["id"] == id and not mission_done(mission):
+			mission["id"] = choices[_rng.randi_range(0, choices.size() - 1)]
+			mission["have"] = 0
+			save()
+			return true
+	return false
 
 
 func mission_coins() -> int:
@@ -498,6 +703,14 @@ func gems_ready() -> bool:
 	return gem_day != _today()
 
 
+## How many free gems wait now: a day's, or more with Gem savings.
+func free_gems() -> int:
+	if not gems_ready():
+		return 0
+	var days := 1 if gem_day < 0 else clampi(_today() - gem_day, 1, 1 + int(vault.get("gem_stack", 0)))
+	return days * GameSettings.TOWER_DAILY_GEMS
+
+
 func next_gems_in() -> float:
 	return 86400.0 - fposmod(clock.call() + zone.call(), 86400.0)
 
@@ -505,8 +718,8 @@ func next_gems_in() -> float:
 func claim_gems() -> bool:
 	if not gems_ready():
 		return false
+	gems += free_gems()
 	gem_day = _today()
-	gems += GameSettings.TOWER_DAILY_GEMS
 	save()
 	return true
 
@@ -870,7 +1083,7 @@ func _locked_in(ids: Array) -> Array:
 func use_preset(number: int) -> bool:
 	if number == preset:
 		return true
-	var wanted: Array = presets[number].slice(0, card_slots)
+	var wanted: Array = presets[number].slice(0, card_room())
 	if cards_stuck() != "" or _locked_in(wanted) != _locked_in(equipped):
 		return false
 	presets[preset] = equipped.duplicate()
@@ -990,7 +1203,7 @@ func toggle_card(id: String) -> bool:
 		return false
 	if equipped.has(id):
 		equipped.erase(id)
-	elif copies[id] > 0 and equipped.size() < card_slots:
+	elif copies[id] > 0 and equipped.size() < card_room():
 		equipped.append(id)
 	else:
 		return false
