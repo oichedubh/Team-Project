@@ -143,7 +143,8 @@ func _wave_checks() -> void:
 	for row in [[50, 477.46, 81.33, 1.03, 2.16, 82, 8, 7, 3, 17], [114, 6190.0, 543.8, 1.08, 2.63, 74, 10, 10, 6, 22],
 			[226, 84290.0, 3360.0, 1.17, 3.2, 69, 11, 13, 7, 26], [250, 142350.0, 4610.0, 1.21, 3.31, 67, 12, 14, 7, 28],
 			[451, 2539500.0, 27620.0, 1.35, 4.33, 62, 13, 16, 9, 32],
-			[502, 4563500.0, 39250.0, 1.37, 4.7, 62, 13, 16, 9, 32]]:
+			[502, 4563500.0, 39250.0, 1.37, 4.7, 62, 13, 16, 9, 32],
+			[525, 5514500.0, 45030.0, 1.38, 4.73, 62, 13, 16, 9, 32]]:
 		var number: int = row[0]
 		var unit := GameSettings.TOWER_SPEED_UNIT
 		var got := [GameSettings.tower_enemy_health(number), GameSettings.tower_enemy_damage(number),
@@ -159,15 +160,16 @@ func _wave_checks() -> void:
 	for number in range(1, 700):
 		rising = rising and GameSettings.tower_enemy_health(number + 1) > GameSettings.tower_enemy_health(number) \
 			and GameSettings.tower_enemy_damage(number + 1) > GameSettings.tower_enemy_damage(number)
-	check(rising, "health and damage rise every wave, past 502 too")
-	check(GameSettings.tower_wave_enemies(1000) == 32 and is_equal_approx(GameSettings.tower_enemy_chance("drifter", 1000), 62), "the mix and number of enemies stay put after wave 502")
-	check(GameSettings.tower_enemy_speed("dart", 600) > GameSettings.tower_enemy_speed("dart", 502) and GameSettings.tower_enemy_speed("drifter", 600) > GameSettings.tower_enemy_speed("drifter", 502), "speeds keep rising after wave 502")
+	check(rising, "health and damage rise every wave, past 525 too")
+	check(GameSettings.tower_wave_enemies(1000) == 32 and is_equal_approx(GameSettings.tower_enemy_chance("drifter", 1000), 62), "the mix and number of enemies stay put after wave 525")
+	var dart := GameSettings.tower_enemy_speed("dart", 625) / GameSettings.TOWER_SPEED_UNIT
+	check(dart > 4.73 and dart < 5.0 and GameSettings.tower_enemy_speed("drifter", 625) > GameSettings.tower_enemy_speed("drifter", 525), "speeds keep rising gently after wave 525 (a Dart's is %.2f at 625)" % dart)
 	var rares := true
 	for row in [["leech", 2.0, 1.0, 0.4, 200.0], ["splitter", 2.0, 0.5, 0.6, 200.0], ["lancer", 1.0, 2.0, 0.4, 500.0]]:
 		var info: Dictionary = GameSettings.TOWER_ENEMIES[row[0]]
-		rares = rares and GameSettings.tower_enemy_chance(row[0], 451) == 0.0 and is_equal_approx(GameSettings.tower_enemy_chance(row[0], 502), 0.33) \
+		rares = rares and GameSettings.tower_enemy_chance(row[0], 451) == 0.0 and is_equal_approx(GameSettings.tower_enemy_chance(row[0], 502), 0.33) and is_equal_approx(GameSettings.tower_enemy_chance(row[0], 525), 0.33) \
 			and info["health"] == row[1] and info["damage"] == row[2] and info["speed"] == row[3] and info["mass"] == row[4]
-	check(rares, "Leeches, Splitters and Lancers match wave 502, and none come by wave 451")
+	check(rares, "Leeches, Splitters and Lancers match waves 502 and 525, and none come by wave 451")
 	var picked := {}
 	for i in 20000:
 		var kind := rules._pick_kind(502)

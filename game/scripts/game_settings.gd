@@ -197,15 +197,15 @@ const TOWER_BREAK_TIME := 9.0 # ...then a breather before the next wave
 const TOWER_BOSS_EVERY := 10 # a boss leads every 10th wave
 const TOWER_ENEMY_LIMIT := 120 # most enemies on screen at once
 # How enemies change by wave. Each is a list of [wave, value] points, with
-# tower_curve() filling in the waves between. Waves 50, 114, 226, 250, 451 and 502 are
+# tower_curve() filling in the waves between. Waves 50, 114, 226, 250, 451, 502 and 525 are
 # Ciaran's balance targets (and wave 2's health and damage); the points before
 # wave 50 are otherwise our own choice.
-const TOWER_ENEMY_COUNT := [[1, 8.0], [50, 17.0], [114, 22.0], [226, 26.0], [250, 28.0], [451, 32.0], [502, 32.0]] # per wave
-const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0], [502, 4563500.0]]
-const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0]]
+const TOWER_ENEMY_COUNT := [[1, 8.0], [50, 17.0], [114, 22.0], [226, 26.0], [250, 28.0], [451, 32.0], [502, 32.0], [525, 32.0]] # per wave
+const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0], [502, 4563500.0], [525, 5514500.0]]
+const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0], [525, 45030.0]]
 const TOWER_SPEED_UNIT := 46.0 # pixels a second for a speed of 1
-const TOWER_ENEMY_SPEED := [[1, 1.0], [50, 1.03], [114, 1.08], [226, 1.17], [250, 1.21], [451, 1.35], [502, 1.37]]
-const TOWER_DART_SPEED := [[1, 2.0], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7]] # Darts speed up more
+const TOWER_ENEMY_SPEED := [[1, 1.0], [50, 1.03], [114, 1.08], [226, 1.17], [250, 1.21], [451, 1.35], [502, 1.37], [525, 1.38]]
+const TOWER_DART_SPEED := [[1, 2.0], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7], [525, 4.73]] # Darts speed up more
 const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
 const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
 const TOWER_MULTISHOT := 3 # targets hit by a multishot
@@ -272,12 +272,12 @@ const TOWER_SECOND_WIND_PUSH := 120.0 # pixels
 # coin_chance is the chance of a permanent coin; "coins" is how many.
 const TOWER_ENEMIES := {
 	"drifter": {"name": "Drifter", "chance": [], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 10.0, "cash": 2.0, "coin_chance": 0.15, "coins": 1, "stop": 0.0},
-	"dart": {"name": "Dart", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 9.0, "cash": 2.0, "coin_chance": 0.2, "coins": 1, "stop": 0.0},
-	"brute": {"name": "Brute", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 6.0, "coin_chance": 0.5, "coins": 1, "stop": 0.0},
-	"spitter": {"name": "Spitter", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 4.0, "coin_chance": 0.3, "coins": 1, "stop": 120.0},
-	"leech": {"name": "Leech", "chance": [[451, 0.0], [502, 0.33]], "rare": true, "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 0.0},
-	"splitter": {"name": "Splitter", "chance": [[451, 0.0], [502, 0.33]], "rare": true, "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 0.0},
-	"lancer": {"name": "Lancer", "chance": [[451, 0.0], [502, 0.33]], "rare": true, "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 140.0, "hit_time": 2.5},
+	"dart": {"name": "Dart", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0], [525, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 9.0, "cash": 2.0, "coin_chance": 0.2, "coins": 1, "stop": 0.0},
+	"brute": {"name": "Brute", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0], [525, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 6.0, "coin_chance": 0.5, "coins": 1, "stop": 0.0},
+	"spitter": {"name": "Spitter", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0], [525, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 4.0, "coin_chance": 0.3, "coins": 1, "stop": 120.0},
+	"leech": {"name": "Leech", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 0.0},
+	"splitter": {"name": "Splitter", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 0.0},
+	"lancer": {"name": "Lancer", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 140.0, "hit_time": 2.5},
 	"shard": {"name": "Shard", "chance": [], "health": 0.5, "damage": 0.5, "speed": 1.0, "mass": 1.05, "size": 8.0, "cash": 1.0, "coin_chance": 0.0, "coins": 0, "stop": 0.0},
 	"boss": {"name": "Overlord", "chance": [], "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 40.0, "coin_chance": 1.0, "coins": 10, "stop": 0.0},
 }

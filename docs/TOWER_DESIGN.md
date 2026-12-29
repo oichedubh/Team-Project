@@ -45,7 +45,7 @@ Each of these starts to appear after wave 451 and is about 1 in 300 enemies (0.3
 
 ### Wave table
 
-Waves 50, 114, 226, 250, 451 and 502 are Ciaran's balance targets. The game fills in the waves between them smoothly.
+Waves 50, 114, 226, 250, 451, 502 and 525 are Ciaran's balance targets. The game fills in the waves between them smoothly.
 
 | Wave | Health | Hit | Drifter speed | Dart speed | Drifter / Dart / Brute / Spitter | Enemies |
 |------|--------|-----|---------------|------------|----------------------------------|---------|
@@ -57,8 +57,9 @@ Waves 50, 114, 226, 250, 451 and 502 are Ciaran's balance targets. The game fill
 | 250 | 142,350 | 4,610 | 1.21 | 3.31 | 67 / 12 / 14 / 7% | 28 |
 | 451 | 2,539,500 | 27,620 | 1.35 | 4.33 | 62 / 13 / 16 / 9% | 32 |
 | 502 | 4,563,500 | 39,250 | 1.37 | 4.70 | 62 / 13 / 16 / 9% | 32 |
+| 525 | 5,514,500 | 45,030 | 1.38 | 4.73 | 62 / 13 / 16 / 9% | 32 |
 
-After wave 502 health, hits and speeds keep rising along the same lines. The mix and the number of enemies stay as they are.
+After wave 525 health and hits keep rising along the same curve, and speeds rise gently (a Dart gains about 0.13 every 100 waves). The mix and the number of enemies stay as they are.
 
 ## Upgrades
 
