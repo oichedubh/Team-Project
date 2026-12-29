@@ -16,15 +16,18 @@ const HURT := Color("ff5470")
 const ENEMY_COLOURS := {
 	"drifter": Color("ff9a4d"), "dart": Color("ffe066"), "brute": Color("c07bff"),
 	"spitter": Color("7be05a"), "boss": Color("ff4d6d"),
+	"leech": Color("ff5ec4"), "splitter": Color("5aa9ff"), "shard": Color("5aa9ff"), "lancer": Color("e8f0ff"),
 }
 const PIECE_TIME := 0.5
 const FLOAT_TIME := 0.9
+const BEAM_TIME := 0.25
 const EFFECT_LIMIT := 150
 
 var rules: TowerRules
 var _stars: Array[Vector2] = []
 var _pieces: Array[Dictionary] = [] # pos, velocity, colour, age
 var _floats: Array[Dictionary] = [] # pos, text, colour, age
+var _beams: Array[Dictionary] = [] # pos, age
 var _time := 0.0
 var _hurt := 0.0
 
@@ -42,10 +45,11 @@ func _ready() -> void:
 func animate(delta: float) -> void:
 	_time += delta
 	_hurt = maxf(0.0, _hurt - delta)
-	for list: Array in [_pieces, _floats]:
+	for list: Array in [_pieces, _floats, _beams]:
+		var lasts := PIECE_TIME if is_same(list, _pieces) else FLOAT_TIME if is_same(list, _floats) else BEAM_TIME
 		for i in range(list.size() - 1, -1, -1):
 			list[i]["age"] += delta
-			if list[i]["age"] >= (PIECE_TIME if list == _pieces else FLOAT_TIME):
+			if list[i]["age"] >= lasts:
 				list.remove_at(i)
 	for piece in _pieces:
 		piece["pos"] += piece["velocity"] * delta
@@ -54,6 +58,8 @@ func animate(delta: float) -> void:
 
 ## Adds effects for what just happened in the rules.
 func add_effects() -> void:
+	for from in rules.just_beams:
+		_beams.append({"pos": from, "age": 0.0})
 	for hit in rules.just_hit:
 		if hit["critical"]:
 			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.format_number(hit["damage"]) + "!", CRITICAL)
@@ -82,6 +88,7 @@ func flash_tower() -> void:
 func clear_effects() -> void:
 	_pieces.clear()
 	_floats.clear()
+	_beams.clear()
 	_hurt = 0.0
 	queue_redraw()
 
@@ -101,6 +108,10 @@ func _draw() -> void:
 		draw_circle(spit["pos"], 4.0, ENEMY_COLOURS["spitter"])
 	for enemy in rules.enemies:
 		_draw_enemy(enemy)
+	for beam in _beams:
+		var strength: float = 1.0 - beam["age"] / BEAM_TIME
+		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS["lancer"], 0.35 * strength), 12.0)
+		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS["lancer"], strength), 3.0)
 	_draw_tower()
 	for piece in _pieces:
 		var fade: float = 1.0 - piece["age"] / PIECE_TIME
@@ -154,6 +165,25 @@ func _draw_enemy(enemy: Dictionary) -> void:
 		"spitter":
 			_draw_shape(_polygon(at, radius, 3, facing + PI), colour)
 			draw_circle(at, 3.0, colour)
+		"leech": # a fat crescent with its open side to the tower
+			var crescent := PackedVector2Array()
+			for i in 13:
+				crescent.append(at + Vector2.from_angle(facing + PI * 0.3 + PI * 1.4 * i / 12) * radius)
+			for i in 9:
+				crescent.append(at + (Vector2.from_angle(facing + PI * 1.55 - PI * 1.1 * i / 8) * radius * 0.6 + Vector2.from_angle(facing) * radius * 0.25))
+			_draw_shape(crescent, colour)
+		"splitter": # a shell packed with three Shards
+			_draw_shape(_polygon(at, radius, 9, _time * 0.4), colour)
+			for i in 3:
+				_draw_shape(_polygon(at + Vector2.from_angle(_time * 0.4 + TAU * i / 3) * radius * 0.5, radius * 0.3, 3, _time), colour)
+		"shard":
+			_draw_shape(_polygon(at, radius, 3, _time * 2.0), colour)
+		"lancer": # a long needle that glows brighter as it charges
+			_draw_shape(PackedVector2Array([
+				at + Vector2(radius * 1.7, 0).rotated(facing), at + Vector2(0, radius * 0.45).rotated(facing),
+				at + Vector2(-radius, 0).rotated(facing), at + Vector2(0, -radius * 0.45).rotated(facing)]), colour)
+			var charge: float = 1.0 - enemy["hit_timer"] / GameSettings.TOWER_ENEMIES["lancer"]["hit_time"]
+			draw_circle(at + Vector2(radius * 1.7, 0).rotated(facing), 6.0 * clampf(charge, 0.0, 1.0), Color(colour, 0.7))
 		"boss":
 			var points := PackedVector2Array()
 			for i in 16:

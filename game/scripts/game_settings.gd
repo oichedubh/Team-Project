@@ -192,54 +192,114 @@ const TOWER_RADIUS := 24.0
 const TOWER_BOLT_SPEED := 620.0 # pixels a second
 const TOWER_BOLT_LIMIT := 60 # most bolts in the air at once
 const TOWER_START_CASH := 25.0
-const TOWER_WAVE_TIME := 20.0 # seconds of enemies arriving...
-const TOWER_BREAK_TIME := 4.0 # ...then a breather before the next wave
+const TOWER_WAVE_TIME := 26.0 # seconds of enemies arriving...
+const TOWER_BREAK_TIME := 9.0 # ...then a breather before the next wave
 const TOWER_BOSS_EVERY := 10 # a boss leads every 10th wave
-const TOWER_WAVE_ENEMIES := 7 # enemies in wave 1 is this plus one wave's extra
-const TOWER_WAVE_EXTRA := 0.9 # more enemies each wave...
-const TOWER_WAVE_ENEMIES_MAX := 45 # ...up to this
 const TOWER_ENEMY_LIMIT := 120 # most enemies on screen at once
-const TOWER_ENEMY_HEALTH := 9.0 # a Drifter's health on wave 1...
-const TOWER_ENEMY_HEALTH_GROWTH := 1.13 # ...times this each wave
-const TOWER_ENEMY_DAMAGE := 2.0 # health one hit takes off on wave 1...
-const TOWER_ENEMY_DAMAGE_GROWTH := 1.11
+# How enemies change by wave. Each is a list of [wave, value] points, with
+# tower_curve() filling in the waves between. Waves 50, 114, 226, 250, 451, 502 and 525 are
+# Ciaran's balance targets (and wave 2's health and damage); the points before
+# wave 50 are otherwise our own choice.
+const TOWER_ENEMY_COUNT := [[1, 8.0], [50, 17.0], [114, 22.0], [226, 26.0], [250, 28.0], [451, 32.0], [502, 32.0], [525, 32.0]] # per wave
+const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0], [502, 4563500.0], [525, 5514500.0]]
+const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0], [525, 45030.0]]
+const TOWER_SPEED_UNIT := 46.0 # pixels a second for a speed of 1
+const TOWER_ENEMY_SPEED := [[1, 1.0], [50, 1.03], [114, 1.08], [226, 1.17], [250, 1.21], [451, 1.35], [502, 1.37], [525, 1.38]]
+const TOWER_DART_SPEED := [[1, 2.0], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7], [525, 4.73]] # Darts speed up more
 const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
 const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
 const TOWER_MULTISHOT := 3 # targets hit by a multishot
-const TOWER_KNOCKBACK := 45.0 # pixels
+const TOWER_KNOCKBACK := 45.0 # pixels, divided by the enemy's mass
 const TOWER_INTEREST_LIMIT := 40.0 # most cash one wave's interest can pay, times the wave number
-const TOWER_SPEEDS := [1.0, 1.5, 2.0, 3.0] # game speeds, changed with - and +
-const TOWER_BEST_KEY := "tower_best_wave" # these three are kept in settings.cfg
+const TOWER_SPEEDS := [1.0, 1.5, 2.0, 3.0, 4.0, 5.0] # game speeds, changed with - and +
+const TOWER_AUTOSAVE := 10.0 # seconds between saves of a run in progress
+const TOWER_BEST_KEY := "tower_best_wave" # these are all kept in settings.cfg
 const TOWER_COINS_KEY := "tower_coins"
 const TOWER_WORKSHOP_KEY := "tower_workshop"
-# Enemies. health, damage and cash multiply the wave's numbers. "from" is the
-# first wave it can appear on and "weight" how common it is. "stop" is how far
-# from the tower it stops to shoot (0 means it comes right up). coin_chance is the chance
-# of a permanent coin; "coins" is how many.
-const TOWER_ENEMIES := {
-	"drifter": {"name": "Drifter", "from": 1, "weight": 10.0, "health": 1.0, "damage": 1.0, "speed": 46.0, "size": 10.0, "cash": 2.0, "coin_chance": 0.15, "coins": 1, "stop": 0.0},
-	"dart": {"name": "Dart", "from": 3, "weight": 4.0, "health": 0.55, "damage": 0.8, "speed": 100.0, "size": 9.0, "cash": 2.0, "coin_chance": 0.2, "coins": 1, "stop": 0.0},
-	"brute": {"name": "Brute", "from": 6, "weight": 2.5, "health": 4.0, "damage": 2.5, "speed": 30.0, "size": 16.0, "cash": 6.0, "coin_chance": 0.5, "coins": 1, "stop": 0.0},
-	"spitter": {"name": "Spitter", "from": 12, "weight": 2.5, "health": 1.2, "damage": 0.7, "speed": 42.0, "size": 11.0, "cash": 4.0, "coin_chance": 0.3, "coins": 1, "stop": 120.0},
-	"boss": {"name": "Overlord", "from": 0, "weight": 0.0, "health": 16.0, "damage": 5.0, "speed": 22.0, "size": 30.0, "cash": 40.0, "coin_chance": 1.0, "coins": 10, "stop": 0.0},
+const TOWER_LAB_KEY := "tower_lab"
+const TOWER_CARDS_KEY := "tower_cards"
+const TOWER_RUN_KEY := "tower_run"
+# The Lab: research costs coins and takes real time, even with the game closed.
+# Each level adds "step": a share on top of the upgrade with the same id (0.02 is
+# +2%), except start_cash (dollars) and lab_speed (research is that much
+# faster). Coins and time both grow with each level.
+const TOWER_LAB_TIME := 300.0 # seconds for a first level
+const TOWER_LAB_TIME_GROWTH := 1.2
+const TOWER_LAB_TIME_MAX := 86400.0 # never more than a day
+const TOWER_LAB_COIN_GROWTH := 1.25
+const TOWER_LAB_SLOTS := [0, 200, 2000] # coins for each research slot; the first is free
+const TOWER_LABS := {
+	"damage": {"name": "Damage", "step": 0.02, "max": 30, "coins": 30, "tip": "More damage from every bolt."},
+	"attack_speed": {"name": "Attack speed", "step": 0.01, "max": 30, "coins": 40, "tip": "Shots come faster."},
+	"health": {"name": "Health", "step": 0.02, "max": 30, "coins": 30, "tip": "The tower can take more damage."},
+	"regen": {"name": "Health regen", "step": 0.02, "max": 30, "coins": 30, "tip": "The tower repairs itself faster."},
+	"cash_bonus": {"name": "Cash", "step": 0.02, "max": 30, "coins": 40, "tip": "Enemies drop more cash."},
+	"coin_bonus": {"name": "Coins", "step": 0.02, "max": 30, "coins": 50, "tip": "You earn more coins."},
+	"start_cash": {"name": "Starting cash", "step": 20.0, "max": 30, "coins": 25, "tip": "Every run starts with more cash."},
+	"lab_speed": {"name": "Lab speed", "step": 0.05, "max": 20, "coins": 60, "tip": "New research finishes sooner."},
 }
+# Cards: every Overlord you beat drops one. Copies of the same card level it
+# up. Equipped cards work for a whole run. "changes" is the upgrade a card
+# affects: "times" cards multiply it and "plus" cards add to it. The value is
+# base + step for each level after the first.
+const TOWER_CARD_SLOTS := [0, 0, 150, 1000, 5000] # coins for each card slot; the first two are free
+const TOWER_CARD_COPIES := [1, 3, 6, 10, 15] # copies needed for levels 1 to 5
+const TOWER_CARD_SPARE_COINS := 25 # paid for a copy of a card that's at its top level
+const TOWER_CARD_RARITIES := {
+	"common": {"name": "Common", "weight": 70.0, "colour": Color("7fb2ff")},
+	"rare": {"name": "Rare", "weight": 24.0, "colour": Color("c07bff")},
+	"epic": {"name": "Epic", "weight": 6.0, "colour": Color("ffb03b")},
+}
+const TOWER_CARDS := {
+	"keen_edge": {"name": "Keen edge", "rarity": "common", "changes": "damage", "how": "times", "base": 1.2, "step": 0.1, "tip": "Multiplies Damage."},
+	"thick_walls": {"name": "Thick walls", "rarity": "common", "changes": "health", "how": "times", "base": 1.2, "step": 0.1, "tip": "Multiplies Health."},
+	"fresh_mortar": {"name": "Fresh mortar", "rarity": "common", "changes": "regen", "how": "times", "base": 1.3, "step": 0.15, "tip": "Multiplies Health regen."},
+	"quick_hands": {"name": "Quick hands", "rarity": "common", "changes": "attack_speed", "how": "times", "base": 1.1, "step": 0.05, "tip": "Multiplies Attack speed."},
+	"deep_pockets": {"name": "Deep pockets", "rarity": "common", "changes": "cash_bonus", "how": "times", "base": 1.2, "step": 0.1, "tip": "Multiplies the cash enemies drop."},
+	"spyglass": {"name": "Spyglass", "rarity": "rare", "changes": "range", "how": "times", "base": 1.1, "step": 0.04, "tip": "Multiplies Range."},
+	"weak_spots": {"name": "Weak spots", "rarity": "rare", "changes": "crit_chance", "how": "plus", "base": 0.05, "step": 0.03, "tip": "Adds to Critical chance."},
+	"treasure_map": {"name": "Treasure map", "rarity": "rare", "changes": "coin_bonus", "how": "times", "base": 1.15, "step": 0.05, "tip": "Multiplies the coins you earn."},
+	"second_wind": {"name": "Second wind", "rarity": "epic", "changes": "", "how": "share", "base": 0.3, "step": 0.1, "tip": "Once a run, when the tower would fall, it pushes everything back and recovers this share of its health."},
+	"cold_ring": {"name": "Cold ring", "rarity": "epic", "changes": "", "how": "share", "base": 0.12, "step": 0.04, "tip": "Enemies inside the tower's range move this much slower."},
+}
+const TOWER_SECOND_WIND_PUSH := 120.0 # pixels
+# Enemies. health, damage, speed and cash multiply the wave's numbers. "chance"
+# is the share of each wave's enemies, in percent, as [wave, value] points;
+# Drifters are whatever is left over. "mass" is how hard it is to push back.
+# "stop" is how far from the tower it stops to shoot (0 means it comes right
+# up), and "hit_time" the seconds between its hits if it isn't TOWER_HIT_TIME.
+# "rare" kinds are rolled for first; the other shares split what's left.
+# coin_chance is the chance of a permanent coin; "coins" is how many.
+const TOWER_ENEMIES := {
+	"drifter": {"name": "Drifter", "chance": [], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 10.0, "cash": 2.0, "coin_chance": 0.15, "coins": 1, "stop": 0.0},
+	"dart": {"name": "Dart", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0], [525, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 9.0, "cash": 2.0, "coin_chance": 0.2, "coins": 1, "stop": 0.0},
+	"brute": {"name": "Brute", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0], [525, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 6.0, "coin_chance": 0.5, "coins": 1, "stop": 0.0},
+	"spitter": {"name": "Spitter", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0], [525, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 4.0, "coin_chance": 0.3, "coins": 1, "stop": 120.0},
+	"leech": {"name": "Leech", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 0.0},
+	"splitter": {"name": "Splitter", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 0.0},
+	"lancer": {"name": "Lancer", "chance": [[451, 0.0], [502, 0.33], [525, 0.33]], "rare": true, "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 140.0, "hit_time": 2.5},
+	"shard": {"name": "Shard", "chance": [], "health": 0.5, "damage": 0.5, "speed": 1.0, "mass": 1.05, "size": 8.0, "cash": 1.0, "coin_chance": 0.0, "coins": 0, "stop": 0.0},
+	"boss": {"name": "Overlord", "chance": [], "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 40.0, "coin_chance": 1.0, "coins": 10, "stop": 0.0},
+}
+const TOWER_LEECH_HEAL := 0.15 # share of its full health a Leech gets back with each hit
+const TOWER_SPLITTER_SHARDS := 3 # Shards a Splitter breaks into
 const TOWER_TABS := {"attack": "Attack", "defence": "Defence", "utility": "Utility"}
 # Upgrades, 6 to a tab. Value = (base + step x level) x boost^level. "cost" is
 # cash in a run and "coins" is the Workshop price; both grow by "growth" with
 # each level bought. "format" is how the value is written (tower_value_text).
 const TOWER_UPGRADES := {
-	"damage": {"tab": "attack", "name": "Damage", "base": 5.0, "step": 2.0, "boost": 1.03, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "number", "tip": "Health each bolt takes off an enemy."},
+	"damage": {"tab": "attack", "name": "Damage", "base": 5.0, "step": 2.0, "boost": 1.015, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "number", "tip": "Health each bolt takes off an enemy."},
 	"attack_speed": {"tab": "attack", "name": "Attack speed", "base": 1.0, "step": 0.08, "max": 75, "cost": 12.0, "coins": 8.0, "growth": 1.14, "format": "per_second", "tip": "Shots fired each second."},
 	"crit_chance": {"tab": "attack", "name": "Critical chance", "base": 0.05, "step": 0.01, "max": 65, "cost": 15.0, "coins": 8.0, "growth": 1.13, "format": "percent", "tip": "Chance for a shot to be critical and hit much harder."},
 	"crit_factor": {"tab": "attack", "name": "Critical factor", "base": 1.5, "step": 0.1, "max": 100, "cost": 12.0, "coins": 8.0, "growth": 1.12, "format": "times", "tip": "How much harder a critical shot hits."},
 	"range": {"tab": "attack", "name": "Range", "base": 140.0, "step": 4.0, "max": 35, "cost": 12.0, "coins": 10.0, "growth": 1.16, "format": "number", "tip": "How far the tower can shoot. It's the ring round the tower."},
 	"multishot": {"tab": "attack", "name": "Multishot", "base": 0.0, "step": 0.02, "max": 40, "cost": 30.0, "coins": 20.0, "growth": 1.17, "format": "percent", "tip": "Chance to shoot at 3 enemies at once."},
-	"health": {"tab": "defence", "name": "Health", "base": 30.0, "step": 10.0, "boost": 1.03, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
-	"regen": {"tab": "defence", "name": "Health regen", "base": 0.2, "step": 0.3, "boost": 1.03, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
+	"health": {"tab": "defence", "name": "Health", "base": 30.0, "step": 10.0, "boost": 1.015, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
+	"regen": {"tab": "defence", "name": "Health regen", "base": 0.2, "step": 0.3, "boost": 1.015, "max": 300, "cost": 8.0, "coins": 5.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
 	"defence": {"tab": "defence", "name": "Defence", "base": 0.0, "step": 0.01, "max": 60, "cost": 15.0, "coins": 10.0, "growth": 1.14, "format": "percent", "tip": "Share of every hit that the tower ignores."},
 	"thorns": {"tab": "defence", "name": "Thorns", "base": 0.0, "step": 0.01, "max": 40, "cost": 20.0, "coins": 10.0, "growth": 1.14, "format": "percent", "tip": "An enemy that touches the tower loses this share of its full health with each hit it lands."},
 	"life_steal": {"tab": "defence", "name": "Life steal", "base": 0.0, "step": 0.002, "max": 50, "cost": 25.0, "coins": 12.0, "growth": 1.15, "format": "percent", "tip": "Share of the damage you deal that repairs the tower."},
-	"knockback": {"tab": "defence", "name": "Knockback", "base": 0.0, "step": 0.01, "max": 40, "cost": 20.0, "coins": 12.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy back. Overlords don't budge."},
+	"knockback": {"tab": "defence", "name": "Knockback", "base": 0.0, "step": 0.01, "max": 40, "cost": 20.0, "coins": 12.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy back. Heavy enemies barely move."},
 	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.04, "max": 100, "cost": 15.0, "coins": 10.0, "growth": 1.14, "format": "times", "tip": "Multiplies the cash enemies drop."},
 	"wave_cash": {"tab": "utility", "name": "Cash per wave", "base": 5.0, "step": 4.0, "max": 100, "cost": 12.0, "coins": 8.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave."},
 	"interest": {"tab": "utility", "name": "Interest", "base": 0.0, "step": 0.01, "max": 20, "cost": 25.0, "coins": 20.0, "growth": 1.2, "format": "percent", "tip": "Extra cash after each wave, as a share of the cash you've saved up. There's a limit that rises each wave."},
@@ -264,10 +324,9 @@ static func tower_coin_cost(id: String, bought: int) -> int:
 	return ceili(TOWER_UPGRADES[id]["coins"] * pow(TOWER_UPGRADES[id]["growth"], bought))
 
 
-## "15", "1.08/s", "5%", "x1.20" or "$9".
-static func tower_value_text(id: String, level: int) -> String:
-	var value := tower_value(id, level)
-	match TOWER_UPGRADES[id]["format"]:
+## Writes a value the way an upgrade shows it: "15", "1.08/s", "5%", "×1.20" or "$9".
+static func tower_format(value: float, format: String) -> String:
+	match format:
 		"per_second":
 			return ("%.2f/s" % value) if value < 100.0 else format_number(value) + "/s"
 		"percent":
@@ -279,16 +338,99 @@ static func tower_value_text(id: String, level: int) -> String:
 	return format_number(value)
 
 
+static func tower_value_text(id: String, level: int) -> String:
+	return tower_format(tower_value(id, level), TOWER_UPGRADES[id]["format"])
+
+
+## Coins for the next level of some research.
+static func tower_lab_cost(id: String, level: int) -> int:
+	return ceili(TOWER_LABS[id]["coins"] * pow(TOWER_LAB_COIN_GROWTH, level))
+
+
+## Seconds the next level takes, with this many levels of Lab speed.
+static func tower_lab_time(level: int, lab_speed: int) -> float:
+	var time := minf(TOWER_LAB_TIME_MAX, TOWER_LAB_TIME * pow(TOWER_LAB_TIME_GROWTH, level))
+	return time / (1.0 + TOWER_LABS["lab_speed"]["step"] * lab_speed)
+
+
+static func tower_lab_text(id: String, level: int) -> String:
+	var amount: float = TOWER_LABS[id]["step"] * level
+	return "+$%d" % roundi(amount) if id == "start_cash" else "+%d%%" % roundi(amount * 100.0)
+
+
+## Card level from the number of copies found; 0 means not found yet.
+static func tower_card_level(copies: int) -> int:
+	return TOWER_CARD_COPIES.filter(func(needed: int) -> bool: return copies >= needed).size()
+
+
+static func tower_card_value(id: String, level: int) -> float:
+	return TOWER_CARDS[id]["base"] + TOWER_CARDS[id]["step"] * (level - 1)
+
+
+static func tower_card_text(id: String, level: int) -> String:
+	var value := tower_card_value(id, level)
+	if TOWER_CARDS[id]["how"] == "times":
+		return "×%.2f" % value
+	return "%s%d%%" % ["+" if TOWER_CARDS[id]["how"] == "plus" else "", roundi(value * 100.0)]
+
+
+## "4:05", "1h 20m" or "23h 59m".
+static func tower_time_text(seconds: float) -> String:
+	var whole := ceili(maxf(0.0, seconds))
+	if whole < 3600:
+		return "%d:%02d" % [whole / 60, whole % 60]
+	return "%dh %02dm" % [whole / 3600, whole % 3600 / 60]
+
+
+## Reads a [wave, value] list. Between two points it follows a straight line,
+## or for "growing" lists (health and damage, which grow by thousands of
+## times) a smooth power curve. After the last point, growing lists carry on
+## along the curve, `carry_on` lists along the line, and others stay put.
+static func tower_curve(points: Array, wave: int, growing := false, carry_on := false) -> float:
+	if wave <= points[0][0]:
+		return points[0][1]
+	var i := 1
+	while i < points.size() - 1 and wave > points[i][0]:
+		i += 1
+	var from: Array = points[i - 1]
+	var to: Array = points[i]
+	if growing:
+		var power := log(float(wave) / from[0]) / log(float(to[0]) / from[0])
+		return from[1] * pow(to[1] / from[1], power)
+	var share: float = float(wave - from[0]) / (to[0] - from[0])
+	return lerpf(from[1], to[1], share if carry_on else minf(1.0, share))
+
+
 static func tower_wave_enemies(wave: int) -> int:
-	return mini(TOWER_WAVE_ENEMIES_MAX, TOWER_WAVE_ENEMIES + roundi(TOWER_WAVE_EXTRA * wave))
+	return roundi(tower_curve(TOWER_ENEMY_COUNT, wave))
 
 
 static func tower_enemy_health(wave: int) -> float:
-	return TOWER_ENEMY_HEALTH * pow(TOWER_ENEMY_HEALTH_GROWTH, wave - 1)
+	return tower_curve(TOWER_ENEMY_HEALTH, wave, true)
 
 
 static func tower_enemy_damage(wave: int) -> float:
-	return TOWER_ENEMY_DAMAGE * pow(TOWER_ENEMY_DAMAGE_GROWTH, wave - 1)
+	return tower_curve(TOWER_ENEMY_DAMAGE, wave, true)
+
+
+## Pixels a second.
+static func tower_enemy_speed(kind: String, wave: int) -> float:
+	var curve := TOWER_DART_SPEED if kind == "dart" else TOWER_ENEMY_SPEED
+	return tower_curve(curve, wave, false, true) * TOWER_ENEMIES[kind]["speed"] * TOWER_SPEED_UNIT
+
+
+## Percent of a wave's enemies that are this kind. Rare kinds are counted
+## apart from the others, which add up to 100. Overlords come on their own
+## waves, and Shards only from Splitters.
+static func tower_enemy_chance(kind: String, wave: int) -> float:
+	if kind != "drifter":
+		var points: Array = TOWER_ENEMIES[kind]["chance"]
+		return tower_curve(points, wave) if not points.is_empty() else 0.0
+	var left := 100.0
+	for other in TOWER_ENEMIES:
+		if other != "drifter" and not TOWER_ENEMIES[other].get("rare", false):
+			left -= tower_enemy_chance(other, wave)
+	return left
 
 
 # --- Window ---

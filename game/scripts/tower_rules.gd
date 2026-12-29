@@ -5,13 +5,17 @@ extends RefCounted
 ## tower_game.gd calls step() every frame; tower_board.gd draws what's here.
 ## All the numbers are in game_settings.gd under "Game 5: The Tower".
 
-enum Event { SHOT, HIT, KILLED, TOWER_HIT, WAVE_STARTED, BOSS_ARRIVED, WAVE_SURVIVED, FREE_UPGRADE, GAME_OVER }
+enum Event { SHOT, HIT, KILLED, TOWER_HIT, WAVE_STARTED, BOSS_ARRIVED, WAVE_SURVIVED, FREE_UPGRADE, SECOND_WIND, GAME_OVER }
 
 const MAX_STEP := 1.0 / 30.0 # longer steps are cut up, so fast speeds stay accurate
 
 ## Workshop levels (permanent) and levels bought this run, by upgrade id.
 var workshop := {}
 var bought := {}
+## Lab levels (permanent), and this run's equipped cards with their levels.
+var labs := {}
+var cards := {}
+var second_wind_used := false
 
 var wave := 1
 var wave_time := 0.0 # seconds into this wave
@@ -32,6 +36,7 @@ var spits: Array[Dictionary] = []
 ## What happened in the last step, for the board to animate.
 var just_killed: Array[Dictionary] = [] # pos, kind, cash, coins
 var just_hit: Array[Dictionary] = [] # pos, damage, critical
+var just_beams: Array[Vector2] = [] # where Lancers fired from
 var last_free_upgrade := ""
 
 var _to_spawn: Array[String] = []
@@ -55,7 +60,8 @@ func new_run() -> void:
 	for id in GameSettings.TOWER_UPGRADES:
 		bought[id] = 0
 	health = value("health")
-	cash = GameSettings.TOWER_START_CASH
+	second_wind_used = false
+	cash = GameSettings.TOWER_START_CASH + GameSettings.TOWER_LABS["start_cash"]["step"] * int(labs.get("start_cash", 0))
 	coins_earned = 0.0
 	kills = 0
 	over = false
@@ -65,6 +71,7 @@ func new_run() -> void:
 	spits.clear()
 	just_killed.clear()
 	just_hit.clear()
+	just_beams.clear()
 	_begin_wave(1)
 
 
@@ -74,8 +81,28 @@ func level(id: String) -> int:
 	return int(workshop.get(id, 0)) + int(bought.get(id, 0))
 
 
+## What an upgrade is worth now, with Lab research and cards.
 func value(id: String) -> float:
-	return GameSettings.tower_value(id, level(id))
+	return value_at(id, level(id))
+
+
+func value_at(id: String, at_level: int) -> float:
+	var amount := GameSettings.tower_value(id, at_level)
+	if labs.has(id):
+		amount *= 1.0 + GameSettings.TOWER_LABS[id]["step"] * labs[id]
+	for card: String in cards:
+		var info: Dictionary = GameSettings.TOWER_CARDS[card]
+		if info["changes"] == id:
+			if info["how"] == "times":
+				amount *= GameSettings.tower_card_value(card, cards[card])
+			else:
+				amount += GameSettings.tower_card_value(card, cards[card])
+	return amount
+
+
+## The value of a special card, or 0 when it isn't equipped.
+func card_value(card: String) -> float:
+	return GameSettings.tower_card_value(card, cards[card]) if cards.has(card) else 0.0
 
 
 func is_maxed(id: String) -> bool:
@@ -121,6 +148,7 @@ func step(delta: float) -> Array[Event]:
 	var events: Array[Event] = []
 	just_killed.clear()
 	just_hit.clear()
+	just_beams.clear()
 	while delta > 0.0001 and not over:
 		var part := minf(delta, MAX_STEP)
 		delta -= part
@@ -132,6 +160,9 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	_step_wave(delta, events)
 	_step_enemies(delta, events)
 	_step_spits(delta, events)
+	if health <= 0.0 and cards.has("second_wind") and not second_wind_used:
+		_second_wind()
+		events.append(Event.SECOND_WIND)
 	if health <= 0.0:
 		health = 0.0
 		over = true
@@ -140,6 +171,71 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	health = minf(value("health"), health + value("regen") * delta)
 	_step_shooting(delta, events)
 	_step_bolts(delta, events)
+
+
+func _second_wind() -> void:
+	second_wind_used = true
+	health = value("health") * card_value("second_wind")
+	spits.clear()
+	for enemy in enemies:
+		var away: Vector2 = enemy["pos"] - centre()
+		enemy["pos"] += away.normalized() * GameSettings.TOWER_SECOND_WIND_PUSH
+
+
+# --- Saving a run in progress ---
+
+const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
+
+
+## Everything needed to carry this run on later. Bolts in the air are left
+## out; the tower just shoots again.
+func save_run() -> Dictionary:
+	var saved := {"bought": bought.duplicate(), "cards": cards.duplicate(), "enemies": enemies.duplicate(true), "spits": spits.duplicate(true), "to_spawn": Array(_to_spawn)}
+	for key: String in _SAVED:
+		saved[key] = get(key)
+	for enemy: Dictionary in saved["enemies"]:
+		enemy["incoming"] = 0.0
+	return saved
+
+
+## Whether a save has everything load_run() needs.
+static func is_good_save(saved: Dictionary) -> bool:
+	for key: String in _SAVED:
+		if not (saved.get(key) is float or saved.get(key) is int or saved.get(key) is bool):
+			return false
+	for key in ["bought", "cards"]:
+		if not saved.get(key) is Dictionary:
+			return false
+	for key in ["enemies", "spits", "to_spawn"]:
+		if not saved.get(key) is Array:
+			return false
+	for id in saved["cards"]:
+		if not GameSettings.TOWER_CARDS.has(id):
+			return false
+	for kind in saved["to_spawn"]:
+		if not GameSettings.TOWER_ENEMIES.has(kind):
+			return false
+	for enemy in saved["enemies"]:
+		if not enemy is Dictionary or not GameSettings.TOWER_ENEMIES.has(enemy.get("kind")) \
+				or not enemy.has_all(["pos", "health", "max_health", "damage", "speed", "size", "stop", "cash", "hit_timer", "incoming", "flash"]):
+			return false
+	for spit in saved["spits"]:
+		if not spit is Dictionary or not spit.has_all(["pos", "damage"]):
+			return false
+	return saved["health"] > 0.0 and saved["wave"] >= 1
+
+
+## Carries on a run from save_run().
+func load_run(saved: Dictionary) -> void:
+	new_run()
+	for id in bought:
+		bought[id] = int(saved["bought"].get(id, 0))
+	cards = saved["cards"].duplicate()
+	for key: String in _SAVED:
+		set(key, saved[key])
+	enemies.assign(saved["enemies"].duplicate(true))
+	spits.assign(saved["spits"].duplicate(true))
+	_to_spawn.assign(saved["to_spawn"])
 
 
 # --- Waves ---
@@ -160,16 +256,15 @@ static func is_boss_wave(number: int) -> bool:
 	return number % GameSettings.TOWER_BOSS_EVERY == 0
 
 
-## A random enemy kind that can appear on this wave, by weight.
+## A random enemy kind for this wave, by its share of the wave: first the
+## rare kinds, then the rest.
 func _pick_kind(number: int) -> String:
-	var total := 0.0
-	for kind in GameSettings.TOWER_ENEMIES:
-		if number >= GameSettings.TOWER_ENEMIES[kind]["from"]:
-			total += GameSettings.TOWER_ENEMIES[kind]["weight"]
-	var roll := _rng.randf() * total
-	for kind in GameSettings.TOWER_ENEMIES:
-		if number >= GameSettings.TOWER_ENEMIES[kind]["from"]:
-			roll -= GameSettings.TOWER_ENEMIES[kind]["weight"]
+	for rare in [true, false]:
+		var roll := _rng.randf() * 100.0
+		for kind in GameSettings.TOWER_ENEMIES:
+			if GameSettings.TOWER_ENEMIES[kind].get("rare", false) != rare:
+				continue
+			roll -= GameSettings.tower_enemy_chance(kind, number)
 			if roll < 0.0:
 				return kind
 	return "drifter"
@@ -218,7 +313,7 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 	var enemy := {
 		"kind": kind, "pos": at, "health": full, "max_health": full,
 		"damage": GameSettings.tower_enemy_damage(wave) * float(info["damage"]),
-		"speed": float(info["speed"]), "size": float(info["size"]), "stop": float(info["stop"]),
+		"speed": GameSettings.tower_enemy_speed(kind, wave), "size": float(info["size"]), "stop": float(info["stop"]),
 		"cash": float(info["cash"]) * (1.0 + GameSettings.TOWER_CASH_GROWTH * (wave - 1)),
 		"hit_timer": 0.0, "incoming": 0.0, "flash": 0.0,
 	}
@@ -238,17 +333,32 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 		var stop := maxf(enemy["stop"], GameSettings.TOWER_RADIUS + enemy["size"])
 		var distance := to_tower.length()
 		if distance > stop + 0.01:
-			enemy["pos"] += to_tower / distance * minf(enemy["speed"] * delta, distance - stop)
+			var pace: float = enemy["speed"]
+			if cards.has("cold_ring") and _distance(enemy) <= value("range"):
+				pace *= 1.0 - card_value("cold_ring")
+			if enemy["kind"] == "lancer":
+				enemy["hit_timer"] = _hit_time(enemy) # it charges up once it's in place
+			enemy["pos"] += to_tower / distance * minf(pace * delta, distance - stop)
 			continue
 		if enemy["hit_timer"] > 0.0:
 			continue
-		enemy["hit_timer"] = GameSettings.TOWER_HIT_TIME
+		enemy["hit_timer"] = _hit_time(enemy)
+		if enemy["kind"] == "lancer":
+			just_beams.append(enemy["pos"])
+			_hurt_tower(enemy["damage"], events)
+			continue
 		if enemy["stop"] > 0.0:
 			spits.append({"pos": enemy["pos"], "damage": enemy["damage"]})
 			continue
 		_hurt_tower(enemy["damage"], events)
+		if enemy["kind"] == "leech":
+			enemy["health"] = minf(enemy["max_health"], enemy["health"] + enemy["max_health"] * GameSettings.TOWER_LEECH_HEAL)
 		if value("thorns") > 0.0:
 			_damage_enemy(enemy, enemy["max_health"] * value("thorns"), false, events)
+
+
+func _hit_time(enemy: Dictionary) -> float:
+	return GameSettings.TOWER_ENEMIES[enemy["kind"]].get("hit_time", GameSettings.TOWER_HIT_TIME)
 
 
 func _step_spits(delta: float, events: Array[Event]) -> void:
@@ -276,6 +386,10 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 		return
 	enemies.erase(enemy)
 	kills += 1
+	if enemy["kind"] == "splitter":
+		var turn := _rng.randf() * TAU
+		for i in GameSettings.TOWER_SPLITTER_SHARDS:
+			spawn("shard", enemy["pos"] + Vector2.from_angle(turn + TAU * i / GameSettings.TOWER_SPLITTER_SHARDS) * 14.0)
 	var info: Dictionary = GameSettings.TOWER_ENEMIES[enemy["kind"]]
 	var earned: float = enemy["cash"] * value("cash_bonus")
 	cash += earned
@@ -337,6 +451,6 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		var dealt := minf(bolt["damage"], target["health"])
 		_damage_enemy(target, bolt["damage"], bolt["critical"], events)
 		health = minf(value("health"), health + dealt * value("life_steal"))
-		if target["health"] > 0.0 and target["kind"] != "boss" and _rng.randf() < value("knockback"):
+		if target["health"] > 0.0 and _rng.randf() < value("knockback"):
 			var away: Vector2 = target["pos"] - centre()
-			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK
+			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK / GameSettings.TOWER_ENEMIES[target["kind"]]["mass"]

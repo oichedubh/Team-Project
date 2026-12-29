@@ -166,4 +166,4 @@ Made by `python3 tools/sound/make_tower_sounds.py` (all synthesised, no samples)
 - `sounds/tower_hurt.wav`: a low thud when the tower is hit.
 - `sounds/music_tower_loop.ogg`: The Tower's music, an original calm space tune in D minor (warm chords, pulsing bass, sparse bells, 100 BPM, 16 bars, about 38 s, loops).
 
-The Tower also reuses Gatewarden's `upgrade_ding` (buttons and upgrades), `boss_war_horn` (an Overlord arrives), `smoke_poof` (the tower falls) and `away_fanfare` (new best wave).
+The Tower also reuses Gatewarden's `upgrade_ding` (buttons and upgrades), `boss_war_horn` (an Overlord arrives), `smoke_poof` (the tower falls), `stone_ward_shimmer` (Second wind) and `away_fanfare` (new best wave, a card found, research done).
