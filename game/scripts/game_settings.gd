@@ -301,11 +301,11 @@ const TOWER_MILESTONES := [
 # 18's, with TOWER_MILESTONE_COINS times the coins for each tier.
 const TOWER_TIER_MILESTONES := {
 	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 @interest/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
-	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k @package_boss/c500k @reaper_health/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
+	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k @package_boss/c500k @reaper_health/c1m -/c2.5m @light_seekers/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m @rush_bonus/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 @well_damage/c3m -/c5m s5/s10 g35/g50 g45/g60 @well_second/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
 	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
-	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 @mire_size/c7m @arc_shock/s10 c5m/c10m -/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
+	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 @mire_size/c7m @arc_shock/s10 c5m/c10m @light_coins/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 @barrage/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
 	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
@@ -697,6 +697,8 @@ const TOWER_LABS := {
 	"well_coins": {"group": "weapons", "name": "Gravity well coins", "step": 0.5, "max": 20, "format": "times", "curve": "well_coins", "first": [20000000, 143940], "needs_wave": 150, "needs_tier": 5, "tip": "What the coins from enemies beaten inside a well are multiplied by."},
 	"well_second": {"group": "weapons", "name": "Second Gravity well", "step": 1.0, "max": 1, "format": "unlock", "curve": "well_damage", "first": [15000000000, 1499940], "needs_wave": 500, "needs_tier": 5, "tip": "Another well opens on the other side of the tower."},
 	"well_hush": {"group": "weapons", "name": "Quiet Gravity well", "step": 1.0, "max": 1, "format": "unlock", "curve": "well_damage", "first": [550000000000, 2499960], "needs_wave": 20, "needs_tier": 14, "tip": "Spitters can't fire while they're in a well."},
+	"light_seekers": {"group": "weapons", "name": "Searchlight Seekers", "step": -1.0, "max": 18, "format": "every", "from": 20.0, "curve": "light_seekers", "first": [200000000, 576000], "needs_wave": 400, "needs_tier": 3, "tip": "With Searchlights on, the tower launches a Seeker this often. You don't need to own Seekers."},
+	"light_coins": {"group": "weapons", "name": "Searchlight coins", "step": 0.1, "max": 20, "format": "times", "curve": "well_coins", "first": [20000000, 143940], "needs_wave": 80, "needs_tier": 7, "tip": "What the coins from enemies beaten in a light are multiplied by."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -957,6 +959,9 @@ const TOWER_LAB_TABLES := {
 	"well_coins": {
 		"coins": [21410000, 23120000, 26630000, 35837838, 58248649, 106162162, 197870270, 358875676, 623091892, 1030000000, 1640000000, 2520000000, 3750000000, 5410000000, 7630000000, 10520000000, 14240000000, 18940000000, 24800000000],
 		"minutes": [2901, 3413, 3954, 4549, 5226, 6017, 6958, 8089, 9451, 11089, 13050, 15383, 18141, 21378, 25149, 29514, 34532, 40266, 46780]},
+	"light_seekers": {
+		"coins": [200313514, 200854054, 202551351, 207502703, 219286486, 243329730, 287156757, 360659459, 476367568, 649686486, 899091892, 1246380469, 1716892188, 2339679844, 3147731875, 4178160938, 5472394380],
+		"minutes": [10101, 10613, 11154, 11749, 12426, 13217, 14158, 15289, 16651, 18289, 20250, 22583, 25341, 28578, 32349, 36714, 41732]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1822,15 +1827,16 @@ const TOWER_ULTIMATES := {
 		"values": [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75], "stones": [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700]}},
 	"lights": {"name": "Searchlights", "icon": "light", "tip": "Lights turn round the tower. Enemies in them take more damage from bolts and weapons.", "parts": {
 		"bonus": {"name": "Bonus", "format": "times", "tip": "Multiplies the damage they take.",
-			"values": [8, 9.4, 10.8, 12.2, 13.6, 15.0, 16.4, 17.8, 19.2, 20.6, 22.0, 23.4, 24.8, 26.2, 27.6, 29.0, 30.4, 31.8, 33.2, 34.6, 36.0, 37.4, 38.8, 40.2, 41.6, 43.0],
-			"stones": [5, 13, 21, 30, 40, 52, 65, 80, 95, 112, 133, 150, 180, 220, 280, 320, 360, 420, 500, 600, 720, 850, 1000, 1175, 1400]},
+			"values": [8, 9.4, 10.8, 12.2, 13.6, 15.0, 16.4, 17.8, 19.2, 20.6, 22.0, 23.4, 24.8, 26.2, 27.6, 29.0, 30.4, 31.8, 33.2, 34.6, 36.0, 37.4, 38.8, 40.2, 41.6, 43.0, 44.4, 45.8, 47.2, 48.6, 50.0],
+			"stones": [5, 13, 21, 30, 40, 52, 65, 80, 95, 112, 133, 150, 180, 220, 280, 320, 360, 420, 500, 600, 720, 850, 1000, 1175, 1400, 1650, 1925, 2225, 2550, 2900]},
 		"angle": {"name": "Angle", "format": "degrees", "tip": "How wide each light is.",
 			"values": [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90],
 			"stones": [5, 16, 27, 38, 49, 60, 71, 82, 93, 104, 115, 126, 137, 148, 159, 170, 181, 192, 203, 214, 225, 236, 247, 258, 269, 280, 291, 302, 313, 324, 337, 352, 369, 388, 409, 432, 457, 484, 513, 544, 577, 612, 649, 688, 729, 772, 817, 864, 913, 964, 1017, 1072, 1129, 1188, 1249, 1312, 1377, 1444, 1513, 1584]},
 		"quantity": {"name": "Lights", "format": "count", "tip": "How many lights there are.",
 			"values": [1, 2, 3, 4],
 			"stones": [375, 850, 2500]},
-	}},
+	}, "plus": {"name": "Long beam", "format": "exact_times", "tip": "The Bonus also grows with distance, by this share of your Damage / metre for each whole metre to the enemy.",
+		"values": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.11, 0.12, 0.13, 0.14, 0.15], "stones": [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700]}},
 	"aegis": {"name": "Aegis", "icon": "shield", "tip": "Blocks part of every hit. It gets stronger with time, until a hit does damage.", "parts": {
 		"block": {"name": "Block", "format": "percent", "tip": "Share of every hit it stops, before Defence.",
 			"values": [0.25, 0.28, 0.31, 0.34, 0.37, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.61, 0.62, 0.63, 0.64, 0.65, 0.66, 0.67, 0.68, 0.69, 0.7, 0.71, 0.72, 0.73, 0.74, 0.75, 0.76, 0.77, 0.78, 0.79, 0.8],
@@ -1865,6 +1871,7 @@ const TOWER_WELL_PULL := 150.0
 const TOWER_WELL_HASTE := 1.5 # times that with Last gulp
 const TOWER_WELL_STRETCH := 0.1 # how much faster than the range its distance grows
 const TOWER_LIGHT_TURN := 0.5 # radians a second
+const TOWER_LIGHT_SEEKER := 14.0 # times the damage that a Searchlight Seeker does if you don't own Seekers
 const TOWER_STUN_CHANCE := 0.4 # for the Mine stun card
 const TOWER_AEGIS_LEAST := 0.0001 # share of a hit that always gets through
 
@@ -2059,6 +2066,8 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "×%.2f" % amount
 		"metres":
 			return "%.1f m" % amount
+		"every":
+			return "%d s" % roundi(amount) if level > 0 else "Never"
 		"long_seconds":
 			return "%.1f s" % amount
 		"mire_kinds":

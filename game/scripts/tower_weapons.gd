@@ -26,7 +26,7 @@ func _init() -> void:
 
 func reset() -> void:
 	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
-		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "well_three": Vector2.INF, "well_tick": 0.0, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0,
+		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "well_three": Vector2.INF, "well_tick": 0.0, "light_wait": 0.0, "aegis_wave": 0, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0,
 		"mires": 0, "rush": 0, "rush_kills": 0, "rush_cash": 0.0, "rush_coins": 0.0}
 	seekers.clear()
 	_stolen.clear()
@@ -153,7 +153,11 @@ func hurry(seconds: float) -> void:
 
 ## What a weapon's hit does: its multiplier x Damage x the average critical hit.
 func damage(rules: TowerRules, id: String) -> float:
-	var hit := amount(rules, id, "damage") * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance")) \
+	return _strike(rules, id, amount(rules, id, "damage"))
+
+
+func _strike(rules: TowerRules, id: String, times: float) -> float:
+	var hit := times * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance")) \
 		* (1.0 + rules.value("super_factor") * rules.value("super_chance") * rules.value("crit_chance"))
 	if id in ["seekers", "mines", "mire"] and rules.cards.has("area_of_effect"):
 		hit *= 1.0 + rules.card_value("area_of_effect")
@@ -246,6 +250,7 @@ func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> v
 	if rules.has_special("welcome_mat") and owns(rules, "mines"):
 		_welcome(rules, events)
 	_step_cover(rules, delta)
+	_step_light_seekers(rules, delta)
 	_step_seekers(rules, delta, events)
 	_step_mines(rules, delta, events)
 	_step_reaper(rules, delta, events)
@@ -268,7 +273,7 @@ func _welcome(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
 func _fire(rules: TowerRules, id: String) -> void:
 	match id:
 		"seekers":
-			_launch(rules, int(amount(rules, id, "quantity")))
+			_launch(rules, int(amount(rules, id, "quantity")), damage(rules, id))
 		"mines":
 			# Mines still there keep their place and their charge. New ones fill the gaps.
 			var count := int(amount(rules, id, "quantity"))
@@ -298,13 +303,14 @@ func _fire(rules: TowerRules, id: String) -> void:
 			state["times"][id] = amount(rules, id, "duration")
 		"aegis":
 			state["charges"] += 1
+			state["aegis_wave"] = rules.wave
 		_:
 			state["times"][id] = amount(rules, id, "duration")
 
 
-func _launch(rules: TowerRules, count: int) -> void:
+func _launch(rules: TowerRules, count: int, strike: float) -> void:
 	for i in count:
-		seekers.append({"pos": rules.centre() + Vector2.from_angle(TAU * i / count) * 30.0, "target": {}, "damage": damage(rules, "seekers"),
+		seekers.append({"pos": rules.centre() + Vector2.from_angle(TAU * i / count) * 30.0, "target": {}, "damage": strike,
 			"time": GameSettings.TOWER_SEEKER_TIME + rules.lab_amount("seeker_time")})
 
 
@@ -320,7 +326,7 @@ func barrage(rules: TowerRules) -> bool:
 	if not can_barrage(rules):
 		return false
 	state["barrage"] = rules.wave
-	_launch(rules, int(rules.lab_amount("barrage_size")))
+	_launch(rules, int(rules.lab_amount("barrage_size")), damage(rules, "seekers"))
 	return true
 
 
@@ -387,7 +393,17 @@ func _step_cover(rules: TowerRules, delta: float) -> void:
 	state["cover"] += delta
 	if state["cover"] >= plus(rules, "seekers"):
 		state["cover"] = 0.0
-		_launch(rules, 1)
+		_launch(rules, 1, damage(rules, "seekers"))
+
+
+## Research: Searchlights bring Seekers of their own.
+func _step_light_seekers(rules: TowerRules, delta: float) -> void:
+	if int(rules.labs.get("light_seekers", 0)) == 0 or not is_on(rules, "lights"):
+		return
+	state["light_wait"] += delta
+	if state["light_wait"] >= rules.lab_amount("light_seekers"):
+		state["light_wait"] = 0.0
+		_launch(rules, 1, _strike(rules, "seekers", amount(rules, "seekers", "damage") if owns(rules, "seekers") else GameSettings.TOWER_LIGHT_SEEKER))
 
 
 func _step_mines(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
@@ -554,12 +570,21 @@ func weakened(rules: TowerRules, enemy: Dictionary) -> float:
 func light(rules: TowerRules, enemy: Dictionary) -> float:
 	if not is_on(rules, "lights"):
 		return 1.0
+	if not in_light(rules, enemy):
+		return _watched(rules, enemy)
+	var far := plus(rules, "lights") * rules.value("damage_metre") * rules.metres_to(enemy) if has_plus(rules, "lights") else 0.0 # Long beam
+	return amount(rules, "lights", "bonus") * (1.0 + far) * _watched(rules, enemy)
+
+
+func in_light(rules: TowerRules, enemy: Dictionary) -> bool:
+	if not is_on(rules, "lights"):
+		return false
 	var angle: float = (enemy["pos"] - rules.centre()).angle()
 	var half := deg_to_rad(amount(rules, "lights", "angle")) / 2.0
 	for middle in light_angles(rules):
 		if absf(angle_difference(middle, angle)) <= half:
-			return amount(rules, "lights", "bonus") * _watched(rules, enemy)
-	return _watched(rules, enemy)
+			return true
+	return false
 
 
 ## The Overlord that Watchful eye follows, or {}.
@@ -734,6 +759,12 @@ func _end_rush(rules: TowerRules) -> void:
 
 func gold(rules: TowerRules) -> float:
 	return amount(rules, "goldrush", "bonus") if rush_on(rules) else 1.0
+
+
+## A skipped wave makes the Aegis stronger too, if it has already grown in this one.
+func wave_skipped(rules: TowerRules) -> void:
+	if is_on(rules, "aegis") and state["aegis_wave"] == rules.wave:
+		state["charges"] += 1
 
 
 ## Aegis: the share of a hit that gets through.

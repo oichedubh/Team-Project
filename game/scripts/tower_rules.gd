@@ -540,7 +540,7 @@ func _step_land_mines(delta: float, events: Array[Event]) -> void:
 		land_mines.remove_at(i) # any that this one's victims leave go on the end
 		just_blasts.append(mine["pos"])
 		for enemy: Dictionary in near:
-			_damage_enemy(enemy, mine_strike(), false, events)
+			_damage_enemy(enemy, mine_strike() * weapons.light(self, enemy), false, events)
 			if enemy["health"] > 0.0:
 				_stun(enemy)
 
@@ -965,6 +965,7 @@ func _next_wave(events: Array[Event]) -> int:
 		coins_earned += last_coins
 		_free_upgrades(events)
 		events.append(Event.WAVE_SKIPPED)
+		weapons.wave_skipped(self)
 		next += 1
 	return next
 
@@ -1302,6 +1303,8 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	coins *= gold
 	if weapons.in_well(self, enemy):
 		coins *= 1.0 + lab_amount("well_coins")
+	if weapons.in_light(self, enemy):
+		coins *= 1.0 + lab_amount("light_coins")
 	if enemy.has("marked"): # by Reaper wave
 		coins *= 1.0 + lab_amount("reaper_coins")
 		var full := value("health")
