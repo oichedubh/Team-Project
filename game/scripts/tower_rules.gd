@@ -7,6 +7,11 @@ extends RefCounted
 
 enum Event { SHOT, HIT, KILLED, TOWER_HIT, WAVE_STARTED, BOSS_ARRIVED, WAVE_SURVIVED, FREE_UPGRADE, SECOND_WIND, SHELL_UP, PACKAGE, WAVE_SKIPPED, RAY, GAME_OVER }
 
+## Levels of these are worth less than in older saves, so those get this many
+## times more of them.
+const LEVELS_VERSION := 2
+const SMALLER_LEVELS := {"range": 2.25, "multishot": 4.0, "life_steal": 2.0, "cash_bonus": 2.0}
+const OLDEST_LEVELS := {"range": 2.25, "multishot": 4.0, "life_steal": 2.0, "cash_bonus": 4.0, "coin_bonus": 5.0, "defence": 2.0, "interest": 16.0} # from when there was one Free upgrade
 const MAX_STEP := 1.0 / 30.0 # longer steps are cut up, so fast speeds stay accurate
 
 ## Workshop levels (permanent) and levels bought this run, by upgrade id.
@@ -18,6 +23,7 @@ var cards := {}
 ## Unlock groups opened in the Workshop, and ultimate weapons owned: weapon id
 ## -> {part id: level}.
 var unlocks: Array[String] = []
+var packs := {} # claimed in the Store: id -> times
 var ultimates := {}
 var shell_time := 0.0 # seconds the Aegis shell stays up...
 var shell_wait := 0.0 # ...and until it can go up again
@@ -134,7 +140,10 @@ func card_value(card: String) -> float:
 
 ## What every coin earned is multiplied by: upgrades, Lab, cards and the tier.
 func coin_rate() -> float:
-	return value("coin_bonus") * float(GameSettings.TOWER_TIERS[tier - 1]["coins"])
+	var rate := value("coin_bonus") * float(GameSettings.TOWER_TIERS[tier - 1]["coins"])
+	for id: String in packs:
+		rate *= pow(GameSettings.TOWER_STORE[id].get("coins", 1.0), packs[id])
+	return rate
 
 
 ## An ordinary enemy's health and hit on this wave and tier.
@@ -372,7 +381,7 @@ const _SAVED_LATER := ["shell_time", "shell_wait", "orb_angle", "guard_time", "d
 ## Everything needed to carry this run on later. Bolts in the air are left
 ## out; the tower just shoots again.
 func save_run() -> Dictionary:
-	var saved := {"tier": tier, "bought": bought.duplicate(), "cards": cards.duplicate(), "enemies": enemies.duplicate(true), "spits": spits.duplicate(true), "to_spawn": Array(_to_spawn)}
+	var saved := {"tier": tier, "bought": bought.merged({"version": LEVELS_VERSION}), "cards": cards.duplicate(), "enemies": enemies.duplicate(true), "spits": spits.duplicate(true), "to_spawn": Array(_to_spawn)}
 	for key: String in _SAVED + _SAVED_LATER:
 		saved[key] = get(key)
 	for enemy: Dictionary in saved["enemies"]:
@@ -413,12 +422,16 @@ static func is_good_save(saved: Dictionary) -> bool:
 ## Upgrade levels from a save, brought up to date: "Free upgrade" has become
 ## three, and each gets the level it had.
 static func carry_over(levels: Dictionary) -> Dictionary:
-	if not levels.has("free_upgrade"):
+	if levels.get("version", 1) >= LEVELS_VERSION:
 		return levels
 	var updated := levels.duplicate()
-	for id in ["free_attack", "free_defence", "free_utility"]:
-		updated[id] = levels["free_upgrade"]
-	updated.erase("free_upgrade")
+	if levels.has("free_upgrade"):
+		for id in ["free_attack", "free_defence", "free_utility"]:
+			updated[id] = int(levels["free_upgrade"]) * 2
+		updated.erase("free_upgrade")
+	var times: Dictionary = OLDEST_LEVELS if levels.has("free_upgrade") else SMALLER_LEVELS
+	for id: String in times:
+		updated[id] = ceili(int(levels.get(id, 0)) * times[id])
 	return updated
 
 
@@ -428,7 +441,7 @@ func load_run(saved: Dictionary) -> void:
 	new_run()
 	var saved_levels := carry_over(saved["bought"])
 	for id in bought:
-		bought[id] = int(saved_levels.get(id, 0))
+		bought[id] = clampi(int(saved_levels.get(id, 0)), 0, GameSettings.TOWER_UPGRADES[id]["max"])
 	cards = saved["cards"].duplicate()
 	for key: String in _SAVED:
 		set(key, saved[key])

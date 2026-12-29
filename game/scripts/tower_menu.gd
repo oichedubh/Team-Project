@@ -12,7 +12,7 @@ const REACHED := Color("d65cff")
 const AHEAD := Color("4a3fb0")
 const TICK := Color("5ff08a")
 const ROW_HEIGHT := 60.0
-const TABS := [["Battle", "battle", ""], ["Workshop", "workshop", "attack"], ["Cards", "cards", "cards"], ["Lab", "lab", "lab"]]
+const TABS := [["Battle", "battle", ""], ["Workshop", "workshop", "attack"], ["Cards", "cards", "cards"], ["Lab", "lab", "lab"], ["Store", "store", "store"]]
 
 var game: Control
 
@@ -30,6 +30,7 @@ var highest_label: Label
 var tier_info: Label
 var battle_button: Button
 var new_run_button: Button
+var store_label: Label
 var settings_button: Button
 var history_button: Button # once More round stats is researched
 var history_box: Control
@@ -175,6 +176,7 @@ func refresh() -> void:
 	new_run_button.visible = not saved.is_empty()
 	new_run_button.text = "New run on tier %d" % tier
 
+	store_label.text = "Store: free gems!" if progress.gems_ready() else "Store"
 	var ready := progress.milestones_ready().size()
 	milestones_button.text = "Milestones" if ready == 0 else "Milestones  (%d to claim)" % ready
 	var done := progress.missions_ready()
@@ -286,7 +288,7 @@ func _build() -> void:
 	bonus_label = game._label("", 26, game.GOLD)
 	bonus.add_child(bonus_label)
 	var bonus_card: PanelContainer = game._status_card([bonus])
-	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from Coin bonus in the Workshop, Coins in the Lab,\nthe Coins card and the difficulty tier."
+	bonus_card.tooltip_text = "Every coin you earn is multiplied by this.\nIt comes from Coin bonus in the Workshop, Coins in the Lab,\nthe Coins card, Store packs and the difficulty tier."
 	column.add_child(bonus_card)
 
 	var picker := HBoxContainer.new()
@@ -316,16 +318,16 @@ func _build() -> void:
 
 func _build_tabs() -> void:
 	var tabs := HBoxContainer.new()
-	tabs.position = Vector2(240, 628)
-	tabs.size = Vector2(800, 76)
+	tabs.position = Vector2(180, 628)
+	tabs.size = Vector2(920, 76)
 	tabs.add_theme_constant_override("separation", 10)
 	add_child(tabs)
 	for entry in TABS:
 		var here: bool = entry[2] == ""
-		var action: Callable = battle_button.grab_focus if here else game._show_cards if entry[2] == "cards" else game._show_lab if entry[2] == "lab" else game._show_workshop.bind(entry[2])
-		var colour: Color = PURPLE.lightened(0.4) if here else game.GEM if entry[2] == "cards" else game.LAB_COLOUR if entry[2] == "lab" else game.TAB_COLOURS[entry[2]]
-		if entry[2] == "attack":
-			colour = game.GOLD
+		var looks := {"": [battle_button.grab_focus, PURPLE.lightened(0.4)], "attack": [game._show_workshop.bind("attack"), game.GOLD], "cards": [game._show_cards, game.GEM],
+			"lab": [game._show_lab, game.LAB_COLOUR], "store": [game._show_store, Color("ff9a5c")]}
+		var action: Callable = looks[entry[2]][0]
+		var colour: Color = looks[entry[2]][1]
 		var button: Button = game._small_button("", "You are here" if here else "", action, entry[0])
 		button.custom_minimum_size = Vector2(0, 76)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -333,7 +335,10 @@ func _build_tabs() -> void:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 0)
 		box.add_child(TowerIcon.new(entry[1], colour, 36))
-		box.add_child(_centred(entry[0], 17, Color.WHITE))
+		var label := _centred(entry[0], 17, Color.WHITE)
+		box.add_child(label)
+		if entry[2] == "store":
+			store_label = label
 		_put_icon(button, box)
 		tabs.add_child(button)
 

@@ -15,12 +15,12 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 The game opens here. It shows your coins, gems and stones, a close-up of the tower, and:
 
 - **Milestones** and **Missions**: see below. The buttons say how many are ready to claim.
-- **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop and the Lab × the Coins card × the tier).
+- **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop and the Lab × the Coins card × the tier × Store packs).
 - **Difficulty**: pick a tier, and see your highest wave on it.
 - **Start battle**, or **Resume battle** when a run is saved. **New run** then sits under it, and asks before ending the saved run.
-- Tabs for the **Workshop**, **Lab** and **Cards**, a cog for **Settings**, and **All games**.
+- Tabs for the **Workshop**, **Cards**, **Lab** and **Store**, a cog for **Settings**, and **All games**.
 
-The layout follows Ciaran's screenshot. The icons and the tower are our own, drawn in code. Ads, a shop, tournaments, events, guilds, leaderboards and mail are left out.
+The layout follows Ciaran's screenshot. The icons and the tower are our own, drawn in code. Ads, tournaments, events, guilds, leaderboards and mail are left out.
 
 ## Difficulty tiers
 
@@ -101,14 +101,30 @@ Coins are that many times what one mission pays.
 
 **Sources:** [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Daily_Missions) and [towerstats.org](https://towerstats.org/guide/events/). The Fandom page Ciaran linked couldn't be opened. The two sites disagree on the gems at 15 and 20 missions (15 and 20, or 20 and 25, before our medal swap); the higher ones are used. The first only gives examples of missions, not a full list.
 
+## The Store
+
+Everything is free. There are no prices or payments anywhere. From Ciaran's screenshot:
+
+| Item | Gives | How often |
+|------|-------|-----------|
+| Daily gems | 50 gems | once a day, from 00:00 on your own clock |
+| Holiday bundle | 375 stones, 375 gems | twice |
+| Starter pack | all coins ×2 for good, 150 gems | once |
+| Epic pack | all coins ×3 for good, 750 gems | once |
+| Bonus pack | all coins ×1.5 for good | once |
+
+The three coin packs multiply to ×9. Ciaran wants them at full strength, with nothing else changed to make up for them.
+
+**Swapped:** the bundle's 375 medals are gems, and the pack that turned off adverts is the Bonus pack, because there are no adverts. **Left out:** the stone packs, which are cut off in the screenshot and whose sizes couldn't be found.
+
 ## Money
 
 | Money | Comes from | Buys | After the run |
 |-------|-----------|------|---------------|
 | **Cash** ($) | beating enemies, surviving waves, interest | upgrades for this run | gone |
 | **Coins** | sometimes from enemies, always from Overlords and survived waves | permanent upgrades and unlocks in the **Workshop**, research in the **Lab** | kept |
-| **Gems** | 5 from every Overlord, milestones, missions | **cards**, card slots, more labs, rushing research | kept |
-| **Stones** | the Overlord on every 50th wave (one for each tier), late milestones, weekly boxes | **ultimate weapons** | kept |
+| **Gems** | 5 from every Overlord, milestones, missions, the Store | **cards**, card slots, more labs, rushing research | kept |
+| **Stones** | the Overlord on every 50th wave (one for each tier), late milestones, weekly boxes, the Holiday bundle | **ultimate weapons** | kept |
 
 Nothing is for sale for real money. Workshop levels are where every later run starts. They don't make cash prices go up.
 
@@ -158,21 +174,43 @@ After wave 525 health and hits keep rising along the same curve, and speeds rise
 
 Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock their group, in order:
 
-- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range (50 coins) and Multishot (1,000), the chance to shoot 3 at once.
-- **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage. Then Life steal (2,000) and Knockback (4,000).
+- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range (50 coins) and Multishot (400), the chance to shoot 3 at once.
+- **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage. Then Life steal (2,000) and Knockback (5,000).
 - **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
 - **Ultimate:** weapons bought with stones. There's one so far, the **Aegis** (10 stones): when something hits the tower a shell goes up for 20 seconds, blocks 31% of damage and makes the tower do 1% more, then recharges for 5 minutes. Stones improve all three.
 
-The values and coin prices follow curves drawn through the screenshots, and the tests check them (for example Defence absolute 55 costs 3,829 coins). **Damage** has 6,000 levels, looked up at [tower-hub.com](https://www.tower-hub.com/wiki/workshop/damage), [towerstats.org](https://towerstats.org/guide/workshop/damage/) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop/Damage), because the Fandom page Ciaran linked couldn't be opened:
+Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. They match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
 
-| Level | 1 | 100 | 200 | 500 | 1,000 | 3,000 | 6,000 |
-|-------|---|-----|-----|-----|-------|-------|-------|
-| Damage | 6 | 1,053 | 3,643 | 20,653 | 79,803 | 2.34M | 71.11M |
-| Coins for that level | 30 | 80,730 | 643,070 | 5M | 23.6M | 277M (est.) | 5.1T |
+| Upgrade | Levels | Level 1 | Top level | Coins for them all |
+|---------|--------|---------|-----------|--------------------|
+| Damage | 6,000 | 6 | 71.11M | 816T |
+| Attack speed | 99 | 1.05 | 5.95 | 3.6M |
+| Critical chance | 79 | 2% | 80% | 1.41M |
+| Critical factor | 150 | ×1.3 | ×16.2 | 259B |
+| Range | 79 | our own scale | ×2 | 1.46M |
+| Multishot | 99 | 0.5% | 49.5% | 4.26M |
+| Health | 6,000 | 10 | 6.71B | 748T |
+| Health regen | 6,000 | 0.04 | 10.17B | 74.8T |
+| Defence % | 99 | 0.5% | 49.5% | 2.77M |
+| Defence absolute | 5,000 | 1 | 80.21M | 1.23T |
+| Thorn damage | 99 | 1% | 99% | 2.33M |
+| Life steal | 80 | 0.1% | 4.46% | 1.48M |
+| Knockback | 80 | 1% | 80% | 1.6M |
+| Cash bonus, Cash / wave | 149 | ×1.01, $4 | ×2.49, $596 | 14.82M each |
+| Coin bonus, Coins / wave | 149 | ×1.01, 2 | ×2.49, 150 | 19.47M each |
+| Free upgrades | 99 | 0.5% | 49.5% | 4.05M each |
+| Interest / wave | 99 | 0.06% | 5.94% | 7.36M |
+| Package chance | 60 | 6.4% | 30% | 321M |
+| Package repair | 300 | 14.4% | 134% | 1.33T |
 
-Those sites only list every 100th level, so the prices from 2 to 99 are a curve that fits the price and total at level 100, and the prices from 1,001 to 5,999 are worked out from the totals. None of them gives cash prices.
+**Estimated:**
 
-**Estimated:** which level each screenshot shows and so the size of one step, every cash price inside a run, the unlock prices of Multishot and Knockback, the Recovery upgrades, and the Aegis's 20 seconds.
+- The websites only list some levels (the first 10 of most upgrades, then every 10th or 100th). The ones between follow a smooth curve.
+- Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends.
+- Every cash price inside a run: no site gives them.
+- Range in our own units, and the Aegis's 20 seconds.
+
+The other game also makes you unlock the first Defence and Utility upgrades. Here they're open from the start.
 
 Hover over an upgrade (or stop on it with a controller) to see what it does and its next value.
 
@@ -274,7 +312,7 @@ Four cards are left out because they change things this game doesn't have: Land 
 
 - **Main menu** (the game opens here): see above. Esc goes to All games.
 - **Workshop**: spend coins and stones, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
-- **Lab**, **Cards** and **Daily missions**: opened from the main menu. Esc or Main menu goes back.
+- **Lab**, **Cards**, **Store** and **Daily missions**: opened from the main menu. Esc or Main menu goes back.
 - **Playing**: the field on the left, upgrades on the right.
 - **Paused**: Resume, Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
@@ -283,7 +321,7 @@ Four cards are left out because they change things this game doesn't have: Land 
 
 Everything is saved in `settings.cfg`, including one run in progress: its tier, wave, enemies, health, cash, upgrades and cards. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Workshop and Lab upgrades you get while a run is saved also help that run.
 
-Saves from before the Workshop, Cards and Lab were rebuilt carry over: Workshop, card and Lab levels, card slots, labs and running research are all kept, and anything already bought counts as unlocked. The old Free upgrade level goes to all three new ones. Starting cash and Lab speed levels are multiplied, because each level is now worth less.
+Saves from before the Workshop, Cards and Lab were rebuilt carry over: Workshop, card and Lab levels, card slots, labs and running research are all kept, and anything already bought counts as unlocked. The old Free upgrade level goes to all three new ones. Where a level is now worth less (such as Range, Multishot and Cash bonus in the Workshop, and Starting cash and Lab speed in the Lab), you get more levels to make up for it. Health and Health regen follow a new curve, so low levels of those are weaker than they were.
 
 ## Tuning
 
@@ -293,7 +331,14 @@ All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower"
 godot --headless --path game -s res://tests/tower_balance.gd
 ```
 
-Three practice games with the current numbers, all on tier 1: the first runs fall between waves 20 and 30, wave 100 comes around run 5 or 6, wave 250 around run 11 to 15 and wave 451 in run 19 in one game (the others got to 400 and 310 in 20 runs). The practice player doesn't do missions, so real play is a bit quicker.
+Three practice games with the current numbers, all on tier 1:
+
+| | Wave 100 | Wave 250 | Wave 451 |
+|---|---|---|---|
+| Nothing from the Store | run 5 or 6 | run 11, 13 and 19 | not in 20 runs (they got to 257, 302 and 374) |
+| Everything claimed first | run 2 | run 3 or 4 | run 6 to 8 |
+
+Add `-- 1 store` to the command to try the second. The practice player doesn't do missions, so real play is a bit quicker.
 
 A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about half an hour at ×5. Wave 451 is about 4 hours 20 minutes at ×1, or 53 minutes at ×5, and wave 502 just under an hour at ×5.
 

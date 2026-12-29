@@ -85,6 +85,17 @@ func _draw() -> void:
 			_shape([16, 3, 28, 9, 28, 23, 16, 29, 4, 23, 4, 9])
 			draw_polyline(PackedVector2Array([Vector2(4, 9), Vector2(16, 15), Vector2(28, 9)]), colour, 2.0, true)
 			draw_line(Vector2(16, 15), Vector2(16, 29), colour, 2.0, true)
+		"store": # a basket
+			_shape([3, 13, 29, 13, 25, 28, 7, 28])
+			draw_polyline(PackedVector2Array([Vector2(8, 13), Vector2(13, 4), Vector2(19, 4), Vector2(24, 13)]), colour, 2.5, true)
+			for x: float in [12.0, 16.0, 20.0]:
+				draw_line(Vector2(x, 17), Vector2(x, 24), colour, 2.0, true)
+		"gift":
+			_shape([4, 10, 28, 10, 28, 15, 4, 15])
+			_shape([6, 15, 26, 15, 26, 29, 6, 29])
+			draw_line(Vector2(16, 10), Vector2(16, 29), colour, 3.0, true)
+			_shape([16, 10, 8, 8, 9, 3, 14, 4])
+			_shape([16, 10, 24, 8, 23, 3, 18, 4])
 		"plus":
 			_shape([12, 4, 20, 4, 20, 12, 28, 12, 28, 20, 20, 20, 20, 28, 12, 28, 12, 20, 4, 20, 4, 12, 12, 12])
 		"cash":

@@ -4,6 +4,7 @@ extends SceneTree
 ## Workshop and the Lab, equips the cards it found and goes again. Prints how far each run got.
 ## It takes a few minutes. Add a number to play a different random game:
 ##   godot --headless --path game -s res://tests/tower_balance.gd -- 2
+## Add "store" after the number to claim everything in the Store as well.
 
 const RUNS := 20
 const LONGEST_RUN := 4.6 * 3600.0 # seconds at x1, about wave 474; then it moves on
@@ -25,12 +26,21 @@ func _initialize() -> void:
 	rules.labs = progress.labs
 	rules.unlocks = progress.unlocks
 	rules.ultimates = progress.ultimates
+	rules.packs = progress.packs
+	progress.zone = func() -> float: return 0.0
 	# Research runs on the player's clock, which ticks once for every 3 seconds
 	# of game time (playing at x3, with no breaks between runs).
 	var clock := [0.0]
 	progress.clock = func() -> float: return clock[0]
 	var total_minutes := 0.0
-	print("Game ", game)
+	var shopping := arguments.has("store")
+	if shopping:
+		for id: String in GameSettings.TOWER_STORE:
+			while progress.claim_pack(id):
+				pass
+		progress.claim_gems()
+		_spend_coins(rules, progress)
+	print("Game ", game, ", with the Store" if shopping else "")
 	for run in RUNS:
 		rules.cards = progress.equipped_levels()
 		rules.new_run()
@@ -54,6 +64,8 @@ func _initialize() -> void:
 		progress.coins += earned
 		progress.reach_wave(1, rules.wave)
 		progress.claim_milestones()
+		if shopping:
+			progress.claim_gems()
 		_spend_coins(rules, progress)
 		print("  run %2d  wave %3d  %5.1f min at x1  %6d coins   (total %.0f min)" % [run + 1, rules.wave, time / 60.0, earned, total_minutes])
 	quit()

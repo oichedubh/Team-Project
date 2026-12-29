@@ -28,10 +28,14 @@ var mission_slot := -1 # which 8 hours missions last arrived in, or -1 before th
 var week := -1 # which week week_done is for
 var week_done := 0 # missions claimed this week
 var missions_finished: Array[String] = [] # texts to announce
+var packs := {} # claimed in the Store: id -> times
+var gem_day := -1 # the last day the free gems were claimed
 var saved_run := {} # from TowerRules.save_run(), plus "banked"; empty when there isn't one
 
 ## Gives the time now in seconds. The tests swap in their own clock.
 var clock := func() -> float: return Time.get_unix_time_from_system()
+## Seconds the player's clock is ahead of Greenwich.
+var zone := func() -> float: return Time.get_time_zone_from_system()["bias"] * 60.0
 var store: Node
 var _rng := RandomNumberGenerator.new()
 
@@ -46,6 +50,8 @@ func _init(from_store: Node = null) -> void:
 		labs[id] = 0
 	for id in GameSettings.TOWER_CARDS:
 		copies[id] = 0
+	for id in GameSettings.TOWER_STORE:
+		packs[id] = 0
 	if store:
 		_load()
 
@@ -65,11 +71,12 @@ func save() -> void:
 		GameSettings.TOWER_BEST_KEY: bests[0],
 		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
 		GameSettings.TOWER_MILESTONES_KEY: claimed,
-		GameSettings.TOWER_WORKSHOP_KEY: workshop,
+		GameSettings.TOWER_WORKSHOP_KEY: workshop.merged({"version": TowerRules.LEVELS_VERSION}),
 		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 2},
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done},
+		GameSettings.TOWER_STORE_KEY: {"packs": packs, "gem_day": gem_day},
 		GameSettings.TOWER_RUN_KEY: saved_run,
 	})
 
@@ -134,6 +141,10 @@ func _load() -> void:
 	if runs is Array:
 		history = runs.filter(func(run: Variant) -> bool: return run is Dictionary and run.has_all(["tier", "wave", "coins", "kills", "time"]))
 
+	var shop := _dictionary(GameSettings.TOWER_STORE_KEY)
+	gem_day = int(shop.get("gem_day", -1))
+	if shop.get("packs") is Dictionary:
+		_load_levels(packs, shop["packs"], func(id: String) -> int: return GameSettings.TOWER_STORE[id]["limit"])
 	var daily := _dictionary(GameSettings.TOWER_MISSIONS_KEY)
 	mission_slot = int(daily.get("slot", -1))
 	week = int(daily.get("week", -1))
@@ -315,6 +326,41 @@ func claim_mission(id: String) -> Dictionary:
 
 func mission_coins() -> int:
 	return GameSettings.TOWER_MISSION_COINS[tiers_open() - 1]
+
+
+# --- The Store ---
+
+## Which day it is on the player's own clock, counting from 1970.
+func _today() -> int:
+	return floori((clock.call() + zone.call()) / 86400.0)
+
+
+func gems_ready() -> bool:
+	return gem_day != _today()
+
+
+func next_gems_in() -> float:
+	return 86400.0 - fposmod(clock.call() + zone.call(), 86400.0)
+
+
+func claim_gems() -> bool:
+	if not gems_ready():
+		return false
+	gem_day = _today()
+	gems += GameSettings.TOWER_DAILY_GEMS
+	save()
+	return true
+
+
+func claim_pack(id: String) -> bool:
+	var pack: Dictionary = GameSettings.TOWER_STORE[id]
+	if packs[id] >= pack["limit"]:
+		return false
+	packs[id] += 1
+	gems += pack.get("gems", 0)
+	stones += pack.get("stones", 0)
+	save()
+	return true
 
 
 # --- Workshop ---

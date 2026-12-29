@@ -62,6 +62,7 @@ func _run() -> void:
 	_lab_checks()
 	_save_checks()
 	_mission_checks()
+	_store_checks()
 	_tier_checks()
 	_full_run_checks()
 	await _screen_checks()
@@ -89,33 +90,41 @@ func run_for(rules: TowerRules, seconds: float) -> Array:
 # --- Upgrades ---
 
 func _upgrade_checks() -> void:
-	# Ciaran's Workshop screenshots: upgrade, value shown and its price.
-	for row in [["defence", "8.5%", 2020], ["defence_flat", "55", 3829], ["thorns", "25%", 3843], ["cash_bonus", "×1.32", 816], ["wave_cash", "$36", 674],
-			["coin_bonus", "×1.24", 5857], ["wave_coins", "33", 8841], ["free_defence", "6%", 1528], ["interest", "0.42%", 881]]:
-		var at := range(100).filter(func(i: int) -> bool: return GameSettings.tower_value_text(row[0], i) == row[1])
-		check(not at.is_empty() and GameSettings.tower_coin_cost(row[0], at[0]) == row[2], "%s at %s costs %d coins, as in the screenshot" % [row[0], row[1], row[2]])
+	# Ciaran's Workshop screenshots: upgrade, level, what the Lab and cards
+	# multiplied it by, value shown and price of the next level.
+	for row in [["defence", 17, 1.0, "8.5%", 2020], ["defence_flat", 26, 1.21, "55", 3829], ["thorns", 25, 1.0, "25%", 3843], ["cash_bonus", 10, 1.2, "×1.32", 816], ["wave_cash", 9, 1.0, "$36", 674],
+			["coin_bonus", 24, 1.0, "×1.24", 5857], ["wave_coins", 29, 1.1, "33", 8841], ["free_defence", 12, 1.0, "6%", 1528], ["free_utility", 33, 1.0, "16.5%", 11320], ["interest", 7, 1.0, "0.42%", 881]]:
+		var shown := GameSettings.tower_format(GameSettings.tower_value(row[0], row[1]) * row[2], GameSettings.TOWER_UPGRADES[row[0]]["format"])
+		var asked := GameSettings.tower_coin_cost(row[0], row[1])
+		check(shown == row[3] and absf(asked / float(row[4]) - 1.0) < 0.003, "%s at %s costs %d coins, as in the screenshot (%s, %d)" % [row[0], row[3], row[4], shown, asked])
 
-	# Damage from the websites: level, value, price of that level, coins in total.
-	for row in [[1, 6.0, 30.0, 0.0], [100, 1050.0, 80730.0, 2.5e6], [200, 3640.0, 643070.0, 3.286e7], [500, 20650.0, 5.0e6, 7.6677e8], [1000, 79800.0, 2.36e7, 7.29e9],
-			[2000, 521190.0, 0.0, 6.887e10], [3000, 2.34e6, 0.0, 2.5614e11], [5000, 2.905e7, 0.0, 1.34e12], [6000, 7.111e7, 5.1e12, 8.1609e14]]:
-		var level: int = row[0]
+	# From the websites: level, value, price of that level, coins in total.
+	for row in [["damage", 1, 6.0, 30, 0], ["damage", 100, 1050, 80730, 2.5e6], ["damage", 1000, 79800, 2.36e7, 7.29e9], ["damage", 3000, 2.34e6, 0, 2.5614e11], ["damage", 6000, 7.111e7, 5.1e12, 8.1609e14],
+			["health", 1, 10.0, 30, 0], ["health", 100, 21560, 77220, 2.4e6], ["health", 500, 1.73e6, 4.7e6, 7.2302e8], ["health", 6000, 6.71e9, 4.68e12, 0], ["regen", 100, 269, 77220, 2.4e6], ["regen", 1000, 1.12e6, 2.203e7, 6.82e9],
+			["defence_flat", 1, 1.0, 50, 0], ["defence_flat", 100, 1020, 77240, 2.4e6], ["defence_flat", 5000, 8.021e7, 7.9745e8, 1.23e12], ["attack_speed", 99, 5.95, 118800, 3.6e6], ["crit_chance", 79, 0.8, 59180, 1.41e6],
+			["crit_factor", 100, 11.2, 80750, 2.5e6], ["range", 79, 0, 61400, 1.46e6], ["multishot", 99, 0.495, 142000, 4.26e6], ["defence", 99, 0.495, 90730, 2.77e6], ["thorns", 99, 0.99, 0, 2.33e6], ["life_steal", 80, 0.0446, 61320, 1.48e6],
+			["knockback", 80, 0.8, 0, 1.6e6], ["cash_bonus", 149, 2.49, 352360, 1.482e7], ["wave_cash", 149, 596, 352360, 1.482e7], ["coin_bonus", 149, 2.49, 467980, 1.947e7], ["wave_coins", 149, 150, 467980, 1.947e7],
+			["free_attack", 99, 0.495, 0, 4.05e6], ["interest", 99, 0.0594, 252470, 7.36e6], ["package_chance", 60, 0.3, 2.54e7, 3.2128e8], ["recovery", 300, 1.34, 0, 1.33e12]]:
+		var id: String = row[0]
+		var level: int = row[1]
 		var total := 0.0
 		for i in level:
-			total += GameSettings.tower_coin_cost("damage", i)
-		check(absf(GameSettings.tower_value("damage", level) / row[1] - 1.0) < 0.005 and (row[2] == 0.0 or absf(GameSettings.tower_coin_cost("damage", level - 1) / row[2] - 1.0) < 0.005) \
-			and (row[3] == 0.0 or absf(total / row[3] - 1.0) < 0.1), "Damage level %d matches what we looked up (%s, total %s)" % [level, GameSettings.tower_value_text("damage", level), GameSettings.format_number(total)])
-	var climbs := true
-	for i in 5999:
-		climbs = climbs and GameSettings.tower_value("damage", i + 1) > GameSettings.tower_value("damage", i) and GameSettings.tower_coin_cost("damage", i + 1) >= GameSettings.tower_coin_cost("damage", i)
-	check(climbs, "Damage and its price climb at every level")
+			total += GameSettings.tower_coin_cost(id, i)
+		check((row[2] == 0 or absf(GameSettings.tower_value(id, level) / row[2] - 1.0) < 0.01) and (row[3] == 0 or absf(GameSettings.tower_coin_cost(id, level - 1) / float(row[3]) - 1.0) < 0.005) \
+			and (row[4] == 0 or absf(total / row[4] - 1.0) < 0.1), "%s level %d matches what we looked up (%s, total %s)" % [id, level, GameSettings.tower_value_text(id, level), GameSettings.format_number(total)])
+	for id: String in GameSettings.TOWER_UPGRADES:
+		var climbs := true
+		for i in GameSettings.TOWER_UPGRADES[id]["max"] - 1:
+			climbs = climbs and GameSettings.tower_value(id, i + 1) > GameSettings.tower_value(id, i) and GameSettings.tower_coin_cost(id, i + 1) >= GameSettings.tower_coin_cost(id, i)
+		check(climbs, "%s and its price climb at every level" % id)
 
 	var progress := TowerProgress.new()
-	progress.coins = 1049
+	progress.coins = 449
 	check(not progress.buy_upgrade("range") and not progress.buy_unlock("ultimate"), "Range is locked to begin with")
-	check(progress.buy_unlock("attack") and progress.coins == 999 and progress.is_open("range") and not progress.is_open("multishot"), "50 coins unlock it")
+	check(progress.buy_unlock("attack") and progress.coins == 399 and progress.is_open("range") and not progress.is_open("multishot"), "50 coins unlock it")
 	check(not progress.buy_unlock("attack") and progress.next_unlock("attack") == "multishot", "and the next group waits for its own price")
 	progress.coins = 1000
-	check(progress.buy_unlock("attack") and progress.next_unlock("attack") == "", "until every group on the tab is open")
+	check(progress.coins == 1000 and progress.buy_unlock("attack") and progress.coins == 600 and progress.next_unlock("attack") == "", "until every group on the tab is open")
 	progress.stones = 40
 	check(not progress.buy_part("aegis", "block") and progress.buy_weapon("aegis") and progress.stones == 30 and not progress.buy_weapon("aegis"), "10 stones buy the Aegis, once")
 	check(progress.buy_part("aegis", "block") and progress.stones == 0 and progress.ultimates["aegis"]["block"] == 1 and not progress.buy_part("aegis", "cooldown"), "and more stones upgrade it")
@@ -144,10 +153,10 @@ func _upgrade_checks() -> void:
 	var safe := true
 	for id in GameSettings.TOWER_UPGRADES:
 		var top := GameSettings.tower_value(id, GameSettings.TOWER_UPGRADES[id]["max"])
-		if GameSettings.TOWER_UPGRADES[id]["format"] == "percent":
+		if GameSettings.TOWER_UPGRADES[id]["format"] == "percent" and id != "recovery":
 			safe = safe and top <= 1.0
 	check(safe and GameSettings.tower_value("defence", GameSettings.TOWER_UPGRADES["defence"]["max"]) < 1.0, "no chance goes past 100%, and Defence can't block everything")
-	check(GameSettings.tower_value_text("crit_chance", 0) == "1%" and GameSettings.tower_value_text("crit_factor", 0) == "×1.20" and GameSettings.tower_value_text("wave_cash", 0) == "$4", "values are written as %, × and $")
+	check(GameSettings.tower_value_text("crit_chance", 0) == "1%" and GameSettings.tower_value_text("crit_factor", 0) == "×1.20" and GameSettings.tower_value_text("wave_cash", 1) == "$4", "values are written as %, × and $")
 
 
 # --- Waves ---
@@ -214,7 +223,7 @@ func _wave_checks() -> void:
 	rules.bought["interest"] = 10
 	rules.wave_time = wave_length - 0.01
 	rules.step(FRAME)
-	check(is_equal_approx(rules.cash, 100 + 4 + 0.3), "a wave pays its cash plus 0.3%% interest on 100 (%.1f)" % rules.cash)
+	check(is_equal_approx(rules.cash, 100 + 0.6), "a wave pays 0.6%% interest on 100 (%.1f)" % rules.cash)
 
 
 # --- Fighting ---
@@ -247,7 +256,7 @@ func _fight_checks() -> void:
 	rules.bought["damage"] = 50
 	for i in 4:
 		rules.spawn("drifter", middle + Vector2(130, i * 10 - 20))
-	rules.bought["multishot"] = 50 # 100%
+	rules.bought["multishot"] = 200 # 100%, past its real top
 	rules.step(FRAME)
 	check(rules.bolts.size() == GameSettings.TOWER_MULTISHOT, "a multishot fires at 3 enemies")
 	var aimed := {}
@@ -266,7 +275,7 @@ func _fight_checks() -> void:
 	events = run_for(rules, 0.9)
 	check(not events.has(TowerRules.Event.TOWER_HIT), "it hits once a second, not every frame")
 
-	rules.bought["defence"] = 100
+	rules.bought["defence"] = 100 # 50%, past its real top
 	rules.bought["thorns"] = 20
 	rules.bought["regen"] = 0
 	brute["hit_timer"] = 0.0
@@ -571,13 +580,13 @@ func _save_checks() -> void:
 		GameSettings.TOWER_LAB_KEY: {"levels": {"damage": 6, "start_cash": 3, "lab_speed": 2}, "slots": 2, "research": [{"id": "health", "time": 60.0, "finish": 0.0}, {"id": "regen", "time": 60.0, "finish": 0.0}]}})
 	again = TowerProgress.new(prefs)
 	check(again.card_level("keen_edge") == 4 and again.card_level("spyglass") == 1 and again.card_slots == 3 and again.equipped.size() == 2, "an older save keeps its card levels, slots and equipped cards")
-	check(again.workshop["damage"] == 9 and again.is_open("range") and not again.is_open("multishot") and again.workshop["free_attack"] == 5 and again.workshop["free_utility"] == 5, "its Workshop levels, with what it had bought unlocked")
+	check(again.workshop["damage"] == 9 and again.workshop["range"] == 9 and again.is_open("range") and not again.is_open("multishot") and again.workshop["free_attack"] == 10 and again.workshop["free_utility"] == 10, "its Workshop levels, with what it had bought unlocked")
 	check(again.labs["damage"] == 6 and again.labs["start_cash"] == 12 and again.labs["lab_speed"] == 5 and again.research_open("lab_speed") and again.lab_slots == 2, "its Lab levels, worth the same as before")
 	check(again.job_in(0)["id"] == "health" and again.job_in(1)["id"] == "regen" and again.finish_research().size() == 2, "and its research, still running")
 	again.add_history({"tier": 1, "wave": 9, "coins": 5, "kills": 6, "time": 7.0})
 	again.save()
 	var twice := TowerProgress.new(prefs)
-	check(twice.labs == again.labs and twice.copies == again.copies and twice.history == again.history, "carrying over happens only once")
+	check(twice.workshop == again.workshop and twice.labs == again.labs and twice.copies == again.copies and twice.history == again.history, "carrying over happens only once")
 
 	DirAccess.remove_absolute(prefs.path)
 	prefs.load_settings()
@@ -665,6 +674,37 @@ func _mission_checks() -> void:
 	prefs.load_settings()
 
 
+# --- The Store ---
+
+func _store_checks() -> void:
+	var prefs: Node = root.get_node("Prefs")
+	var now := [1798546740.0] # 12:19 in Greenwich
+	var progress := TowerProgress.new(prefs)
+	progress.clock = func() -> float: return now[0]
+	progress.zone = func() -> float: return 3600.0 # and 13:19 for the player
+	check(progress.claim_gems() and progress.gems == 50 and not progress.claim_gems() and progress.gems == 50, "50 free gems, once a day")
+	check(GameSettings.tower_time_text(progress.next_gems_in()) == "10h 41m", "the next ones come at 00:00 on the player's own clock")
+	now[0] += 10 * 3600 + 40 * 60
+	check(not progress.gems_ready(), "not a minute before")
+	now[0] += 60
+	check(progress.claim_gems() and progress.gems == 100, "and on time")
+	progress.gems = 0
+	progress.stones = 0
+	check(progress.claim_pack("holiday") and progress.claim_pack("holiday") and not progress.claim_pack("holiday") and progress.stones == 750 and progress.gems == 750, "the Holiday bundle can be claimed twice")
+	progress.gems = 0
+	var rules := quiet_rules()
+	rules.packs = progress.packs
+	check(is_equal_approx(rules.coin_rate(), 1.0), "it doesn't change coins")
+	check(progress.claim_pack("starter") and is_equal_approx(rules.coin_rate(), 2.0) and progress.claim_pack("epic") and progress.claim_pack("bonus") and is_equal_approx(rules.coin_rate(), 9.0), "the three coin packs multiply to ×9")
+	check(progress.gems == 900 and not progress.claim_pack("starter") and not progress.claim_pack("epic") and not progress.claim_pack("bonus"), "with 900 gems, once each")
+	rules._survived_wave([] as Array[TowerRules.Event])
+	check(is_equal_approx(rules.coins_earned, 9.0), "and they pay out in a run")
+	var again := TowerProgress.new(prefs)
+	check(again.packs == progress.packs and again.gem_day == progress.gem_day, "claims are saved")
+	DirAccess.remove_absolute(prefs.path)
+	prefs.load_settings()
+
+
 # --- Tiers and milestones ---
 
 func _tier_checks() -> void:
@@ -720,6 +760,17 @@ func _menu_checks(game: Control) -> void:
 	game.progress.reach_wave(1, 100)
 	await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(game.progress.tier == 2 and menu.tier_label.text == "Tier 2" and menu.bonus_label.text == "×1.50", "reaching wave 100 opens tier 2, and RB picks it")
+
+	check(menu.store_label.text == "Store: free gems!", "the menu says when free gems are waiting")
+	menu.find_child("Store", true, false).pressed.emit()
+	var shop: Control = game.store_screen
+	shop.gems_button.pressed.emit()
+	shop.packs["starter"]["button"].pressed.emit()
+	check(game.state == game.State.STORE and shop.visible and game.progress.gems == 200 and is_equal_approx(game.rules.coin_rate(), 3.0) and shop.gems_button.text == "Claimed", "the Store gives the day's gems and a pack")
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.MENU and menu.store_label.text == "Store", "Esc goes back to the main menu")
+	game.progress.packs["starter"] = 0
+	game.progress.gems = 0
 
 	menu.missions_button.pressed.emit()
 	var missions: Control = game.missions_screen

@@ -14,11 +14,12 @@ extends Control
 ## the left and the upgrade panel on the right. The same panel is the shop in
 ## a run (cash) and the Workshop (coins). The rules are in tower_rules.gd.
 
-enum State { MENU, CARDS, LAB, MISSIONS, WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, STORE, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
 const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
 const LAB_SCRIPT := preload("res://scripts/tower_lab.gd")
+const STORE_SCRIPT := preload("res://scripts/tower_store.gd")
 const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
 const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
 const BACKGROUND := Color("090b1a")
@@ -50,7 +51,8 @@ var menu: Control # the main menu
 var cards_screen: Control
 var lab_screen: Control
 var missions_screen: Control
-var play_parts: Array[Control] = [] # everything those four hide
+var store_screen: Control
+var play_parts: Array[Control] = [] # everything those five hide
 var board: Control
 var cash_label: Label
 var coins_label: Label
@@ -98,6 +100,7 @@ func _ready() -> void:
 	rules.labs = progress.labs
 	rules.unlocks = progress.unlocks
 	rules.ultimates = progress.ultimates
+	rules.packs = progress.packs
 	_build_screen()
 	_show_menu()
 	_check_research()
@@ -211,6 +214,10 @@ func _show_lab() -> void:
 	_leave_field(State.LAB)
 
 
+func _show_store() -> void:
+	_leave_field(State.STORE)
+
+
 func _show_missions() -> void:
 	_leave_field(State.MISSIONS)
 
@@ -251,9 +258,10 @@ func _set_state(new_state: State) -> void:
 	cards_screen.visible = state == State.CARDS
 	lab_screen.visible = state == State.LAB
 	missions_screen.visible = state == State.MISSIONS
+	store_screen.visible = state == State.STORE
 	for part in play_parts:
-		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS]
-	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS] else Vector2(16, TOP + 14)
+		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE]
+	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE] else Vector2(16, TOP + 14)
 	banner.visible = true
 	workshop_card.visible = state == State.WORKSHOP
 	continue_button.visible = not progress.saved_run.is_empty()
@@ -271,6 +279,8 @@ func _set_state(new_state: State) -> void:
 		lab_screen.open()
 	elif state == State.MISSIONS:
 		missions_screen.open()
+	elif state == State.STORE:
+		store_screen.open()
 	elif state == State.WORKSHOP:
 		(continue_button if continue_button.visible else start_button).grab_focus.call_deferred()
 	elif state == State.PLAYING:
@@ -506,7 +516,7 @@ func _input(event: InputEvent) -> void:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if state in [State.CARDS, State.LAB, State.MISSIONS]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			_show_menu()
@@ -553,7 +563,9 @@ func _refresh() -> void:
 		lab_screen.refresh()
 	elif state == State.MISSIONS:
 		missions_screen.refresh()
-	if state in [State.CARDS, State.LAB, State.MISSIONS]:
+	elif state == State.STORE:
+		store_screen.refresh()
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE]:
 		return # Cards changes only when something is pressed
 	var in_workshop := state == State.WORKSHOP
 	cash_label.text = "" if in_workshop else "$ " + GameSettings.format_number(floorf(rules.cash))
@@ -753,7 +765,10 @@ func _build_screen() -> void:
 	missions_screen = MISSIONS_SCRIPT.new()
 	missions_screen.game = self
 	add_child(missions_screen)
-	move_child(banner, cards_screen.get_index()) # messages show over all four
+	store_screen = STORE_SCRIPT.new()
+	store_screen.game = self
+	add_child(store_screen)
+	move_child(banner, cards_screen.get_index()) # messages show over all five
 	_build_workshop_card()
 
 	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
