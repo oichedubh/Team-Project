@@ -26,7 +26,7 @@ func _init() -> void:
 
 func reset() -> void:
 	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
-		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0}
+		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0}
 	seekers.clear()
 	_stolen.clear()
 	clear_drawing()
@@ -50,7 +50,7 @@ func load_state(saved: Variant) -> void:
 	for key: String in state:
 		if typeof(saved.get(key)) == typeof(state[key]):
 			state[key] = saved[key].duplicate(true) if saved[key] is Dictionary or saved[key] is Array else saved[key]
-	state["mines"] = state["mines"].filter(func(mine: Variant) -> bool: return mine is Vector2)
+	state["mines"] = state["mines"].filter(func(mine: Variant) -> bool: return mine is Dictionary and mine.get("slot") is int and mine.get("ring") is int and mine.get("angle") is float and mine.get("charge") is float)
 	state["mark_rings"] = state["mark_rings"].filter(func(ring: Variant) -> bool: return ring is float)
 	for part in ["waits", "times"]:
 		for id in state[part].keys():
@@ -129,6 +129,8 @@ func _own_amount(rules: TowerRules, id: String, part: String) -> float:
 				value *= 1.5
 			["arc", "damage"]:
 				value *= 2.0
+	if id == "slowfield" and part == "duration":
+		value += rules.lab_amount("field_time")
 	if part == "cooldown":
 		value = maxf(GameSettings.TOWER_LEAST_WAIT.get(id, GameSettings.TOWER_LEAST_WAIT["all"]), value)
 	elif part == "slow":
@@ -238,7 +240,7 @@ func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> v
 		_welcome(rules, events)
 	_step_cover(rules, delta)
 	_step_seekers(rules, delta, events)
-	_step_mines(rules, events)
+	_step_mines(rules, delta, events)
 	_step_reaper(rules, delta, events)
 	_step_mire(rules, delta, events)
 
@@ -252,7 +254,7 @@ func _welcome(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
 		if rules._group(enemy) == "elite" and rules._rng.randf() >= GameSettings.TOWER_WELCOME_ELITES:
 			continue
 		for i in int(rules.special("welcome_mat")):
-			_blast(rules, enemy["pos"], damage(rules, "mines"), events)
+			_blast(rules, enemy["pos"], 0.0, events)
 
 
 func _fire(rules: TowerRules, id: String) -> void:
@@ -260,14 +262,15 @@ func _fire(rules: TowerRules, id: String) -> void:
 		"seekers":
 			_launch(rules, int(amount(rules, id, "quantity")))
 		"mines":
-			state["mines"].clear()
+			# Mines still there keep their place and their charge. New ones fill the gaps.
 			var count := int(amount(rules, id, "quantity"))
-			for i in count:
-				state["mines"].append(rules.centre() + Vector2.from_angle(TAU * i / count + rules._rng.randf()) * GameSettings.TOWER_MINE_REACH)
-				if rules.perks.count("w_mines") > 0: # another ring
-					state["mines"].append(rules.centre() + Vector2.from_angle(TAU * (i + 0.5) / count) * GameSettings.TOWER_MINE_REACH * 1.6)
+			for ring in 2 if rules.perks.count("w_mines") > 0 else 1: # a perk adds the second
+				for slot in count:
+					if not state["mines"].any(func(mine: Dictionary) -> bool: return mine["slot"] == slot and mine["ring"] == ring):
+						state["mines"].append({"slot": slot, "ring": ring, "angle": state["mine_turn"] + TAU * (slot + 0.5 * ring) / count, "charge": 0.0})
 		"reaper":
 			state["marks"] += int(amount(rules, id, "quantity"))
+			state["stored"] = state["stored"] + 1 if state["pool"] > 0.0 else 1 # how many uses are in it
 			state["pool"] += damage(rules, id)
 		"well":
 			var angle := rules._rng.randf() * TAU
@@ -312,13 +315,22 @@ func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[Tow
 	rules._damage_enemy(enemy, strike * light(rules, enemy) * (rules.value("crit_factor") if critical else 1.0), critical, events)
 
 
-func _blast(rules: TowerRules, at: Vector2, strike: float, events: Array[TowerRules.Event]) -> Array[Dictionary]:
+## Slow charge adds damage for each second of `charge`, and Charge jump more
+## seconds for each time this enemy has been hit before.
+func _blast(rules: TowerRules, at: Vector2, charge: float, events: Array[TowerRules.Event]) -> Array[Dictionary]:
+	var strike := damage(rules, "mines")
+	var growth := plus(rules, "mines") if has_plus(rules, "mines") else 0.0
+	var reach := blast_reach(rules)
 	just_blasts.append(at)
 	var caught: Array[Dictionary] = []
 	for enemy: Dictionary in rules.enemies.duplicate():
-		if enemy["pos"].distance_to(at) <= GameSettings.TOWER_BLAST + enemy["size"]:
+		if enemy["pos"].distance_to(at) <= reach + enemy["size"]:
 			caught.append(enemy)
-			_hit(rules, enemy, strike, events)
+			var hits: int = enemy.get("mine_hits", 0)
+			enemy["mine_hits"] = hits + 1
+			_hit(rules, enemy, strike * (1.0 + growth * (charge + rules.lab_amount("spark_jump") * hits)), events)
+			if int(rules.labs.get("spark_stun", 0)) > 0:
+				enemy["held"] = maxf(enemy.get("held", 0.0), GameSettings.TOWER_MINE_HOLD * (0.5 if rules._group(enemy) == "fleet" else 1.0))
 	return caught
 
 
@@ -363,13 +375,29 @@ func _step_cover(rules: TowerRules, delta: float) -> void:
 		_launch(rules, 1)
 
 
-func _step_mines(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
+func _step_mines(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
+	if not is_on(rules, "mines"):
+		return
+	var spin := deg_to_rad(GameSettings.TOWER_MINE_SPIN + rules.lab_amount("spark_spin")) * delta
+	state["mine_turn"] = fmod(state["mine_turn"] + spin, TAU)
 	for i in range(state["mines"].size() - 1, -1, -1):
-		var mine: Vector2 = state["mines"][i]
-		if not is_on(rules, "mines") or not rules.enemies.any(func(enemy: Dictionary) -> bool: return enemy["pos"].distance_to(mine) <= enemy["size"] + 7.0):
+		state["mines"][i]["angle"] = fmod(state["mines"][i]["angle"] + spin, TAU)
+		state["mines"][i]["charge"] += delta
+		var mine := mine_at(rules, state["mines"][i])
+		if not rules.enemies.any(func(enemy: Dictionary) -> bool: return enemy["pos"].distance_to(mine) <= enemy["size"] + 7.0):
 			continue
+		var charge: float = state["mines"][i]["charge"]
 		state["mines"].remove_at(i)
-		_blast(rules, mine, damage(rules, "mines"), events)
+		_blast(rules, mine, charge, events)
+
+
+func mine_at(rules: TowerRules, mine: Dictionary) -> Vector2:
+	return rules.centre() + Vector2.from_angle(mine["angle"]) * GameSettings.TOWER_MINE_REACH * (1.6 if mine["ring"] == 1 else 1.0)
+
+
+## How far a Spark mine's blast reaches.
+func blast_reach(rules: TowerRules) -> float:
+	return GameSettings.TOWER_BLAST + rules.lab_amount("spark_blast") * GameSettings.TOWER_METRE
 
 
 ## Marking waves first, one at a time, then the damage: a ring that sweeps out
@@ -389,6 +417,9 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 		rings[i] += GameSettings.TOWER_REAPER_SPEED * delta
 		for enemy in _swept(rules, before, rings[i]):
 			enemy["marked"] = true
+			enemy["marks"] = enemy.get("marks", 0) + 1
+			if has_plus(rules, "reaper"): # Gathering wave
+				state["pool"] += plus(rules, "reaper") * damage(rules, "reaper")
 		if rings[i] > FIELD_EDGE * rules.arena():
 			rings.remove_at(i)
 	if state["ring"] < 0.0:
@@ -399,12 +430,24 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 	state["ring"] += GameSettings.TOWER_REAPER_SPEED * delta
 	for enemy in _swept(rules, from, state["ring"]):
 		var full: float = enemy["health"]
-		_hit(rules, enemy, minf(state["pool"], full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events)
-		state["pool"] = maxf(0.0, state["pool"] - (full - maxf(0.0, enemy["health"])))
+		var times: float = 1.0 + rules.lab_amount("reaper_amplify") * enemy.get("marks", 0)
+		var spent_by := times * light(rules, enemy) # bonuses make the pool last longer
+		enemy["marked"] = true
+		_hit(rules, enemy, minf(state["pool"] * times, full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events)
+		state["pool"] = maxf(0.0, state["pool"] - (full - maxf(0.0, enemy["health"])) / spent_by)
+		if enemy["health"] > 0.0: # it took everything
+			state["pool"] = 0.0
+			if not enemy.has("marks"):
+				enemy.erase("marked") # only the ones it beats count
 		if state["pool"] <= 0.0:
 			break
-	if state["ring"] > FIELD_EDGE * rules.arena() or state["pool"] <= 0.0:
+	if state["ring"] > rules.value("range") or state["pool"] <= 0.0: # it stays inside the range, and starts again
 		state["ring"] = -1.0
+
+
+## The share that marked enemies you've beaten have added to health this run.
+func health_bonus(rules: TowerRules) -> float:
+	return minf(state["grown"] * GameSettings.TOWER_MARK_HEALTH, rules.lab_amount("reaper_health"))
 
 
 ## The enemies a growing ring has just passed over.
@@ -513,9 +556,38 @@ func light_angles(rules: TowerRules) -> Array[float]:
 
 ## Time field: what an enemy's speed is multiplied by.
 func pace(rules: TowerRules, enemy: Dictionary) -> float:
-	if time_left("slowfield") <= 0.0 or not is_on(rules, "slowfield") or rules._distance(enemy) > rules.value("range"):
+	if not in_field(rules, enemy):
 		return 1.0
-	return 1.0 - amount(rules, "slowfield", "slow") * (0.5 if rules._group(enemy) == "fleet" else 1.0)
+	var part := 0.5 if rules._group(enemy) == "fleet" else 1.0
+	var speed := 1.0 - amount(rules, "slowfield", "slow") * part
+	if has_plus(rules, "slowfield"): # Merry-go-round has a slow of its own
+		speed *= 1.0 - GameSettings.TOWER_SPIRAL_SLOW[int(rules.pluses.get("slowfield", 0))] * part
+	return speed
+
+
+## Whether Time field is working.
+func field_on(rules: TowerRules) -> bool:
+	return time_left("slowfield") > 0.0 and is_on(rules, "slowfield")
+
+
+## How far Time field reaches: research takes it past the tower's range.
+func field_reach(rules: TowerRules) -> float:
+	return rules.value("range") + rules.lab_amount("field_range") * GameSettings.TOWER_METRE
+
+
+func in_field(rules: TowerRules, enemy: Dictionary) -> bool:
+	return field_on(rules) and rules._distance(enemy) <= field_reach(rules)
+
+
+## Merry-go-round: turns an enemy in Time field round the tower.
+func spin(rules: TowerRules, enemy: Dictionary, delta: float) -> void:
+	if has_plus(rules, "slowfield") and in_field(rules, enemy):
+		enemy["pos"] = rules.centre() + (enemy["pos"] - rules.centre()).rotated(plus(rules, "slowfield") / 2.0 * delta)
+
+
+## The share of a hit that gets past Time field's shelter.
+func sheltered(rules: TowerRules) -> float:
+	return 1.0 - rules.lab_amount("field_guard_more") if int(rules.labs.get("field_guard", 0)) > 0 and field_on(rules) else 1.0
 
 
 ## Gravity well: moves an enemy it has hold of. True if it does.

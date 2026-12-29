@@ -117,6 +117,7 @@ func _init(random_seed := -1) -> void:
 func new_run() -> void:
 	perks.reset()
 	perks.refresh(self)
+	weapons.reset()
 	bought = {}
 	for id in GameSettings.TOWER_UPGRADES:
 		bought[id] = 0
@@ -134,7 +135,6 @@ func new_run() -> void:
 	bolts.clear()
 	spits.clear()
 	small_orbs.clear()
-	weapons.reset()
 	just_killed.clear()
 	just_hit.clear()
 	just_beams.clear()
@@ -174,7 +174,9 @@ func value_at(id: String, at_level: int) -> float:
 			else:
 				amount += GameSettings.tower_card_value(card, cards[card])
 	amount = amount * gear["times"].get(id, 1.0) * perks.factor(id) + perks.plus.get(id, 0.0) + gear["plus"].get(id, 0.0)
-	if id == "defence":
+	if id == "health":
+		amount *= 1.0 + weapons.health_bonus(self)
+	elif id == "defence":
 		amount = minf(amount, GameSettings.TOWER_DEFENCE_MOST)
 	elif id == "shock_time":
 		amount = maxf(amount, GameSettings.TOWER_SHOCK_FASTEST)
@@ -1102,6 +1104,7 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 			continue
 		if wall_left > 0.0:
 			_keep_out(enemy) # such as the halves of a Splitter
+		weapons.spin(self, enemy, delta)
 		var to_tower: Vector2 = centre() - enemy["pos"]
 		var stop := maxf(enemy["stop"], (GameSettings.TOWER_WALL_REACH if wall_left > 0.0 else GameSettings.TOWER_RADIUS) + enemy["size"])
 		var distance := to_tower.length()
@@ -1230,7 +1233,7 @@ func _hurt_tower(amount: float, events: Array[Event]) -> void:
 	if guard_time > 0.0:
 		return
 	amount = weapons.shielded(self, amount)
-	amount = maxf(0.0, amount * (1.0 - value("defence")) - value("defence_flat"))
+	amount = maxf(0.0, amount * (1.0 - value("defence")) - value("defence_flat")) * weapons.sheltered(self)
 	# What saves the tower, in order: Defy death, Energy shield, then Second wind (in step()).
 	if amount >= health and _defies():
 		return
@@ -1296,7 +1299,12 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	var coins := 0.0
 	if not is_sprinting():
 		coins = (info["coins"] + int(enemy.has("extra_coin"))) * kill_coin_rate()
-	coins *= gold * (GameSettings.TOWER_MARK_COINS if enemy.has("marked") else 1.0)
+	coins *= gold
+	if enemy.has("marked"): # by Reaper wave
+		coins *= 1.0 + lab_amount("reaper_coins")
+		var full := value("health")
+		weapons.state["grown"] += 1
+		health += value("health") - full
 	coins *= (1.0 + special("lucky_dip") / 100.0 * free_last_wave)
 	coins_earned += coins
 	wave_earned_coins += coins

@@ -73,7 +73,7 @@ func add_effects() -> void:
 		if _arcs.size() < EFFECT_LIMIT:
 			_arcs.append({"from": arc["from"], "to": arc["to"], "age": 0.0})
 	for at in rules.weapons.just_blasts:
-		_blasts.append({"pos": at, "age": 0.0, "size": GameSettings.TOWER_BLAST})
+		_blasts.append({"pos": at, "age": 0.0, "size": rules.weapons.blast_reach(rules)})
 	for pop in rules.weapons.just_pops:
 		_blasts.append({"pos": pop["pos"], "age": 0.0, "size": pop["size"]})
 	for at in rules.just_blasts:
@@ -235,12 +235,13 @@ func _draw_tower() -> void:
 func _draw_weapon_floor() -> void:
 	var weapons := rules.weapons
 	var middle := rules.centre()
-	if weapons.time_left("slowfield") > 0.0 and weapons.is_on(rules, "slowfield"):
-		draw_circle(middle, rules.value("range"), Color(ORB, 0.1))
+	if weapons.field_on(rules):
+		var reach := weapons.field_reach(rules)
+		draw_circle(middle, reach, Color(ORB, 0.1))
 		for i in 12: # a clock face
 			var tick := Vector2.from_angle(TAU * i / 12)
-			draw_line(middle + tick * (rules.value("range") - 14.0), middle + tick * rules.value("range"), Color(ORB, 0.7), 3.0, true)
-		draw_line(middle, middle + Vector2.from_angle(_time * 0.6) * rules.value("range") * 0.85, Color(ORB, 0.35), 3.0, true)
+			draw_line(middle + tick * (reach - 14.0), middle + tick * reach, Color(ORB, 0.7), 3.0, true)
+		draw_line(middle, middle + Vector2.from_angle(_time * 0.6) * reach * 0.85, Color(ORB, 0.35), 3.0, true)
 	if weapons.time_left("mire") > 0.0 and weapons.is_on(rules, "mire"):
 		var reach := weapons.mire_reach(rules)
 		draw_circle(middle, reach, Color(MIRE, 0.2))
@@ -273,7 +274,8 @@ func _draw_weapon_shots() -> void:
 		var at: Vector2 = mine["pos"]
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7), at + Vector2(7, 0), at + Vector2(0, 7), at + Vector2(-7, 0)]), CASH.darkened(0.55))
 		draw_circle(at, 2.5 if mine["time"] > 2.0 or fmod(mine["time"], 0.3) > 0.15 else 4.0, CASH)
-	for mine: Vector2 in weapons.state["mines"]:
+	for each: Dictionary in weapons.state["mines"]:
+		var mine := weapons.mine_at(rules, each)
 		draw_circle(mine, 7.0, FLOOR)
 		draw_arc(mine, 7.0, 0, TAU, 14, HURT, 2.0, true)
 		draw_circle(mine, 2.5 + sin(_time * 6.0), HURT)
@@ -284,8 +286,9 @@ func _draw_weapon_shots() -> void:
 	for ring: float in weapons.state["mark_rings"]:
 		draw_arc(rules.centre(), ring, 0, TAU, 64, Color(COIN, 0.6), 2.5, true)
 	if weapons.state["ring"] > 0.0:
-		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, Color(HURT, 0.3), 14.0, true)
-		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, HURT, 4.0, true)
+		var tint := Color("5aa9ff") if weapons.state["stored"] > 1 else HURT # blue when it holds more than one use
+		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, Color(tint, 0.3), 14.0, true)
+		draw_arc(rules.centre(), weapons.state["ring"], 0, TAU, 72, tint, 4.0, true)
 	for arc in _arcs:
 		var fade: float = 1.0 - arc["age"] / BEAM_TIME
 		var across: Vector2 = (arc["to"] - arc["from"]).orthogonal().normalized() * 9.0

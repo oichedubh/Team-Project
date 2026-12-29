@@ -648,6 +648,8 @@ func job_in(lab: int) -> Dictionary:
 func research_open(id: String) -> bool:
 	if labs.get(GameSettings.TOWER_LABS[id].get("needs_lab", ""), 1) == 0 and labs[id] == 0:
 		return false
+	if GameSettings.TOWER_LABS[id].has("needs_plus") and not plus_open():
+		return false
 	if GameSettings.TOWER_LABS[id]["group"] == "modules" and not modules.opened:
 		return false
 	return lab_open() and (best(GameSettings.TOWER_LABS[id].get("needs_tier", 1)) >= GameSettings.TOWER_LABS[id].get("needs_wave", 0) or labs[id] > 0)

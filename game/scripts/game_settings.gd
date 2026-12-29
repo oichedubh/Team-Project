@@ -301,11 +301,11 @@ const TOWER_MILESTONES := [
 # 18's, with TOWER_MILESTONE_COINS times the coins for each tier.
 const TOWER_TIER_MILESTONES := {
 	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 @interest/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
-	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k @package_boss/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
+	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k @package_boss/c500k @reaper_health/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
 	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
-	7: "-/c3m g25/g30 @seeker_time/c5m -/g30 -/c7m @arc_shock/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
+	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 -/c7m @arc_shock/s10 c5m/c10m -/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 @barrage/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
 	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
@@ -467,6 +467,7 @@ const TOWER_LEVEL_COINS := 9e18 # the most a level costs: a bigger number than t
 # How the effects of modules work in a run.
 const TOWER_DEFENCE_MOST := 0.98
 const TOWER_SLOW_MOST := 0.9
+const TOWER_SPIRAL_SLOW := [0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65] # Merry-go-round's own slow, on top
 const TOWER_DEFY_MOST := 0.5
 const TOWER_LEAST_WAIT := {"mines": 37.0, "all": 5.0} # seconds an ultimate weapon always waits
 const TOWER_RAPID := 4.0 # Rapid fire: this many times faster
@@ -672,6 +673,17 @@ const TOWER_LABS := {
 	"barrage": {"group": "weapons", "name": "Seeker barrage", "step": 1.0, "max": 1, "format": "unlock", "curve": "barrage", "first": [1500000, 575940], "needs_wave": 50, "needs_tier": 8, "tip": "A button that launches 20 Seekers at once, once a run. You need Seekers."},
 	"barrage_size": {"group": "weapons", "name": "Barrage size", "step": 5.0, "max": 6, "format": "count", "from": 20.0, "needs_lab": "barrage", "curve": "barrage_size", "first": [750000, 72000], "needs_wave": 50, "needs_tier": 8, "tip": "More Seekers in a barrage."},
 	"barrage_again": {"group": "weapons", "name": "Barrage recharge", "step": 1.0, "max": 7, "format": "recharge", "needs_lab": "barrage", "curve": "barrage_again", "first": [550000000000, 450000], "needs_wave": 60, "needs_tier": 14, "tip": "The barrage can be used again after this many waves."},
+	"reaper_health": {"group": "weapons", "name": "Reaper health", "step": 0.25, "max": 30, "format": "percent", "from": 5.0, "curve": "reaper_health", "first": [250000, 71999], "needs_wave": 250, "needs_tier": 3, "tip": "Marked enemies can add more to your health in a run. This is the most it can add."},
+	"reaper_coins": {"group": "weapons", "name": "Reaper coins", "step": 0.05, "max": 20, "format": "times", "from": 0.5, "curve": "reaper_coins", "first": [250000, 72000], "needs_wave": 250, "needs_tier": 3, "tip": "What the coins from marked enemies are multiplied by."},
+	"reaper_amplify": {"group": "weapons", "name": "Reaper amplifier", "step": 1.5, "max": 30, "format": "plus", "from": 5.0, "curve": "reaper_amplify", "first": [100000000000, 720000], "needs_wave": 250, "needs_tier": 3, "tip": "Each marking wave that hits an enemy adds this many times the damage Reaper wave does to it."},
+	"field_time": {"group": "weapons", "name": "Time field duration", "step": 1.0, "max": 30, "format": "seconds", "curve": "field_time", "first": [250000, 71940], "needs_wave": 90, "needs_tier": 7, "tip": "Time field lasts longer. It can stay on all the time."},
+	"field_guard": {"group": "weapons", "name": "Time field shelter", "step": 1.0, "max": 1, "format": "unlock", "curve": "field_time", "first": [750000, 59940], "needs_wave": 90, "needs_tier": 7, "tip": "The tower takes 10% less damage while Time field is on."},
+	"field_guard_more": {"group": "weapons", "name": "Shelter strength", "step": 0.005, "max": 30, "format": "percent", "from": 0.1, "needs_lab": "field_guard", "curve": "field_time", "first": [250000, 71940], "needs_wave": 90, "needs_tier": 7, "tip": "How much less damage the tower takes while Time field is on."},
+	"field_range": {"group": "weapons", "name": "Time field range", "step": 3.0, "max": 20, "format": "metres", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 90, "needs_tier": 7, "tip": "Time field reaches past the tower's range."},
+	"spark_blast": {"group": "weapons", "name": "Spark mine blast", "step": 1.0, "max": 20, "format": "metres", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 40, "needs_tier": 7, "tip": "Spark mines hurt enemies further away when they blow up."},
+	"spark_spin": {"group": "weapons", "name": "Spark mine spin", "step": 0.8, "max": 20, "format": "turn_speed", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 40, "needs_tier": 7, "tip": "Spark mines circle the tower faster."},
+	"spark_stun": {"group": "weapons", "name": "Spark mine stun", "step": 1.0, "max": 1, "format": "unlock", "curve": "arc_shock_chance", "first": [250000000, 1199940], "needs_wave": 40, "needs_tier": 7, "tip": "Spark mines stop the enemies they hit for 2.4 seconds, and fleets for half as long."},
+	"spark_jump": {"group": "weapons", "name": "Charge jump", "step": 5.0, "max": 10, "format": "seconds", "curve": "spark_jump", "first": [1000000000000000, 1440000], "needs_plus": true, "tip": "A Spark mine counts as charged for this much longer, for each time the enemy has been hit by one before."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -902,6 +914,21 @@ const TOWER_LAB_TABLES := {
 	"barrage_again": {
 		"coins": [1050000000000, 1550000000000, 2050000000000, 2560000000000, 3070000000000, 3600000000000],
 		"minutes": [9501, 11574.6500, 14350, 20278, 35729, 73932]},
+	"reaper_health": {
+		"coins": [560000, 1100000, 2800000, 7750000, 19540000, 43580000, 87410000, 160910000, 276620000, 334620000, 347440000, 363460000, 383110000, 406870000, 435210000, 468640000, 507670000, 552830000, 604680000, 663770000, 730690000, 806040000, 890410000, 984430000, 1090000000, 1200000000, 1330000000, 1470000000, 1620000000],
+		"minutes": [1701.1500, 2213.1833, 2754.5500, 3349.3167, 4026.0833, 4817.2667, 5758.7333, 6889.5000, 8251.4833, 10368.9167, 10968.1833, 11581.9667, 12210.8833, 12855.5833, 13516.6500, 14194.6500, 14890.1667, 15603.7000, 16335.8167, 17086.9833, 17857.7167, 18648.5167, 19459.8167, 20292.1000, 21145.8167, 22021.4167, 22919.3167, 23839.9500, 24783.7333]},
+	"reaper_coins": {
+		"coins": [560000, 1100000, 2800000, 7750000, 19540000, 43580000, 87410000, 160910000, 276620000, 449930000, 699340000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000],
+		"minutes": [1701.1500, 2213.1833, 2754.5500, 3349.3167, 4026.0833, 4817.2667, 5758.7333, 6889.5000, 8251.4833, 9889.3167, 11850.1500, 14183.6167, 16941.6167, 20178.2833, 23949.8500, 28314.6500, 33332.9500, 39066.9167, 45580.6167]},
+	"reaper_amplify": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 3840000000000, 5770000000000, 8650000000000, 12970000000000, 19460000000000, 29190000000000, 43790000000000, 65680000000000, 98530000000000, 147790000000000, 221680000000000, 332530000000000, 498790000000000, 748180000000000, 1120000000000000, 1680000000000000, 2530000000000000, 3790000000000000, 5680000000000000, 8520000000000000, 12780000000000000],
+		"minutes": [13440, 15052.8000, 16859.1333, 18882.2167, 21148.1000, 23685.8667, 26528.1667, 29711.5500, 33276.9333, 37270.1667, 41742.5833, 46751.7000, 52361.9000, 58645.3333, 65682.7833, 73564.7167, 82392.4833, 92279.5833, 103353.1333, 115755.5167, 129646.1833, 145203.7167, 162628.1667, 182143.5500, 204000.7833, 228480.8667, 255898.5667, 286606.4167, 320999.1833]},
+	"field_time": {
+		"coins": [285000, 496980, 1450000, 4230000, 10500000, 22580000, 43470000, 76880000, 127310000, 200030000, 301120000, 437550000, 617110000, 848510000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000, 3930000000, 4850000000, 5920000000, 7170000000, 8610000000, 10260000000, 12150000000, 14290000000, 16700000000, 19420000000],
+		"minutes": [1401, 1613, 1854, 2149, 2526, 3017, 3658, 4489, 5551, 6889, 8550, 10583, 13041, 15978, 19449, 23514, 28232, 33666, 39880, 46939, 54912, 63867, 73876, 85010, 97345, 110957, 125921, 142318, 160228]},
+	"spark_jump": {
+		"coins": [2100000000000000, 4200000000000000, 8600000000000000, 17700000000000000, 36200000000000000, 74200000000000000, 152200000000000000, 311900000000000000, 639400000000000000],
+		"minutes": [48000, 72000, 96000, 120000, 144000, 168000, 192000, 216000, 240000]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1693,17 +1720,18 @@ const TOWER_ULTIMATES := {
 			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 750]},
 	}, "plus": {"name": "Cover fire", "format": "seconds", "tip": "Launches one more Seeker each time this many seconds pass.",
 		"values": [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2], "stones": TOWER_PLUS_STONES}},
-	"reaper": {"name": "Reaper wave", "icon": "wave", "tip": "Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies drop half as many coins again.", "parts": {
+	"reaper": {"name": "Reaper wave", "icon": "wave", "tip": "Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies take far more damage from it, drop more coins, and each one you beat adds 0.05% to your health for the run.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "The last wave holds this many times the tower's damage, shared by everything it hits.",
 			"values": [2, 3, 5, 9, 14, 22, 32, 46, 63, 85, 113, 148, 191, 244, 309, 387, 482, 596, 723, 877, 1064, 1290, 1569, 1916, 2356, 2919, 3637, 4544, 5678, 7078, 9119],
-			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 254, 308, 374, 452, 558, 694, 880, 1126, 1432, 1813, 2269, 2800, 4081]},
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 254, 308, 374, 452, 558, 694, 880, 1126, 1432, 1813, 2269, 2800, 3406]},
 		"quantity": {"name": "Marking waves", "format": "count", "tip": "Marking waves before it, 4 seconds apart.",
 			"values": [1, 2, 3, 4, 5],
 			"stones": [200, 500, 850, 1400]},
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
-			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 248, 264, 280, 346, 512, 680, 880, 1080, 1280, 1480]},
-	}},
+			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 248, 264, 280, 346, 512, 688, 874, 1070, 1276, 1492]},
+	}, "plus": {"name": "Gathering wave", "format": "plus_times", "tip": "Each enemy that a marking wave hits adds this many times the weapon's damage to the last wave.",
+		"values": [3, 4, 6, 9, 13, 18, 24, 31, 39, 48, 58, 69, 81, 94, 108], "stones": [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450, 2700]}},
 	"slowfield": {"name": "Time field", "icon": "clock", "tip": "Slows every enemy inside the tower's range.", "parts": {
 		"duration": {"name": "Duration", "format": "seconds", "tip": "How long the field lasts.",
 			"values": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40],
@@ -1714,18 +1742,20 @@ const TOWER_ULTIMATES := {
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60],
 			"stones": [10, 31, 52, 73, 94, 115, 136, 157, 178, 199, 220, 241]},
-	}},
-	"mines": {"name": "Spark mines", "icon": "mine", "tip": "Lays mines close round the tower. They blow up when touched.", "parts": {
+	}, "plus": {"name": "Merry-go-round", "format": "turn", "tip": "Enemies in the field circle the tower, and come in more slowly still. This is how long a full turn takes.",
+		"values": [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75], "stones": [400, 500, 610, 730, 860, 1000, 1150, 1300, 1500, 1700, 1950, 2200, 2450]}},
+	"mines": {"name": "Spark mines", "icon": "mine", "tip": "Lays mines that circle close round the tower. They blow up when touched, and hurt everything near them.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each blast does this many times the tower's damage.",
-			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
-			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021, 3776, 4720, 5900, 7375, 9219],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 254, 308, 374, 454, 540, 632, 730, 834, 944, 1060, 1182, 1312, 1448, 1592, 1742, 1898, 2060, 2228]},
 		"quantity": {"name": "Mines", "format": "count", "tip": "Mines laid each time.",
 			"values": [3, 4, 5, 6],
 			"stones": [50, 125, 250]},
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50],
 			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232]},
-	}},
+	}, "plus": {"name": "Slow charge", "format": "charge", "tip": "Each mine gets stronger every second until it blows up. This is how many times the weapon's damage it adds a second.",
+		"values": [0.5, 1.5, 2.9, 4.7, 6.9, 9.5, 12.5, 15.9, 19.7, 23.9, 28.5, 33.5, 38.9, 44.7, 50.9], "stones": [300, 360, 430, 510, 620, 750, 900, 1100, 1350, 1650, 2050, 2600, 3300, 4150]}},
 	"goldrush": {"name": "Gold rush", "icon": "coin", "tip": "The tower turns gold, and every enemy it beats pays far more cash and coins.", "parts": {
 		"bonus": {"name": "Bonus", "format": "times", "tip": "Multiplies the cash and coins enemies drop.",
 			"values": [5, 5.8, 6.6, 7.4, 8.2, 9.0, 9.8, 10.6, 11.4, 12.2, 13.0, 13.8, 14.6, 15.4, 16.2, 17.0, 17.8, 18.6, 19.4, 20.2, 21.0],
@@ -1790,9 +1820,11 @@ const TOWER_BARRAGE_WAVES := [0, 1500, 1250, 1000, 750, 500, 350, 200] # before 
 const TOWER_SEEKER_SPEED := 330.0
 const TOWER_BLAST := 55.0 # pixels round a Spark mine that blows up
 const TOWER_MINE_REACH := 62.0 # pixels from the tower to the mines
+const TOWER_MINE_SPIN := 4.0 # degrees a second that they circle it, before research
+const TOWER_MINE_HOLD := 2.4 # seconds their stun lasts
 const TOWER_MIRE_REACH := 125.0
 const TOWER_MARK_GAP := 4.0 # seconds between marking waves
-const TOWER_MARK_COINS := 1.5
+const TOWER_MARK_HEALTH := 0.0005 # share of health that each marked enemy you beat adds
 const TOWER_REAPER_SPEED := 170.0
 const TOWER_WELL_METRE := 2.5 # pixels: a well's size is its width
 const TOWER_WELL_PULL := 150.0
@@ -1879,6 +1911,12 @@ static func tower_format(value: float, format: String) -> String:
 			if value > 0.0 and value < 0.01 - 0.00001:
 				return "%.2f%%" % (value * 100.0)
 			return ("%.1f" % (value * 100.0)).trim_suffix(".0") + "%"
+		"charge":
+			return "+×%.1f/s" % value
+		"turn": # radians in 2 seconds, as seconds for a full turn
+			return "%.1f s" % (TAU / value * 2.0)
+		"plus_times":
+			return "+×%d" % roundi(value)
 		"tiny_times":
 			return "×%.4f" % value
 		"fine_percent": # for upgrades with very small steps
@@ -1983,6 +2021,8 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "×%.2f" % amount
 		"metres":
 			return "%.1f m" % amount
+		"turn_speed":
+			return "+%.1f° a second" % amount
 		"recharge":
 			return "%s waves" % format_number(TOWER_BARRAGE_WAVES[level]) if level > 0 else "Once a run"
 		"cash":
