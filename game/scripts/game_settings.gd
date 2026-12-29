@@ -268,7 +268,7 @@ const TOWER_MILESTONES := [
 # The Lab: research costs coins and takes real time, even with the game closed.
 # Each level adds "step": a share on top of the upgrade with the same id (0.02
 # is ×1.02), dollars for start_cash, and so on. "first" is the coins and
-# seconds for level 1; later levels follow a curve below. "needs_wave" opens
+# seconds for level 1; later levels are in the tables below. "needs_wave" opens
 # it at that milestone on tier 1. The numbers are from Ciaran's screenshots
 # (with his Lab speed and discount taken off) and looked up; what's estimated
 # is in docs/TOWER_DESIGN.md.
@@ -276,8 +276,8 @@ const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the firs
 const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility"}
 const TOWER_LABS := {
 	"start_cash": {"group": "main", "name": "Starting cash", "step": 5.0, "max": 99, "format": "cash", "curve": "main", "first": [30, 15], "tip": "Every run starts with more cash."},
-	"lab_discount": {"group": "main", "name": "Lab coin discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [30, 15], "tip": "All research costs fewer coins."},
-	"lab_speed": {"group": "main", "name": "Lab speed", "step": 0.02, "max": 99, "format": "times", "curve": "lab", "first": [30, 15], "needs_wave": 150, "tip": "New research finishes sooner."},
+	"lab_discount": {"group": "main", "name": "Lab coin discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "tip": "All research costs fewer coins."},
+	"lab_speed": {"group": "main", "name": "Lab speed", "step": 0.02, "max": 99, "format": "times", "curve": "lab", "first": [40, 20], "needs_wave": 150, "tip": "New research finishes sooner."},
 	"round_stats": {"group": "main", "name": "More round stats", "step": 1.0, "max": 1, "format": "unlock", "curve": "round_stats", "first": [250000, 43200], "needs_wave": 250, "tip": "Shows more about each run when it ends, and keeps a history of your last 20."},
 	"presets": {"group": "main", "name": "Card presets", "step": 1.0, "max": 1, "format": "unlock", "curve": "presets", "first": [350000, 49964], "needs_wave": 400, "tip": "Keeps 3 sets of equipped cards to switch between."},
 	"damage": {"group": "attack", "name": "Damage", "step": 0.02, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More damage from every bolt."},
@@ -291,32 +291,45 @@ const TOWER_LABS := {
 	"coin_bonus": {"group": "utility", "name": "Coin bonus", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "You earn more coins."},
 	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [40, 20], "tip": "More coins for each wave you survive."},
 }
-# Coins and minutes for levels 2 to 100 of most research ("curve": "main"),
-# exactly as in Ciaran's table for Damage.
-const TOWER_LAB_COINS := [
-	71, 178, 398, 772, 1340, 2120, 3170, 4510, 6170, 8170, 10560, 13350, 16580, 20270,
-	24440, 29130, 34360, 40160, 46540, 53530, 61160, 69460, 78430, 88120, 98530, 109700, 121650, 134390,
-	147950, 162350, 177620, 193780, 210830, 228820, 247760, 267660, 288560, 310470, 333400, 357390, 382450, 408600,
-	435870, 464260, 493810, 524530, 556430, 589550, 623890, 659490, 696340, 734490, 773940, 814710, 856830, 900300,
-	945160, 991410, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000,
-	1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000,
-	2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000,
-	4310000]
-const TOWER_LAB_MINUTES := [
-	6, 16, 31, 52, 80, 116, 159, 211, 272, 343, 423, 514, 615, 727,
-	850, 985, 1132, 1291, 1462, 1646, 1844, 2054, 2278, 2516, 2767, 3033, 3313, 3608,
-	3918, 4243, 4583, 4938, 5310, 5697, 6100, 6520, 6955, 7408, 7877, 8364, 8867, 9388,
-	9926, 10482, 11055, 11647, 12257, 12885, 13531, 14197, 14880, 15583, 16305, 17046, 17806, 18586,
-	19385, 20204, 21043, 21903, 22782, 23681, 24601, 25542, 26503, 27485, 28488, 29512, 30557, 31624,
-	32712, 33821, 34952, 36106, 37280, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
-	50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70617,
-	72352]
-# The same for the other curves, in coins and seconds, with gaps between the
-# levels we know. tower_curve() fills them in.
-const TOWER_LAB_CURVES := {
+# Coins and minutes for each level from level 2, by "curve", exactly as in
+# Ciaran's tables: "main" is Damage and "lab" is Lab speed.
+const TOWER_LAB_TABLES := {
+	"main": {
+		"coins": [
+		71, 178, 398, 772, 1340, 2120, 3170, 4510, 6170, 8170, 10560, 13350, 16580, 20270,
+		24440, 29130, 34360, 40160, 46540, 53530, 61160, 69460, 78430, 88120, 98530, 109700, 121650, 134390,
+		147950, 162350, 177620, 193780, 210830, 228820, 247760, 267660, 288560, 310470, 333400, 357390, 382450, 408600,
+		435870, 464260, 493810, 524530, 556430, 589550, 623890, 659490, 696340, 734490, 773940, 814710, 856830, 900300,
+		945160, 991410, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000,
+		1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000,
+		2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000,
+		4310000],
+		"minutes": [
+		6, 16, 31, 52, 80, 116, 159, 211, 272, 343, 423, 514, 615, 727,
+		850, 985, 1132, 1291, 1462, 1646, 1844, 2054, 2278, 2516, 2767, 3033, 3313, 3608,
+		3918, 4243, 4583, 4938, 5310, 5697, 6100, 6520, 6955, 7408, 7877, 8364, 8867, 9388,
+		9926, 10482, 11055, 11647, 12257, 12885, 13531, 14197, 14880, 15583, 16305, 17046, 17806, 18586,
+		19385, 20204, 21043, 21903, 22782, 23681, 24601, 25542, 26503, 27485, 28488, 29512, 30557, 31624,
+		32712, 33821, 34952, 36106, 37280, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
+		50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70617,
+		72352]},
 	"lab": {
-		"coins": [[2, 80.0], [4, 522.0], [6, 2089.0], [10, 12116.0], [99, 19355790.0]],
-		"time": [[2, 420.0], [4, 2672.0], [6, 6732.0], [10, 23700.0], [99, 8.38e6]]},
+		"coins": [
+			83, 211, 522, 1120, 2100, 3580, 5670, 8470, 12120, 16710, 22360, 29200, 37340, 46910,
+			58010, 70780, 85340, 101810, 120310, 140970, 163910, 189260, 217150, 247700, 281050, 317310, 356620, 399110,
+			444900, 494140, 546930, 603430, 663760, 728050, 796430, 869040, 946010, 1030000, 1110000, 1200000, 1300000, 1400000,
+			1510000, 1620000, 1730000, 1860000, 1990000, 2120000, 2260000, 2400000, 2560000, 2720000, 2880000, 3050000, 3230000, 3420000,
+			3610000, 3810000, 4020000, 4230000, 4450000, 4680000, 4920000, 5170000, 5420000, 5680000, 5960000, 6240000, 6520000, 6820000,
+			7130000, 7440000, 7770000, 8100000, 8450000, 8800000, 9170000, 9540000, 9920000, 10320000, 10720000, 11140000, 11570000, 12000000,
+			12450000, 12910000, 13380000, 13870000, 14360000, 14870000, 15380000, 15910000, 16460000, 17010000, 17580000, 18160000, 18750000, 19360000],
+		"minutes": [
+			9, 23, 44, 73, 112, 162, 225, 301, 391, 497, 619, 759, 916, 1093,
+			1289, 1506, 1743, 2003, 2285, 2591, 2920, 3274, 3654, 4059, 4491, 4949, 5436, 5951,
+			6494, 7067, 7670, 8303, 8968, 9664, 10392, 11152, 11946, 12773, 13634, 14530, 15461, 16428,
+			17431, 18470, 19546, 20659, 21810, 23000, 24229, 25496, 26803, 28151, 29539, 30968, 32438, 33950,
+			35504, 37101, 38741, 40424, 42151, 43922, 45738, 47599, 49505, 51458, 53456, 55501, 57593, 59732,
+			61919, 64154, 66438, 68770, 71152, 73583, 76064, 78595, 81177, 83810, 86494, 89230, 92018, 94858,
+			97751, 100698, 103697, 106751, 109858, 113020, 116237, 119509, 122836, 126219, 129659, 133154, 136707, 140316]},
 }
 const TOWER_RUSH := [[0.0, 1.0], [0.53, 5.0], [1.0, 7.5], [19.96, 136.0], [24.0, 163.0], [168.0, 1000.0], [720.0, 3550.0], [2160.0, 8000.0], [8640.0, 25000.0]] # [hours left, gems] to finish research now
 const TOWER_HISTORY_KEY := "tower_history"
@@ -525,9 +538,8 @@ static func tower_lab_time(id: String, level: int, lab_speed: int) -> float:
 static func _lab_curve(id: String, level: int, part: String) -> float:
 	if level <= 1:
 		return TOWER_LABS[id]["first"][0 if part == "coins" else 1]
-	if TOWER_LABS[id]["curve"] == "main":
-		return TOWER_LAB_COINS[level - 2] if part == "coins" else TOWER_LAB_MINUTES[level - 2] * 60.0
-	return tower_curve(TOWER_LAB_CURVES[TOWER_LABS[id]["curve"]][part], level, true)
+	var table: Dictionary = TOWER_LAB_TABLES[TOWER_LABS[id]["curve"]]
+	return table["coins"][level - 2] if part == "coins" else table["minutes"][level - 2] * 60.0
 
 
 static func tower_lab_text(id: String, level: int) -> String:

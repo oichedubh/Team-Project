@@ -469,19 +469,25 @@ func _lab_checks() -> void:
 	progress.reach_wave(1, 250)
 	check(progress.research_open("lab_speed") and progress.research_open("round_stats") and not progress.research_open("presets"), "waves 150 and 250 open them")
 	# Ciaran's Labs screenshots, with 5 levels of Lab speed and 3 of discount:
-	# research, level it has, coins and seconds shown.
+	# research, level it has, coins and seconds shown. They can be half a minute
+	# out, because the tables leave off the seconds.
 	for row in [["start_cash", 0, 30, 13], ["lab_discount", 3, 517, 2429], ["lab_speed", 5, 2070, 6120], ["damage", 0, 30, 13], ["cash_bonus", 0, 40, 18],
 			["wave_coins", 5, 1330, 4380], ["defence_flat", 7, 3140, 8640], ["round_stats", 0, 247740, 39240], ["presets", 0, 346840, 45420]]:
 		var coins := GameSettings.tower_lab_cost(row[0], row[1], 3)
 		var time := GameSettings.tower_lab_time(row[0], row[1], 5)
-		check(absf(coins - row[2]) <= maxf(1.0, row[2] * 0.01) and absf(time - row[3]) <= maxf(1.0, row[3] * 0.01), "%s level %d costs %d coins and takes %s, as in the screenshot" % [row[0], row[1] + 1, coins, GameSettings.tower_time_text(time)])
+		check(absf(coins - row[2]) <= maxf(1.0, row[2] * 0.01) and absf(time - row[3]) <= maxf(1.0, row[3] * 0.015), "%s level %d costs %d coins and takes %s, as in the screenshot" % [row[0], row[1] + 1, coins, GameSettings.tower_time_text(time)])
 	# Ciaran's table for Damage research: level, days, hours, minutes, coins, value.
 	for row in [[2, 0, 0, 6, 71, "×1.04"], [6, 0, 1, 20, 1340, "×1.12"], [13, 0, 8, 34, 13350, "×1.26"], [27, 2, 2, 33, 109700, "×1.54"], [38, 4, 19, 55, 288560, "×1.76"],
 			[50, 9, 9, 31, 623890, "×2.00"], [64, 17, 2, 1, 1240000, "×2.28"], [77, 26, 17, 18, 2080000, "×2.54"], [91, 40, 0, 15, 3320000, "×2.82"], [100, 50, 5, 52, 4310000, "×3.00"]]:
 		var level: int = row[0]
 		check(GameSettings.tower_lab_cost("damage", level - 1) == row[4] and is_equal_approx(GameSettings.tower_lab_time("damage", level - 1, 0), ((row[1] * 24 + row[2]) * 60 + row[3]) * 60.0) \
 			and GameSettings.tower_lab_text("damage", level) == row[5], "Damage research level %d matches Ciaran's table" % level)
-	check(GameSettings.TOWER_LAB_COINS.size() == 99 and GameSettings.TOWER_LAB_MINUTES.size() == 99, "and the table has every level")
+	for row in [[1, 0, 0, 0, 40, "×1.02"], [2, 0, 0, 9, 83, "×1.04"], [6, 0, 1, 52, 2100, "×1.12"], [17, 1, 1, 6, 70780, "×1.34"], [30, 4, 12, 14, 444900, "×1.60"],
+			[39, 8, 20, 53, 1030000, "×1.78"], [55, 21, 12, 8, 3050000, "×2.10"], [72, 42, 23, 59, 7130000, "×2.44"], [88, 72, 0, 17, 13380000, "×2.76"], [99, 97, 10, 36, 19360000, "×2.98"]]:
+		var level: int = row[0]
+		var minutes := floori(GameSettings.tower_lab_time("lab_speed", level - 1, 0) / 60.0)
+		check(GameSettings.tower_lab_cost("lab_speed", level - 1) == row[4] and minutes == (row[1] * 24 + row[2]) * 60 + row[3] and GameSettings.tower_lab_text("lab_speed", level) == row[5], "Lab speed research level %d matches Ciaran's table" % level)
+	check(["main", "lab"].all(func(curve: String) -> bool: return GameSettings.TOWER_LAB_TABLES[curve].values().all(func(column: Array) -> bool: return column.size() == (99 if curve == "main" else 98))), "and both tables have every level")
 	check(GameSettings.tower_rush_cost(19.0 * 3600 + 58 * 60) == 136 and GameSettings.tower_rush_cost(32 * 60) in [4, 5] and GameSettings.tower_rush_cost(5) == 1, "Rush costs what the screenshots show")
 	var dearer := true
 	for id: String in GameSettings.TOWER_LABS:

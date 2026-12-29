@@ -160,13 +160,14 @@ What a level costs, before any discount or Lab speed:
 
 | Level | 1 | 2 | 5 | 10 | 20 | 50 | 100 |
 |-------|---|---|---|----|----|----|-----|
+| Lab speed, Lab coin discount | 40, 20 s | 83, 9 m | 1,120, 1 h 13 m | 12,120, 6 h 31 m | 120,310, 1.6 days | 2.26M, 17 days | 19.36M, 97 days (level 99) |
 | Most research | 30, 15 s | 71, 6 m | 772, 52 m | 6,170, 4 h 32 m | 46,540, 1 day | 623,890, 9 days | 4.31M, 50 days |
 
 More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and nearly 14.
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
-All 100 levels of Damage are from Ciaran's table. The other research on that line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** level 10 and up of Lab speed and Lab coin discount, except the last; Rush prices between known points; and the middle levels of Lab speed and Lab coin discount.
+All 100 levels of Damage and all 99 of Lab speed are from Ciaran's tables. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 
