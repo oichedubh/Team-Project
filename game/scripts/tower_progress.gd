@@ -27,6 +27,7 @@ var presets: Array = [] # sets of equipped cards
 var preset_names: Array[String] = []
 var preset := 0
 var modules := TowerModules.new()
+var hide_maxed := false # leaves out upgrades and research at their top level
 var perk_plan := {"first": [], "banned": [], "ranking": [], "auto": true} # perk choices made between runs, and whether Auto pick is on
 var history: Array = [] # the last runs, newest first: tier, wave, coins, kills, time
 var missions: Array[Dictionary] = [] # held now: id, have (how much is done)
@@ -86,6 +87,7 @@ func save() -> void:
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan,
+		GameSettings.TOWER_HIDE_MAXED_KEY: hide_maxed,
 		GameSettings.TOWER_MODULES_KEY: modules.save(),
 		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done},
 		GameSettings.TOWER_STORE_KEY: {"packs": packs, "gem_day": gem_day},
@@ -166,6 +168,7 @@ func _load() -> void:
 	if runs is Array:
 		history = runs.filter(func(run: Variant) -> bool: return run is Dictionary and run.has_all(["tier", "wave", "coins", "kills", "time"]))
 
+	hide_maxed = str(store.get_value(GameSettings.TOWER_HIDE_MAXED_KEY, false)) == "true"
 	var plan := _dictionary(GameSettings.TOWER_PERKS_KEY)
 	for list: String in PLAN_LABS:
 		if plan.get(list) is Array:

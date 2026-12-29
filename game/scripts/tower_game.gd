@@ -72,6 +72,7 @@ var speed_label: Label
 var tab_heading: Label
 var tab_buttons := {}
 var upgrade_buttons: Array[Button] = []
+var hide_button: Button
 var card_buttons := {} # card id -> its button on the field
 var workshop_card: Control
 var slot_label: Label
@@ -326,7 +327,7 @@ func _set_state(new_state: State) -> void:
 	elif state == State.WORKSHOP:
 		(continue_button if continue_button.visible else start_button).grab_focus.call_deferred()
 	elif state == State.PLAYING:
-		upgrade_buttons[0].grab_focus.call_deferred()
+		_focus_upgrades.call_deferred()
 	_refresh()
 
 
@@ -538,8 +539,28 @@ func _next_tab(by: int) -> void:
 ## weapons, or the parts of the weapon that's open.
 func tab_items() -> Array:
 	if tab == "ultimate":
-		return rules.armoury().keys() if weapon == "" else GameSettings.TOWER_ULTIMATES[weapon]["parts"].keys()
-	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool: return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and progress.is_open(id))
+		if weapon == "":
+			return rules.armoury().keys()
+		return GameSettings.TOWER_ULTIMATES[weapon]["parts"].keys().filter(func(part: String) -> bool:
+			return not progress.hide_maxed or progress.ultimates[weapon][part] < GameSettings.tower_ultimate_max(weapon, part))
+	return GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool:
+		return GameSettings.TOWER_UPGRADES[id]["tab"] == tab and progress.is_open(id) and not (progress.hide_maxed and rules.is_maxed(id)))
+
+
+## Hide maxed, on the upgrade panel and in the Lab: leaves out what's at its
+## top level. Remembered.
+func _toggle_hide_maxed() -> void:
+	progress.hide_maxed = not progress.hide_maxed
+	progress.save()
+	_refresh()
+
+
+func hide_text() -> String:
+	return "Show maxed" if progress.hide_maxed else "Hide maxed"
+
+
+func _focus_upgrades() -> void:
+	(upgrade_buttons[0] if upgrade_buttons[0].visible else hide_button).grab_focus()
 
 
 ## Presses button number `index` on the open tab: buys it. The
@@ -559,7 +580,7 @@ func _buy(index: int) -> void:
 			_toggle_weapon(id)
 		elif weapon == "":
 			weapon = id
-			upgrade_buttons[0].grab_focus.call_deferred()
+			_focus_upgrades.call_deferred()
 		else:
 			worked = progress.buy_part(weapon, id)
 	elif state == State.PLAYING:
@@ -586,7 +607,7 @@ func _use_card(card: String) -> void:
 	if state == State.PLAYING and rules.use_card(card):
 		Sound.play("boss_war_horn" if card == "demon_mode" else "smoke_poof")
 		board.add_effects()
-		upgrade_buttons[0].grab_focus.call_deferred()
+		_focus_upgrades.call_deferred()
 	_refresh()
 
 
@@ -597,7 +618,7 @@ func _buy_unlock() -> void:
 		return
 	if tab == "ultimate" and weapon != "":
 		weapon = ""
-		upgrade_buttons[0].grab_focus.call_deferred()
+		_focus_upgrades.call_deferred()
 	elif tab == "ultimate":
 		_offer_weapons()
 	elif progress.buy_unlock(tab):
@@ -664,7 +685,7 @@ func _toggle_auto_perks() -> void:
 
 func _close_perks() -> void:
 	perk_box.hide()
-	upgrade_buttons[0].grab_focus.call_deferred()
+	_focus_upgrades.call_deferred()
 	_refresh()
 
 
@@ -692,7 +713,7 @@ func _pick_weapon(index: int) -> void:
 	weapon_box.hide()
 	weapon = id
 	_empty_field()
-	upgrade_buttons[0].grab_focus.call_deferred()
+	_focus_upgrades.call_deferred()
 	_refresh()
 
 
@@ -772,6 +793,8 @@ func _input(event: InputEvent) -> void:
 			_use_card("nuke")
 		elif event.physical_keycode == KEY_P:
 			_open_perks()
+		elif event.physical_keycode == KEY_H:
+			_toggle_hide_maxed()
 	elif event.is_action_pressed("cheer"): # X on a controller: next speed, then back to ×1
 		speed_index = (speed_index + 1) % speeds().size()
 
@@ -823,9 +846,12 @@ func _refresh() -> void:
 		var waiting: bool = not rules.perks.state["offer"].is_empty()
 		perk_button.text = "Choose a perk! (P)" if waiting else "Perks (P)" if rules.perks.next_wave < 0 else "Perks (P)   next: wave %d" % rules.perks.next_wave
 		perk_button.add_theme_color_override("font_color", GOLD if waiting else Color.WHITE)
-	_refresh_slots()
 	var items := tab_items()
+	_refresh_slots(items.is_empty())
+	hide_button.text = hide_text()
 	for i in upgrade_buttons.size():
+		if i >= items.size() and upgrade_buttons[i].has_focus(): # it has just been hidden
+			(upgrade_buttons[items.size() - 1] if not items.is_empty() else hide_button).grab_focus()
 		upgrade_buttons[i].visible = i < items.size()
 		if i >= items.size():
 			continue
@@ -839,10 +865,13 @@ func _refresh() -> void:
 	_refresh_unlock(in_workshop)
 
 
-## The line above the Ultimate buttons.
-func _refresh_slots() -> void:
-	slot_label.visible = tab == "ultimate"
-	if state in [State.PLAYING, State.PAUSED] and not rules.armoury().is_empty():
+## The line above the buttons, beside Hide maxed.
+func _refresh_slots(empty: bool) -> void:
+	if empty and progress.hide_maxed and (tab != "ultimate" or weapon != ""):
+		slot_label.text = "Everything here is at its top level."
+	elif tab != "ultimate":
+		slot_label.text = ""
+	elif state in [State.PLAYING, State.PAUSED] and not rules.armoury().is_empty():
 		slot_label.text = "Press a weapon to switch it on or off. %d switches left this run." % (GameSettings.TOWER_WEAPON_TOGGLES - rules.weapons.state["toggles"])
 	elif weapon != "":
 		slot_label.text = "%s. %s" % [GameSettings.TOWER_ULTIMATES[weapon]["name"], GameSettings.TOWER_ULTIMATES[weapon]["tip"]]
@@ -1149,7 +1178,20 @@ func _build_panel() -> void:
 
 	slot_label = _label("", 15, SOFT)
 	slot_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(slot_label)
+	slot_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hide_button = _small_button("", "Leaves out upgrades and research at their top level (H)", _toggle_hide_maxed, "HideMaxed")
+	hide_button.custom_minimum_size = Vector2(112, 30)
+	hide_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hide_button.add_theme_font_size_override("font_size", 15)
+	for look in ["normal", "hover", "pressed"]:
+		var style: StyleBoxFlat = hide_button.get_theme_stylebox(look).duplicate()
+		style.set_content_margin_all(3)
+		hide_button.add_theme_stylebox_override(look, style)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	line.add_child(slot_label)
+	line.add_child(hide_button)
+	column.add_child(line)
 
 	var grid := GridContainer.new()
 	grid.columns = 2

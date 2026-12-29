@@ -369,6 +369,7 @@ const TOWER_PERKS := {
 # The levels a borrowed weapon has, in the order of its parts.
 const TOWER_LOANS := {"arc": [7, 2, 7], "seekers": [7, 6, 5], "reaper": [7, 1, 9], "slowfield": [17, 4, 6], "mines": [3, 2, 7], "goldrush": [5, 15, 7], "mire": [7, 4, 7], "well": [10, 5, 7], "lights": [14, 15, 0]}
 const TOWER_PERKS_KEY := "tower_perks"
+const TOWER_HIDE_MAXED_KEY := "tower_hide_maxed"
 
 # Modules: found by drawing with tickets or gems, and from Overlords. Each of
 # the 4 kinds has a slot, and it's the slot that has levels. From the rules

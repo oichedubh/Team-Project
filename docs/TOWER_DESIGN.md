@@ -307,7 +307,7 @@ The first Aegis was a different weapon: a shell that went up for 20 seconds. Any
 
 ## The Lab
 
-The Lab opens at wave 30. Research costs coins and takes real time. It carries on during runs and while the game is closed, and its bonus is permanent.
+The Lab opens at wave 30. Research costs coins and takes real time. It carries on during runs and while the game is closed, and its bonus is permanent. Research that isn't open yet is hidden, with a line at the bottom saying how much there is.
 
 - You start with one lab. Four more cost 100, 400, 1,400 and 3,000 gems. Each lab runs one piece of research.
 - **Rush** finishes research now for gems: about 7 for an hour, 163 for a day, 1,000 for a week.
@@ -514,6 +514,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Change tier (main menu) | the < and > buttons, or Q / E | LB / RB |
 | Demon mode, Nuke | their buttons, or F and G | d-pad or stick, then A |
 | Perks | the Perks button, or P; then click one, or 1 to 4 | d-pad or stick, then A |
+| Hide or show upgrades at their top level (in a run, the Workshop and the Lab; remembered) | the Hide maxed button, or H outside the Lab | d-pad or stick, then A |
 | Draw, equip, merge and reroll modules | click on the Modules screen | d-pad or stick, then A |
 | Pause / carry on | Esc | Start (B also works) |
 

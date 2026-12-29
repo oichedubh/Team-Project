@@ -1,6 +1,7 @@
 extends Control
 ## The Tower's Lab screen: up to 5 numbered labs on the left, each running one
-## piece of research, and everything there is to research on the right.
+## piece of research, and on the right what you can research. Research that isn't
+## open yet is hidden, and Hide maxed hides what's finished.
 ## tower_game.gd makes it and shows it in its LAB state; `game` is that screen,
 ## which also lends its button and box looks.
 
@@ -15,6 +16,9 @@ var gems_label: Label
 var message: Label
 var labs: Array[Dictionary] = [] # card, name, change, bar, time, rush and unlock
 var buttons := {} # research id -> its button
+var headings := {} # group -> its heading
+var more_label: Label
+var hide_button: Button
 var back_button: Button
 
 
@@ -26,7 +30,16 @@ func _ready() -> void:
 
 func open() -> void:
 	refresh()
-	(buttons.values()[0] if game.progress.lab_open() else back_button).grab_focus.call_deferred()
+	_focus.call_deferred()
+
+
+## The first research that shows, for a controller to start from.
+func _focus() -> void:
+	for button: Button in buttons.values():
+		if button.visible:
+			button.grab_focus()
+			return
+	back_button.grab_focus()
 
 
 func _research(id: String) -> void:
@@ -61,8 +74,23 @@ func refresh() -> void:
 		message.text = "Every lab is busy. Rush one, or wait for it to finish."
 	for i in labs.size():
 		_refresh_lab(i, progress)
+	hide_button.text = game.hide_text()
+	var showing := {}
+	var locked := 0
 	for id: String in buttons:
-		_refresh_research(id, progress)
+		var open := progress.research_open(id)
+		var shown: bool = open and not (progress.hide_maxed and progress.labs[id] >= GameSettings.TOWER_LABS[id]["max"])
+		locked += int(not open)
+		if shown:
+			showing[GameSettings.TOWER_LABS[id]["group"]] = true
+			_refresh_research(id, progress)
+		elif buttons[id].has_focus():
+			back_button.grab_focus()
+		buttons[id].visible = shown
+	for group: String in headings:
+		headings[group].visible = showing.has(group)
+	more_label.visible = locked > 0
+	more_label.text = "%d more to open, by reaching later waves and tiers." % locked
 
 
 func _refresh_lab(lab: int, progress: TowerProgress) -> void:
@@ -105,12 +133,6 @@ func _refresh_research(id: String, progress: TowerProgress) -> void:
 	var bottom := "Done" if maxed else "%s   ·   %s coins" % [GameSettings.tower_time_text(progress.research_time(id)), GameSettings.format_number(progress.research_cost(id))]
 	if running:
 		bottom = "Researching..."
-	elif not maxed and not progress.research_open(id):
-		bottom = "Opens at wave %d" % maxi(GameSettings.TOWER_LAB_WAVE, info.get("needs_wave", 0))
-		if progress.labs.get(info.get("needs_lab", ""), 1) == 0:
-			bottom = "Needs %s" % GameSettings.TOWER_LABS[info["needs_lab"]]["name"]
-		elif info.has("needs_tier"):
-			bottom += ", tier %d" % info["needs_tier"]
 	button.text = "%s\n%s\n%s" % [top, middle, bottom]
 	button.tooltip_text = "%s\nLevel %d of %d" % [info["tip"], level, info["max"]]
 	var colour: Color = game.LAB_COLOUR if can or running else game.DIM_EDGE
@@ -144,6 +166,8 @@ func _build() -> void:
 	gems_label = game._label("", 26, game.GEM)
 	gems_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(gems_label)
+	hide_button = game._small_button("", "Leaves out upgrades and research at their top level", game._toggle_hide_maxed, "HideMaxed")
+	bar.add_child(hide_button)
 	back_button = game._small_button("Main menu", "", game._show_menu, "MainMenu")
 	bar.add_child(back_button)
 
@@ -170,7 +194,8 @@ func _build() -> void:
 	groups.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_child(groups)
 	for group: String in GameSettings.TOWER_LAB_GROUPS:
-		groups.add_child(game._label("%s research" % GameSettings.TOWER_LAB_GROUPS[group], 20, Color.WHITE))
+		headings[group] = game._label("%s research" % GameSettings.TOWER_LAB_GROUPS[group], 20, Color.WHITE)
+		groups.add_child(headings[group])
 		var grid := GridContainer.new()
 		grid.columns = 3
 		grid.add_theme_constant_override("h_separation", 8)
@@ -186,6 +211,8 @@ func _build() -> void:
 			button.pressed.connect(_research.bind(id))
 			buttons[id] = button
 			grid.add_child(button)
+	more_label = game._label("", 17, game.SOFT)
+	groups.add_child(more_label)
 
 
 func _lab_card(lab: int) -> Dictionary:
