@@ -57,6 +57,8 @@ var bulwark_wave := 0 # the last wave with a Bulwark
 # What modules are up to. These are saved too.
 var skipped_attack := 0 # waves that enemies are behind, for how hard they hit...
 var skipped_health := 0 # ...and for their health
+var skip_attack_part := 0.0 # how much of the next skip has added up
+var skip_health_part := 0.0
 var rapid_time := 0.0 # seconds of Rapid fire left
 var trophy_time := 0.0
 var breath_time := 0.0
@@ -334,7 +336,7 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 		return
 	drain_time = maxf(0.0, drain_time - delta)
 	if drain_time <= 0.0:
-		health = minf(value("health"), health + value("regen") * delta)
+		heal(value("regen") * delta)
 	guard_time = maxf(0.0, guard_time - delta)
 	demon_time = maxf(0.0, demon_time - delta)
 	shield_wait = maxf(0.0, shield_wait - delta)
@@ -737,7 +739,7 @@ func _second_wind() -> void:
 const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
 const _SAVED_LATER := ["wall_left", "wall_wait", "wall_guard", "orb_angle", "extra_angle", "extra_shift", "shock_clock", "shock_shown", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
 	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins",
-	"drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave"] # older saves don't have these
+	"drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave", "skip_attack_part", "skip_health_part"] # older saves don't have these
 
 
 ## Everything needed to carry this run on later. Bolts in the air are left
@@ -842,9 +844,6 @@ func _begin_wave(number: int) -> void:
 	wave = number
 	perks.refresh(self) # perk research may have finished
 	wave_time = 0.0
-	if number > 1:
-		skipped_attack += int(_rolls("skip_attack"))
-		skipped_health += int(_rolls("skip_health"))
 	wave_earned_cash = 0.0
 	wave_earned_coins = 0.0
 	_spawn_timer = 0.0
@@ -867,11 +866,6 @@ func _begin_wave(number: int) -> void:
 		_to_spawn.insert(_rng.randi_range(0, _to_spawn.size()), kind)
 	if is_boss_wave(number, tier) or is_sprinting():
 		_to_spawn.push_front("boss")
-
-
-## Whether a module's chance comes up. Doesn't touch the dice without one.
-func _rolls(id: String) -> bool:
-	return has_special(id) and _rng.randf() < special(id)
 
 
 static func is_boss_wave(number: int, on_tier := 1) -> bool:
@@ -957,6 +951,7 @@ func _next_wave(events: Array[Event]) -> int:
 	var last_coins := wave_earned_coins * GameSettings.TOWER_SKIP_PAY
 	while cards.has("wave_skip") and wave > 1 and not is_boss_wave(next, tier) and _rng.randf() < card_value("wave_skip"):
 		_pay_wave()
+		_skip_levels()
 		cash += last_cash
 		cash_total += last_cash
 		coins_earned += last_coins
@@ -970,15 +965,42 @@ func _survived_wave(events: Array[Event]) -> void:
 	events.append(Event.WAVE_SURVIVED)
 	_note("waves")
 	_pay_wave()
+	_skip_levels()
 	last_free_upgrades.clear()
 	_free_upgrades(events)
-	if is_open("recovery") and _rng.randf() < value("package_chance"):
-		health = minf(value("health"), health + value("health") * value("recovery"))
+	if is_open("recovery") and (labs.get("package_boss", 0) > 0 and is_boss_wave(wave, tier) or _rng.randf() < value("package_chance")):
+		health = maxf(health, minf(most_health(), health + value("health") * value("recovery")))
 		if has_special("second_breath"):
 			breath_time = special("second_breath") + GameSettings.TOWER_BREATH[1]
 		if has_special("quick_parcel"):
 			weapons.hurry(special("quick_parcel"))
 		events.append(Event.PACKAGE)
+
+
+## Enemy level skips. The shares add up, and each whole 100% keeps enemies'
+## attack or health at the same level for a wave. Happens after each wave, and
+## for each one skipped.
+func _skip_levels() -> void:
+	if is_open("skip_attack") or gear["plus"].has("skip_attack"):
+		skip_attack_part += value("skip_attack")
+		var whole := floori(skip_attack_part + 0.000001)
+		skipped_attack += whole
+		skip_attack_part -= whole
+	if is_open("skip_health") or gear["plus"].has("skip_health"):
+		skip_health_part += value("skip_health")
+		var whole := floori(skip_health_part + 0.000001)
+		skipped_health += whole
+		skip_health_part -= whole
+
+
+## How far recovery packages can lift health.
+func most_health() -> float:
+	return value("health") * value("max_recovery")
+
+
+## Health regen and Life steal stop at full health.
+func heal(amount: float) -> void:
+	health = maxf(health, minf(value("health"), health + amount))
 
 
 ## A chance of a free upgrade from each tab. Past 100%, the rest is the chance
@@ -1378,7 +1400,7 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		if (is_open("rend_chance") or gear["plus"].has("rend_chance")) and _rng.randf() < value("rend_chance"): # it counts from the next hit
 			target["rend"] = target.get("rend", 0.0) + value("rend_factor")
 		if drain_time <= 0.0:
-			health = minf(value("health"), health + dealt * value("life_steal"))
+			heal(dealt * value("life_steal"))
 		weapons.bolt_hit(self, target, events)
 		if target["health"] > 0.0 and _group(target) != "fleet" and target["kind"] != "lancer" and _rng.randf() < value("knockback"):
 			var away: Vector2 = target["pos"] - centre()

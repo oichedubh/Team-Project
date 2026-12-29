@@ -42,6 +42,11 @@ const FREE_UTILITY_PRICES := "100 143 196 261 339 432 540 664 806 966 1.14K 1.34
 const INTEREST_PRICES := "125 179 245 328 431 556 705 881 1.08K 1.32K 1.58K 1.88K 2.20K 2.57K 2.97K 3.40K 3.87K 4.39K 4.94K 5.53K 6.16K 6.84K 7.56K 8.32K 9.13K 9.98K 10.88K 11.83K 12.82K 13.87K 14.96K 16.10K 17.29K 18.53K 19.83K 21.18K 22.58K 24.03K 25.54K 27.10K 28.72K 30.39K 32.12K 33.91K 35.75K 37.65K 39.61K 41.63K 43.71K 45.85K 49.49K 51.82K 54.21K 56.67K 59.19K 61.78K 64.43K 67.14K 69.93K 72.78K 75.69K 78.68K 81.73K 84.85K 88.04K 91.30K 94.63K 98.03K 101.50K 105.04K 108.65K 112.34K 116.10K 119.92K 123.83K 134.19K 138.45K 142.78K 147.19K 151.68K 156.25K 160.89K 165.62K 170.43K 175.32K 180.29K 185.34K 190.47K 195.69K 200.99K 206.37K 211.84K 217.39K 223.02K 228.74K 234.54K 240.43K 246.41K 252.47K"
 const INTEREST_RESEARCH := "0 0 0 50; 0 0 9 93; 0 0 24 221; 0 0 45 532; 0 1 16 1130; 0 1 58 2110; 0 2 53 3590; 0 4 2 5680; 0 5 27 8480; 0 7 8 12130; 0 9 8 16720; 0 11 27 22370; 0 14 6 29210; 0 17 7 37350; 0 20 31 46920; 1 0 18 58020; 1 4 30 70790; 1 9 7 85350; 1 14 11 101820; 1 19 43 120320; 2 1 43 140980; 2 8 12 163920; 2 15 11 189270; 2 22 41 217160; 3 6 44 247710; 3 15 19 281060; 4 0 27 317320; 4 10 9 356630; 4 20 27 399120; 5 7 21 444910; 5 18 51 494150; 6 6 58 546940; 6 19 44 603440; 7 9 8 663770; 7 23 12 728060; 8 13 56 796440; 9 5 22 869050; 9 21 29 946020; 10 14 18 1030000; 11 7 50 1110000; 12 2 6 1200000; 12 21 6 1300000; 13 16 52 1400000; 14 13 23 1510000; 15 10 40 1620000; 16 8 45 1730000; 17 7 37 1860000; 18 7 17 1990000; 19 7 47 2120000; 20 9 5 2260000; 21 11 14 2400000; 22 14 14 2560000; 23 18 5 2720000; 24 22 48 2880000; 26 4 24 3050000; 27 10 52 3230000; 28 18 15 3420000; 30 2 32 3610000; 31 11 43 3810000; 32 21 50 4020000; 34 8 54 4230000; 35 20 53 4450000; 37 9 50 4680000; 38 23 45 4920000; 40 14 38 5170000; 42 6 30 5420000; 43 23 21 5680000; 45 17 12 5960000; 47 12 4 6240000; 49 7 57 6520000; 51 4 51 6820000; 53 2 47 7130000; 55 1 46 7440000; 57 1 49 7770000; 59 2 55 8100000; 61 5 5 8450000; 63 8 19 8800000; 65 12 39 9170000; 67 18 5 9540000; 70 0 37 9920000; 72 8 16 10320000; 74 17 2 10720000; 77 2 56 11140000; 79 13 58 11570000; 82 2 9 12000000; 84 15 30 12450000; 87 6 0 12910000; 89 21 40 13380000; 92 14 31 13870000; 95 8 33 14360000; 98 3 47 14870000; 101 0 13 15380000; 103 21 52 15910000; 106 20 44 16460000; 109 20 50 17010000; 112 22 10 17580000; 116 0 44 18160000; 119 4 34 18750000; 122 9 39 19360000"
 const MAX_INTEREST_RESEARCH := "0 0 41 250; 0 1 9 910; 0 2 8 2130; 0 4 33 4860; 0 9 42 10330; 0 19 11 20020; 1 10 50 35600; 2 10 43 58900; 3 21 10 91940; 5 20 39 136870; 8 11 54 195990; 11 21 48 271720; 16 5 25 366610; 21 13 59 483330; 28 2 55 624680"
+const PACKAGE_CHANCE_PRICES := "1.00K 1.06K 1.16K 1.45K 2.09K 3.33K 5.47K 8.83K 13.83K 20.90K 30.52K 43.24K 59.63K 80.31K 105.94K 137.24K 174.95K 219.85K 272.79K 334.63K 406.27K 488.67K 582.82K 689.73K 810.48K 946.16K 1.10M 1.27M 1.45M 1.66M 1.89M 2.14M 2.41M 2.71M 3.04M 3.39M 3.78M 4.19M 4.64M 5.12M 5.63M 6.19M 6.78M 7.42M 8.09M 8.81M 9.58M 10.40M 11.26M 12.18M 13.55M 14.60M 15.72M 16.90M 18.15M 19.46M 20.83M 22.28M 23.81M 25.40M"
+const RECOVERY_TABLE := "1 1.00K 1.00K; 10 20.90K 59.12K; 20 334.63K 1.52M; 30 1.66M 10.92M; 40 5.12M 44.23M; 50 12.18M 130.57M; 60 25.40M 321.28M; 70 46.05M 681.47M; 80 80.87M 1.32B; 90 127.20M 2.37B; 100 190.64M 3.98B; 110 296.78M 6.52B; 120 414.28M 10.11B; 130 630.48M 15.36B; 140 837.31M 22.76B; 150 1.09B 32.49B; 160 1.62B 47.03B; 170 2.04B 65.48B; 180 3.07B 91.12B; 190 3.78B 125.64B; 200 4.60B 167.81B; 210 5.54B 218.84B; 220 6.61B 280.00B; 230 7.84B 352.72B; 240 9.22B 438.54B; 250 10.77B 539.10B; 260 12.51B 656.21B; 270 14.45B 791.78B; 280 16.59B 947.87B; 290 18.97B 1.13T; 300 21.59B 1.33T; 310 24.46B 1.56T; 320 27.61B 1.82T; 330 31.05B 2.12T; 340 34.79B 2.45T; 350 38.85B 2.82T; 360 43.25B 3.23T; 370 48.01B 3.69T; 380 53.15B 4.20T; 390 58.68B 4.76T; 400 64.62B 5.38T; 410 70.99B 6.06T; 420 77.82B 6.81T; 430 85.12B 7.62T; 440 92.90B 8.52T; 450 101.21B 9.49T; 460 110.04B 10.55T; 470 119.43B 11.70T; 480 129.40B 12.95T; 490 139.97B 14.30T; 500 151.17B 15.77T"
+const RECOVERY_RESEARCH := "2 7 33 20000000000; 2 15 54 25010000000; 3 0 27 30070000000; 3 9 34 35330000000; 3 19 44 40970000000; 4 7 36 47260000000; 4 21 51 54530000000; 5 15 19 63130000000; 6 12 53 73510000000; 7 15 31 86140000000; 9 0 17 101550000000; 10 16 19 120320000000; 12 16 46 143080000000; 15 2 57 170500000000; 18 0 9 203310000000; 21 9 46 242270000000; 25 9 15 288200000000; 30 0 6 341960000000; 35 7 54 404450000000; 41 10 16 476600000000"
+const SKIP_TABLE := "1 300.00M 300.00M; 10 444.01M 3.72B; 20 604.08M 9.04B; 30 764.32M 15.96B; 40 924.86M 24.49B; 50 2.17B 44.76B; 60 2.57B 68.95B; 70 2.90B 96.49B; 80 3.40B 128.17B; 90 7.52B 200.13B; 100 8.23B 279.24B; 110 9.67B 372.46B; 120 10.47B 473.55B; 130 25.23B 704.95B; 140 27.05B 967.24B; 150 28.89B 1.25T; 160 35.68B 1.59T; 170 75.76B 2.33T; 180 97.10B 3.20T; 190 102.62B 4.20T; 200 108.26B 5.26T; 210 228.03B 7.48T; 220 239.79B 9.83T; 230 251.82B 12.29T; 240 264.13B 14.88T; 250 553.48B 20.30T; 260 579.34B 25.98T; 270 605.87B 31.92T; 280 633.11B 38.12T; 290 1.98T 57.58T; 300 2.07T 77.88T; 310 2.16T 99.06T; 320 2.25T 121.14T; 330 7.03T 190.17T; 340 7.32T 262.06T; 350 7.62T 336.90T; 360 7.93T 414.78T; 370 24.73T 657.79T; 380 25.71T 910.48T; 390 26.72T 1.17q; 400 27.77T 1.45q; 410 86.52T 2.30q; 420 89.85T 3.18q; 430 93.27T 4.10q; 440 96.81T 5.05q; 450 301.37T 8.01q; 460 312.65T 11.09q; 470 324.29T 14.28q; 480 336.28T 17.59q; 490 1.39q 31.31q; 500 1.45q 45.54q; 510 1.50q 60.28q; 520 1.55q 75.56q; 530 6.43q 138.88q; 540 6.66q 204.48q; 550 6.90q 272.41q; 560 7.15q 342.77q; 570 29.59q 634.11q; 580 30.63q 935.70q; 590 31.70q 1.25Q; 600 32.80q 1.57Q; 610 135.72q 2.91Q; 620 140.38q 4.29Q; 630 145.18q 5.72Q; 640 150.12q 7.20Q; 650 775.99q 14.84Q; 660 802.09q 22.75Q; 670 828.94q 30.92Q; 680 856.53q 39.36Q; 690 4.42Q 82.96Q; 699 4.56Q 123.43Q"
+const SKIP_RESEARCH := "0 16 39 900000000; 1 1 1 1010000000; 1 9 30 1160000000; 1 18 19 1430000000; 2 3 38 1940000000; 2 13 41 2800000000; 3 0 40 4150000000; 3 12 50 6140000000; 4 2 25 8940000000; 4 17 39 12730000000; 5 10 49 17710000000; 6 6 8 24070000000; 7 3 53 32030000000; 8 4 21 41810000000; 9 7 46 53640000000; 10 14 27 67760000000; 12 0 40 84420000000; 13 14 41 103880000000; 15 8 48 126420000000; 17 7 19 152290000000"
 const CASH_RESEARCH := [40, 81, 188, 408, 782, 1350, 2130, 3180, 4520, 6180, 8180, 10570, 13360, 16590, 20280, 24450, 29140, 34370, 40170, 46550, 53540, 61170, 69470, 78440, 88130, 98540, 109710, 121660, 134400, 147960, 162360, 177630, 193790, 210840, 228830, 247770, 267670, 288570, 310480, 333410, 357400, 382460, 408610, 435880, 464270, 493820, 524540, 556440, 589560, 623890, 659500, 696350, 734500, 773950, 814720, 856840, 900310, 945160, 991420, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000, 1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000, 2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000]
 const WALL_HEALTH_TABLE := "1 8.00M 8.00M; 100 31.91M 1.90B; 200 111.04M 8.54B; 300 398.70M 39.03B; 400 665.11M 91.49B; 500 2.09B 260.95B; 600 3.14B 520.54B; 700 9.02B 1.28T; 800 12.52B 2.35T; 900 33.73B 5.28T; 1000 44.29B 9.17T; 1100 113.82B 19.27T; 1200 143.51B 32.11T; 1300 356.03B 64.22T; 1400 435.37B 103.74T; 1500 1.58T 247.75T; 1600 1.88T 420.62T; 1700 6.68T 1.04q; 1800 23.48T 3.21q"
 const WALL_REBUILD_TABLE := "1 16.00M 16.00M; 10 23.21M 196.03M; 20 31.37M 472.81M; 30 39.98M 833.36M; 40 49.45M 1.28B; 50 60.28M 1.84B; 60 150.51M 3.22B; 70 182.21M 4.89B; 80 231.80M 6.98B; 90 281.18M 9.56B; 100 341.30M 12.69B; 110 894.47M 20.90B; 120 1.08B 30.86B; 130 1.47B 43.66B; 140 1.77B 59.93B; 150 2.12B 79.47B; 160 8.79B 160.81B; 170 10.44B 257.63B; 180 14.93B 384.84B; 190 17.56B 548.32B; 200 20.54B 739.97B; 210 71.71B 1.41T; 220 83.06B 2.19T; 230 95.76B 3.09T; 240 109.90B 4.12T; 250 125.59B 5.31T; 260 571.70B 10.71T; 270 648.06B 16.84T; 280 731.87B 23.77T; 290 823.55B 31.59T; 300 923.56B 40.37T"
@@ -345,7 +350,7 @@ func _upgrade_checks() -> void:
 	check(knock_right and GameSettings.tower_value_text("knockback_force", 30) == "4.66" and GameSettings.tower_value_text("knockback_force", 40) == "6.08", "every price in both Knockback tables matches, up to a force of 6.08")
 	for entry: Array in [["orb_speed", ORB_SPEED_PRICES, 38, 0.4, 0.15, 342980.0], ["orbs", "3.00K 20.00K 120.00K 350.00K", 4, 0.0, 1.0, 493000.0], ["shock_size", SHOCK_PRICES, 35, 0.6, 0.05, 600130.0], ["shock_time", SHOCK_PRICES, 40, 20.0, -0.15, 973740.0],
 			["mine_chance", MINE_CHANCE_PRICES, 50, 0.0, 0.006, 15.46e6], ["mine_radius", MINE_RADIUS_PRICES, 50, 0.5, 0.02, 77.52e9], ["defy", DEFY_PRICES, 75, 0.0, 0.004, 1.72e9],
-			["free_attack", FREE_PRICES, 99, 0.0, 0.005, 4.047e6], ["free_defence", FREE_PRICES, 99, 0.0, 0.005, 4.047e6], ["free_utility", FREE_UTILITY_PRICES, 99, 0.0, 0.005, 4.049e6], ["interest", INTEREST_PRICES, 99, 0.0, 0.0006, 7.36e6]]:
+			["free_attack", FREE_PRICES, 99, 0.0, 0.005, 4.047e6], ["free_defence", FREE_PRICES, 99, 0.0, 0.005, 4.047e6], ["free_utility", FREE_UTILITY_PRICES, 99, 0.0, 0.005, 4.049e6], ["interest", INTEREST_PRICES, 99, 0.0, 0.0006, 7.36e6], ["package_chance", PACKAGE_CHANCE_PRICES, 60, 0.06, 0.004, 321.28e6]]:
 		var listed: PackedStringArray = entry[1].split(" ")
 		var matching: bool = GameSettings.TOWER_UPGRADES[entry[0]]["max"] == entry[2] and listed.size() >= entry[2]
 		var spent := 0.0
@@ -364,7 +369,7 @@ func _upgrade_checks() -> void:
 		var big := {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "q": 1e15}
 		mine_rows += int(GameSettings.tower_number(GameSettings.tower_coin_cost("mine_damage", mine_level - 1)) == cells[1] and absf(mine_total / (cells[2].to_float() * big.get(cells[2].right(1), 1.0)) - 1.0) < 0.005)
 	for entry: Array in [["wall_health", WALL_HEALTH_TABLE, 1800, 2.0], ["wall_rebuild", WALL_REBUILD_TABLE, 300, 600.0],
-			["cash_bonus", CASH_TABLE, 149, 2.49], ["wave_cash", CASH_TABLE, 149, 596.0], ["coin_bonus", COIN_TABLE, 149, 2.49], ["wave_coins", COIN_TABLE, 149, 150.0]]:
+			["cash_bonus", CASH_TABLE, 149, 2.49], ["wave_cash", CASH_TABLE, 149, 596.0], ["coin_bonus", COIN_TABLE, 149, 2.49], ["wave_coins", COIN_TABLE, 149, 150.0], ["recovery", RECOVERY_TABLE.left(RECOVERY_TABLE.find("; 310")), 300, 1.34], ["max_recovery", RECOVERY_TABLE, 500, 16.5], ["skip_attack", SKIP_TABLE, 699, 0.35], ["skip_health", SKIP_TABLE, 699, 0.35]]:
 		var fits := 0
 		var outlay := 0.0
 		var reached := 0
@@ -373,7 +378,7 @@ func _upgrade_checks() -> void:
 			while reached < int(cells[0]):
 				outlay += GameSettings.tower_coin_cost(entry[0], reached)
 				reached += 1
-			var sizes := {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "q": 1e15}
+			var sizes := {"K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12, "q": 1e15, "Q": 1e18}
 			fits += int(GameSettings.tower_number(GameSettings.tower_coin_cost(entry[0], reached - 1)) == cells[1] and absf(outlay / (cells[2].to_float() * sizes.get(cells[2].right(1), 1.0)) - 1.0) < 0.011)
 		check(fits == entry[1].split("; ").size() and reached == entry[2] and reached == GameSettings.TOWER_UPGRADES[entry[0]]["max"] and is_equal_approx(GameSettings.tower_value(entry[0], reached), entry[3]), "every row of Ciaran's %s table matches (%d)" % [GameSettings.TOWER_UPGRADES[entry[0]]["name"], fits])
 	check(mine_rows == 21 and is_equal_approx(GameSettings.tower_value("mine_damage", 200), 21.0) and GameSettings.TOWER_UPGRADES["mine_damage"]["max"] == 200, "every row of Ciaran's Land mine damage table matches (%d of 21)" % mine_rows)
@@ -429,7 +434,7 @@ func _upgrade_checks() -> void:
 			["defence_flat", 1, 1.0, 50, 0], ["defence_flat", 100, 1020, 77240, 2.4e6], ["defence_flat", 5000, 8.021e7, 7.9745e8, 1.23e12], ["attack_speed", 99, 5.95, 118800, 3.6e6], ["crit_chance", 79, 0.8, 59180, 1.41e6],
 			["crit_factor", 100, 11.2, 80750, 2.5e6], ["range", 79, 0, 61400, 1.46e6], ["multishot", 99, 0.495, 142000, 4.26e6], ["defence", 99, 0.495, 90730, 2.77e6], ["thorns", 99, 0.99, 0, 2.33e6], ["life_steal", 80, 0.0446, 61320, 1.48e6],
 			["knockback", 80, 0.8, 0, 1.6e6], ["cash_bonus", 149, 2.49, 352360, 1.482e7], ["wave_cash", 149, 596, 352360, 1.482e7], ["coin_bonus", 149, 2.49, 467980, 1.947e7], ["wave_coins", 149, 150, 467980, 1.947e7],
-			["free_attack", 99, 0.495, 0, 4.05e6], ["interest", 99, 0.0594, 252470, 7.36e6], ["package_chance", 60, 0.3, 2.54e7, 3.2128e8], ["recovery", 300, 1.34, 0, 1.33e12]]:
+			["free_attack", 99, 0.495, 0, 4.05e6], ["interest", 99, 0.0594, 252470, 7.36e6], ["package_chance", 60, 0.3, 2.54e7, 3.2128e8], ["recovery", 300, 1.34, 0, 1.33e12], ["max_recovery", 500, 16.5, 0, 1.577e13]]:
 		var id: String = row[0]
 		var level: int = row[1]
 		var total := 0.0
@@ -1132,7 +1137,9 @@ func _module_run_checks() -> void:
 	check(rules.orb_positions() == places and rules.small_orbs.size() == 6, "Standing guard: still orbs that fire 3 small ones each")
 
 	rules = quiet_rules()
-	rules.gear["special"] = {"skip_health": 1.0, "skip_attack": 1.0, "deep_ledger": 100.0, "second_breath": 30.0, "quick_parcel": 20.0, "lucky_dip": 10.0, "kill_coins": 0.6}
+	rules.gear["plus"] = {"skip_health": 0.9995, "skip_attack": 0.9995}
+	rules.gear["special"] = {"deep_ledger": 100.0, "second_breath": 30.0, "quick_parcel": 20.0, "lucky_dip": 10.0, "kill_coins": 0.6}
+	rules._skip_levels()
 	rules._begin_wave(2)
 	check(is_equal_approx(rules.enemy_health(), GameSettings.tower_enemy_health(1)) and is_equal_approx(rules.enemy_damage(), GameSettings.tower_enemy_damage(1)), "enemies can skip a level")
 	rules.cash = 12345.0
@@ -1363,6 +1370,72 @@ func _orb_checks() -> void:
 	rules.coins_earned = 0.0
 	rules._pay_wave()
 	check(is_equal_approx(rules.coins_earned, 447.0 * 1.8 * 1.45 * 1.75), "Coins / wave gets the card, the perk and the tier, but not Coins / kill")
+
+	# Recovery packages.
+	rules = quiet_rules()
+	rules.unlocks = ["recovery"] as Array[String]
+	rules.workshop = {"package_chance": 60, "recovery": 300, "max_recovery": 500}
+	rules.labs = {"package_chance": 20, "recovery": 20, "max_recovery": 20}
+	rules.cards = {"package_chance": 7}
+	rules.gear["plus"] = {"package_chance": 0.15}
+	check(is_equal_approx(rules.value("package_chance"), 0.82) and is_equal_approx(rules.value("recovery"), 1.42) and is_equal_approx(rules.value("max_recovery"), 16.7), "a package's chance reaches 82%, as Ciaran's text says")
+	rules.gear["plus"] = {"package_chance": 1.0, "regen": 5.0, "life_steal": 1.0}
+	rules.workshop = {}
+	rules.labs = {}
+	var filled := rules.value("health")
+	rules.health = filled
+	for i in 3:
+		rules._survived_wave(none)
+	check(is_equal_approx(rules.health, filled * 1.42), "packages lift health past full (×%.2f)" % (rules.health / filled))
+	rules.heal(1000.0)
+	check(is_equal_approx(rules.health, filled * 1.42), "Health regen and Life steal don't, and don't take it away")
+	for i in 5:
+		rules._survived_wave(none)
+	check(is_equal_approx(rules.health, filled * 1.5), "and packages stop at Max recovery")
+	rules.health = filled * 0.5
+	rules.heal(1000000.0)
+	check(is_equal_approx(rules.health, filled), "healing stops at full health")
+	rules.gear["plus"] = {}
+	rules.cards = {}
+	rules.workshop = {}
+	rules.labs = {"package_boss": 1}
+	var gifts := 0
+	for i in 50:
+		var boss_day: Array[TowerRules.Event] = []
+		rules.wave = 10
+		rules._survived_wave(boss_day)
+		gifts += int(boss_day.has(TowerRules.Event.PACKAGE))
+	check(gifts == 50, "with the research a package always comes after an Overlord's wave")
+
+	# Enemy level skips.
+	rules = quiet_rules()
+	rules._skip_levels()
+	check(rules.skip_attack_part == 0.0 and rules.skipped_attack == 0, "no skips before they're unlocked")
+	rules.unlocks = ["skips"] as Array[String]
+	rules.gear["plus"] = {"skip_attack": 0.4995}
+	rules.workshop = {"skip_health": 699}
+	rules.labs = {"skip_health": 20}
+	check(is_equal_approx(rules.value("skip_health"), 0.37), "Enemy health level skip reaches 35%, and 37% with research")
+	var pattern := []
+	for i in 100:
+		var had := rules.skipped_attack
+		rules._skip_levels()
+		pattern.append(rules.skipped_attack - had)
+	check(pattern.slice(0, 6) == [0, 1, 0, 1, 0, 1] and rules.skipped_attack == 50 and rules.skipped_health == 37, "50% skips exactly every other wave, and health is separate (%d of 100)" % rules.skipped_health)
+	rules._begin_wave(101)
+	check(is_equal_approx(rules.enemy_damage(), GameSettings.tower_enemy_damage(51)) and is_equal_approx(rules.enemy_health(), GameSettings.tower_enemy_health(64)), "enemies are that many waves behind")
+	rules.cards = {"wave_skip": 7}
+	rules.gear["plus"] = {"skip_attack": 0.9995}
+	rules.skipped_attack = 0
+	rules.skip_attack_part = 0.0
+	var checks := 0
+	for i in 200:
+		rules._begin_wave(2)
+		var happened: Array[TowerRules.Event] = []
+		rules._survived_wave(happened)
+		rules._next_wave(happened)
+		checks += 1 + happened.count(TowerRules.Event.WAVE_SKIPPED)
+	check(checks > 200 and rules.skipped_attack == checks, "waves that Wave skip skips count too")
 
 	# Interest / wave.
 	rules = quiet_rules()
@@ -2098,7 +2171,8 @@ func _lab_checks() -> void:
 			var cells := row.split(" ")
 			done += int(GameSettings.tower_lab_cost(id, done) == int(cells[3]) and floori(GameSettings.tower_lab_time(id, done, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]))
 		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
-	for entry: Array in [["interest", INTEREST_RESEARCH, "×2.98"], ["max_interest", MAX_INTEREST_RESEARCH, "$15,000"]]:
+	for entry: Array in [["interest", INTEREST_RESEARCH, "×2.98"], ["max_interest", MAX_INTEREST_RESEARCH, "$15,000"], ["package_boss", "8 2 26 1000000000", "Open"],
+			["recovery", RECOVERY_RESEARCH, "8.0%"], ["max_recovery", RECOVERY_RESEARCH, "+0.20"], ["package_chance", RECOVERY_RESEARCH, "4.0%"], ["skip_attack", SKIP_RESEARCH, "2.0%"], ["skip_health", SKIP_RESEARCH, "2.0%"]]:
 		var done := 0
 		for row: String in entry[1].split("; "):
 			var cells := row.split(" ")

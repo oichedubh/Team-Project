@@ -944,7 +944,7 @@ func _refresh_run() -> void:
 	var full := rules.value("health")
 	health_bar.max_value = full
 	health_bar.value = rules.health
-	health_label.text = "%s / %s" % [GameSettings.tower_number(minf(ceilf(rules.health), roundf(full))), GameSettings.tower_number(full)]
+	health_label.text = "%s / %s" % [GameSettings.tower_number(rules.health if rules.health > full + 0.5 else minf(ceilf(rules.health), roundf(full))), GameSettings.tower_number(full)]
 	stats_label.text = GameSettings.tower_number(rules.value("damage") + rules.rage())
 	regen_label.text = _value_text("regen")
 	coin_label.text = "×%s" % (("%.2f" % rules.kill_coin_rate()) if rules.kill_coin_rate() < 100.0 else GameSettings.tower_number(rules.kill_coin_rate()))

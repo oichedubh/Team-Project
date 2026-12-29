@@ -199,7 +199,8 @@ func take(rules: TowerRules, id: String) -> bool:
 	state["lend"] = ""
 	refresh(rules)
 	# More health also fills up by the amount gained.
-	rules.health = minf(rules.value("health"), rules.health + maxf(0.0, rules.value("health") - before))
+	var most := rules.most_health() if rules.health > before + 0.01 else rules.value("health")
+	rules.health = minf(most, rules.health + maxf(0.0, rules.value("health") - before))
 	return true
 
 

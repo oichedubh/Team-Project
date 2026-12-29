@@ -301,15 +301,15 @@ const TOWER_MILESTONES := [
 # 18's, with TOWER_MILESTONE_COINS times the coins for each tier.
 const TOWER_TIER_MILESTONES := {
 	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 @interest/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
-	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k -/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
+	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k @package_boss/c500k -/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
-	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 -/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
+	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
 	7: "-/c3m g25/g30 -/c5m -/g30 -/c7m -/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
 	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
-	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 -/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
+	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 @skip_attack/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
 	12: "@wall_guard/c150m g45/g45 s10/s15 g50/g60 s10/s15 -/c300m s10/s15 g90/g90 s10/s15 T/g160 s15/s20 g70/g80 s15/s20 g90/g105 s15/s20 g100/g125 s15/s20 g100/g145 s15/s20 g100/g160 s20/s25 -/s30 -/s40",
 	13: "-/c300m g50/g50 s15/s20 g60/g60 s15/s20 c300m/c600m s15/s20 g100/g100 s15/s20 T/g180 s20/s25 g100/g100 s20/s25 g100/g130 s20/s25 g115/g150 s20/s25 g130/g180 s20/s25 g150/g200 s25/s30 -/s30 -/s45",
 	14: "c1.5b/c3b -/g75 s20/s30 -/g90 -/s30 @wall_over/c6b s20/s30 g150/g150 s20/s30 T/g200 s30/s40 g150/g150 s30/s40 g200/g300 s30/s40 g150/g200 s30/s40 g200/g250 s30/s40 g200/g300 s40/s50 s50/- -/s60",
@@ -570,8 +570,8 @@ const TOWER_MODULE_EFFECTS := {
 		"interest": {"name": "Interest / wave", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["plus", "interest", 0.01]},
 		"recovery": {"name": "Package repair", "values": [0, 0, 3, 5, 7, 10], "format": "+%s%%", "to": ["plus", "recovery", 0.01]},
 		"package_chance": {"name": "Package chance", "values": [0, 0, 5, 8, 11, 15], "format": "+%s%%", "to": ["plus", "package_chance", 0.01]},
-		"skip_attack": {"name": "Enemy hit level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["special", "skip_attack", 0.01]},
-		"skip_health": {"name": "Enemy health level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["special", "skip_health", 0.01]},
+		"skip_attack": {"name": "Enemy attack level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["plus", "skip_attack", 0.01]},
+		"skip_health": {"name": "Enemy health level skip", "values": [0, 0, 2, 4, 6, 8], "format": "+%s%%", "to": ["plus", "skip_health", 0.01]},
 	},
 	"core": {
 		"goldrush/bonus": {"name": "Gold rush: bonus", "values": [0, 0, 1, 2, 3, 4], "format": "+×%s", "to": ["weapon", "goldrush/bonus", 1.0]},
@@ -654,6 +654,12 @@ const TOWER_LABS := {
 	"wave_coins": {"group": "utility", "name": "Coins / wave", "step": 0.02, "max": 99, "format": "times", "curve": "cash", "first": [40, 20], "tip": "More coins for each wave you survive."},
 	"interest": {"group": "utility", "name": "Interest", "step": 0.02, "max": 99, "format": "times", "curve": "interest", "first": [50, 25], "needs_wave": 80, "needs_tier": 2, "tip": "Multiplies Interest / wave."},
 	"max_interest": {"group": "utility", "name": "Max interest", "step": 1.0, "max": 15, "format": "most_interest", "curve": "max_interest", "first": [250, 2460], "needs_wave": 80, "needs_tier": 2, "tip": "The most that one wave's Interest can pay."},
+	"package_boss": {"group": "utility", "name": "Package after boss", "step": 1.0, "max": 1, "format": "unlock", "curve": "package_boss", "first": [1000000000, 699960], "needs_wave": 200, "needs_tier": 3, "tip": "A recovery package always comes after an Overlord's wave."},
+	"recovery": {"group": "utility", "name": "Package repair", "step": 0.004, "max": 20, "format": "percent", "how": "add", "curve": "recovery", "first": [20000000000, 199980], "needs_wave": 150, "needs_tier": 6, "tip": "Added to Package repair."},
+	"max_recovery": {"group": "utility", "name": "Max recovery", "step": 0.01, "max": 20, "format": "plus", "how": "add", "curve": "recovery", "first": [20000000000, 199980], "needs_wave": 150, "needs_tier": 6, "tip": "Added to Max recovery."},
+	"package_chance": {"group": "utility", "name": "Package chance", "step": 0.002, "max": 20, "format": "percent", "how": "add", "curve": "recovery", "first": [20000000000, 199980], "needs_wave": 150, "needs_tier": 6, "tip": "Added to Package chance."},
+	"skip_attack": {"group": "utility", "name": "Enemy attack level skip", "step": 0.001, "max": 20, "format": "percent", "how": "add", "curve": "skips", "first": [900000000, 59940], "needs_wave": 200, "needs_tier": 11, "tip": "Added to Enemy attack level skip."},
+	"skip_health": {"group": "utility", "name": "Enemy health level skip", "step": 0.001, "max": 20, "format": "percent", "how": "add", "curve": "skips", "first": [900000000, 59940], "needs_wave": 200, "needs_tier": 11, "tip": "Added to Enemy health level skip."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -857,6 +863,12 @@ const TOWER_LAB_TABLES := {
 			910, 2130, 4860, 10330, 20020, 35600, 58900, 91940, 136870, 195990, 271720, 366610, 483330, 624680],
 		"minutes": [
 			69, 128, 273, 582, 1151, 2090, 3523, 5590, 8439, 12234, 17148, 23365, 31079, 40495]},
+	"recovery": {
+		"coins": [25010000000, 30070000000, 35330000000, 40970000000, 47260000000, 54530000000, 63130000000, 73510000000, 86140000000, 101550000000, 120320000000, 143080000000, 170500000000, 203310000000, 242270000000, 288200000000, 341960000000, 404450000000, 476600000000],
+		"minutes": [3834, 4347, 4894, 5504, 6216, 7071, 8119, 9413, 11011, 12977, 15379, 18286, 21777, 25929, 30826, 36555, 43206, 50874, 59656]},
+	"skips": {
+		"coins": [1010000000, 1160000000, 1430000000, 1940000000, 2800000000, 4150000000, 6140000000, 8940000000, 12730000000, 17710000000, 24070000000, 32030000000, 41810000000, 53640000000, 67760000000, 84420000000, 103880000000, 126420000000, 152290000000],
+		"minutes": [1501, 2010, 2539, 3098, 3701, 4360, 5090, 5905, 6819, 7849, 9008, 10313, 11781, 13426, 15267, 17320, 19601, 22128, 24919]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1309,9 +1321,12 @@ const TOWER_UPGRADES := {
 	"free_attack": {"tab": "utility", "name": "Free attack upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Attack upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
 	"free_defence": {"tab": "utility", "name": "Free defence upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Defence upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
 	"free_utility": {"tab": "utility", "name": "Free utility upgrade", "unlock": "free", "base": 0.0, "step": 0.005, "max": 99, "cost": 20.0, "rise": 0.03489, "format": "percent", "tip": "Chance after each wave of a random Utility upgrade for nothing, for this run. It never picks one that\'s maxed. Waves that Wave skip skips count too."},
-	"interest": {"tab": "utility", "name": "Interest / wave", "unlock": "interest", "base": 0.0, "step": 0.0006, "max": 99, "cost": 53.0, "rise": 0.02719, "format": "percent", "tip": "Extra cash after each wave, as a share of what you've saved up. One wave pays $50 at most, until you research Max interest. The $ at the top turns bright green when you've reached the most."},
+	"interest": {"tab": "utility", "name": "Interest / wave", "unlock": "interest", "base": 0.0, "step": 0.0006, "max": 99, "cost": 53.0, "rise": 0.02719, "format": "fine_percent", "tip": "Extra cash after each wave, as a share of what you've saved up. One wave pays $50 at most, until you research Max interest. The $ at the top turns bright green when you've reached the most."},
 	"package_chance": {"tab": "utility", "name": "Package chance", "base": 0.06, "step": 0.004, "unlock": "recovery", "max": 60, "cost": 15.0, "growth": 1.058, "format": "percent", "tip": "Chance after each wave of a recovery package, which repairs the tower."},
 	"recovery": {"tab": "utility", "name": "Package repair", "base": 0.14, "step": 0.004, "unlock": "recovery", "max": 300, "cost": 15.0, "growth": 1.058, "format": "percent", "tip": "Share of full health that a recovery package repairs."},
+	"max_recovery": {"tab": "utility", "name": "Max recovery", "base": 1.5, "step": 0.03, "unlock": "recovery", "max": 500, "cost": 15.0, "growth": 1.058, "format": "times", "tip": "How far recovery packages can lift health, as a share of full health. Health regen and Life steal stop at full health."},
+	"skip_attack": {"tab": "utility", "name": "Enemy attack level skip", "base": 0.0005, "step": 0.0005, "unlock": "skips", "max": 699, "cost": 50.0, "growth": 1.05, "format": "fine_percent", "tip": "After a wave, enemies' attack can stay at the same level. There's no luck in it: the share adds up, and each 100% skips one level. 50% skips every other wave."},
+	"skip_health": {"tab": "utility", "name": "Enemy health level skip", "base": 0.0005, "step": 0.0005, "unlock": "skips", "max": 699, "cost": 50.0, "growth": 1.05, "format": "fine_percent", "tip": "After a wave, enemies' health can stay at the same level. There's no luck in it: the share adds up, and each 100% skips one level. 50% skips every other wave."},
 }
 # Workshop numbers looked up on websites, which agree with Ciaran's
 # screenshots (sources and estimates in docs/TOWER_DESIGN.md).
@@ -1556,11 +1571,29 @@ const TOWER_PRICES := {
 		[61, 75690], [62, 78680], [63, 81730], [64, 84850], [65, 88040], [66, 91300], [67, 94630], [68, 98030], [69, 101500], [70, 105040], [71, 108650], [72, 112340], [73, 116100], [74, 119920], [75, 123830],
 		[76, 134190], [77, 138450], [78, 142780], [79, 147190], [80, 151680], [81, 156250], [82, 160890], [83, 165620], [84, 170430], [85, 175320], [86, 180290], [87, 185340], [88, 190470], [89, 195690], [90, 200990],
 		[91, 206370], [92, 211840], [93, 217390], [94, 223020], [95, 228740], [96, 234540], [97, 240430], [98, 246410], [99, 252470]]},
-	"package_chance": {"points": [[1, 1000], [2, 1060], [3, 1160], [4, 1450], [5, 2090], [6, 3330], [7, 5470], [8, 8830], [9, 13830], [10, 20900], [20, 334630], [30, 1.66e6], [40, 5.12e6], [50, 1.218e7], [60, 2.54e7], [70, 4.605e7], [80, 8.087e7], [90, 1.272e8],
-		[100, 1.95e8], [127, 5.6e8], [178, 2.6e9], [227, 7.3e9], [276, 1.57e10], [300, 2.1e10]]},
+	"recovery": {"points": [[1, 1000], [2, 1060], [3, 1160], [4, 1450], [5, 2090], [6, 3330], [7, 5470], [8, 8830], [9, 13830], [10, 20900], [11, 30520], [12, 43240], [13, 59630], [14, 80310], [15, 105940],
+		[16, 137240], [17, 174950], [18, 219850], [19, 272790], [20, 334630], [21, 406270], [22, 488670], [23, 582820], [24, 689730], [25, 810480], [26, 946160], [27, 1100000], [28, 1270000], [29, 1450000], [30, 1660000],
+		[31, 1890000], [32, 2140000], [33, 2410000], [34, 2710000], [35, 3040000], [36, 3390000], [37, 3780000], [38, 4190000], [39, 4640000], [40, 5120000], [41, 5630000], [42, 6190000], [43, 6780000], [44, 7420000], [45, 8090000],
+		[46, 8810000], [47, 9580000], [48, 10400000], [49, 11260000], [50, 12180000], [51, 13550000], [52, 14600000], [53, 15720000], [54, 16900000], [55, 18150000], [56, 19460000], [57, 20830000], [58, 22280000], [59, 23810000], [60, 25400000],
+		[61, 27090000], [70, 46050000], [71, 48680000], [80, 80870000], [81, 84690000], [90, 127200000], [91, 133600000], [100, 190640000], [101, 214100000], [110, 296780000], [111, 307200000], [120, 414280000], [121, 428900000], [130, 630480000], [131, 648000000],
+		[140, 837310000], [141, 861900000], [150, 1090000000], [151, 1296000000], [160, 1620000000], [161, 1659000000], [170, 2040000000], [171, 2104000000], [180, 3070000000], [181, 3137000000], [190, 3780000000], [191, 3849000000], [200, 4600000000], [201, 4682000000], [210, 5540000000],
+		[211, 5639000000], [220, 6610000000], [221, 6722000000], [230, 7840000000], [231, 7965000000], [240, 9220000000], [241, 9363000000], [250, 10770000000], [251, 10940000000], [260, 12510000000], [261, 12680000000], [270, 14450000000], [271, 14660000000], [280, 16590000000], [281, 17470000000],
+		[290, 18970000000], [291, 18970000000], [300, 21590000000], [301, 21590000000], [310, 24460000000], [311, 24460000000], [320, 27610000000], [321, 28410000000], [330, 31050000000], [331, 31250000000], [340, 34790000000], [341, 35190000000], [350, 38850000000], [351, 38850000000], [360, 43250000000],
+		[361, 43980000000], [370, 48010000000], [371, 48890000000], [380, 53150000000], [381, 53380000000], [390, 58680000000], [391, 59430000000], [400, 64620000000], [401, 65060000000], [410, 70990000000], [411, 72230000000], [420, 77820000000], [421, 77820000000], [430, 85120000000], [431, 86280000000],
+		[440, 92900000000], [441, 92900000000], [450, 101210000000], [451, 102000000000], [460, 110040000000], [461, 110600000000], [470, 119430000000], [471, 120700000000], [480, 129400000000], [481, 130100000000], [490, 139970000000], [491, 142900000000], [500, 151170000000]]},
+	"skip_attack": {"points": [[1, 300000000], [2, 316001111], [3, 332002222], [4, 348003333], [5, 364004444], [6, 380005556], [7, 396006667], [8, 412007778], [9, 428008889], [10, 444010000], [11, 453000000], [20, 604080000], [21, 616600000], [30, 764320000], [31, 779300000], [40, 924860000], [41, 1882000000], [50, 2170000000], [51, 2266000000], [60, 2570000000], [61, 2607000000], [70, 2900000000], [71, 2937000000],
+		[80, 3400000000], [81, 6871000000], [90, 7520000000], [91, 7591000000], [100, 8230000000], [101, 8973000000], [110, 9670000000], [111, 9747000000], [120, 10470000000], [121, 21110000000], [130, 25230000000], [131, 25410000000], [140, 27050000000], [141, 27660000000], [150, 28890000000],
+		[151, 32340000000], [160, 35680000000], [161, 72240000000], [170, 75760000000], [171, 77410000000], [180, 97100000000], [181, 97380000000], [190, 102620000000], [191, 103700000000], [200, 108260000000], [201, 216000000000], [210, 228030000000], [211, 230200000000], [220, 239790000000], [221, 240200000000],
+		[230, 251820000000], [231, 253900000000], [240, 264130000000], [241, 530500000000], [250, 553480000000], [251, 556700000000], [260, 579340000000], [261, 582200000000], [270, 605870000000], [271, 606900000000], [280, 633110000000], [281, 1912000000000], [290, 1980000000000], [291, 1990000000000], [300, 2070000000000],
+		[301, 2076000000000], [310, 2160000000000], [311, 2166000000000], [320, 2250000000000], [321, 6777000000000], [330, 7030000000000], [331, 7058000000000], [340, 7320000000000], [341, 7349000000000], [350, 7620000000000], [351, 7646000000000], [360, 7930000000000], [361, 23870000000000], [370, 24730000000000], [371, 24830000000000],
+		[380, 25710000000000], [381, 25710000000000], [390, 26720000000000], [391, 27710000000000], [400, 27770000000000], [401, 83480000000000], [410, 86520000000000], [411, 86520000000000], [420, 89850000000000], [421, 90380000000000], [430, 93270000000000], [431, 93270000000000], [440, 96810000000000], [441, 290600000000000], [450, 301370000000000],
+		[451, 303300000000000], [460, 312650000000000], [461, 313800000000000], [470, 324290000000000], [471, 325700000000000], [480, 336280000000000], [481, 1354000000000000], [490, 1390000000000000], [491, 1396000000000000], [500, 1450000000000000], [501, 1450000000000000], [510, 1500000000000000], [511, 1504000000000000], [520, 1550000000000000], [521, 6235000000000000],
+		[530, 6430000000000000], [531, 6460000000000000], [540, 6660000000000000], [541, 6687000000000000], [550, 6900000000000000], [551, 6922000000000000], [560, 7150000000000000], [561, 28680000000000000], [570, 29590000000000000], [571, 29690000000000000], [580, 30630000000000000], [581, 31160000000000000], [590, 31700000000000000], [591, 31700000000000000], [600, 32800000000000000],
+		[601, 131800000000000000], [610, 135720000000000000], [611, 135720000000000000], [620, 140380000000000000], [621, 140800000000000000], [630, 145180000000000000], [631, 145800000000000000], [640, 150120000000000000], [641, 752100000000000000], [650, 775990000000000000], [651, 780000000000000000], [660, 802090000000000000], [661, 805100000000000000], [670, 828940000000000000], [671, 831500000000000000],
+		[680, 856530000000000000], [681, 4300000000000000000], [690, 4420000000000000000], [691, 4434000000000000000], [699, 4560000000000000000]]},
 }
 # These cost the same as another upgrade, plus this many coins.
-const TOWER_SAME_PRICE := {"rend_factor": ["rend_chance", 0], "rapid_time": ["rapid_chance", 0], "wave_cash": ["cash_bonus", 0], "wave_coins": ["coin_bonus", 0], "free_defence": ["free_attack", 0], "free_utility": ["free_attack", 25], "recovery": ["package_chance", 0]}
+const TOWER_SAME_PRICE := {"rend_factor": ["rend_chance", 0], "rapid_time": ["rapid_chance", 0], "wave_cash": ["cash_bonus", 0], "wave_coins": ["coin_bonus", 0], "free_defence": ["free_attack", 0], "free_utility": ["free_attack", 25], "max_recovery": ["recovery", 0], "package_chance": ["recovery", 0], "skip_health": ["skip_attack", 0]}
 # Some upgrades have to be opened in the Workshop first. Each tab offers one
 # at a time, in this order. Range, Life steal and Recovery prices are from
 # Ciaran's screenshots; the other two were looked up.
@@ -1585,6 +1618,7 @@ const TOWER_UNLOCKS := {
 	"free": {"tab": "utility", "name": "Free upgrades", "coins": 800},
 	"interest": {"tab": "utility", "name": "Interest", "coins": 5000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},
+	"skips": {"tab": "utility", "name": "Enemy level skips", "coins": 1000000000},
 }
 # Ultimate weapons: bought and upgraded with stones in the Workshop. They work
 # by themselves. The starting values and first upgrade prices are from
@@ -1800,6 +1834,8 @@ static func tower_format(value: float, format: String) -> String:
 			if value > 0.0 and value < 0.01 - 0.00001:
 				return "%.2f%%" % (value * 100.0)
 			return ("%.1f" % (value * 100.0)).trim_suffix(".0") + "%"
+		"fine_percent": # for upgrades with very small steps
+			return "%.2f%%" % (value * 100.0)
 		"time":
 			return "%dm %ds" % [int(value) / 60, int(value) % 60]
 		"times":
@@ -1978,6 +2014,8 @@ static func tower_curve(points: Array, wave: int, growing := false, carry_on := 
 	var from: Array = points[i - 1]
 	var to: Array = points[i]
 	if growing:
+		if wave == to[0]:
+			return to[1] # exactly, however big
 		var power := log(float(wave) / from[0]) / log(float(to[0]) / from[0])
 		return from[1] * pow(float(to[1]) / from[1], power)
 	var share: float = float(wave - from[0]) / (to[0] - from[0])
