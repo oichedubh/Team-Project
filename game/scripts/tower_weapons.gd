@@ -159,6 +159,9 @@ func damage(rules: TowerRules, id: String) -> float:
 func _strike(rules: TowerRules, id: String, times: float) -> float:
 	var hit := times * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance")) \
 		* (1.0 + rules.value("super_factor") * rules.value("super_chance") * rules.value("crit_chance"))
+	hit *= rules.power_times("w_all")
+	if id in ["arc", "seekers", "reaper", "mines", "mire"]:
+		hit *= rules.power_times("w_" + id)
 	if id in ["seekers", "mines", "mire"] and rules.cards.has("area_of_effect"):
 		hit *= 1.0 + rules.card_value("area_of_effect")
 	if rules.has_mastery("super_tower") and rules.is_super(): # Super weapons
@@ -575,7 +578,7 @@ func light(rules: TowerRules, enemy: Dictionary) -> float:
 	if not in_light(rules, enemy):
 		return _watched(rules, enemy)
 	var far := plus(rules, "lights") * rules.value("damage_metre") * rules.metres_to(enemy) if has_plus(rules, "lights") else 0.0 # Long beam
-	return amount(rules, "lights", "bonus") * (1.0 + far) * _watched(rules, enemy)
+	return amount(rules, "lights", "bonus") * rules.power_times("w_lights") * (1.0 + far) * _watched(rules, enemy)
 
 
 func in_light(rules: TowerRules, enemy: Dictionary) -> bool:
@@ -732,7 +735,7 @@ func misses(rules: TowerRules, enemy: Dictionary) -> bool:
 
 
 func well_reach(rules: TowerRules) -> float:
-	return amount(rules, "well", "size") * GameSettings.TOWER_WELL_METRE * rules.vault.get("well_size", 100) / 100.0
+	return amount(rules, "well", "size") * GameSettings.TOWER_WELL_METRE * rules.power_times("w_well") * rules.vault.get("well_size", 100) / 100.0
 
 
 ## Gold rush: what cash and coins from an enemy are multiplied by.
@@ -760,7 +763,7 @@ func _end_rush(rules: TowerRules) -> void:
 
 
 func gold(rules: TowerRules) -> float:
-	return amount(rules, "goldrush", "bonus") if rush_on(rules) else 1.0
+	return amount(rules, "goldrush", "bonus") * rules.power_times("w_gold") if rush_on(rules) else 1.0
 
 
 ## A skipped wave makes the Aegis stronger too, if it has already grown in this one.

@@ -85,7 +85,7 @@ func _look(id: String, on := -1) -> void:
 	box.get_node("%Title").text = _title(id)
 	if is_power:
 		var how: String = "Multiplies the final value." if GameSettings.TOWER_POWER[id]["how"] == "times" else "Adds to the final value." if GameSettings.TOWER_POWER[id]["step"] > 0.0 else "Comes off the final value."
-		box.get_node("%Text").text = "%s\n%s" % [GameSettings.TOWER_UPGRADES[id]["tip"], how]
+		box.get_node("%Text").text = "%s\n%s" % [_power_info(id)["tip"], how]
 	else:
 		box.get_node("%Text").text = GameSettings.TOWER_VAULT[id]["tip"]
 	box_facts.text = "Level %d of %d" % [level, top] if top > 1 else "Bought" if level > 0 else ""
@@ -162,7 +162,12 @@ func _choice(text: String, action: Callable, lit: bool, width: float) -> Button:
 
 
 func _title(id: String) -> String:
-	return GameSettings.TOWER_UPGRADES[id]["name"] if GameSettings.TOWER_POWER.has(id) else GameSettings.TOWER_VAULT[id]["name"]
+	return _power_info(id)["name"] if GameSettings.TOWER_POWER.has(id) else GameSettings.TOWER_VAULT[id]["name"]
+
+
+## Where a Power upgrade's name and words are: the Workshop's, unless it has its own.
+func _power_info(id: String) -> Dictionary:
+	return GameSettings.TOWER_POWER[id] if GameSettings.TOWER_POWER[id].has("name") else GameSettings.TOWER_UPGRADES[id]
 
 
 func _keys(count: int) -> String:

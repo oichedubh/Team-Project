@@ -1225,6 +1225,8 @@ const TOWER_VAULT_SECTIONS := {
 	"workshop": {"tab": "harmony", "name": "Workshop", "keys": 10},
 	"attack": {"tab": "power", "name": "Attack", "keys": 25},
 	"defence": {"tab": "power", "name": "Defence", "keys": 25},
+	"utility": {"tab": "power", "name": "Utility", "keys": 25},
+	"ultimate": {"tab": "power", "name": "Ultimate weapons", "keys": 25},
 }
 const TOWER_VAULT := {
 	"auto_restart": {"section": "gameplay", "name": "Auto restart", "keys": [20], "choices": [["Off", 0], ["On", 1]], "tip": "Starts a new run by itself when the tower falls. Give up in the pause menu still stops."},
@@ -1252,7 +1254,8 @@ const TOWER_VAULT := {
 }
 # Power: "step" is what a level gives. "times" multiplies the upgrade's final
 # value and "plus" adds to it. "keys" are the prices when they aren't the usual
-# five, and "format" how it's written when it isn't a percentage.
+# five, "values" the levels when the steps aren't even, and "format" how it's
+# written when it isn't a percentage. Ones with a "name" aren't Workshop upgrades.
 const TOWER_POWER_KEYS := [10, 20, 40, 70, 110]
 const TOWER_POWER := {
 	"damage": {"section": "attack", "step": 0.05, "how": "times"},
@@ -1281,6 +1284,27 @@ const TOWER_POWER := {
 	"defy": {"section": "defence", "step": 0.02, "how": "plus", "keys": [20, 40, 80, 140, 220]},
 	"wall_health": {"section": "defence", "step": 0.05, "how": "times"},
 	"wall_rebuild": {"section": "defence", "step": -20.0, "how": "plus", "keys": [20, 40, 80, 140, 220], "format": "seconds"},
+	"cash_bonus": {"section": "utility", "step": 0.05, "how": "times"},
+	"wave_cash": {"section": "utility", "step": 1.0, "how": "times"},
+	"coin_bonus": {"section": "utility", "step": 0.05, "how": "times"},
+	"wave_coins": {"section": "utility", "step": 1.0, "how": "times"},
+	"free_attack": {"section": "utility", "step": 0.05, "how": "plus"},
+	"free_defence": {"section": "utility", "step": 0.05, "how": "plus"},
+	"free_utility": {"section": "utility", "step": 0.05, "how": "plus"},
+	"interest": {"section": "utility", "step": 1.0, "how": "times"},
+	"recovery": {"section": "utility", "step": 0.05, "how": "times"},
+	"max_recovery": {"section": "utility", "step": 0.2, "how": "plus", "values": [0.2, 0.4, 0.8, 1.0, 1.2]},
+	"skip_attack": {"section": "utility", "step": 0.005, "how": "plus", "keys": [20, 40, 80]},
+	"skip_health": {"section": "utility", "step": 0.005, "how": "plus", "keys": [20, 40, 80]},
+	"w_all": {"section": "ultimate", "step": 0.05, "how": "times", "keys": [5, 10, 20, 35, 55], "name": "Ultimate damage", "tip": "Damage of every ultimate weapon, on top of its own."},
+	"w_arc": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Storm arc damage", "tip": "Damage of Storm arc's lightning."},
+	"w_seekers": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Seeker damage", "tip": "Damage of Seekers."},
+	"w_reaper": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Reaper wave damage", "tip": "Damage of Reaper wave."},
+	"w_mines": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Spark mine damage", "tip": "Damage of Spark mines."},
+	"w_gold": {"section": "ultimate", "step": 0.01, "how": "times", "name": "Gold rush bonus", "tip": "What Gold rush multiplies cash and coins by."},
+	"w_mire": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Mire damage", "tip": "Damage of the Mire."},
+	"w_lights": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Searchlight bonus", "tip": "How much more damage lit enemies take."},
+	"w_well": {"section": "ultimate", "step": 0.05, "how": "times", "name": "Gravity well size", "tip": "How far from its middle a Gravity well reaches."},
 }
 const TOWER_RESCUES := {"defy": "Defy death", "energy_shield": "Energy shield", "second_wind": "Second wind", "demon_mode": "Demon mode", "nuke": "Nuke"} # what can save the tower, in the usual order
 const TOWER_LOADOUTS := 3
@@ -2376,8 +2400,14 @@ static func tower_milestone_keys(wave: int, tier: int) -> int:
 	return TOWER_KEYS.get(wave, 0) * ceili(float(tier) / TOWER_KEY_TIERS)
 
 
+static func tower_power_amount(id: String, level: int) -> float:
+	if TOWER_POWER[id].has("values"):
+		return TOWER_POWER[id]["values"][level - 1] if level > 0 else 0.0
+	return TOWER_POWER[id]["step"] * level
+
+
 static func tower_power_text(id: String, level: int) -> String:
-	var amount: float = TOWER_POWER[id]["step"] * level
+	var amount := tower_power_amount(id, level)
 	match TOWER_POWER[id].get("format", "percent"):
 		"count":
 			return "+%d" % roundi(amount)

@@ -2689,7 +2689,7 @@ func _vault_checks() -> void:
 	for list: Dictionary in [GameSettings.TOWER_VAULT, GameSettings.TOWER_POWER]:
 		for id: String in list:
 			cost[list[id]["section"]] += GameSettings.tower_vault_keys(id).reduce(func(a: int, b: int) -> int: return a + b)
-	check(cost == {"gameplay": 215, "cards": 430, "weapons": 90, "modules": 235, "workshop": 25, "attack": 3025, "defence": 3525}, "each section costs what Ciaran's page says (%s)" % cost)
+	check(cost == {"gameplay": 215, "cards": 430, "weapons": 90, "modules": 235, "workshop": 25, "attack": 3025, "defence": 3525, "utility": 2805, "ultimate": 2150}, "each section costs what Ciaran's page says (%s)" % cost)
 
 	# Keys.
 	var progress := TowerProgress.new()
@@ -2712,7 +2712,7 @@ func _vault_checks() -> void:
 		for id: String in list:
 			while progress.buy_vault(id):
 				pass
-	check(progress.vault.size() == GameSettings.TOWER_VAULT.size() and progress.power.size() == 26 and progress.keys() == 100030 + 0 - cost.values().reduce(func(a: int, b: int) -> int: return a + b), "everything can be bought to the top")
+	check(progress.vault.size() == GameSettings.TOWER_VAULT.size() and progress.power.size() == 47 and progress.keys() == 100030 + 0 - cost.values().reduce(func(a: int, b: int) -> int: return a + b), "everything can be bought to the top")
 	check(progress.card_room() == 7 and progress.modules.sets.size() == 5 and progress.perk_sets.size() == 4, "with 6 card slots, 3 module sets and 3 perk sets more")
 	check(progress.vault_choice["auto_shatter"] == 0 and progress.vault_choice["orb_ring"] == 100 and progress.choose_in_vault("demon_auto", 2) and not progress.choose_in_vault("demon_auto", 7), "nothing changes until you choose it")
 
@@ -2758,7 +2758,8 @@ func _vault_checks() -> void:
 
 	# In a run.
 	var rules := quiet_rules()
-	for each: Array in [["damage", 1.25, 0.0], ["crit_chance", 1.0, 0.05], ["multishot", 1.0, 0.2], ["super_factor", 1.25, 0.0], ["health", 1.25, 0.0], ["defence", 1.0, 0.015], ["thorns", 1.25, 0.0], ["orbs", 1.0, 2.0], ["shock_time", 1.0, -2.0], ["defy", 1.0, 0.1], ["wall_rebuild", 1.0, -100.0]]:
+	for each: Array in [["damage", 1.25, 0.0], ["crit_chance", 1.0, 0.05], ["multishot", 1.0, 0.2], ["super_factor", 1.25, 0.0], ["health", 1.25, 0.0], ["defence", 1.0, 0.015], ["thorns", 1.25, 0.0], ["orbs", 1.0, 2.0], ["shock_time", 1.0, -2.0], ["defy", 1.0, 0.1], ["wall_rebuild", 1.0, -100.0],
+			["wave_cash", 6.0, 0.0], ["interest", 6.0, 0.0], ["coin_bonus", 1.25, 0.0], ["free_attack", 1.0, 0.25], ["max_recovery", 1.0, 1.2], ["skip_health", 1.0, 0.015]]:
 		rules.power = {}
 		var before := rules.value(each[0])
 		rules.power = {each[0]: GameSettings.tower_vault_keys(each[0]).size()}
@@ -2834,6 +2835,20 @@ func _vault_checks() -> void:
 	var ring := [rules.orb_reach(), rules.weapons.well_reach(rules), rules.weapons.mire_reach(rules)]
 	rules.vault = {"orb_ring": 60, "well_size": 40, "mire_size": 20}
 	check(is_equal_approx(rules.orb_reach(), ring[0] * 0.6) and is_equal_approx(rules.weapons.well_reach(rules), ring[1] * 0.4) and is_equal_approx(rules.weapons.mire_reach(rules), ring[2] * 0.2), "orbs, Gravity well and Mire follow their sizes")
+	rules = weapon_rules("seekers")
+	var strike := rules.weapons.damage(rules, "seekers")
+	rules.power = {"w_all": 5, "w_seekers": 5, "w_arc": 5}
+	check(is_equal_approx(rules.weapons.damage(rules, "seekers"), strike * 1.25 * 1.25), "Ultimate damage and a weapon's own multiply")
+	rules = weapon_rules("goldrush")
+	rules.weapons._fire(rules, "goldrush")
+	var rush := rules.weapons.gold(rules)
+	rules.power = {"w_gold": 5}
+	check(rush > 1.0 and is_equal_approx(rules.weapons.gold(rules), rush * 1.05), "Gold rush pays 5% more")
+	rules = weapon_rules("well")
+	var wide := rules.weapons.well_reach(rules)
+	rules.power = {"w_well": 5}
+	check(is_equal_approx(rules.weapons.well_reach(rules), wide * 1.25), "and Gravity wells are 25% bigger")
+	check(GameSettings.tower_power_text("max_recovery", 3) == "+80%" and GameSettings.tower_power_text("wave_cash", 5) == "+500%", "Max recovery skips 60%, like the page")
 	rules = weapon_rules("seekers")
 	rules.labs["barrage"] = 1
 	rules.vault = {"barrage_auto": 2}

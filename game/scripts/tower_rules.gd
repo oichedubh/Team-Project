@@ -190,7 +190,7 @@ func value_at(id: String, at_level: int) -> float:
 	if not masteries.is_empty():
 		amount = _mastered_value(id, amount)
 	if power.has(id): # from the Vault
-		var more: float = GameSettings.TOWER_POWER[id]["step"] * power[id]
+		var more := GameSettings.tower_power_amount(id, power[id])
 		amount = amount * (1.0 + more) if GameSettings.TOWER_POWER[id]["how"] == "times" else amount + more
 	if id == "health":
 		amount *= 1.0 + weapons.health_bonus(self)
@@ -207,6 +207,11 @@ func value_at(id: String, at_level: int) -> float:
 	elif id == "damage" and has_special("deep_ledger"):
 		amount *= maxf(1.0, special("deep_ledger") / 100.0 * str(int(minf(cash, 9e18))).length())
 	return amount
+
+
+## What the Vault multiplies something about ultimate weapons by.
+func power_times(id: String) -> float:
+	return 1.0 + GameSettings.tower_power_amount(id, int(power.get(id, 0)))
 
 
 ## Whether a card's mastery works: it's mastered and equipped.

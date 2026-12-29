@@ -607,6 +607,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 
 - Milestones at waves 100, 500, 1,000, 2,000 and 4,500 pay 5, 5, 10, 15 and 25 keys on tiers 1 to 3. Every 3 tiers after that pay once more of the same, so tiers 22 to 24 pay 8 times as many. All 24 tiers add up to 6,480 keys.
 - Each of the 7 weekly challenge boxes has 10 keys once the Vault is open, so up to 70 a week. These never run out.
+- The whole of Power costs 11,505 keys, and what's here of Harmony 995.
 - Keys are counted from the milestones you've claimed, so ones claimed before there was a Vault pay as well.
 
 **Gameplay, open from the start**
@@ -686,8 +687,31 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 | Defence | Defy death | +2% | 20, 40, 80, 140, 220 |
 | Defence | Wall health | +5% of the final value | usual |
 | Defence | Wall rebuild | -20 s | 20, 40, 80, 140, 220 |
+| Utility | Cash bonus | +5% of the final value | usual |
+| Utility | Cash / wave | +100% of the final value | usual |
+| Utility | Coins / kill | +5% of the final value | usual |
+| Utility | Coins / wave | +100% of the final value | usual |
+| Utility | Free attack upgrade | +5% | usual |
+| Utility | Free defence upgrade | +5% | usual |
+| Utility | Free utility upgrade | +5% | usual |
+| Utility | Interest / wave | +100% of the final value | usual |
+| Utility | Package repair | +5% of the final value | usual |
+| Utility | Max recovery | +20%, +40%, +80%, +100%, +120% in all | usual |
+| Utility | Enemy attack level skip | +0.5% | 20, 40, 80 |
+| Utility | Enemy health level skip | +0.5% | 20, 40, 80 |
+| Ultimate weapons | Ultimate damage | +5% of the final value | 5, 10, 20, 35, 55 |
+| Ultimate weapons | Storm arc damage | +5% of the final value | usual |
+| Ultimate weapons | Seeker damage | +5% of the final value | usual |
+| Ultimate weapons | Reaper wave damage | +5% of the final value | usual |
+| Ultimate weapons | Spark mine damage | +5% of the final value | usual |
+| Ultimate weapons | Gold rush bonus | +1% of the final value | usual |
+| Ultimate weapons | Mire damage | +5% of the final value | usual |
+| Ultimate weapons | Searchlight bonus | +5% of the final value | usual |
+| Ultimate weapons | Gravity well size | +5% of the final value | usual |
 
-**Our reading, where the page doesn't say:** chances, Defence %, Defy death and Orbs add to the final value, seconds come off it, and everything else multiplies it, Thorn damage included. Shockwaves and the Wall keep their shortest times (7 s and 300 s).
+**Our reading, where the page doesn't say:** chances, Defence %, Defy death and Orbs add to the final value, seconds come off it, and everything else multiplies it, Thorn damage included. Shockwaves and the Wall keep their shortest times (7 s and 150 s). Max recovery's percentages add to its own, because it's a share of Health. Gold rush's bonus multiplies.
+- Free upgrade chances can pass 100% with the Vault. The part above that is the chance of a second one, as before.
+- Any limit on Interest still applies.
 
 - **Damage limit** works on bolts, as a share of an enemy's full health. It's set in the Vault, not during a run.
 - **Gem savings** keeps the free daily gems, because there are no ads here.
@@ -695,7 +719,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 - Sizes (Gravity well, Mire, Orbs) have a few steps to choose from instead of a slider.
 - Loadouts can't be used during a run.
 
-**Left out:** Bots and Guardian, because the game has neither. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between. Enhancements discount, because Workshop Enhancements aren't in the game. The rest of Power and the Enemies tab wait for their numbers.
+**Left out:** Bots and Guardian, because the game has neither. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between. Enhancements discount, because Workshop Enhancements aren't in the game. The Enemies tab waits for its numbers.
 
 ## Perks
 
