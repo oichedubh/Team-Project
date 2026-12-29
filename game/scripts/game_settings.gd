@@ -197,15 +197,15 @@ const TOWER_BREAK_TIME := 9.0 # ...then a breather before the next wave
 const TOWER_BOSS_EVERY := 10 # a boss leads every 10th wave
 const TOWER_ENEMY_LIMIT := 120 # most enemies on screen at once
 # How enemies change by wave. Each is a list of [wave, value] points, with
-# tower_curve() filling in the waves between. Waves 50, 114, 226, 250 and 451 are
+# tower_curve() filling in the waves between. Waves 50, 114, 226, 250, 451 and 502 are
 # Ciaran's balance targets (and wave 2's health and damage); the points before
 # wave 50 are otherwise our own choice.
-const TOWER_ENEMY_COUNT := [[1, 8.0], [50, 17.0], [114, 22.0], [226, 26.0], [250, 28.0], [451, 32.0]] # per wave
-const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0]]
-const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0]]
+const TOWER_ENEMY_COUNT := [[1, 8.0], [50, 17.0], [114, 22.0], [226, 26.0], [250, 28.0], [451, 32.0], [502, 32.0]] # per wave
+const TOWER_ENEMY_HEALTH := [[1, 2.0], [2, 3.31], [10, 22.0], [50, 477.46], [114, 6190.0], [226, 84290.0], [250, 142350.0], [451, 2539500.0], [502, 4563500.0]]
+const TOWER_ENEMY_DAMAGE := [[1, 1.0], [2, 1.48], [10, 8.0], [50, 81.33], [114, 543.8], [226, 3360.0], [250, 4610.0], [451, 27620.0], [502, 39250.0]]
 const TOWER_SPEED_UNIT := 46.0 # pixels a second for a speed of 1
-const TOWER_ENEMY_SPEED := [[1, 1.0], [50, 1.03], [114, 1.08], [226, 1.17], [250, 1.21], [451, 1.35]]
-const TOWER_DART_SPEED := [[1, 2.0], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33]] # Darts speed up more
+const TOWER_ENEMY_SPEED := [[1, 1.0], [50, 1.03], [114, 1.08], [226, 1.17], [250, 1.21], [451, 1.35], [502, 1.37]]
+const TOWER_DART_SPEED := [[1, 2.0], [50, 2.16], [114, 2.63], [226, 3.2], [250, 3.31], [451, 4.33], [502, 4.7]] # Darts speed up more
 const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
 const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
 const TOWER_MULTISHOT := 3 # targets hit by a multishot
@@ -267,14 +267,22 @@ const TOWER_SECOND_WIND_PUSH := 120.0 # pixels
 # is the share of each wave's enemies, in percent, as [wave, value] points;
 # Drifters are whatever is left over. "mass" is how hard it is to push back.
 # "stop" is how far from the tower it stops to shoot (0 means it comes right
-# up). coin_chance is the chance of a permanent coin; "coins" is how many.
+# up), and "hit_time" the seconds between its hits if it isn't TOWER_HIT_TIME.
+# "rare" kinds are rolled for first; the other shares split what's left.
+# coin_chance is the chance of a permanent coin; "coins" is how many.
 const TOWER_ENEMIES := {
 	"drifter": {"name": "Drifter", "chance": [], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 10.0, "cash": 2.0, "coin_chance": 0.15, "coins": 1, "stop": 0.0},
-	"dart": {"name": "Dart", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 9.0, "cash": 2.0, "coin_chance": 0.2, "coins": 1, "stop": 0.0},
-	"brute": {"name": "Brute", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 6.0, "coin_chance": 0.5, "coins": 1, "stop": 0.0},
-	"spitter": {"name": "Spitter", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 4.0, "coin_chance": 0.3, "coins": 1, "stop": 120.0},
+	"dart": {"name": "Dart", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "mass": 1.05, "size": 9.0, "cash": 2.0, "coin_chance": 0.2, "coins": 1, "stop": 0.0},
+	"brute": {"name": "Brute", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 6.0, "coin_chance": 0.5, "coins": 1, "stop": 0.0},
+	"spitter": {"name": "Spitter", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 4.0, "coin_chance": 0.3, "coins": 1, "stop": 120.0},
+	"leech": {"name": "Leech", "chance": [[451, 0.0], [502, 0.33]], "rare": true, "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 0.0},
+	"splitter": {"name": "Splitter", "chance": [[451, 0.0], [502, 0.33]], "rare": true, "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 0.0},
+	"lancer": {"name": "Lancer", "chance": [[451, 0.0], [502, 0.33]], "rare": true, "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 15.0, "coin_chance": 1.0, "coins": 3, "stop": 140.0, "hit_time": 2.5},
+	"shard": {"name": "Shard", "chance": [], "health": 0.5, "damage": 0.5, "speed": 1.0, "mass": 1.05, "size": 8.0, "cash": 1.0, "coin_chance": 0.0, "coins": 0, "stop": 0.0},
 	"boss": {"name": "Overlord", "chance": [], "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 40.0, "coin_chance": 1.0, "coins": 10, "stop": 0.0},
 }
+const TOWER_LEECH_HEAL := 0.15 # share of its full health a Leech gets back with each hit
+const TOWER_SPLITTER_SHARDS := 3 # Shards a Splitter breaks into
 const TOWER_TABS := {"attack": "Attack", "defence": "Defence", "utility": "Utility"}
 # Upgrades, 6 to a tab. Value = (base + step x level) x boost^level. "cost" is
 # cash in a run and "coins" is the Workshop price; both grow by "growth" with
@@ -376,9 +384,9 @@ static func tower_time_text(seconds: float) -> String:
 
 ## Reads a [wave, value] list. Between two points it follows a straight line,
 ## or for "growing" lists (health and damage, which grow by thousands of
-## times) a smooth power curve, which also carries on past the last point.
-## Other lists stay at their last value.
-static func tower_curve(points: Array, wave: int, growing := false) -> float:
+## times) a smooth power curve. After the last point, growing lists carry on
+## along the curve, `carry_on` lists along the line, and others stay put.
+static func tower_curve(points: Array, wave: int, growing := false, carry_on := false) -> float:
 	if wave <= points[0][0]:
 		return points[0][1]
 	var i := 1
@@ -387,9 +395,10 @@ static func tower_curve(points: Array, wave: int, growing := false) -> float:
 	var from: Array = points[i - 1]
 	var to: Array = points[i]
 	if growing:
-		var share := log(float(wave) / from[0]) / log(float(to[0]) / from[0])
-		return from[1] * pow(to[1] / from[1], share)
-	return lerpf(from[1], to[1], minf(1.0, float(wave - from[0]) / (to[0] - from[0])))
+		var power := log(float(wave) / from[0]) / log(float(to[0]) / from[0])
+		return from[1] * pow(to[1] / from[1], power)
+	var share: float = float(wave - from[0]) / (to[0] - from[0])
+	return lerpf(from[1], to[1], share if carry_on else minf(1.0, share))
 
 
 static func tower_wave_enemies(wave: int) -> int:
@@ -407,18 +416,19 @@ static func tower_enemy_damage(wave: int) -> float:
 ## Pixels a second.
 static func tower_enemy_speed(kind: String, wave: int) -> float:
 	var curve := TOWER_DART_SPEED if kind == "dart" else TOWER_ENEMY_SPEED
-	return tower_curve(curve, wave) * TOWER_ENEMIES[kind]["speed"] * TOWER_SPEED_UNIT
+	return tower_curve(curve, wave, false, true) * TOWER_ENEMIES[kind]["speed"] * TOWER_SPEED_UNIT
 
 
-## Percent of a wave's enemies that are this kind (Overlords come on their own waves).
+## Percent of a wave's enemies that are this kind. Rare kinds are counted
+## apart from the others, which add up to 100. Overlords come on their own
+## waves, and Shards only from Splitters.
 static func tower_enemy_chance(kind: String, wave: int) -> float:
-	if kind == "boss":
-		return 0.0
 	if kind != "drifter":
-		return tower_curve(TOWER_ENEMIES[kind]["chance"], wave)
+		var points: Array = TOWER_ENEMIES[kind]["chance"]
+		return tower_curve(points, wave) if not points.is_empty() else 0.0
 	var left := 100.0
 	for other in TOWER_ENEMIES:
-		if other != "drifter":
+		if other != "drifter" and not TOWER_ENEMIES[other].get("rare", false):
 			left -= tower_enemy_chance(other, wave)
 	return left
 

@@ -36,6 +36,7 @@ var spits: Array[Dictionary] = []
 ## What happened in the last step, for the board to animate.
 var just_killed: Array[Dictionary] = [] # pos, kind, cash, coins
 var just_hit: Array[Dictionary] = [] # pos, damage, critical
+var just_beams: Array[Vector2] = [] # where Lancers fired from
 var last_free_upgrade := ""
 
 var _to_spawn: Array[String] = []
@@ -70,6 +71,7 @@ func new_run() -> void:
 	spits.clear()
 	just_killed.clear()
 	just_hit.clear()
+	just_beams.clear()
 	_begin_wave(1)
 
 
@@ -146,6 +148,7 @@ func step(delta: float) -> Array[Event]:
 	var events: Array[Event] = []
 	just_killed.clear()
 	just_hit.clear()
+	just_beams.clear()
 	while delta > 0.0001 and not over:
 		var part := minf(delta, MAX_STEP)
 		delta -= part
@@ -253,13 +256,17 @@ static func is_boss_wave(number: int) -> bool:
 	return number % GameSettings.TOWER_BOSS_EVERY == 0
 
 
-## A random enemy kind for this wave, by its share of the wave.
+## A random enemy kind for this wave, by its share of the wave: first the
+## rare kinds, then the rest.
 func _pick_kind(number: int) -> String:
-	var roll := _rng.randf() * 100.0
-	for kind in GameSettings.TOWER_ENEMIES:
-		roll -= GameSettings.tower_enemy_chance(kind, number)
-		if roll < 0.0:
-			return kind
+	for rare in [true, false]:
+		var roll := _rng.randf() * 100.0
+		for kind in GameSettings.TOWER_ENEMIES:
+			if GameSettings.TOWER_ENEMIES[kind].get("rare", false) != rare:
+				continue
+			roll -= GameSettings.tower_enemy_chance(kind, number)
+			if roll < 0.0:
+				return kind
 	return "drifter"
 
 
@@ -329,17 +336,29 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 			var pace: float = enemy["speed"]
 			if cards.has("cold_ring") and _distance(enemy) <= value("range"):
 				pace *= 1.0 - card_value("cold_ring")
+			if enemy["kind"] == "lancer":
+				enemy["hit_timer"] = _hit_time(enemy) # it charges up once it's in place
 			enemy["pos"] += to_tower / distance * minf(pace * delta, distance - stop)
 			continue
 		if enemy["hit_timer"] > 0.0:
 			continue
-		enemy["hit_timer"] = GameSettings.TOWER_HIT_TIME
+		enemy["hit_timer"] = _hit_time(enemy)
+		if enemy["kind"] == "lancer":
+			just_beams.append(enemy["pos"])
+			_hurt_tower(enemy["damage"], events)
+			continue
 		if enemy["stop"] > 0.0:
 			spits.append({"pos": enemy["pos"], "damage": enemy["damage"]})
 			continue
 		_hurt_tower(enemy["damage"], events)
+		if enemy["kind"] == "leech":
+			enemy["health"] = minf(enemy["max_health"], enemy["health"] + enemy["max_health"] * GameSettings.TOWER_LEECH_HEAL)
 		if value("thorns") > 0.0:
 			_damage_enemy(enemy, enemy["max_health"] * value("thorns"), false, events)
+
+
+func _hit_time(enemy: Dictionary) -> float:
+	return GameSettings.TOWER_ENEMIES[enemy["kind"]].get("hit_time", GameSettings.TOWER_HIT_TIME)
 
 
 func _step_spits(delta: float, events: Array[Event]) -> void:
@@ -367,6 +386,10 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 		return
 	enemies.erase(enemy)
 	kills += 1
+	if enemy["kind"] == "splitter":
+		var turn := _rng.randf() * TAU
+		for i in GameSettings.TOWER_SPLITTER_SHARDS:
+			spawn("shard", enemy["pos"] + Vector2.from_angle(turn + TAU * i / GameSettings.TOWER_SPLITTER_SHARDS) * 14.0)
 	var info: Dictionary = GameSettings.TOWER_ENEMIES[enemy["kind"]]
 	var earned: float = enemy["cash"] * value("cash_bonus")
 	cash += earned
