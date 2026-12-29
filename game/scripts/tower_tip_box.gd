@@ -18,6 +18,10 @@ var facts: VBoxContainer
 var price_row: HBoxContainer
 var price: Label
 var time: Label
+var adjust_row: HBoxContainer
+var less: Button
+var more: Button
+var adjust_text: Label
 var note: Label
 var choices: HBoxContainer
 var cancel_button: Button
@@ -25,6 +29,7 @@ var action_button: Button
 var cross: Button
 
 var _action := Callable()
+var _adjust := Callable()
 var _back_to: Control # gets the controller's frame back
 
 
@@ -39,6 +44,8 @@ func _ready() -> void:
 ##   change   "×1.00 » ×1.02"
 ##   facts    [[name, value], ...]
 ##   price, time   coins, and how long it takes
+##   adjust   a function that takes -1, 0 or 1, for a - and + row; it changes
+##            something and returns the words to show between them
 ##   note     why it can't be done now
 ##   button, action   what the green button says and does (it's faint with a note)
 func open(what: Dictionary, back_to: Control = null) -> void:
@@ -59,6 +66,10 @@ func open(what: Dictionary, back_to: Control = null) -> void:
 	price_row.visible = what.has("price")
 	price.text = what.get("price", "")
 	time.text = what.get("time", "")
+	_adjust = what.get("adjust", Callable())
+	adjust_row.visible = _adjust.is_valid()
+	if adjust_row.visible:
+		_change(0)
 	_action = what.get("action", Callable())
 	choices.visible = _action.is_valid()
 	action_button.text = what.get("button", "")
@@ -74,6 +85,10 @@ func close() -> void:
 	hide()
 	if is_instance_valid(_back_to) and _back_to.is_visible_in_tree():
 		_back_to.grab_focus.call_deferred()
+
+
+func _change(by: int) -> void:
+	adjust_text.text = _adjust.call(by)
 
 
 func _act() -> void:
@@ -122,6 +137,21 @@ func _build() -> void:
 	facts.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	facts.add_theme_constant_override("separation", 8)
 	column.add_child(facts)
+
+	adjust_row = HBoxContainer.new()
+	adjust_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	adjust_row.add_theme_constant_override("separation", 12)
+	column.add_child(adjust_row)
+	less = game._bare_button(_change.bind(-1), "Less")
+	more = game._bare_button(_change.bind(1), "More")
+	for part: Array in [[less, "minus"], [more, "add"]]:
+		part[0].custom_minimum_size = Vector2(44, 44)
+		TowerUI.neon(part[0], TowerUI.LIME)
+		TowerUI.put_on(part[0], TowerIcon.new(part[1], Color.WHITE, 22))
+	adjust_text = _centred(18, Color.WHITE)
+	adjust_text.custom_minimum_size = Vector2(220, 0)
+	for part: Control in [less, adjust_text, more]:
+		adjust_row.add_child(part)
 
 	price_row = HBoxContainer.new()
 	price_row.alignment = BoxContainer.ALIGNMENT_CENTER

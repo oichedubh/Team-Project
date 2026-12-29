@@ -10,6 +10,7 @@ const FRAME := 1.0 / 60.0
 var failures := 0
 
 
+const RANGE_PRICES := "50 78 114 160 217 285 366 461 569 691 828 980 1.15K 1.33K 1.53K 1.74K 1.98K 2.23K 2.49K 2.78K 3.08K 3.40K 3.74K 4.09K 4.47K 4.86K 5.27K 5.71K 6.16K 6.63K 7.12K 7.63K 8.16K 8.71K 9.29K 9.88K 10.49K 11.13K 11.78K 12.46K 13.16K 13.88K 14.62K 15.38K 16.17K 16.98K 17.81K 18.66K 19.53K 20.43K 21.99K 22.96K 23.95K 24.97K 26.01K 27.08K 28.17K 29.28K 30.42K 31.59K 32.78K 33.99K 35.22K 36.49K 37.77K 39.09K 40.42K 41.79K 43.17K 44.59K 46.03K 47.49K 48.98K 50.50K 52.04K 56.29K 57.96K 59.67K 61.40K"
 const CRIT_CHANCE_PRICES := "50 76 109 153 206 271 349 439 542 659 790 935 1.10K 1.27K 1.46K 1.67K 1.89K 2.13K 2.39K 2.66K 2.95K 3.26K 3.58K 3.93K 4.29K 4.67K 5.06K 5.48K 5.92K 6.37K 6.84K 7.33K 7.85K 8.38K 8.93K 9.50K 10.09K 10.70K 11.33K 11.99K 12.66K 13.35K 14.07K 14.81K 15.56K 16.34K 17.14K 17.96K 18.81K 19.67K 21.17K 22.11K 23.07K 24.05K 25.06K 26.08K 27.14K 28.21K 29.31K 30.43K 31.58K 32.75K 33.94K 35.16K 36.40K 37.66K 38.95K 40.27K 41.61K 42.97K 44.36K 45.77K 47.21K 48.67K 50.16K 54.26K 55.87K 57.52K 59.18K"
 # Critical factor, from Ciaran: level, value, price and total.
 const CRIT_FACTOR_TABLE := "1 1.30 50 0; 10 2.20 593 2.65K; 20 3.20 2.28K 16.80K; 30 4.20 5.34K 55.23K; 40 5.20 9.92K 132.54K; 50 6.20 16.15K 264.61K; 60 7.20 24.82K 474.46K; 70 8.20 34.88K 776.42K; 80 9.20 49.21K 1.20M; 90 10.20 63.90K 1.77M; 100 11.20 80.75K 2.50M; 110 12.20 646.85K 8.40M; 120 13.20 6.28M 66.14M; 130 14.20 88.28M 841.09M; 140 15.20 1.41B 13.92B; 150 16.20 26.24B 259.20B"
@@ -99,6 +100,7 @@ func _run() -> void:
 	_perk_checks()
 	_module_checks()
 	_module_run_checks()
+	_range_checks()
 	_full_run_checks()
 	await _screen_checks()
 	await _start_menu_checks()
@@ -175,6 +177,12 @@ func _upgrade_checks() -> void:
 	for i in crit_prices.size():
 		crit_right = crit_right and GameSettings.tower_number(GameSettings.tower_coin_cost("crit_chance", i)) == crit_prices[i] and is_equal_approx(GameSettings.tower_value("crit_chance", i + 1), 0.02 + 0.01 * i)
 	check(crit_right, "every row of Ciaran's Critical chance table matches")
+	var range_prices := RANGE_PRICES.split(" ")
+	var range_right := range_prices.size() == 79
+	for i in range_prices.size():
+		range_right = range_right and GameSettings.tower_number(GameSettings.tower_coin_cost("range", i)) == range_prices[i] \
+			and GameSettings.tower_format(GameSettings.tower_value("range", i + 1), "range") == ("%.1f" % (30.5 + 0.5 * i)).trim_suffix(".0") + " m"
+	check(range_right, "every row of Ciaran's Range table matches, 30.5 m to 69.5 m")
 	var factor_right := true
 	var factor_paid := 0.0
 	var factor_level := 0
@@ -1490,11 +1498,15 @@ func _lab_checks() -> void:
 		check(GameSettings.tower_lab_cost("damage", level - 1) == row[4] and is_equal_approx(GameSettings.tower_lab_time("damage", level - 1, 0), ((row[1] * 24 + row[2]) * 60 + row[3]) * 60.0) \
 			and GameSettings.tower_lab_text("damage", level) == row[5], "Damage research level %d matches Ciaran's table" % level)
 	var research_right := 0
+	var range_research := 0 # the same prices and times, for 80 levels
 	for row in CRIT_FACTOR_RESEARCH.replace("\n", " ").split("; "):
 		var cells := row.split(" ")
 		var level := int(cells[0])
 		research_right += int(GameSettings.tower_lab_cost("crit_factor", level - 1) == int(cells[4]) and floori(GameSettings.tower_lab_time("crit_factor", level - 1, 0) / 60.0 + 0.001) == (int(cells[1]) * 24 + int(cells[2])) * 60 + int(cells[3]) \
 			and GameSettings.tower_lab_text("crit_factor", level) == "×%.2f" % (1.0 + 0.03 * level))
+		range_research += int(level <= 80 and GameSettings.tower_lab_cost("range", level - 1) == int(cells[4]) and is_equal_approx(GameSettings.tower_lab_time("range", level - 1, 0), GameSettings.tower_lab_time("crit_factor", level - 1, 0)) \
+			and GameSettings.tower_lab_text("range", level) == "×%.2f" % (1.0 + 0.02 * level))
+	check(range_research == 80 and GameSettings.TOWER_LABS["range"]["max"] == 80, "every row of Ciaran's Range research table matches (%d of 80)" % range_research)
 	check(research_right == 99, "every row of Ciaran's Critical factor research table matches (%d of 99)" % research_right)
 	for row in [[1, 0, 0, 0, 40, "×1.02"], [2, 0, 0, 9, 83, "×1.04"], [6, 0, 1, 52, 2100, "×1.12"], [17, 1, 1, 6, 70780, "×1.34"], [30, 4, 12, 14, 444900, "×1.60"],
 			[39, 8, 20, 53, 1030000, "×1.78"], [55, 21, 12, 8, 3050000, "×2.10"], [72, 42, 23, 59, 7130000, "×2.44"], [88, 72, 0, 17, 13380000, "×2.76"], [99, 97, 10, 36, 19360000, "×2.98"]]:
@@ -1584,6 +1596,46 @@ func _save_checks() -> void:
 
 
 ## Whole runs, at the slowest and fastest speeds.
+## Range research, which can be set lower between runs, and the wider view.
+func _range_checks() -> void:
+	var prefs: Node = prefs_node()
+	var usual: String = prefs.path
+	prefs.path = "user://test_tower_range.cfg" # its own save, so the other checks start clean
+	DirAccess.remove_absolute(prefs.path)
+	prefs.load_settings()
+	var progress := TowerProgress.new(prefs_node())
+	progress.reach_wave(1, 100)
+	check(not progress.research_open("range"), "Range research waits for tier 2, wave 30")
+	progress.reach_wave(2, 30)
+	check(progress.research_open("range"), "and opens there")
+	progress.labs["range"] = 10
+	var rules := quiet_rules()
+	rules.labs = progress.labs
+	rules.lab_choice = progress.lab_choice
+	var full := rules.value("range")
+	check(is_equal_approx(full, 140.0 * 1.2), "level 10 makes the range 1.2 times as far")
+	progress.choose_level("range", 4)
+	check(is_equal_approx(rules.value("range"), 140.0 * 1.08) and progress.labs["range"] == 10, "it can be set lower without losing levels")
+	progress.save()
+	check(TowerProgress.new(prefs_node()).used_level("range") == 4, "which is remembered")
+	progress.choose_level("range", 50)
+	progress.labs["range"] = 11
+	check(progress.used_level("range") == 11, "the highest means the highest, after more research too")
+	progress.choose_level("range", -3)
+	check(progress.used_level("range") == 0, "and it can't go below 0")
+	progress.choose_level("range", 99)
+	check(rules.arena() == 1.0, "a normal range keeps the normal view")
+	rules.workshop["range"] = 79
+	progress.labs["range"] = 80
+	var outside := true
+	for i in 60:
+		outside = outside and rules._distance(rules.spawn("drifter")) > rules.value("range")
+	check(rules.arena() > 3.0 and outside, "with the longest range, enemies still start outside it")
+	DirAccess.remove_absolute(prefs.path)
+	prefs.path = usual
+	prefs.load_settings()
+
+
 func _full_run_checks() -> void:
 	for game_speed in [1.0, 5.0]:
 		var rules := TowerRules.new(7)
@@ -2191,6 +2243,20 @@ func _screen_checks() -> void:
 	game._empty_field()
 	game.progress.labs["health"] = 0
 	game._show_lab()
+	game.progress.reach_wave(2, 30)
+	game.progress.labs["range"] = 5
+	lab._look("range")
+	check(game.tip_box.adjust_row.visible and game.tip_box.adjust_text.text == "In use: Lv.5 (×1.10)", "Range research has - and + (%s)" % game.tip_box.adjust_text.text)
+	game.tip_box.less.pressed.emit()
+	check(game.progress.used_level("range") == 4 and game.tip_box.adjust_text.text == "In use: Lv.4 (×1.08)", "- uses one level less")
+	game.progress.saved_run = {"wave": 3}
+	game.tip_box.more.pressed.emit()
+	check(game.progress.used_level("range") == 4, "but not with a run going")
+	game.progress.saved_run = {}
+	game.tip_box.more.pressed.emit()
+	check(game.progress.used_level("range") == 5, "+ goes back up")
+	game.tip_box.close()
+	game.progress.labs["range"] = 0
 	lab.buttons["health"].pressed.emit()
 	game.tip_box.action_button.pressed.emit()
 	game.progress.research[0]["finish"] = 0.0

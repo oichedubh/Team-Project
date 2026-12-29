@@ -77,7 +77,20 @@ func _look(id: String) -> void:
 		if not progress.is_researching(id):
 			what["button"] = "Research"
 			what["action"] = _research.bind(id)
+	if info.has("adjust") and level > 0:
+		what["adjust"] = _adjust.bind(id)
 	game.tip_box.open(what, buttons[id])
+
+
+## The - and + in the box: which level a run uses, up to the one reached.
+func _adjust(by: int, id: String) -> String:
+	var progress: TowerProgress = game.progress
+	if not progress.saved_run.is_empty():
+		return "In use: Lv.%d (%s)\nFixed until the run ends" % [progress.used_level(id), GameSettings.tower_lab_text(id, progress.used_level(id))]
+	if by != 0:
+		progress.choose_level(id, progress.used_level(id) + by)
+		progress.save()
+	return "In use: Lv.%d (%s)" % [progress.used_level(id), GameSettings.tower_lab_text(id, progress.used_level(id))]
 
 
 ## Why this can't start now, or "".

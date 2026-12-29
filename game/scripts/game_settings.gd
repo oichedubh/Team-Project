@@ -188,6 +188,8 @@ static func runestack_line_points(count: int) -> int:
 # screen shoots by itself while waves of shapes close in from every side.
 # Cash buys upgrades for this run; coins buy permanent ones in the Workshop.
 const TOWER_FIELD := Vector2(760, 592) # the play area, with the tower in the middle
+const TOWER_METRE := 140.0 / 30.0 # pixels: Range starts at 30 m
+const TOWER_VIEW_ROOM := 1.12 # a Range past the edge makes the play area bigger, with this much room round it
 const TOWER_RADIUS := 24.0
 const TOWER_BOLT_SPEED := 620.0 # pixels a second
 const TOWER_BOLT_LIMIT := 60 # most bolts in the air at once
@@ -514,7 +516,7 @@ const TOWER_MODULE_EFFECTS := {
 		"attack_speed": {"name": "Attack speed", "values": [0.3, 0.5, 0.7, 1, 3, 5], "format": "+%s", "to": ["plus", "attack_speed", 1.0]},
 		"crit_chance": {"name": "Critical chance", "values": [2, 3, 4, 6, 8, 10], "format": "+%s%%", "to": ["plus", "crit_chance", 0.01]},
 		"crit_factor": {"name": "Critical factor", "values": [2, 4, 6, 8, 12, 15], "format": "+%s", "to": ["plus", "crit_factor", 1.0]},
-		"range": {"name": "Range", "values": [2, 4, 8, 12, 20, 30], "format": "+%s m", "to": ["plus", "range", 2.5]},
+		"range": {"name": "Range", "values": [2, 4, 8, 12, 20, 30], "format": "+%s m", "to": ["plus", "range", TOWER_METRE]},
 		"damage_metre": {"name": "Damage / metre", "values": [0.005, 0.01, 0.025, 0.04, 0.075, 0.15], "format": "+%s", "to": ["special", "damage_metre", 1.0]},
 		"multishot": {"name": "Multishot chance", "values": [0, 3, 5, 7, 10, 13], "format": "+%s%%", "to": ["plus", "multishot", 0.01]},
 		"multishot_targets": {"name": "Multishot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["special", "multishot_targets", 1.0]},
@@ -597,6 +599,7 @@ const TOWER_LABS := {
 	"presets": {"group": "main", "name": "Card presets", "step": 1.0, "max": 1, "format": "unlock", "curve": "presets", "first": [350000, 49964], "needs_wave": 400, "tip": "Keeps 2 sets of modules and 5 sets of equipped cards to switch between."},
 	"damage": {"group": "attack", "name": "Damage", "step": 0.02, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More damage from every bolt."},
 	"attack_speed": {"group": "attack", "name": "Attack speed", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Shots come faster."},
+	"range": {"group": "attack", "name": "Range", "step": 0.02, "max": 80, "format": "times", "curve": "main", "first": [30, 15], "needs_wave": 30, "needs_tier": 2, "adjust": true, "tip": "The tower shoots further. Between runs you can set it lower, if you'd like enemies to come closer."},
 	"crit_factor": {"group": "attack", "name": "Critical factor", "step": 0.03, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Critical shots hit harder."},
 	"health": {"group": "defence", "name": "Health", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower can take more damage."},
 	"regen": {"group": "defence", "name": "Health regen", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower repairs itself faster."},
@@ -1031,7 +1034,7 @@ const TOWER_UPGRADES := {
 	"attack_speed": {"tab": "attack", "name": "Attack speed", "base": 1.0, "step": 0.05, "max": 99, "cost": 12.0, "rise": 0.07643, "format": "per_second", "tip": "Shots fired each second."},
 	"crit_chance": {"tab": "attack", "name": "Critical chance", "base": 0.01, "step": 0.01, "max": 79, "cost": 15.0, "rise": 0.04792, "format": "percent", "tip": "Chance for a shot to be critical and hit much harder."},
 	"crit_factor": {"tab": "attack", "name": "Critical factor", "base": 1.2, "step": 0.1, "max": 150, "cost": 12.0, "rise": 0.03232, "format": "times", "tip": "How much harder a critical shot hits."},
-	"range": {"tab": "attack", "name": "Range", "base": 140.0, "step": 1.772, "unlock": "range", "max": 79, "cost": 5.0, "growth": 1.068, "format": "number", "tip": "How far the tower can shoot. It's the ring round the tower."},
+	"range": {"tab": "attack", "name": "Range", "base": 140.0, "step": TOWER_METRE * 0.5, "unlock": "range", "max": 79, "cost": 5.0, "growth": 1.068, "format": "range", "tip": "How far the tower can shoot. It's the ring round the tower."},
 	"multishot": {"tab": "attack", "name": "Multishot", "base": 0.0, "step": 0.005, "unlock": "multishot", "max": 99, "cost": 7.0, "growth": 1.04, "format": "percent", "tip": "Chance to shoot at 3 enemies at once."},
 	"health": {"tab": "defence", "name": "Health", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
@@ -1072,7 +1075,7 @@ const TOWER_VALUES := {
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed and Critical chance are every row of
+# up to level 100. Damage, Attack speed, Critical chance and Range are every row of
 # Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. Damage's price jumps at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
@@ -1110,7 +1113,12 @@ const TOWER_PRICES := {
 		[76, 43928], [77, 45220], [78, 46531], [79, 47861], [80, 49210], [81, 50587], [82, 51983], [83, 53399], [84, 54833], [85, 56293], [86, 57772], [87, 59271], [88, 60795], [89, 62338], [90, 63900],
 		[91, 65490], [92, 67100], [93, 68735], [94, 70390], [95, 72063], [96, 73763], [97, 75481], [98, 77225], [99, 78988], [100, 80750], [101, 534885], [110, 646850], [111, 5282051], [120, 6280000], [121, 67327524],
 		[130, 88280000], [131, 1208404315], [140, 1410000000], [141, 22854243327], [150, 26240000000]]},
-	"range": {"points": [[1, 50], [2, 78], [3, 114], [4, 160], [5, 217], [6, 285], [7, 366], [8, 461], [9, 569], [10, 691], [20, 2780], [30, 6630], [40, 12460], [50, 20430], [60, 31590], [70, 44590], [79, 61400]]},
+	"range": {"points": [[1, 50], [2, 78], [3, 114], [4, 160], [5, 217], [6, 285], [7, 366], [8, 461], [9, 569], [10, 691], [11, 828], [12, 980], [13, 1150], [14, 1330], [15, 1530],
+		[16, 1740], [17, 1980], [18, 2230], [19, 2490], [20, 2780], [21, 3080], [22, 3400], [23, 3740], [24, 4090], [25, 4470], [26, 4860], [27, 5270], [28, 5710], [29, 6160], [30, 6630],
+		[31, 7120], [32, 7630], [33, 8160], [34, 8710], [35, 9290], [36, 9880], [37, 10490], [38, 11130], [39, 11780], [40, 12460], [41, 13160], [42, 13880], [43, 14620], [44, 15380], [45, 16170],
+		[46, 16980], [47, 17810], [48, 18660], [49, 19530], [50, 20430], [51, 21990], [52, 22960], [53, 23950], [54, 24970], [55, 26010], [56, 27080], [57, 28170], [58, 29280], [59, 30420], [60, 31590],
+		[61, 32780], [62, 33990], [63, 35220], [64, 36490], [65, 37770], [66, 39090], [67, 40420], [68, 41790], [69, 43170], [70, 44590], [71, 46030], [72, 47490], [73, 48980], [74, 50500], [75, 52040],
+		[76, 56290], [77, 57960], [78, 59670], [79, 61400]]},
 	"multishot": {"points": [[1, 60], [2, 103], [3, 156], [4, 220], [5, 299], [6, 392], [7, 501], [8, 627], [9, 770], [10, 932], [20, 3700], [40, 16770], [60, 43100], [80, 87180], [99, 142000]]},
 	"defence": {"points": [[1, 50], [2, 76], [3, 109], [4, 151], [5, 203], [6, 266], [7, 340], [8, 426], [9, 525], [10, 636], [18, 2020], [20, 2520], [40, 11210], [60, 28280], [80, 56350], [99, 90730]]},
 	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [26, 3843], [40, 9530], [60, 23900], [80, 47200], [99, 75700]]},
@@ -1270,7 +1278,7 @@ const TOWER_MIRE_REACH := 125.0
 const TOWER_MARK_GAP := 4.0 # seconds between marking waves
 const TOWER_MARK_COINS := 1.5
 const TOWER_REAPER_SPEED := 170.0
-const TOWER_WELL_METRE := 2.5 # pixels
+const TOWER_WELL_METRE := 2.5 # pixels: a well's size is its width
 const TOWER_WELL_PULL := 150.0
 const TOWER_LIGHT_TURN := 0.5 # radians a second
 const TOWER_STUN_CHANCE := 0.4 # for the Mine stun card
@@ -1356,6 +1364,8 @@ static func tower_format(value: float, format: String) -> String:
 			return "%d s" % value
 		"metres":
 			return "%d m" % value
+		"range": # pixels
+			return ("%.1f" % (value / TOWER_METRE)).trim_suffix(".0") + " m"
 		"degrees":
 			return "%d°" % value
 		"cash":

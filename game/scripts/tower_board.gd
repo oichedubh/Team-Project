@@ -37,10 +37,10 @@ var _arcs: Array[Dictionary] = [] # from, to, age
 var _blasts: Array[Dictionary] = [] # pos, age
 var _time := 0.0
 var _hurt := 0.0
+var _near := 1.0 # things are drawn this much bigger when the view is further out
 
 
 func _ready() -> void:
-	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -111,9 +111,11 @@ func clear_effects() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), FLOOR)
+	var wide := rules.arena()
+	_near = sqrt(wide)
+	draw_rect(Rect2(size / 2.0 - size * wide / 2.0, size * wide), FLOOR)
 	for star in _stars:
-		draw_circle(star, 1.2, STAR)
+		draw_circle(size / 2.0 + (star - size / 2.0) * wide, 1.2 * wide, STAR)
 	_draw_weapon_floor()
 	_draw_ring()
 	for bolt in rules.bolts:
@@ -129,13 +131,17 @@ func _draw() -> void:
 		var spread: float = pulse["age"] / PIECE_TIME
 		draw_arc(pulse["pos"], GameSettings.TOWER_HERALD_REACH * spread, 0, TAU, 40, Color(ENEMY_COLOURS["herald"], 0.8 * (1.0 - spread)), 3.0, true)
 	for enemy in rules.enemies:
+		_grow_at(enemy["pos"])
 		_draw_enemy(enemy)
+	draw_set_transform(Vector2.ZERO)
 	for beam in _beams:
 		var strength: float = 1.0 - beam["age"] / BEAM_TIME
 		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], 0.35 * strength), 12.0)
 		draw_line(beam["pos"], rules.centre(), Color(ENEMY_COLOURS[beam["kind"]], strength), 3.0)
 	_draw_weapon_shots()
+	_grow_at(rules.centre())
 	_draw_tower()
+	draw_set_transform(Vector2.ZERO)
 	if rules.weapons.is_on(rules, "aegis"):
 		_draw_shell()
 	if rules.is_super():
@@ -164,17 +170,24 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	for entry in _floats:
 		var fade: float = clampf(2.0 * (1.0 - entry["age"] / FLOAT_TIME), 0.0, 1.0)
+		_grow_at(entry["pos"])
 		var at: Vector2 = entry["pos"] + Vector2(-50, -24.0 * entry["age"])
 		draw_string_outline(font, at, entry["text"], HORIZONTAL_ALIGNMENT_CENTER, 100, 15, 4, Color(FLOOR, fade))
 		draw_string(font, at, entry["text"], HORIZONTAL_ALIGNMENT_CENTER, 100, 15, Color(entry["colour"], fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Draws what comes next bigger, around this point.
+func _grow_at(at: Vector2) -> void:
+	draw_set_transform(at * (1.0 - _near), 0.0, Vector2.ONE * _near)
 
 
 ## The range ring.
 func _draw_ring() -> void:
 	var reach := rules.value("range")
 	draw_circle(rules.centre(), reach, Color(RING, 0.07))
-	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.25), 6.0, true)
-	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.9), 1.8, true)
+	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.25), 6.0 * _near, true)
+	draw_arc(rules.centre(), reach, 0, TAU, 96, Color(RING, 0.9), 1.8 * _near, true)
 
 
 ## The tower from above: an eight-sided keep with corner turrets and a bright core.
@@ -220,7 +233,7 @@ func _draw_weapon_floor() -> void:
 		for turn in weapons.light_angles(rules):
 			var beam := PackedVector2Array([middle])
 			for i in 9:
-				beam.append(middle + Vector2.from_angle(turn - half + half * i / 4.0) * 480.0)
+				beam.append(middle + Vector2.from_angle(turn - half + half * i / 4.0) * 480.0 * rules.arena())
 			draw_colored_polygon(beam, Color(CRITICAL, 0.09))
 			draw_line(middle, beam[1], Color(CRITICAL, 0.25), 1.5, true)
 			draw_line(middle, beam[9], Color(CRITICAL, 0.25), 1.5, true)
@@ -294,8 +307,8 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			for i in 3:
 				_draw_shape(_polygon(at + Vector2.from_angle(_time * 0.4 + TAU * i / 3) * radius * 0.5, radius * 0.3, 3, _time), colour)
 		"bulwark": # a round shield in its field
-			draw_circle(at, GameSettings.TOWER_BULWARK_REACH, Color(colour, 0.08))
-			draw_arc(at, GameSettings.TOWER_BULWARK_REACH, 0, TAU, 48, Color(colour, 0.45), 1.5, true)
+			draw_circle(at, GameSettings.TOWER_BULWARK_REACH / _near, Color(colour, 0.08))
+			draw_arc(at, GameSettings.TOWER_BULWARK_REACH / _near, 0, TAU, 48, Color(colour, 0.45), 1.5, true)
 			_draw_shape(_polygon(at, radius, 10, facing), colour)
 			draw_line(at + Vector2(0, -radius * 0.6).rotated(facing), at + Vector2(0, radius * 0.6).rotated(facing), colour, 3.0, true)
 		"gremlin": # a spiky imp with two eyes

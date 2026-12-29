@@ -19,6 +19,7 @@ var workshop := {}
 var bought := {}
 ## Lab levels (permanent), and this run's equipped cards with their levels.
 var labs := {}
+var lab_choice := {} # research id -> a lower level the player has set it to
 var cards := {}
 ## Unlock groups opened in the Workshop, and ultimate weapons owned: weapon id
 ## -> {part id: level}.
@@ -143,7 +144,7 @@ func value(id: String) -> float:
 func value_at(id: String, at_level: int) -> float:
 	var amount := GameSettings.tower_value(id, at_level)
 	if labs.has(id):
-		amount *= 1.0 + GameSettings.TOWER_LABS[id]["step"] * labs[id]
+		amount *= 1.0 + GameSettings.TOWER_LABS[id]["step"] * mini(labs[id], lab_choice.get(id, labs[id]))
 	for card: String in cards:
 		var info: Dictionary = GameSettings.TOWER_CARDS[card]
 		if info["changes"].has(id):
@@ -230,6 +231,12 @@ func _add_level(id: String) -> void:
 
 
 # --- Time ---
+
+## How many times its normal size the play area is. It grows once the range
+## would reach past the edge, so enemies always start outside it.
+func arena() -> float:
+	return maxf(1.0, value("range") * GameSettings.TOWER_VIEW_ROOM / (GameSettings.TOWER_FIELD.y / 2.0))
+
 
 func centre() -> Vector2:
 	return GameSettings.TOWER_FIELD / 2.0
@@ -363,7 +370,7 @@ func _step_small_orbs(delta: float, events: Array[Event]) -> void:
 	for i in range(small_orbs.size() - 1, -1, -1):
 		var small := small_orbs[i]
 		small["pos"] += small["going"] * GameSettings.TOWER_SMALL_ORBS[1] * delta
-		if small["pos"].distance_to(centre()) > TowerWeapons.FIELD_EDGE:
+		if small["pos"].distance_to(centre()) > TowerWeapons.FIELD_EDGE * arena():
 			small_orbs.remove_at(i)
 			continue
 		for enemy in enemies:
@@ -772,7 +779,7 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 	var info: Dictionary = GameSettings.TOWER_ENEMIES[kind]
 	if at == Vector2.INF:
 		var direction := Vector2.from_angle(_rng.randf() * TAU)
-		var half: Vector2 = centre() + Vector2.ONE * float(info["size"])
+		var half: Vector2 = centre() * arena() + Vector2.ONE * float(info["size"])
 		var reach := minf(half.x / maxf(absf(direction.x), 0.0001), half.y / maxf(absf(direction.y), 0.0001))
 		at = centre() + direction * reach
 	var full := enemy_health() * float(info["health"])
@@ -1001,7 +1008,7 @@ func _step_shooting(delta: float, events: Array[Event]) -> void:
 	for enemy in targets:
 		var critical := _rng.randf() < value("crit_chance")
 		var amount := bolt_damage * (value("crit_factor") if critical else 1.0)
-		amount *= 1.0 + special("damage_metre") * maxf(0.0, _distance(enemy)) / GameSettings.TOWER_WELL_METRE
+		amount *= 1.0 + special("damage_metre") * maxf(0.0, _distance(enemy)) / GameSettings.TOWER_METRE
 		enemy["incoming"] += amount
 		bolts.append({"pos": centre(), "target": enemy, "damage": amount, "critical": critical})
 	events.append(Event.SHOT)

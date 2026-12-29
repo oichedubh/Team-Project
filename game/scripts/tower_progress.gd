@@ -18,6 +18,7 @@ var bests: Array[int] = [] # best wave on each tier
 var claimed: Array[int] = [] # the last milestone wave claimed on each tier
 var workshop := {} # upgrade id -> level
 var labs := {} # research id -> level
+var lab_choice := {} # research id -> a lower level to use, for ones with "adjust"
 var research: Array[Dictionary] = [] # running now: id, lab (which slot, from 0), finish (clock time), time (seconds it takes)
 var lab_slots := 1
 var copies := {} # card id -> how many found
@@ -83,7 +84,7 @@ func save() -> void:
 		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
 		GameSettings.TOWER_MILESTONES_KEY: claimed,
 		GameSettings.TOWER_WORKSHOP_KEY: workshop.merged({"version": TowerRules.LEVELS_VERSION}),
-		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 2},
+		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 2, "choice": lab_choice},
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan,
@@ -133,6 +134,10 @@ func _load() -> void:
 		levels["start_cash"] = int(levels.get("start_cash", 0)) * 4
 		levels["lab_speed"] = ceili(int(levels.get("lab_speed", 0)) * 2.5)
 	_load_levels(labs, levels, func(id: String) -> int: return GameSettings.TOWER_LABS[id]["max"])
+	var chosen: Variant = lab.get("choice", {})
+	for id: String in labs:
+		if chosen is Dictionary and chosen.has(id) and GameSettings.TOWER_LABS[id].has("adjust"):
+			choose_level(id, int(chosen[id]))
 	lab_slots = clampi(int(lab.get("slots", 1)), 1, GameSettings.TOWER_LAB_SLOTS.size())
 	for job: Dictionary in lab.get("research", []):
 		if labs.has(job.get("id")) and research.size() < lab_slots:
@@ -617,6 +622,20 @@ func research_open(id: String) -> bool:
 	if GameSettings.TOWER_LABS[id]["group"] == "modules" and not modules.opened:
 		return false
 	return lab_open() and (best(GameSettings.TOWER_LABS[id].get("needs_tier", 1)) >= GameSettings.TOWER_LABS[id].get("needs_wave", 0) or labs[id] > 0)
+
+
+## The level of research a run uses: the one it has reached, or a lower one
+## that the player has set.
+func used_level(id: String) -> int:
+	return mini(labs[id], lab_choice.get(id, labs[id]))
+
+
+## Sets the level to use. The one it has reached means "always the highest".
+func choose_level(id: String, level: int) -> void:
+	if level >= labs[id]:
+		lab_choice.erase(id)
+	else:
+		lab_choice[id] = maxi(0, level)
 
 
 func research_cost(id: String) -> int:

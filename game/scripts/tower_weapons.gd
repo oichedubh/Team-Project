@@ -330,7 +330,7 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 		rings[i] += GameSettings.TOWER_REAPER_SPEED * delta
 		for enemy in _swept(rules, before, rings[i]):
 			enemy["marked"] = true
-		if rings[i] > FIELD_EDGE:
+		if rings[i] > FIELD_EDGE * rules.arena():
 			rings.remove_at(i)
 	if state["ring"] < 0.0:
 		if state["pool"] <= 0.0 or state["marks"] > 0 or not rings.is_empty() or rules.enemies.is_empty():
@@ -344,7 +344,7 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 		state["pool"] = maxf(0.0, state["pool"] - (full - maxf(0.0, enemy["health"])))
 		if state["pool"] <= 0.0:
 			break
-	if state["ring"] > FIELD_EDGE or state["pool"] <= 0.0:
+	if state["ring"] > FIELD_EDGE * rules.arena() or state["pool"] <= 0.0:
 		state["ring"] = -1.0
 
 

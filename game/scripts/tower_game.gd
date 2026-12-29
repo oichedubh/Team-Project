@@ -133,6 +133,7 @@ func _ready() -> void:
 	progress = TowerProgress.new(Prefs)
 	rules.workshop = progress.workshop
 	rules.labs = progress.labs
+	rules.lab_choice = progress.lab_choice
 	rules.unlocks = progress.unlocks
 	rules.ultimates = progress.ultimates
 	rules.packs = progress.packs
@@ -400,6 +401,7 @@ func _process(delta: float) -> void:
 				Sound.play("away_fanfare")
 				_show_banner(_banner_after)
 				_banner_after = ""
+	_place_board()
 	board.animate(game_delta if state == State.PLAYING else delta)
 	_refresh()
 
@@ -1218,9 +1220,7 @@ func _layout() -> void:
 	var in_run := state in [State.PLAYING, State.PAUSED, State.OVER]
 	var top := roundf(height * 0.51) if in_run else TowerUI.HEADER_HEIGHT + 14.0
 	field.size = Vector2(TowerUI.WIDTH, top)
-	var grown := clampf(top / GameSettings.TOWER_FIELD.y, TowerUI.WIDTH / GameSettings.TOWER_FIELD.x, 0.9)
-	board.scale = Vector2.ONE * grown
-	board.position = (field.size - GameSettings.TOWER_FIELD * grown) / 2.0
+	_place_board()
 	for part: Control in run_parts:
 		if part.has_meta("above"): # counted up from the upgrades
 			part.position.y = top - part.get_meta("above")
@@ -1228,6 +1228,13 @@ func _layout() -> void:
 	var bottom := height if in_run else height - TowerUI.NAV_HEIGHT
 	panel.position = Vector2(0, top)
 	panel.size = Vector2(TowerUI.WIDTH, bottom - top)
+
+
+## Fits the field to the top half. A long range moves the view further out.
+func _place_board() -> void:
+	var grown := clampf(field.size.y / GameSettings.TOWER_FIELD.y, TowerUI.WIDTH / GameSettings.TOWER_FIELD.x, 0.9) / rules.arena()
+	board.scale = Vector2.ONE * grown
+	board.position = (field.size - GameSettings.TOWER_FIELD * grown) / 2.0
 
 
 ## What the keys do here, shown beside the phone when there's room.
