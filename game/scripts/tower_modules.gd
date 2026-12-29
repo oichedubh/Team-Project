@@ -549,7 +549,7 @@ func effects() -> Dictionary:
 			var amount: float = float(info["values"][sub[1]]) * float(info["to"][2])
 			if is_assist(slot):
 				amount *= assist_share(kind, "sub")
-				if sub[0] in ["orbs", "multishot_targets"] or sub[0].ends_with("/quantity"):
+				if sub[0] in ["orbs", "multishot_targets", "bounce_targets"] or sub[0].ends_with("/quantity"):
 					amount = floorf(amount + 0.0001) # there's no such thing as half an orb
 			if info["to"][0] == "times":
 				all["times"][info["to"][1]] = all["times"].get(info["to"][1], 1.0) * (1.0 + amount)

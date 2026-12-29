@@ -320,7 +320,8 @@ const TOWER_SWAP_GEMS := [10, 5, 100] # for a dash: this many, plus this many fo
 # docs/TOWER_DESIGN.md. TOWER_PERK_WAITS is [perks already due, waves until
 # the next]. "most" is how many times a perk can be taken.
 #   standard: "times" upgrades are multiplied by (1 + step x taken) x (1 + the
-#     Standard perk bonus), and "plus" ones have step x taken x (1 + it) added.
+#     Standard perk bonus), and "plus" ones have step x taken x (1 + it) added,
+#     without the bonus for "whole" ones. "needs_open" is an upgrade that has to be unlocked first.
 #   weapon: only for an ultimate weapon you own; tower_weapons.gd applies it.
 #   trade: "good" is a multiplier the Improve trade-off perks research helps
 #     ("cut" for one that makes something smaller, by "by"), "bad" isn't.
@@ -344,6 +345,7 @@ const TOWER_PERK_TIPS := {
 	"interest": "Multiplies the extra cash you get for savings after each wave.",
 	"free": "Adds to the chance of a free Attack, Defence and Utility upgrade after each wave.",
 	"defence": "Adds to Defence %, the share of every hit that the tower ignores.",
+	"bounce": "A bouncing bolt hits more enemies. For this you need Bounce shot unlocked in the Workshop.",
 	"perk_waves": "Shortens the wait for every later perk.",
 	"speed": "Raises the game's top speed.",
 }
@@ -357,6 +359,7 @@ const TOWER_PERKS := {
 	"interest": {"name": "Interest", "kind": "standard", "most": 5, "step": 0.5, "times": ["interest"]},
 	"free": {"name": "Free upgrade chances", "kind": "standard", "most": 5, "step": 0.05, "plus": ["free_attack", "free_defence", "free_utility"]},
 	"defence": {"name": "Defence %", "kind": "standard", "most": 5, "step": 0.04, "plus": ["defence"]},
+	"bounce": {"name": "Bounce shot targets", "kind": "standard", "most": 3, "step": 2.0, "plus": ["bounce_targets"], "whole": true, "needs_open": "bounce_targets"},
 	"perk_waves": {"name": "Waves between perks", "kind": "standard", "most": 3, "step": 0.2},
 	"orb": {"name": "One more orb", "kind": "standard", "most": 2, "tip": "Another orb circles the tower, even without the Extra orb card."},
 	"loan": {"name": "Borrow a weapon", "kind": "standard", "most": 1, "tip": "A partly upgraded ultimate weapon you don't own, for the rest of this run."},
@@ -521,6 +524,9 @@ const TOWER_MODULE_EFFECTS := {
 		"multishot_targets": {"name": "Multishot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["plus", "multishot_targets", 1.0]},
 		"rapid_chance": {"name": "Rapid fire chance", "values": [0, 2, 4, 6, 9, 12], "format": "+%s%%", "to": ["plus", "rapid_chance", 0.01]},
 		"rapid_time": {"name": "Rapid fire duration", "values": [0, 0.4, 0.8, 1.4, 2.5, 3.5], "format": "+%s s", "to": ["plus", "rapid_time", 1.0]},
+		"bounce_chance": {"name": "Bounce shot chance", "values": [0, 2, 3, 5, 9, 12], "format": "+%s%%", "to": ["plus", "bounce_chance", 0.01]},
+		"bounce_targets": {"name": "Bounce shot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["plus", "bounce_targets", 1.0]},
+		"bounce_range": {"name": "Bounce shot range", "values": [0, 0.5, 0.8, 1.2, 1.8, 2], "format": "+%s m", "to": ["plus", "bounce_range", TOWER_METRE]},
 	},
 	"armour": {
 		"regen": {"name": "Health regen", "values": [20, 40, 60, 100, 200, 400], "format": "+%s%%", "to": ["times", "regen", 0.01]},
@@ -1057,6 +1063,9 @@ const TOWER_UPGRADES := {
 	"multishot_targets": {"tab": "attack", "name": "Multishot targets", "base": 2.0, "step": 1.0, "unlock": "multishot", "max": 7, "cost": 50.0, "growth": 3.0, "format": "number", "tip": "How many enemies a multishot shoots at, if enough are in range."},
 	"rapid_chance": {"tab": "attack", "name": "Rapid fire chance", "base": 0.0, "step": 0.004, "unlock": "rapid", "max": 85, "cost": 10.0, "growth": 1.058, "format": "percent", "tip": "Chance with each shot to start Rapid fire, which makes the tower shoot 4 times as fast for a moment."},
 	"rapid_time": {"tab": "attack", "name": "Rapid fire duration", "base": 0.6, "step": 0.05, "unlock": "rapid", "max": 99, "cost": 10.0, "growth": 1.058, "format": "short_time", "tip": "How long Rapid fire lasts."},
+	"bounce_chance": {"tab": "attack", "name": "Bounce shot chance", "base": 0.0, "step": 0.008, "unlock": "bounce", "max": 85, "cost": 10.0, "growth": 1.058, "format": "percent", "tip": "Chance for a bolt that hits an enemy to bounce on to others nearby."},
+	"bounce_targets": {"tab": "attack", "name": "Bounce shot targets", "base": 1.0, "step": 1.0, "unlock": "bounce", "max": 7, "cost": 100.0, "growth": 3.0, "format": "number", "tip": "How many more enemies a bouncing bolt can hit, one after another."},
+	"bounce_range": {"tab": "attack", "name": "Bounce shot range", "base": TOWER_METRE * 2.0, "step": TOWER_METRE * 0.1, "unlock": "bounce", "max": 60, "cost": 10.0, "growth": 1.058, "format": "range", "tip": "How far a bolt can bounce from one enemy to the next."},
 	"health": {"tab": "defence", "name": "Health", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
 	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
@@ -1102,7 +1111,7 @@ const TOWER_VALUES := {
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot and Rapid fire are every row of
+# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire and Bounce shot are every row of
 # Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. Damage's price jumps at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
@@ -1167,6 +1176,17 @@ const TOWER_PRICES := {
 		[61, 48690], [62, 50500], [63, 52340], [64, 54230], [65, 56150], [66, 58110], [67, 60110], [68, 62150], [69, 64220], [70, 66340], [71, 68500], [72, 70690], [73, 72930], [74, 75200], [75, 77520],
 		[76, 83860], [77, 86380], [78, 88940], [79, 91540], [80, 94180], [81, 96870], [82, 99600], [83, 102370], [84, 105190], [85, 108050], [86, 110950], [87, 113900], [88, 116900], [89, 119930], [90, 123020],
 		[91, 126140], [92, 129310], [93, 132530], [94, 135790], [95, 139100], [96, 142450], [97, 145850], [98, 149300], [99, 152790]]},
+	"bounce_chance": {"points": [[1, 200], [2, 279], [3, 368], [4, 472], [5, 591], [6, 728], [7, 884], [8, 1060], [9, 1260], [10, 1480], [11, 1720], [12, 1990], [13, 2280], [14, 2590], [15, 2940],
+		[16, 3310], [17, 3700], [18, 4130], [19, 4580], [20, 5060], [21, 5570], [22, 6110], [23, 6680], [24, 7290], [25, 7920], [26, 8580], [27, 9280], [28, 10010], [29, 10780], [30, 11570],
+		[31, 12400], [32, 13270], [33, 14170], [34, 15100], [35, 16070], [36, 17080], [37, 18120], [38, 19200], [39, 20320], [40, 21470], [41, 22660], [42, 23890], [43, 25150], [44, 26450], [45, 27800],
+		[46, 29180], [47, 30600], [48, 32060], [49, 33560], [50, 35100], [51, 37780], [52, 39450], [53, 41160], [54, 42910], [55, 44710], [56, 46550], [57, 48430], [58, 50350], [59, 52320], [60, 54330],
+		[61, 56390], [62, 58490], [63, 60640], [64, 62830], [65, 65070], [66, 67350], [67, 69670], [68, 72050], [69, 74460], [70, 76930], [71, 79440], [72, 82000], [73, 84600], [74, 87260], [75, 89960],
+		[76, 97340], [77, 100270], [78, 103260], [79, 106290], [80, 109380], [81, 112520], [82, 115700], [83, 118940], [84, 122240], [85, 125580]]},
+	"bounce_targets": {"points": [[1, 700], [2, 3000], [3, 12000], [4, 25000], [5, 80000], [6, 200000], [7, 650000]]},
+	"bounce_range": {"points": [[1, 200], [2, 279], [3, 368], [4, 472], [5, 591], [6, 728], [7, 884], [8, 1060], [9, 1260], [10, 1480], [11, 1720], [12, 1990], [13, 2280], [14, 2590], [15, 2940],
+		[16, 3310], [17, 3700], [18, 4130], [19, 4580], [20, 5060], [21, 5570], [22, 6110], [23, 6680], [24, 7290], [25, 7920], [26, 8580], [27, 9280], [28, 10010], [29, 10780], [30, 11570],
+		[31, 12400], [32, 13270], [33, 14170], [34, 15100], [35, 16070], [36, 17080], [37, 18120], [38, 19200], [39, 20320], [40, 21470], [41, 226580], [42, 238860], [43, 251510], [44, 2650000], [45, 2780000],
+		[46, 2920000], [47, 33660000], [48, 35260000], [49, 36910000], [50, 424670000], [51, 457100000], [52, 477300000], [53, 5980000000], [54, 6230000000], [55, 77900000000], [56, 81100000000], [57, 84380000000], [58, 1140000000000], [59, 1190000000000], [60, 1230000000000]]},
 	"multishot_targets": {"points": [[1, 450], [2, 2000], [3, 5000], [4, 12500], [5, 40000], [6, 120000], [7, 350000]]},
 	"defence": {"points": [[1, 50], [2, 76], [3, 109], [4, 151], [5, 203], [6, 266], [7, 340], [8, 426], [9, 525], [10, 636], [18, 2020], [20, 2520], [40, 11210], [60, 28280], [80, 56350], [99, 90730]]},
 	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [26, 3843], [40, 9530], [60, 23900], [80, 47200], [99, 75700]]},
@@ -1190,6 +1210,7 @@ const TOWER_UNLOCKS := {
 	"range": {"tab": "attack", "name": "Range upgrades", "coins": 50},
 	"multishot": {"tab": "attack", "name": "Multishot upgrades", "coins": 400},
 	"rapid": {"tab": "attack", "name": "Rapid fire upgrades", "coins": 1500},
+	"bounce": {"tab": "attack", "name": "Bounce shot upgrades", "coins": 10000},
 	"life_steal": {"tab": "defence", "name": "Life steal upgrades", "coins": 2000},
 	"knockback": {"tab": "defence", "name": "Knockback upgrades", "coins": 5000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},

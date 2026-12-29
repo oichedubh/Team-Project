@@ -12,6 +12,8 @@ var failures := 0
 
 const RANGE_PRICES := "50 78 114 160 217 285 366 461 569 691 828 980 1.15K 1.33K 1.53K 1.74K 1.98K 2.23K 2.49K 2.78K 3.08K 3.40K 3.74K 4.09K 4.47K 4.86K 5.27K 5.71K 6.16K 6.63K 7.12K 7.63K 8.16K 8.71K 9.29K 9.88K 10.49K 11.13K 11.78K 12.46K 13.16K 13.88K 14.62K 15.38K 16.17K 16.98K 17.81K 18.66K 19.53K 20.43K 21.99K 22.96K 23.95K 24.97K 26.01K 27.08K 28.17K 29.28K 30.42K 31.59K 32.78K 33.99K 35.22K 36.49K 37.77K 39.09K 40.42K 41.79K 43.17K 44.59K 46.03K 47.49K 48.98K 50.50K 52.04K 56.29K 57.96K 59.67K 61.40K"
 const RAPID_PRICES := "120 183 257 343 444 560 693 845 1.01K 1.20K 1.41K 1.65K 1.90K 2.17K 2.47K 2.79K 3.14K 3.51K 3.90K 4.32K 4.76K 5.23K 5.73K 6.25K 6.81K 7.38K 7.99K 8.63K 9.29K 9.98K 10.70K 11.45K 12.24K 13.05K 13.89K 14.76K 15.66K 16.60K 17.56K 18.56K 19.59K 20.65K 21.75K 22.87K 24.03K 25.23K 26.46K 27.72K 29.01K 30.34K 32.65K 34.09K 35.57K 37.08K 38.63K 40.21K 41.83K 43.49K 45.19K 46.92K 48.69K 50.50K 52.34K 54.23K 56.15K 58.11K 60.11K 62.15K 64.22K 66.34K 68.50K 70.69K 72.93K 75.20K 77.52K 83.86K 86.38K 88.94K 91.54K 94.18K 96.87K 99.60K 102.37K 105.19K 108.05K 110.95K 113.90K 116.90K 119.93K 123.02K 126.14K 129.31K 132.53K 135.79K 139.10K 142.45K 145.85K 149.30K 152.79K"
+const BOUNCE_PRICES := "200 279 368 472 591 728 884 1.06K 1.26K 1.48K 1.72K 1.99K 2.28K 2.59K 2.94K 3.31K 3.70K 4.13K 4.58K 5.06K 5.57K 6.11K 6.68K 7.29K 7.92K 8.58K 9.28K 10.01K 10.78K 11.57K 12.40K 13.27K 14.17K 15.10K 16.07K 17.08K 18.12K 19.20K 20.32K 21.47K 22.66K 23.89K 25.15K 26.45K 27.80K 29.18K 30.60K 32.06K 33.56K 35.10K 37.78K 39.45K 41.16K 42.91K 44.71K 46.55K 48.43K 50.35K 52.32K 54.33K 56.39K 58.49K 60.64K 62.83K 65.07K 67.35K 69.67K 72.05K 74.46K 76.93K 79.44K 82.00K 84.60K 87.26K 89.96K 97.34K 100.27K 103.26K 106.29K 109.38K 112.52K 115.70K 118.94K 122.24K 125.58K"
+const BOUNCE_RANGE_PRICES := "200 279 368 472 591 728 884 1.06K 1.26K 1.48K 1.72K 1.99K 2.28K 2.59K 2.94K 3.31K 3.70K 4.13K 4.58K 5.06K 5.57K 6.11K 6.68K 7.29K 7.92K 8.58K 9.28K 10.01K 10.78K 11.57K 12.40K 13.27K 14.17K 15.10K 16.07K 17.08K 18.12K 19.20K 20.32K 21.47K 226.58K 238.86K 251.51K 2.65M 2.78M 2.92M 33.66M 35.26M 36.91M 424.67M 457.10M 477.30M 5.98B 6.23B 77.90B 81.10B 84.38B 1.14T 1.19T 1.23T"
 const MULTISHOT_PRICES := "60 103 156 220 299 392 501 627 770 932 1.11K 1.31K 1.54K 1.78K 2.04K 2.33K 2.64K 2.97K 3.32K 3.70K 4.10K 4.53K 4.98K 5.45K 5.96K 6.49K 7.04K 7.62K 8.23K 8.86K 9.53K 10.22K 10.94K 11.68K 12.46K 13.26K 14.10K 14.96K 15.85K 16.77K 17.73K 18.71K 19.72K 20.77K 21.84K 22.95K 24.09K 25.26K 26.46K 27.70K 29.83K 31.17K 32.54K 33.95K 35.39K 36.86K 38.37K 39.91K 41.49K 43.10K 44.75K 46.44K 48.16K 49.91K 51.71K 53.53K 55.40K 57.30K 59.24K 61.21K 63.22K 65.27K 67.36K 69.48K 71.65K 77.54K 79.89K 82.28K 84.71K 87.18K 89.69K 92.24K 94.83K 97.46K 100.14K 102.86K 105.61K 108.41K 111.25K 114.14K 117.06K 120.03K 123.04K 126.09K 129.19K 132.32K 135.51K 138.73K 142.00K"
 # Damage / metre: level, value, price as the game writes it, coins in total.
 const METRE_TABLE := [[1, 0.00079, "50", 0], [10, 0.00742, "691", 2.99e3], [20, 0.01376, "2.78K", 2.002e4], [30, 0.01913, "6.63K", 6.741e4], [40, 0.02365, "12.46K", 1.6407e5],
@@ -205,6 +207,16 @@ func _upgrade_checks() -> void:
 			rapid_right = rapid_right and (i >= GameSettings.TOWER_UPGRADES[id]["max"] or GameSettings.tower_number(GameSettings.tower_coin_cost(id, i)) == rapid_prices[i])
 		rapid_right = rapid_right and is_equal_approx(GameSettings.tower_value("rapid_chance", i + 1), 0.004 * (i + 1)) and GameSettings.tower_value_text("rapid_time", i + 1) == "%.2f s" % (0.65 + 0.05 * i)
 	check(rapid_right, "every row of both his Rapid fire tables matches, up to 34% and 5.55 s")
+	var bounce_prices := BOUNCE_PRICES.split(" ")
+	var far_prices := BOUNCE_RANGE_PRICES.split(" ")
+	var bounce_right: bool = GameSettings.TOWER_UPGRADES["bounce_chance"]["max"] == 85 and GameSettings.TOWER_UPGRADES["bounce_range"]["max"] == 60 and GameSettings.TOWER_UPGRADES["bounce_targets"]["max"] == 7
+	for i in 85:
+		bounce_right = bounce_right and GameSettings.tower_number(GameSettings.tower_coin_cost("bounce_chance", i)) == bounce_prices[i] and is_equal_approx(GameSettings.tower_value("bounce_chance", i + 1), 0.008 * (i + 1))
+	for i in 60:
+		bounce_right = bounce_right and GameSettings.tower_number(GameSettings.tower_coin_cost("bounce_range", i)) == far_prices[i] and GameSettings.tower_value_text("bounce_range", i + 1) == ("%.1f" % (2.1 + 0.1 * i)).trim_suffix(".0") + " m"
+	for i in 7:
+		bounce_right = bounce_right and GameSettings.tower_coin_cost("bounce_targets", i) == [700, 3000, 12000, 25000, 80000, 200000, 650000][i] and GameSettings.tower_value("bounce_targets", i + 1) == 2.0 + i
+	check(bounce_right, "every row of his three Bounce shot tables matches")
 	var targets_right: bool = GameSettings.TOWER_UPGRADES["multishot_targets"]["max"] == 7 and GameSettings.tower_value("multishot_targets", 0) == 2.0
 	for i in 7:
 		targets_right = targets_right and GameSettings.tower_coin_cost("multishot_targets", i) == [450, 2000, 5000, 12500, 40000, 120000, 350000][i] and GameSettings.tower_value("multishot_targets", i + 1) == 3.0 + i
@@ -266,7 +278,9 @@ func _upgrade_checks() -> void:
 	progress.coins = 1000
 	check(progress.coins == 1000 and progress.buy_unlock("attack") and progress.coins == 600 and progress.next_unlock("attack") == "rapid", "Rapid fire comes after Multishot")
 	progress.coins = 1500
-	check(progress.buy_unlock("attack") and progress.coins == 0 and progress.is_open("rapid_chance") and progress.is_open("rapid_time") and progress.next_unlock("attack") == "", "and 1,500 coins open both parts, the last on the tab")
+	check(progress.buy_unlock("attack") and progress.coins == 0 and progress.is_open("rapid_chance") and progress.is_open("rapid_time") and progress.next_unlock("attack") == "bounce", "and 1,500 coins open both parts")
+	progress.coins = 10000
+	check(progress.buy_unlock("attack") and progress.coins == 0 and progress.is_open("bounce_range") and progress.next_unlock("attack") == "", "then Bounce shot for 10,000, the last on the tab")
 	progress.coins = 600
 	progress.stones = 40
 	progress.stones = 100
@@ -1678,6 +1692,48 @@ func _far_shot_checks() -> void:
 	rules._shot_timer = 0.0
 	rules._step_shooting(0.0, none)
 	check(rules.rapid_time == 2.0, "and doesn't start again while it's going")
+	# Bounce shot: a row of enemies, each 3 m from the next.
+	rules.workshop = {"bounce_targets": 1, "bounce_range": 10}
+	rules.gear["plus"] = {"bounce_chance": 1.0}
+	rules.rapid_time = 0.0
+	rules.enemies.clear()
+	rules.bolts.clear()
+	var row: Array[Dictionary] = []
+	for i in 5:
+		var enemy := rules.spawn("drifter")
+		enemy["health"] = 1e9
+		enemy["speed"] = 0.0
+		enemy["pos"] = rules.centre() + Vector2(60.0 + i * (enemy["size"] * 2.0 + 2.9 * GameSettings.TOWER_METRE), 0)
+		row.append(enemy)
+	rules._shot_timer = 0.0
+	rules._step_shooting(0.0, none)
+	rules._shot_timer = 1e9
+	for i in 60:
+		rules._step_bolts(0.05, none)
+	check(row.map(func(enemy: Dictionary) -> bool: return enemy["health"] < 1e9) == [true, true, true, false, false] and rules.bolts.is_empty(), "a bolt that bounces twice hits 3 enemies")
+	check(row.all(func(enemy: Dictionary) -> bool: return absf(enemy["incoming"]) < 0.001), "and nothing is left on its way")
+	check(is_equal_approx(1e9 - row[0]["health"], 1e9 - row[2]["health"]), "each for the full damage")
+	rules.gear["plus"]["bounce_range"] = -0.2 * GameSettings.TOWER_METRE
+	rules.enemies.assign(row)
+	for enemy in row:
+		enemy["health"] = 1e9
+	rules._shot_timer = 0.0
+	rules._step_shooting(0.0, none)
+	rules._shot_timer = 1e9
+	for i in 60:
+		rules._step_bolts(0.05, none)
+	check(row[1]["health"] == 1e9, "but not when the next is out of reach")
+	rules.workshop = {"bounce_targets": 7}
+	rules.gear = TowerModules.no_effects()
+	rules.labs["perk_bonus"] = 25
+	rules.perks.state["taken"]["bounce"] = 3
+	rules.perks.refresh(rules)
+	check(rules.value("bounce_targets") == 14.0 and rules.perks.text(rules, "bounce", 1) == "+2", "8 targets and 3 perks make 14")
+	rules.workshop = {}
+	rules.perks.state["taken"].clear()
+	check(not rules.perks._available(rules, "standard").has("bounce"), "without Bounce shot unlocked, its perk isn't offered")
+	rules.unlocks = ["bounce"] as Array[String]
+	check(rules.perks._available(rules, "standard").has("bounce"), "with it, it is")
 	var progress := TowerProgress.new()
 	progress.unlocks = ["range", "multishot"] as Array[String]
 	check(progress.is_open("damage_metre") and progress.is_open("multishot_targets"), "a save with Range and Multishot open has the new ones open too")

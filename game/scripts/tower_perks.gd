@@ -81,7 +81,7 @@ func standard_value(rules: TowerRules, id: String, taken: int) -> float:
 	var info: Dictionary = GameSettings.TOWER_PERKS[id]
 	if info.has("times"):
 		return (1.0 + info["step"] * taken) * standard_bonus(rules) if taken > 0 else 1.0
-	return info.get("step", 1.0) * taken * standard_bonus(rules)
+	return info.get("step", 1.0) * taken * (1.0 if info.has("whole") else standard_bonus(rules))
 
 
 ## Works everything out again: after taking a perk, and as research finishes.
@@ -152,7 +152,7 @@ func _available(rules: TowerRules, kind: String) -> Array:
 	return GameSettings.TOWER_PERKS.keys().filter(func(id: String) -> bool:
 		var info: Dictionary = GameSettings.TOWER_PERKS[id]
 		return (kind == "" or info["kind"] == kind) and count(id) < info["most"] and not rules.perk_plan.get("banned", []).has(id) \
-			and (not info.has("weapon") or rules.ultimates.has(info["weapon"])) and (id != "loan" or not _to_lend(rules).is_empty()))
+			and (not info.has("weapon") or rules.ultimates.has(info["weapon"])) and (not info.has("needs_open") or rules.is_open(info["needs_open"])) and (id != "loan" or not _to_lend(rules).is_empty()))
 
 
 func _to_lend(rules: TowerRules) -> Array:
@@ -227,6 +227,8 @@ func text(rules: TowerRules, id: String, taken: int) -> String:
 		return "%s%% fewer waves" % _number(amount * 100.0)
 	if id == "speed":
 		return "Up to ×%s for this run" % _number(GameSettings.TOWER_SPEEDS.back() + amount)
+	if info.has("whole"):
+		return "+%d" % roundi(amount)
 	return "×%.2f" % amount if info.has("times") else "+%s%%" % _number(amount * 100.0)
 
 

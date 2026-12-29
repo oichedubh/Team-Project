@@ -120,7 +120,7 @@ func _draw() -> void:
 	_draw_ring()
 	for bolt in rules.bolts:
 		var colour := CRITICAL if bolt["critical"] else BOLT
-		var back: Vector2 = (rules.centre() - bolt["pos"]).limit_length(14.0)
+		var back: Vector2 = (bolt["from"] - bolt["pos"]).limit_length(14.0)
 		draw_line(bolt["pos"], bolt["pos"] + back, Color(colour, 0.4), 4.0)
 		draw_circle(bolt["pos"], 5.0 if bolt["critical"] else 3.5, colour)
 	for spit in rules.spits:

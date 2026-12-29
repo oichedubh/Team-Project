@@ -1008,10 +1008,40 @@ func _step_shooting(delta: float, events: Array[Event]) -> void:
 	for enemy in targets:
 		var critical := _rng.randf() < value("crit_chance")
 		var amount := bolt_damage * (value("crit_factor") if critical else 1.0)
-		amount *= 1.0 + value("damage_metre") * metres_to(enemy)
-		enemy["incoming"] += amount
-		bolts.append({"pos": centre(), "target": enemy, "damage": amount, "critical": critical})
+		var bolt := {"pos": centre(), "from": centre(), "strength": amount, "critical": critical}
+		_aim(bolt, enemy)
+		bolts.append(bolt)
 	events.append(Event.SHOT)
+
+
+## Sends a bolt to an enemy, with what Damage / metre adds.
+func _aim(bolt: Dictionary, enemy: Dictionary) -> void:
+	bolt["target"] = enemy
+	bolt["damage"] = bolt["strength"] * (1.0 + value("damage_metre") * metres_to(enemy))
+	enemy["incoming"] += bolt["damage"]
+
+
+## Bounce shot: a bolt that has just hit may carry on to the nearest enemy that
+## it hasn't hit yet. The chance is rolled once, at its first hit.
+func _bounce(bolt: Dictionary, enemy: Dictionary) -> void:
+	if not bolt.has("bounces"):
+		bolt["bounces"] = int(value("bounce_targets")) if _rng.randf() < value("bounce_chance") else 0
+		bolt["hit"] = []
+	if bolt["bounces"] <= 0:
+		return
+	bolt["bounces"] -= 1
+	bolt["hit"].append(enemy)
+	var next := {}
+	var closest := value("bounce_range")
+	for other in enemies:
+		var apart: float = enemy["pos"].distance_to(other["pos"]) - enemy["size"] - other["size"]
+		if apart <= closest and other["health"] > 0.0 and other["incoming"] < other["health"] and not bolt["hit"].any(func(hit: Dictionary) -> bool: return is_same(hit, other)):
+			closest = apart
+			next = other
+	if not next.is_empty():
+		bolt["from"] = bolt["pos"]
+		_aim(bolt, next)
+		bolts.append(bolt)
 
 
 ## How much faster Rapid fire and Second breath make the tower shoot.
@@ -1067,6 +1097,8 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 			var away: Vector2 = target["pos"] - centre()
 			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK * (perks.factor("knockback_force") + special("knock_force")) \
 				/ (GameSettings.TOWER_ENEMIES[target["kind"]]["mass"] * target.get("mass", 1.0))
+		if value("bounce_chance") > 0.0:
+			_bounce(bolt, target)
 
 
 ## Feather shot and Slow leak, as a bolt hits.
