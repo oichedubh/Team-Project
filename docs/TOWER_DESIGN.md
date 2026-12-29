@@ -164,7 +164,9 @@ What a level costs, before any discount or Lab speed:
 
 More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and nearly 14.
 
-The numbers fit all of Ciaran's screenshots once their Lab speed (×1.10) and discount (0.9%) are taken off. The levels in between were looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** level 10 and up of Lab speed and Lab coin discount, except the last; Rush prices between known points; and levels between the ones listed in `TOWER_LAB_CURVES`.
+The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
+
+All 100 levels of Damage are from Ciaran's table. The other research on that line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** level 10 and up of Lab speed and Lab coin discount, except the last; Rush prices between known points; and the middle levels of Lab speed and Lab coin discount.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 

@@ -475,6 +475,13 @@ func _lab_checks() -> void:
 		var coins := GameSettings.tower_lab_cost(row[0], row[1], 3)
 		var time := GameSettings.tower_lab_time(row[0], row[1], 5)
 		check(absf(coins - row[2]) <= maxf(1.0, row[2] * 0.01) and absf(time - row[3]) <= maxf(1.0, row[3] * 0.01), "%s level %d costs %d coins and takes %s, as in the screenshot" % [row[0], row[1] + 1, coins, GameSettings.tower_time_text(time)])
+	# Ciaran's table for Damage research: level, days, hours, minutes, coins, value.
+	for row in [[2, 0, 0, 6, 71, "×1.04"], [6, 0, 1, 20, 1340, "×1.12"], [13, 0, 8, 34, 13350, "×1.26"], [27, 2, 2, 33, 109700, "×1.54"], [38, 4, 19, 55, 288560, "×1.76"],
+			[50, 9, 9, 31, 623890, "×2.00"], [64, 17, 2, 1, 1240000, "×2.28"], [77, 26, 17, 18, 2080000, "×2.54"], [91, 40, 0, 15, 3320000, "×2.82"], [100, 50, 5, 52, 4310000, "×3.00"]]:
+		var level: int = row[0]
+		check(GameSettings.tower_lab_cost("damage", level - 1) == row[4] and is_equal_approx(GameSettings.tower_lab_time("damage", level - 1, 0), ((row[1] * 24 + row[2]) * 60 + row[3]) * 60.0) \
+			and GameSettings.tower_lab_text("damage", level) == row[5], "Damage research level %d matches Ciaran's table" % level)
+	check(GameSettings.TOWER_LAB_COINS.size() == 99 and GameSettings.TOWER_LAB_MINUTES.size() == 99, "and the table has every level")
 	check(GameSettings.tower_rush_cost(19.0 * 3600 + 58 * 60) == 136 and GameSettings.tower_rush_cost(32 * 60) in [4, 5] and GameSettings.tower_rush_cost(5) == 1, "Rush costs what the screenshots show")
 	var dearer := true
 	for id: String in GameSettings.TOWER_LABS:
@@ -487,6 +494,10 @@ func _lab_checks() -> void:
 	var damage := rules.value("damage")
 	rules.labs = {"damage": 5, "start_cash": 2}
 	check(is_equal_approx(rules.value("damage"), damage * 1.1), "5 levels of Damage research add 10%")
+	var top := GameSettings.tower_value("damage", GameSettings.TOWER_UPGRADES["damage"]["max"])
+	rules.workshop = {"damage": GameSettings.TOWER_UPGRADES["damage"]["max"]}
+	rules.labs["damage"] = 100
+	check(is_equal_approx(rules.value("damage"), top * 3.0), "level 100 makes it 3 times as much, even at the Workshop's maximum")
 	rules.new_run()
 	check(rules.cash == GameSettings.TOWER_START_CASH + 10, "Starting cash research adds to every run")
 
