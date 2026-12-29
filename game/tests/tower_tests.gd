@@ -24,6 +24,8 @@ const SUPER_COINS := [200000, 401000, 625990, 974770, 1680000, 3130000, 5940000,
 # Health: level, value, price, coins in total. Rend armour: level, price, total.
 const HEALTH_TABLE := "1 10 30 0; 100 21.56K 77.22K 2.40M; 200 143.01K 610.35K 31.28M; 300 431.24K 1.50M 133.83M; 400 943.90K 2.86M 348.62M; 500 1.73M 4.70M 723.02M; 600 2.85M 7.05M 1.31B; 700 4.33M 9.94M 2.15B; 800 6.23M 13.39M 3.32B; 900 8.59M 17.41M 4.86B; 1000 11.44M 22.03M 6.82B; 1100 14.83M 27.24M 9.29B; 1200 18.79M 33.08M 12.30B; 1300 23.36M 39.54M 15.93B; 1400 28.58M 46.64M 20.24B; 1500 34.48M 54.40M 25.29B; 1600 41.10M 62.82M 31.15B; 1700 48.48M 71.92M 37.88B; 1800 56.63M 81.70M 45.56B; 1900 65.61M 92.17M 54.25B; 2000 75.44M 103.33M 64.03B; 2100 86.15M 115.21M 74.96B; 2200 97.78M 127.81M 87.11B; 2300 110.35M 141.13M 100.56B; 2400 123.89M 155.18M 115.37B; 2500 138.45M 169.97M 131.63B; 2600 154.04M 185.50M 149.40B; 2700 170.70M 201.79M 168.77B; 2800 188.46M 218.84M 189.81B; 2900 207.34M 236.66M 212.58B; 3000 227.37M 255.24M 237.18B; 3100 248.59M 274.61M 263.68B; 3200 271.01M 294.75M 292.15B; 3300 294.68M 315.69M 322.67B; 3400 319.61M 337.42M 355.33B; 3500 345.84M 359.96M 390.21B; 3600 373.39M 383.30M 427.37B; 3700 402.29M 407.45M 466.92B; 3800 432.56M 432.42M 508.92B; 3900 464.24M 458.20M 553.45B; 4000 497.34M 484.82M 600.61B; 4100 531.90M 512.27M 650.47B; 4200 567.94M 540.55M 703.12B; 4300 605.49M 569.67M 758.64B; 4400 644.56M 599.64M 817.11B; 4500 685.20M 630.46M 878.63B; 4600 727.42M 662.13M 943.26B; 4700 771.25M 694.66M 1.01T; 4800 816.72M 728.06M 1.08T; 4900 863.84M 762.32M 1.16T; 5000 912.65M 797.45M 1.23T; 5100 1.12B 1.67B 1.40T; 5200 1.37B 3.48B 1.74T; 5300 1.68B 7.26B 2.45T; 5400 2.05B 15.15B 3.93T; 5500 2.50B 39.45B 7.80T; 5600 3.05B 102.67B 17.87T; 5700 3.72B 267.02B 44.06T; 5800 4.53B 693.95B 112.14T; 5900 5.52B 1.80T 289.02T; 6000 6.71B 4.68T 748.26T"
 const REGEN_TABLE := "100 269 77.22K 2.40M; 200 1.41K 610.35K 31.28M; 300 3.87K 1.50M 133.83M; 400 9.02K 2.86M 348.62M; 500 17.68K 4.70M 723.02M; 600 40.56K 7.05M 1.31B; 700 120.37K 9.94M 2.15B; 800 300.09K 13.39M 3.32B; 900 619.26K 17.41M 4.86B; 1000 1.12M 22.03M 6.82B; 1100 1.82M 27.24M 9.29B; 1200 2.78M 33.08M 12.30B; 1300 4.02M 39.54M 15.93B; 1400 5.58M 46.64M 20.24B; 1500 7.48M 54.40M 25.29B; 1600 9.76M 62.82M 31.15B; 1700 12.46M 71.92M 37.88B; 1800 15.59M 81.70M 45.56B; 1900 19.21M 92.17M 54.25B; 2000 23.32M 103.33M 64.03B; 2100 27.98M 115.21M 74.96B; 2200 33.19M 127.81M 87.11B; 2300 39.01M 141.13M 100.56B; 2400 45.44M 155.18M 115.37B; 2500 52.53M 169.97M 131.63B; 2600 60.30M 185.50M 149.40B; 2700 68.78M 201.79M 168.77B; 2800 78.00M 218.84M 189.81B; 2900 87.98M 236.66M 212.58B; 3000 98.77M 255.24M 237.18B; 3100 110.37M 274.61M 263.68B; 3200 122.82M 294.75M 292.15B; 3300 136.16M 315.69M 322.67B; 3400 150.40M 337.42M 355.33B; 3500 165.57M 359.96M 390.21B; 3600 181.70M 383.30M 427.37B; 3700 198.82M 407.45M 466.92B; 3800 216.95M 432.42M 508.92B; 3900 236.12M 458.20M 553.45B; 4000 256.36M 484.82M 600.61B; 4100 277.70M 512.27M 650.47B; 4200 300.15M 540.55M 703.12B; 4300 323.75M 569.67M 758.64B; 4400 348.53M 599.64M 817.11B; 4500 374.50M 630.46M 878.63B; 4600 401.69M 662.13M 943.26B; 4700 430.14M 694.66M 1.01T; 4800 459.86M 728.06M 1.08T; 4900 490.88M 762.32M 1.16T; 5000 523.23M 797.45M 1.23T; 5100 707.80M 1.25B 1.36T; 5200 956.20M 1.96B 1.55T; 5300 1.29B 3.06B 1.85T; 5400 1.74B 4.79B 2.32T; 5500 2.34B 9.99B 3.30T; 5600 3.15B 20.79B 5.34T; 5700 4.22B 43.26B 9.58T; 5800 5.67B 89.94B 18.40T; 5900 7.60B 186.86B 36.74T; 6000 10.17B 388.00B 74.83T"
+const DEFENCE_PRICES := "50 76 109 151 203 266 340 426 525 636 760 898 1.05K 1.22K 1.40K 1.59K 1.80K 2.03K 2.27K 2.52K 2.79K 3.08K 3.39K 3.71K 4.04K 4.40K 4.77K 5.16K 5.56K 5.99K 6.43K 6.89K 7.36K 7.86K 8.37K 8.90K 9.45K 10.02K 10.60K 11.21K 11.83K 12.48K 13.14K 13.82K 14.53K 15.25K 15.99K 16.75K 17.53K 18.33K 19.72K 20.59K 21.48K 22.38K 23.31K 24.26K 25.24K 26.23K 27.24K 28.28K 29.34K 30.42K 31.52K 32.64K 33.79K 34.95K 36.14K 37.36K 38.59K 39.85K 41.13K 42.43K 43.75K 45.10K 46.47K 50.26K 51.74K 53.26K 54.79K 56.35K 57.93K 59.54K 61.18K 62.84K 64.52K 66.23K 67.96K 69.72K 71.50K 73.31K 75.14K 77.00K 78.89K 80.80K 82.73K 84.69K 86.68K 88.69K 90.73K"
+const DEFENCE_RESEARCH := "0 0 59 5000; 0 1 51 7500; 0 2 51 24000; 0 4 13 90500; 0 6 13 267000; 0 9 6 637500; 0 13 11 1310000; 0 18 47 2420000; 1 2 14 4110000; 1 11 54 6580000; 2 0 7 10020000; 2 15 18 14660000; 3 9 48 20760000; 4 8 2 28590000; 5 10 25 38440000; 6 17 22 50650000; 8 5 18 65570000; 9 22 39 83550000; 11 21 53 105010000; 14 3 26 130350000; 16 15 46 160040000; 19 11 22 194520000; 22 14 40 234290000; 26 2 12 279880000; 29 22 25 331820000; 34 3 49 390670000; 38 18 55 457020000; 43 20 13 531490000; 49 8 13 614700000; 55 7 27 707330000; 61 18 27 810050000; 68 17 43 923570000; 76 5 48 1050000000; 84 7 15 1190000000; 92 22 36 1340000000; 102 4 25 1500000000; 112 1 14 1680000000; 122 13 37 1870000000; 133 18 8 2090000000; 145 15 21 2310000000; 158 5 50 2560000000; 171 14 11 2830000000; 185 16 58 3110000000; 200 14 46 3420000000; 216 8 11 3750000000; 232 21 49 4100000000; 250 8 15 4480000000; 268 16 6 4880000000; 287 21 58 5310000000; 308 2 27 5760000000"
 const REND_TABLE := "1 600.00M 0; 10 627.21M 6.14B; 20 664.96M 12.60B; 30 748.89M 19.64B; 40 977.40M 28.21B; 50 3.07B 53.14B; 60 5.60B 96.76B; 70 10.20B 175.79B; 80 19.09B 322.37B; 90 65.35B 843.44B; 100 107.13B 1.71T; 110 182.16B 3.22T; 120 276.67B 5.53T; 130 1.37T 16.56T; 140 1.96T 33.35T; 150 2.74T 57.06T; 160 4.35T 95.00T; 170 17.50T 249.08T; 180 27.97T 476.96T; 190 36.39T 801.50T; 200 46.70T 1.22q; 210 177.67T 2.82q; 220 222.82T 4.84q; 230 276.64T 7.36q; 240 340.31T 10.47q; 250 1.66q 25.68q; 260 2.01q 44.16q; 270 2.41q 66.44q; 280 2.88q 93.10q; 290 17.09q 251.67q; 299 19.83q 418.97q"
 const REND_RESEARCH := "3 11 19 200000000000; 4 1 14 240000000000; 4 15 12 280010000000; 5 5 13 320030000000; 5 19 17 360100000000; 6 9 26 400230000000; 6 23 40 440450000000; 7 13 57 480810000000; 8 4 19 521350000000; 8 18 46 562110000000; 9 9 18 603150000000; 9 23 54 644530000000; 10 14 36 686310000000; 11 5 22 728550000000; 11 20 14 771330000000; 12 11 11 814730000000; 13 2 13 858820000000; 13 17 20 903700000000; 14 8 33 949440000000; 14 23 52 996160000000; 15 15 16 1040000000000; 16 6 45 1090000000000; 16 22 21 1140000000000; 17 14 2 1190000000000; 18 5 48 1250000000000; 18 21 41 1300000000000; 19 13 39 1360000000000; 20 5 44 1420000000000; 20 21 54 1480000000000; 21 14 10 1540000000000"
 const MULTISHOT_PRICES := "60 103 156 220 299 392 501 627 770 932 1.11K 1.31K 1.54K 1.78K 2.04K 2.33K 2.64K 2.97K 3.32K 3.70K 4.10K 4.53K 4.98K 5.45K 5.96K 6.49K 7.04K 7.62K 8.23K 8.86K 9.53K 10.22K 10.94K 11.68K 12.46K 13.26K 14.10K 14.96K 15.85K 16.77K 17.73K 18.71K 19.72K 20.77K 21.84K 22.95K 24.09K 25.26K 26.46K 27.70K 29.83K 31.17K 32.54K 33.95K 35.39K 36.86K 38.37K 39.91K 41.49K 43.10K 44.75K 46.44K 48.16K 49.91K 51.71K 53.53K 55.40K 57.30K 59.24K 61.21K 63.22K 65.27K 67.36K 69.48K 71.65K 77.54K 79.89K 82.28K 84.71K 87.18K 89.69K 92.24K 94.83K 97.46K 100.14K 102.86K 105.61K 108.41K 111.25K 114.14K 117.06K 120.03K 123.04K 126.09K 129.19K 132.32K 135.51K 138.73K 142.00K"
@@ -269,6 +271,11 @@ func _upgrade_checks() -> void:
 			and is_equal_approx(GameSettings.tower_value("rend_chance", bought_levels), 0.001 * (bought_levels + 1)) and is_equal_approx(GameSettings.tower_value("rend_factor", bought_levels), 0.001 * (bought_levels + 1)) \
 			and (bought_levels == 1 or absf(coins_paid / (cells[2].to_float() * units[cells[2].right(1)]) - 1.0) < 0.007))
 	check(rend_rows == 31 and GameSettings.TOWER_UPGRADES["rend_chance"]["max"] == 299 and GameSettings.TOWER_UPGRADES["rend_factor"]["max"] == 299, "every row of both Rend armour tables matches (%d of 31)" % rend_rows)
+	var defence_prices := DEFENCE_PRICES.split(" ")
+	var defence_right: bool = defence_prices.size() == 99 and GameSettings.TOWER_UPGRADES["defence"]["max"] == 99
+	for i in 99:
+		defence_right = defence_right and GameSettings.tower_number(GameSettings.tower_coin_cost("defence", i)) == defence_prices[i] and is_equal_approx(GameSettings.tower_value("defence", i + 1), 0.005 * (i + 1))
+	check(defence_right, "every row of Ciaran's Defence % table matches")
 	var super_prices := SUPER_CHANCE_PRICES.split(" ")
 	var super_right: bool = super_prices.size() == 100 and GameSettings.TOWER_UPGRADES["super_chance"]["max"] == 100 and GameSettings.TOWER_UPGRADES["super_factor"]["max"] == 120
 	for i in 100:
@@ -1645,6 +1652,12 @@ func _lab_checks() -> void:
 		rend_research += int(GameSettings.tower_lab_cost("rend_max", rend_research) == int(cells[3]) and floori(GameSettings.tower_lab_time("rend_max", rend_research, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]) \
 			and GameSettings.tower_lab_text("rend_max", rend_research + 1) == "%d%%" % (825 + 25 * rend_research))
 	check(rend_research == 30 and GameSettings.TOWER_LABS["rend_max"]["max"] == 30, "every row of Ciaran's Rend armour limit table matches (%d of 30)" % rend_research)
+	var defence_research := 0
+	for row in DEFENCE_RESEARCH.split("; "):
+		var cells := row.split(" ")
+		defence_research += int(GameSettings.tower_lab_cost("defence", defence_research) == int(cells[3]) and floori(GameSettings.tower_lab_time("defence", defence_research, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]) \
+			and GameSettings.tower_lab_text("defence", defence_research + 1) == "%.1f%%" % (0.2 * (defence_research + 1)))
+	check(defence_research == 50 and GameSettings.TOWER_LABS["defence"]["max"] == 50, "every row of Ciaran's Defence %% research table matches (%d of 50)" % defence_research)
 	check(metre_research == 99 and GameSettings.TOWER_LABS["damage_metre"]["max"] == 99, "every row of Ciaran's Damage / metre research table matches (%d of 99)" % metre_research)
 	check(range_research == 80 and GameSettings.TOWER_LABS["range"]["max"] == 80, "every row of Ciaran's Range research table matches (%d of 80)" % range_research)
 	check(research_right == 99, "every row of Ciaran's Critical factor research table matches (%d of 99)" % research_right)
@@ -1724,6 +1737,12 @@ func _save_checks() -> void:
 	again = TowerProgress.new(prefs)
 	check(again.card_level("keen_edge") == 4 and again.card_level("spyglass") == 1 and again.card_slots == 3 and again.equipped.size() == 2, "an older save keeps its card levels, slots and equipped cards")
 	check(again.workshop["damage"] == 9 and again.workshop["range"] == 9 and again.is_open("range") and not again.is_open("multishot") and again.workshop["free_attack"] == 10 and again.workshop["free_utility"] == 10, "its Workshop levels, with what it had bought unlocked")
+	check(again.is_open("defence") and again.is_open("defence_flat"), "Defence % and Defence absolute stay open in a save from when they always were")
+	again.unlocks.erase("defence")
+	again.save()
+	check(not TowerProgress.new(prefs).is_open("defence") and TowerProgress.new(prefs).is_open("range"), "but not in a newer save that hasn't bought them")
+	again.unlocks.append("defence")
+	again.save()
 	check(again.labs["damage"] == 6 and again.labs["start_cash"] == 12 and again.labs["lab_speed"] == 5 and again.research_open("lab_speed") and again.lab_slots == 2, "its Lab levels, worth the same as before")
 	check(again.job_in(0)["id"] == "health" and again.job_in(1)["id"] == "regen" and again.finish_research().size() == 2, "and its research, still running")
 	again.add_history({"tier": 1, "wave": 9, "coins": 5, "kills": 6, "time": 7.0})
@@ -1792,6 +1811,26 @@ func _far_shot_checks() -> void:
 	rules.labs = {"perk_bonus": 25, "improve_trades": 10}
 	check(is_equal_approx(snappedf(rules.perks.standard_value(rules, "regen", 5), 0.01), 5.94) and rules.perks.text(rules, "t_regen", 1).begins_with("Health regen ×8.8"), "with all the research, the regen perks give ×5.94 and ×8.8, as Ciaran sent")
 	rules.labs = {}
+
+	# Everything that adds to Defence %: 49.5 + 4.6 + 11 + 25 + 8 is just past the 98% limit.
+	rules.workshop = {"defence": 99}
+	check(is_equal_approx(rules.value("defence"), 0.495), "the Workshop gives 49.5% Defence")
+	rules.labs = {"defence": 23, "perk_bonus": 25}
+	check(is_equal_approx(rules.value("defence"), 0.541), "level 23 of the research adds 4.6%")
+	rules.cards = {"extra_defence": 7}
+	check(is_equal_approx(rules.value("defence"), 0.651), "the card adds 11% at most")
+	rules.perks.state["taken"] = {"defence": 5}
+	rules.perks.refresh(rules)
+	check(is_equal_approx(rules.value("defence"), 0.901), "the perk adds 25% at most")
+	rules.gear["plus"] = {"defence": 0.08}
+	check(rules.value("defence") == 0.98, "and a module's 8% takes it to the 98% limit")
+	rules.cards = {}
+	rules.labs = {}
+	rules.perks.state["taken"].clear()
+	rules.perks.refresh(rules)
+	var fresh := TowerProgress.new()
+	fresh.coins = 75
+	check(not fresh.is_open("defence") and fresh.next_unlock("defence") == "defence" and fresh.buy_unlock("defence") and fresh.is_open("defence") and fresh.is_open("defence_flat") and fresh.coins == 0, "75 coins open Defence % and Defence absolute")
 
 	# Rend armour: only bolts do more, from the next hit on, up to a limit.
 	rules.workshop = {"rend_factor": 299}
