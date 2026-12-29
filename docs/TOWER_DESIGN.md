@@ -233,12 +233,12 @@ Past wave 870 health and hits rise along a curve to wave 4500, from the tier 24 
 
 Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock their group, in order:
 
-- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range (50 coins) and Multishot (400), the chance to shoot 3 at once.
+- **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range and Damage / metre (50 coins for both), then Multishot chance and Multishot targets (400 for both). A multishot shoots at several enemies at once.
 - **Defence:** Health, Health regen, Defence % (ignores a share of each hit), Defence absolute (takes a fixed amount off each hit), Thorn damage (an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance; Overlords lose half as much). Then Life steal (2,000) and Knockback (5,000).
 - **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
 - **Ultimate:** weapons bought with stones: see below.
 
-Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. Every Damage, Attack speed, Critical chance and Range level is from the tables Ciaran sent: values, prices and running totals. His Critical factor table lists every 10th level, and the prices between are worked out so the running totals match to within 0.2% from level 20 on. Its price jumps at levels 101, 111, 121, 131 and 141. Past level 5,000 the price of Damage jumps at the start of each hundred levels, because that is what the running totals add up to. The rest match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
+Values and coin prices were looked up at [towerstats.org](https://towerstats.org/guide/workshop/), [tower-hub.com](https://www.tower-hub.com/wiki/workshop/attack-upgrades) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Workshop), because the Fandom page Ciaran linked couldn't be opened. Every Damage, Attack speed, Critical chance, Range, Multishot chance and Multishot targets level is from the tables Ciaran sent: values, prices and running totals. His Critical factor table lists every 10th level, and the prices between are worked out so the running totals match to within 0.2% from level 20 on. Its price jumps at levels 101, 111, 121, 131 and 141. His Damage / metre table is the same kind: levels 1 to 79 cost the same as Range, the rest fit his running totals, and prices jump at the start of every ten levels from 101. Past level 5,000 the price of Damage jumps at the start of each hundred levels, because that is what the running totals add up to. The rest match every price in Ciaran's Workshop screenshots to within 0.3%. Three of the values there include a bonus: Cash bonus ×1.32 is ×1.10 with the Cash card, Coins / wave 33 is 30 with ×1.10, and Defence absolute 55 is about 45 with ×1.21 from the Lab.
 
 | Upgrade | Levels | Level 1 | Top level | Coins for them all |
 |---------|--------|---------|-----------|--------------------|
@@ -247,7 +247,9 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 | Critical chance | 79 | 2% | 80% | 1.41M |
 | Critical factor | 150 | ×1.3 | ×16.2 | 259B |
 | Range | 79 | 30.5 m | 69.5 m | 1.46M |
-| Multishot | 99 | 0.5% | 49.5% | 4.26M |
+| Damage / metre | 200 | ×0.00079 | ×0.059 | 315.6T |
+| Multishot chance | 99 | 0.5% | 49.5% | 4.26M |
+| Multishot targets | 7 | 3 | 9 | 530K |
 | Health | 6,000 | 10 | 6.71B | 748T |
 | Health regen | 6,000 | 0.04 | 10.17B | 74.8T |
 | Defence % | 99 | 0.5% | 49.5% | 2.77M |
@@ -267,11 +269,12 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 - The websites only list some levels (the first 10 of most upgrades, then every 10th or 100th). The ones between follow a smooth curve.
 - Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends, the total, and the 55 coins for level 2 in Ciaran's screenshots.
 - Cash prices inside a run: no site gives them. Damage, Attack speed, Critical chance, Critical factor, Thorn damage, the three Free upgrades and Interest follow a curve through the prices in Ciaran's screenshots: the first price + rise × (levels bought in the run)^2.82. Its shape comes from six Thorn damage prices ($328 at 34% to $1.37K at 57%). The others only have one price each, and we assume Workshop levels don't count. Every other cash price is still our own guess.
+- Damage / metre between the levels Ciaran listed: a smooth curve up to level 70 that hits every listed value. Its cash price in a run, and the one for Multishot targets, are our own guess.
 - A metre is 4.67 pixels, so the starting 30 m is the same ring as before.
 
 The other game also makes you unlock the first Defence and Utility upgrades. Here they're open from the start.
 
-**Damage shown** = Workshop × Lab × Damage card × module × perks, plus what Berserker adds, with no rounding on the way. The perk part is (1 + 0.15 × how many) × (1 + Standard perk bonus). Berserker adds at most 7 times the rest, so 8 times in all. **Attack speed** = Workshop × Lab × card, plus module sub-effects. Both formulas are Ciaran's; relics and enhancements aren't in this game.
+**Damage shown** = Workshop × Lab × Damage card × module × perks, plus what Berserker adds, with no rounding on the way. The perk part is (1 + 0.15 × how many) × (1 + Standard perk bonus). Berserker adds at most 7 times the rest, so 8 times in all. **Attack speed** = Workshop × Lab × card, plus module sub-effects. **Damage / metre** makes a bolt hit for damage × (1 + Damage / metre × metres), counting whole metres from the tower to the enemy, rounded down. The Lab multiplies the Workshop value, and module sub-effects add to it. It works on bolts, not ultimate weapons. The formulas are from Ciaran; relics and enhancements aren't in this game.
 
 Press an upgrade's name to see what it does, its value now and next, its level and its top level. Pressing the price buys it. See "What things do" under Screens.
 
@@ -328,6 +331,7 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Attack | Damage, Attack speed | +0.02 | 100, 99 |
 | Attack | Critical factor | +0.03 | 99 |
 | Attack | Range (tier 2, wave 30) | +0.02 | 80 |
+| Attack | Damage / metre (tier 3, wave 30) | +0.02 | 99 |
 | Attack | Orb speed (tier 3, wave 80) | +0.02 | 99 |
 | Defence | Health, Health regen, Defence absolute | +0.03 | 100 |
 | Utility | Cash bonus, Cash / wave, Coin bonus, Coins / wave | +0.02 | 99 |
@@ -343,7 +347,7 @@ More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and 
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
-All 100 levels of Damage, 99 of Critical factor and Lab speed, and 80 of Range are from Ciaran's tables. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
+All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 

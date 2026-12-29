@@ -997,7 +997,7 @@ func _step_shooting(delta: float, events: Array[Event]) -> void:
 	_shot_timer = maxf(0.0, _shot_timer - delta)
 	if _shot_timer > 0.0 or bolts.size() >= GameSettings.TOWER_BOLT_LIMIT:
 		return
-	var count := GameSettings.TOWER_MULTISHOT + int(special("multishot_targets")) if _rng.randf() < value("multishot") else 1
+	var count := int(value("multishot_targets")) if _rng.randf() < value("multishot") else 1
 	var targets := _targets(count)
 	if targets.is_empty():
 		return
@@ -1008,7 +1008,7 @@ func _step_shooting(delta: float, events: Array[Event]) -> void:
 	for enemy in targets:
 		var critical := _rng.randf() < value("crit_chance")
 		var amount := bolt_damage * (value("crit_factor") if critical else 1.0)
-		amount *= 1.0 + special("damage_metre") * maxf(0.0, _distance(enemy)) / GameSettings.TOWER_METRE
+		amount *= 1.0 + value("damage_metre") * metres_to(enemy)
 		enemy["incoming"] += amount
 		bolts.append({"pos": centre(), "target": enemy, "damage": amount, "critical": critical})
 	events.append(Event.SHOT)
@@ -1030,6 +1030,11 @@ func _targets(count: int) -> Array[Dictionary]:
 			found.append(enemy)
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _distance(a) < _distance(b))
 	return found.slice(0, count)
+
+
+## Whole metres to an enemy, rounded down, for Damage / metre.
+func metres_to(enemy: Dictionary) -> int:
+	return maxi(0, floori(_distance(enemy) / GameSettings.TOWER_METRE + 0.0001))
 
 
 func _distance(enemy: Dictionary) -> float:

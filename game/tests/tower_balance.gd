@@ -11,7 +11,7 @@ const LONGEST_RUN := 4.6 * 3600.0 # seconds at x1, about wave 474; then it moves
 # How much the player likes each upgrade: it buys the one with the lowest
 # cost divided by this.
 const LIKES := {"damage": 3.0, "attack_speed": 2.5, "health": 2.0, "regen": 1.0, "crit_chance": 1.2, "crit_factor": 1.0,
-	"range": 0.7, "multishot": 1.2, "defence": 1.2, "defence_flat": 1.8, "thorns": 0.8, "life_steal": 0.8, "knockback": 0.6,
+	"range": 0.7, "damage_metre": 1.0, "multishot": 1.2, "multishot_targets": 1.0, "defence": 1.2, "defence_flat": 1.8, "thorns": 0.8, "life_steal": 0.8, "knockback": 0.6,
 	"cash_bonus": 1.2, "wave_cash": 1.2, "interest": 0.1, "coin_bonus": 0.8, "wave_coins": 0.8,
 	"free_attack": 0.6, "free_defence": 0.6, "free_utility": 0.4, "package_chance": 0.5, "recovery": 0.5}
 
@@ -74,7 +74,7 @@ func _initialize() -> void:
 
 ## Research first, then room for cards, then the Workshop.
 func _spend_coins(rules: TowerRules, progress: TowerProgress) -> void:
-	for id in ["damage", "health", "attack_speed", "coin_bonus", "defence_flat", "wave_coins", "crit_factor", "cash_bonus", "regen"]:
+	for id in ["damage", "health", "attack_speed", "coin_bonus", "defence_flat", "wave_coins", "crit_factor", "cash_bonus", "regen", "damage_metre"]:
 		if progress.research_cost(id) < progress.coins / 4:
 			progress.start_research(id)
 	if progress.gems >= progress.lab_slot_cost() and progress.lab_slots < 2:

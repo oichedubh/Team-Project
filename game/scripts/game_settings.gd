@@ -211,7 +211,6 @@ const TOWER_DART_SPEED := [[1, 2.1], [50, 2.16], [114, 2.63], [226, 3.2], [250, 
 const TOWER_DART_TOP := [750, 3.9] # ...until this wave, when they are this many times as fast as a Drifter
 const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
 const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
-const TOWER_MULTISHOT := 3 # targets hit by a multishot
 const TOWER_KNOCKBACK := 45.0 # pixels, divided by the enemy's mass
 const TOWER_INTEREST_LIMIT := 40.0 # most cash one wave's interest can pay, times the wave number
 const TOWER_SPEEDS := [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0] # game speeds, changed with - and +
@@ -517,9 +516,9 @@ const TOWER_MODULE_EFFECTS := {
 		"crit_chance": {"name": "Critical chance", "values": [2, 3, 4, 6, 8, 10], "format": "+%s%%", "to": ["plus", "crit_chance", 0.01]},
 		"crit_factor": {"name": "Critical factor", "values": [2, 4, 6, 8, 12, 15], "format": "+%s", "to": ["plus", "crit_factor", 1.0]},
 		"range": {"name": "Range", "values": [2, 4, 8, 12, 20, 30], "format": "+%s m", "to": ["plus", "range", TOWER_METRE]},
-		"damage_metre": {"name": "Damage / metre", "values": [0.005, 0.01, 0.025, 0.04, 0.075, 0.15], "format": "+%s", "to": ["special", "damage_metre", 1.0]},
+		"damage_metre": {"name": "Damage / metre", "values": [0.005, 0.01, 0.025, 0.04, 0.075, 0.15], "format": "+%s", "to": ["plus", "damage_metre", 1.0]},
 		"multishot": {"name": "Multishot chance", "values": [0, 3, 5, 7, 10, 13], "format": "+%s%%", "to": ["plus", "multishot", 0.01]},
-		"multishot_targets": {"name": "Multishot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["special", "multishot_targets", 1.0]},
+		"multishot_targets": {"name": "Multishot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["plus", "multishot_targets", 1.0]},
 		"rapid_chance": {"name": "Rapid fire chance", "values": [0, 2, 4, 6, 9, 12], "format": "+%s%%", "to": ["special", "rapid_chance", 0.01]},
 		"rapid_time": {"name": "Rapid fire time", "values": [0, 0.4, 0.8, 1.4, 2.5, 3.5], "format": "+%s s", "to": ["special", "rapid_time", 1.0]},
 	},
@@ -600,6 +599,7 @@ const TOWER_LABS := {
 	"damage": {"group": "attack", "name": "Damage", "step": 0.02, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More damage from every bolt."},
 	"attack_speed": {"group": "attack", "name": "Attack speed", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Shots come faster."},
 	"range": {"group": "attack", "name": "Range", "step": 0.02, "max": 80, "format": "times", "curve": "main", "first": [30, 15], "needs_wave": 30, "needs_tier": 2, "adjust": true, "tip": "The tower shoots further. Between runs you can set it lower, if you'd like enemies to come closer."},
+	"damage_metre": {"group": "attack", "name": "Damage / metre", "step": 0.02, "max": 99, "format": "times", "curve": "damage_metre", "first": [40, 20], "needs_wave": 30, "needs_tier": 3, "tip": "Far-off enemies take even more extra damage."},
 	"crit_factor": {"group": "attack", "name": "Critical factor", "step": 0.03, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Critical shots hit harder."},
 	"health": {"group": "defence", "name": "Health", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower can take more damage."},
 	"regen": {"group": "defence", "name": "Health regen", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower repairs itself faster."},
@@ -643,7 +643,7 @@ const TOWER_LABS := {
 	"primary_core": {"group": "modules", "name": "Core main bonus", "step": 0.01, "max": 30, "format": "percent", "curve": "primary", "first": [1000000000000000000, 672000], "needs_wave": 500, "needs_tier": 23, "tip": "More from the main effect of the module in the main slot."},
 }
 # Coins and minutes for each level from level 2, by "curve", exactly as in
-# Ciaran's tables: "main" is Damage and "lab" is Lab speed.
+# Ciaran's tables: "main" is Damage, "lab" is Lab speed.
 const TOWER_LAB_TABLES := {
 	"main": {
 		"coins": [
@@ -664,6 +664,23 @@ const TOWER_LAB_TABLES := {
 		32712, 33821, 34952, 36106, 37280, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
 		50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70617,
 		72352]},
+	"damage_metre": {
+		"coins": [
+			81, 188, 408, 782, 1340, 2130, 3180, 4510, 6170, 8180, 10560, 13360, 16580, 20270,
+			24450, 29140, 34370, 40160, 46540, 53540, 61170, 69460, 78440, 88120, 98540, 109700, 121650, 134390,
+			147950, 162350, 177620, 193780, 210830, 228820, 247760, 267660, 288560, 310470, 333400, 357390, 382450, 408600,
+			435870, 464260, 493810, 524530, 556430, 589550, 623890, 659490, 696340, 734490, 773940, 814710, 856830, 900300,
+			945160, 991410, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000,
+			1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000,
+			2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000],
+		"minutes": [
+			6, 16, 31, 52, 80, 116, 159, 211, 272, 343, 423, 514, 615, 727,
+			850, 985, 1132, 1291, 1462, 1647, 1844, 2054, 2278, 2516, 2767, 3033, 3313, 3608,
+			3918, 4243, 4583, 4939, 5310, 5697, 6100, 6520, 6955, 7408, 7877, 8364, 8867, 9388,
+			9926, 10482, 11056, 11647, 12257, 12885, 13532, 14197, 14880, 15583, 16305, 17046, 17806, 18586,
+			19385, 20205, 21044, 21903, 22782, 23681, 24601, 25542, 26503, 27485, 28488, 29512, 30557, 31624,
+			32712, 33821, 34953, 36106, 37281, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
+			50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70618]},
 	"lab": {
 		"coins": [
 			83, 211, 522, 1120, 2100, 3580, 5670, 8470, 12120, 16710, 22360, 29200, 37340, 46910,
@@ -1035,7 +1052,9 @@ const TOWER_UPGRADES := {
 	"crit_chance": {"tab": "attack", "name": "Critical chance", "base": 0.01, "step": 0.01, "max": 79, "cost": 15.0, "rise": 0.04792, "format": "percent", "tip": "Chance for a shot to be critical and hit much harder."},
 	"crit_factor": {"tab": "attack", "name": "Critical factor", "base": 1.2, "step": 0.1, "max": 150, "cost": 12.0, "rise": 0.03232, "format": "times", "tip": "How much harder a critical shot hits."},
 	"range": {"tab": "attack", "name": "Range", "base": 140.0, "step": TOWER_METRE * 0.5, "unlock": "range", "max": 79, "cost": 5.0, "growth": 1.068, "format": "range", "tip": "How far the tower can shoot. It's the ring round the tower."},
-	"multishot": {"tab": "attack", "name": "Multishot", "base": 0.0, "step": 0.005, "unlock": "multishot", "max": 99, "cost": 7.0, "growth": 1.04, "format": "percent", "tip": "Chance to shoot at 3 enemies at once."},
+	"damage_metre": {"tab": "attack", "name": "Damage / metre", "unlock": "range", "max": 200, "cost": 5.0, "growth": 1.068, "format": "per_metre", "tip": "Bolts hit harder the further away an enemy is. This is the extra for each whole metre: ×0.01 is 1% more a metre."},
+	"multishot": {"tab": "attack", "name": "Multishot chance", "base": 0.0, "step": 0.005, "unlock": "multishot", "max": 99, "cost": 7.0, "growth": 1.04, "format": "percent", "tip": "Chance to shoot at several enemies at once. Multishot targets says how many."},
+	"multishot_targets": {"tab": "attack", "name": "Multishot targets", "base": 2.0, "step": 1.0, "unlock": "multishot", "max": 7, "cost": 50.0, "growth": 3.0, "format": "number", "tip": "How many enemies a multishot shoots at, if enough are in range."},
 	"health": {"tab": "defence", "name": "Health", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
 	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
@@ -1058,7 +1077,13 @@ const TOWER_UPGRADES := {
 # screenshots (sources and estimates in docs/TOWER_DESIGN.md).
 # TOWER_VALUES: these four grow faster and faster. Up to level "until" the value
 # is base + step x level + extra x (level / 100)^power; past that, "points" take over.
+# "rows" lists every level from 0, then "step" is added for each one after.
 const TOWER_VALUES := {
+	"damage_metre": {"rows": [0.00000, 0.00079, 0.00158, 0.00235, 0.00311, 0.00385, 0.00459, 0.00531, 0.00603, 0.00673, 0.00742, 0.00810, 0.00877, 0.00943, 0.01008, 0.01072,
+		0.01135, 0.01196, 0.01257, 0.01317, 0.01376, 0.01434, 0.01491, 0.01547, 0.01602, 0.01656, 0.01709, 0.01761, 0.01813, 0.01863, 0.01913, 0.01962,
+		0.02010, 0.02057, 0.02104, 0.02149, 0.02194, 0.02238, 0.02281, 0.02323, 0.02365, 0.02406, 0.02446, 0.02485, 0.02524, 0.02562, 0.02599, 0.02636,
+		0.02671, 0.02707, 0.02741, 0.02775, 0.02808, 0.02840, 0.02872, 0.02903, 0.02934, 0.02964, 0.02993, 0.03022, 0.03050, 0.03078, 0.03105, 0.03131,
+		0.03157, 0.03182, 0.03207, 0.03231, 0.03254, 0.03277, 0.03300], "step": 0.0002},
 	"damage": {"base": 3.12, "step": 2.8, "extra": 770.0, "power": 2.0, "until": 1000, "points": [[1000, 79800.0], [1100, 97550.0], [1200, 119740.0], [1300, 146600.0], [1400, 178270.0], [1500, 214840.0], [1600, 257990.0], [1700, 309860.0], [1800, 370860.0], [1900, 441240.0],
 		[2000, 521190.0], [2100, 613220.0], [2200, 720920.0], [2300, 845270.0], [2400, 986890.0], [2500, 1.15e6], [2600, 1.33e6], [2700, 1.53e6], [2800, 1.77e6], [2900, 2.04e6],
 		[3000, 2.34e6], [3100, 2.68e6], [3200, 3.07e6], [3300, 3.52e6], [3400, 4.02e6], [3500, 4.59e6], [3600, 5.24e6], [3700, 5.97e6], [3800, 6.82e6], [3900, 7.77e6],
@@ -1075,7 +1100,7 @@ const TOWER_VALUES := {
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed, Critical chance and Range are every row of
+# up to level 100. Damage, Attack speed, Critical chance, Range and Multishot are every row of
 # Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. Damage's price jumps at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
@@ -1119,7 +1144,21 @@ const TOWER_PRICES := {
 		[46, 16980], [47, 17810], [48, 18660], [49, 19530], [50, 20430], [51, 21990], [52, 22960], [53, 23950], [54, 24970], [55, 26010], [56, 27080], [57, 28170], [58, 29280], [59, 30420], [60, 31590],
 		[61, 32780], [62, 33990], [63, 35220], [64, 36490], [65, 37770], [66, 39090], [67, 40420], [68, 41790], [69, 43170], [70, 44590], [71, 46030], [72, 47490], [73, 48980], [74, 50500], [75, 52040],
 		[76, 56290], [77, 57960], [78, 59670], [79, 61400]]},
-	"multishot": {"points": [[1, 60], [2, 103], [3, 156], [4, 220], [5, 299], [6, 392], [7, 501], [8, 627], [9, 770], [10, 932], [20, 3700], [40, 16770], [60, 43100], [80, 87180], [99, 142000]]},
+	"damage_metre": {"points": [[1, 50], [2, 78], [3, 114], [4, 160], [5, 217], [6, 285], [7, 366], [8, 461], [9, 569], [10, 691], [11, 828], [12, 980], [13, 1150], [14, 1330], [15, 1530],
+		[16, 1740], [17, 1980], [18, 2230], [19, 2490], [20, 2780], [21, 3080], [22, 3400], [23, 3740], [24, 4090], [25, 4470], [26, 4860], [27, 5270], [28, 5710], [29, 6160], [30, 6630],
+		[31, 7120], [32, 7630], [33, 8160], [34, 8710], [35, 9290], [36, 9880], [37, 10490], [38, 11130], [39, 11780], [40, 12460], [41, 13160], [42, 13880], [43, 14620], [44, 15380], [45, 16170],
+		[46, 16980], [47, 17810], [48, 18660], [49, 19530], [50, 20430], [51, 21990], [52, 22960], [53, 23950], [54, 24970], [55, 26010], [56, 27080], [57, 28170], [58, 29280], [59, 30420], [60, 31590],
+		[61, 32780], [62, 33990], [63, 35220], [64, 36490], [65, 37770], [66, 39090], [67, 40420], [68, 41790], [69, 43170], [70, 44590], [71, 46030], [72, 47490], [73, 48980], [74, 50500], [75, 52040],
+		[76, 56290], [77, 57960], [78, 59670], [79, 61400], [80, 63150], [90, 82270], [100, 104250], [101, 461400], [110, 558080], [111, 2852000], [120, 3390000], [121, 20790000], [130, 27320000], [131, 166800000], [140, 193700000],
+		[141, 1178000000], [150, 1360000000], [151, 9594000000], [160, 10930000000], [161, 66510000000], [170, 75200000000], [171, 459800000000], [180, 621080000000], [181, 3774000000000], [190, 4210000000000], [191, 25560000000000], [200, 28360000000000]]},
+	"multishot": {"points": [[1, 60], [2, 103], [3, 156], [4, 220], [5, 299], [6, 392], [7, 501], [8, 627], [9, 770], [10, 932], [11, 1110], [12, 1310], [13, 1540], [14, 1780], [15, 2040],
+		[16, 2330], [17, 2640], [18, 2970], [19, 3320], [20, 3700], [21, 4100], [22, 4530], [23, 4980], [24, 5450], [25, 5960], [26, 6490], [27, 7040], [28, 7620], [29, 8230], [30, 8860],
+		[31, 9530], [32, 10220], [33, 10940], [34, 11680], [35, 12460], [36, 13260], [37, 14100], [38, 14960], [39, 15850], [40, 16770], [41, 17730], [42, 18710], [43, 19720], [44, 20770], [45, 21840],
+		[46, 22950], [47, 24090], [48, 25260], [49, 26460], [50, 27700], [51, 29830], [52, 31170], [53, 32540], [54, 33950], [55, 35390], [56, 36860], [57, 38370], [58, 39910], [59, 41490], [60, 43100],
+		[61, 44750], [62, 46440], [63, 48160], [64, 49910], [65, 51710], [66, 53530], [67, 55400], [68, 57300], [69, 59240], [70, 61210], [71, 63220], [72, 65270], [73, 67360], [74, 69480], [75, 71650],
+		[76, 77540], [77, 79890], [78, 82280], [79, 84710], [80, 87180], [81, 89690], [82, 92240], [83, 94830], [84, 97460], [85, 100140], [86, 102860], [87, 105610], [88, 108410], [89, 111250], [90, 114140],
+		[91, 117060], [92, 120030], [93, 123040], [94, 126090], [95, 129190], [96, 132320], [97, 135510], [98, 138730], [99, 142000]]},
+	"multishot_targets": {"points": [[1, 450], [2, 2000], [3, 5000], [4, 12500], [5, 40000], [6, 120000], [7, 350000]]},
 	"defence": {"points": [[1, 50], [2, 76], [3, 109], [4, 151], [5, 203], [6, 266], [7, 340], [8, 426], [9, 525], [10, 636], [18, 2020], [20, 2520], [40, 11210], [60, 28280], [80, 56350], [99, 90730]]},
 	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [26, 3843], [40, 9530], [60, 23900], [80, 47200], [99, 75700]]},
 	"life_steal": {"points": [[1, 60], [2, 86], [3, 119], [4, 162], [5, 215], [6, 279], [7, 356], [8, 445], [9, 547], [10, 663], [20, 2660], [30, 6360], [40, 12000], [50, 19730], [60, 30570], [70, 43230], [80, 61320]]},
@@ -1310,6 +1349,9 @@ static func tower_number(value: float) -> String:
 static func tower_value(id: String, level: int) -> float:
 	if TOWER_VALUES.has(id):
 		var curve: Dictionary = TOWER_VALUES[id]
+		if curve.has("rows"):
+			var last: int = curve["rows"].size() - 1
+			return curve["rows"][mini(level, last)] + curve["step"] * maxi(0, level - last)
 		if level > curve["until"]:
 			return tower_curve(curve["points"], level, true)
 		return curve["base"] + curve["step"] * level + curve["extra"] * pow(level / 100.0, curve["power"])
@@ -1364,6 +1406,8 @@ static func tower_format(value: float, format: String) -> String:
 			return "%d s" % value
 		"metres":
 			return "%d m" % value
+		"per_metre":
+			return "×" + (("%.5f" % value).rstrip("0").trim_suffix(".") if value >= 0.000005 else "0")
 		"range": # pixels
 			return ("%.1f" % (value / TOWER_METRE)).trim_suffix(".0") + " m"
 		"degrees":

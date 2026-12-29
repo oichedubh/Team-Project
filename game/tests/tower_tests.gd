@@ -11,6 +11,14 @@ var failures := 0
 
 
 const RANGE_PRICES := "50 78 114 160 217 285 366 461 569 691 828 980 1.15K 1.33K 1.53K 1.74K 1.98K 2.23K 2.49K 2.78K 3.08K 3.40K 3.74K 4.09K 4.47K 4.86K 5.27K 5.71K 6.16K 6.63K 7.12K 7.63K 8.16K 8.71K 9.29K 9.88K 10.49K 11.13K 11.78K 12.46K 13.16K 13.88K 14.62K 15.38K 16.17K 16.98K 17.81K 18.66K 19.53K 20.43K 21.99K 22.96K 23.95K 24.97K 26.01K 27.08K 28.17K 29.28K 30.42K 31.59K 32.78K 33.99K 35.22K 36.49K 37.77K 39.09K 40.42K 41.79K 43.17K 44.59K 46.03K 47.49K 48.98K 50.50K 52.04K 56.29K 57.96K 59.67K 61.40K"
+const MULTISHOT_PRICES := "60 103 156 220 299 392 501 627 770 932 1.11K 1.31K 1.54K 1.78K 2.04K 2.33K 2.64K 2.97K 3.32K 3.70K 4.10K 4.53K 4.98K 5.45K 5.96K 6.49K 7.04K 7.62K 8.23K 8.86K 9.53K 10.22K 10.94K 11.68K 12.46K 13.26K 14.10K 14.96K 15.85K 16.77K 17.73K 18.71K 19.72K 20.77K 21.84K 22.95K 24.09K 25.26K 26.46K 27.70K 29.83K 31.17K 32.54K 33.95K 35.39K 36.86K 38.37K 39.91K 41.49K 43.10K 44.75K 46.44K 48.16K 49.91K 51.71K 53.53K 55.40K 57.30K 59.24K 61.21K 63.22K 65.27K 67.36K 69.48K 71.65K 77.54K 79.89K 82.28K 84.71K 87.18K 89.69K 92.24K 94.83K 97.46K 100.14K 102.86K 105.61K 108.41K 111.25K 114.14K 117.06K 120.03K 123.04K 126.09K 129.19K 132.32K 135.51K 138.73K 142.00K"
+# Damage / metre: level, value, price as the game writes it, coins in total.
+const METRE_TABLE := [[1, 0.00079, "50", 0], [10, 0.00742, "691", 2.99e3], [20, 0.01376, "2.78K", 2.002e4], [30, 0.01913, "6.63K", 6.741e4], [40, 0.02365, "12.46K", 1.6407e5],
+	[50, 0.02741, "20.43K", 3.3066e5], [60, 0.0305, "31.59K", 5.971e5], [70, 0.033, "44.59K", 9.8241e5], [80, 0.035, "63.15K", 1.53e6], [90, 0.037, "82.27K", 2.26e6], [100, 0.039, "104.25K", 3.2e6],
+	[110, 0.041, "558.08K", 8.29e6], [120, 0.043, "3.39M", 3.946e7], [130, 0.045, "27.32M", 2.7905e8], [140, 0.047, "193.70M", 2.08e9], [150, 0.049, "1.36B", 1.476e10], [160, 0.051, "10.93B", 1.1731e11],
+	[170, 0.053, "75.20B", 8.2542e11], [180, 0.055, "621.08B", 6.2e12], [190, 0.057, "4.21T", 4.61e13], [200, 0.059, "28.36T", 3.156e14]]
+# Damage / metre research: level, days, hours, minutes, coins.
+const METRE_RESEARCH := "1 0 0 0 40; 2 0 0 6 81; 3 0 0 16 188; 4 0 0 31 408; 5 0 0 52 782; 6 0 1 20 1340; 7 0 1 56 2130; 8 0 2 39 3180; 9 0 3 31 4510; 10 0 4 32 6170; 11 0 5 43 8180; 12 0 7 3 10560; 13 0 8 34 13360; 14 0 10 15 16580; 15 0 12 7 20270; 16 0 14 10 24450; 17 0 16 25 29140; 18 0 18 52 34370; 19 0 21 31 40160; 20 1 0 22 46540; 21 1 3 27 53540; 22 1 6 44 61170; 23 1 10 14 69460; 24 1 13 58 78440; 25 1 17 56 88120; 26 1 22 7 98540; 27 2 2 33 109700; 28 2 7 13 121650; 29 2 12 8 134390; 30 2 17 18 147950; 31 2 22 43 162350; 32 3 4 23 177620; 33 3 10 19 193780; 34 3 16 30 210830; 35 3 22 57 228820; 36 4 5 40 247760; 37 4 12 40 267660; 38 4 19 55 288560; 39 5 3 28 310470; 40 5 11 17 333400; 41 5 19 24 357390; 42 6 3 47 382450; 43 6 12 28 408600; 44 6 21 26 435870; 45 7 6 42 464260; 46 7 16 16 493810; 47 8 2 7 524530; 48 8 12 17 556430; 49 8 22 45 589550; 50 9 9 32 623890; 51 9 20 37 659490; 52 10 8 0 696340; 53 10 19 43 734490; 54 11 7 45 773940; 55 11 20 6 814710; 56 12 8 46 856830; 57 12 21 46 900300; 58 13 11 5 945160; 59 14 0 45 991410; 60 14 14 44 1040000; 61 15 5 3 1090000; 62 15 19 42 1140000; 63 16 10 41 1190000; 64 17 2 1 1240000; 65 17 17 42 1300000; 66 18 9 43 1360000; 67 19 2 5 1410000; 68 19 18 48 1470000; 69 20 11 52 1530000; 70 21 5 17 1600000; 71 21 23 4 1660000; 72 22 17 12 1730000; 73 23 11 41 1800000; 74 24 6 33 1870000; 75 25 1 46 1940000; 76 25 21 21 2010000; 77 26 17 18 2080000; 78 27 13 37 2160000; 79 28 10 18 2240000; 80 29 7 22 2320000; 81 30 4 48 2400000; 82 31 2 37 2480000; 83 32 0 49 2570000; 84 32 23 24 2650000; 85 33 22 21 2740000; 86 34 21 42 2830000; 87 35 21 26 2930000; 88 36 21 33 3020000; 89 37 22 3 3120000; 90 38 22 57 3220000; 91 40 0 15 3320000; 92 41 1 56 3420000; 93 42 4 1 3520000; 94 43 6 30 3630000; 95 44 9 23 3740000; 96 45 12 40 3850000; 97 46 16 22 3960000; 98 47 20 27 4070000; 99 49 0 58 4190000"
 const CRIT_CHANCE_PRICES := "50 76 109 153 206 271 349 439 542 659 790 935 1.10K 1.27K 1.46K 1.67K 1.89K 2.13K 2.39K 2.66K 2.95K 3.26K 3.58K 3.93K 4.29K 4.67K 5.06K 5.48K 5.92K 6.37K 6.84K 7.33K 7.85K 8.38K 8.93K 9.50K 10.09K 10.70K 11.33K 11.99K 12.66K 13.35K 14.07K 14.81K 15.56K 16.34K 17.14K 17.96K 18.81K 19.67K 21.17K 22.11K 23.07K 24.05K 25.06K 26.08K 27.14K 28.21K 29.31K 30.43K 31.58K 32.75K 33.94K 35.16K 36.40K 37.66K 38.95K 40.27K 41.61K 42.97K 44.36K 45.77K 47.21K 48.67K 50.16K 54.26K 55.87K 57.52K 59.18K"
 # Critical factor, from Ciaran: level, value, price and total.
 const CRIT_FACTOR_TABLE := "1 1.30 50 0; 10 2.20 593 2.65K; 20 3.20 2.28K 16.80K; 30 4.20 5.34K 55.23K; 40 5.20 9.92K 132.54K; 50 6.20 16.15K 264.61K; 60 7.20 24.82K 474.46K; 70 8.20 34.88K 776.42K; 80 9.20 49.21K 1.20M; 90 10.20 63.90K 1.77M; 100 11.20 80.75K 2.50M; 110 12.20 646.85K 8.40M; 120 13.20 6.28M 66.14M; 130 14.20 88.28M 841.09M; 140 15.20 1.41B 13.92B; 150 16.20 26.24B 259.20B"
@@ -100,6 +108,7 @@ func _run() -> void:
 	_perk_checks()
 	_module_checks()
 	_module_run_checks()
+	_far_shot_checks()
 	_range_checks()
 	_full_run_checks()
 	await _screen_checks()
@@ -183,6 +192,25 @@ func _upgrade_checks() -> void:
 		range_right = range_right and GameSettings.tower_number(GameSettings.tower_coin_cost("range", i)) == range_prices[i] \
 			and GameSettings.tower_format(GameSettings.tower_value("range", i + 1), "range") == ("%.1f" % (30.5 + 0.5 * i)).trim_suffix(".0") + " m"
 	check(range_right, "every row of Ciaran's Range table matches, 30.5 m to 69.5 m")
+	var shot_prices := MULTISHOT_PRICES.split(" ")
+	var shot_right := shot_prices.size() == 99 and GameSettings.TOWER_UPGRADES["multishot"]["max"] == 99
+	for i in shot_prices.size():
+		shot_right = shot_right and GameSettings.tower_number(GameSettings.tower_coin_cost("multishot", i)) == shot_prices[i] and is_equal_approx(GameSettings.tower_value("multishot", i + 1), 0.005 * (i + 1))
+	check(shot_right, "every row of Ciaran's Multishot chance table matches")
+	var targets_right: bool = GameSettings.TOWER_UPGRADES["multishot_targets"]["max"] == 7 and GameSettings.tower_value("multishot_targets", 0) == 2.0
+	for i in 7:
+		targets_right = targets_right and GameSettings.tower_coin_cost("multishot_targets", i) == [450, 2000, 5000, 12500, 40000, 120000, 350000][i] and GameSettings.tower_value("multishot_targets", i + 1) == 3.0 + i
+	check(targets_right, "every row of his Multishot targets table matches, from 2 up to 9")
+	for row in METRE_TABLE:
+		var spent := 0.0
+		for i in row[0]:
+			spent += GameSettings.tower_coin_cost("damage_metre", i)
+		check(is_equal_approx(GameSettings.tower_value("damage_metre", row[0]), row[1]) and GameSettings.tower_number(GameSettings.tower_coin_cost("damage_metre", row[0] - 1)) == row[2] and (row[3] == 0 or absf(spent / row[3] - 1.0) < 0.004), \
+			"Damage / metre level %d matches his table (%s, %s, total %s)" % [row[0], GameSettings.tower_value_text("damage_metre", row[0]), row[2], GameSettings.format_number(spent)])
+	var metre_slows := true
+	for i in range(1, 70): # to within the rounding
+		metre_slows = metre_slows and GameSettings.tower_value("damage_metre", i + 1) - GameSettings.tower_value("damage_metre", i) <= GameSettings.tower_value("damage_metre", i) - GameSettings.tower_value("damage_metre", i - 1) + 0.0000101
+	check(metre_slows, "each level adds less than the one before, up to 70")
 	var factor_right := true
 	var factor_paid := 0.0
 	var factor_level := 0
@@ -828,9 +856,9 @@ func _module_checks() -> void:
 	var gear := modules.effects()
 	var alone := GameSettings.tower_module_main("cannon", 9, 200)
 	check(is_equal_approx(gear["times"]["damage"], alone * (1.0 + (alone - 1.0) * 0.01)) and gear["special"]["grim_notice"] == 5.0 and gear["special"]["trophy_hunter"] == 26.0, "it starts at 1% of the main effect and an Epic unique effect")
-	check(gear["special"]["multishot_targets"] == 0.0 and is_equal_approx(gear["special"]["damage_metre"], 0.15 * 0.24), "whole things are rounded down, the rest is a share")
+	check(gear["plus"]["multishot_targets"] == 0.0 and is_equal_approx(gear["plus"]["damage_metre"], 0.15 * 0.24), "whole things are rounded down, the rest is a share")
 	modules.assists["cannon"]["sub"] = 25
-	check(modules.effects()["special"]["multishot_targets"] == 1.0, "25% of 4 targets is one")
+	check(modules.effects()["plus"]["multishot_targets"] == 1.0, "25% of 4 targets is one")
 	progress.stones = 15 + 18
 	check(progress.buy_assist("cannon", "main") and progress.buy_assist("cannon", "main") and progress.stones == 0 and is_equal_approx(modules.assist_share("cannon", "main"), 0.03), "each percent costs 3 stones more than the last")
 
@@ -960,8 +988,8 @@ func _module_run_checks() -> void:
 	for id: String in GameSettings.TOWER_MODULES:
 		if GameSettings.TOWER_MODULES[id].has("unique"):
 			rules.gear["special"][id] = float(GameSettings.TOWER_MODULES[id]["unique"][0])
-	rules.gear["special"].merge({"rapid_chance": 0.5, "rapid_time": 1.0, "damage_metre": 0.1, "multishot_targets": 2.0, "knock_force": 1.0, "orbs": 1.0})
-	rules.gear["plus"] = {"range": 40.0, "multishot": 0.5, "knockback": 0.3, "package_chance": 1.0}
+	rules.gear["special"].merge({"rapid_chance": 0.5, "rapid_time": 1.0, "knock_force": 1.0, "orbs": 1.0})
+	rules.gear["plus"] = {"range": 40.0, "damage_metre": 0.1, "multishot": 0.5, "multishot_targets": 2.0, "knockback": 0.3, "package_chance": 1.0}
 	rules.unlocks = ["recovery"] as Array[String]
 	rules.workshop = {"health": 2000, "damage": 60}
 	rules.new_run()
@@ -1148,11 +1176,11 @@ func _fight_checks() -> void:
 		rules.spawn("drifter", middle + Vector2(130, i * 10 - 20))
 	rules.bought["multishot"] = 200 # 100%, past its real top
 	rules.step(FRAME)
-	check(rules.bolts.size() == GameSettings.TOWER_MULTISHOT, "a multishot fires at 3 enemies")
+	check(rules.bolts.size() == 2, "a multishot fires at 2 enemies to begin with")
 	var aimed := {}
 	for bolt in rules.bolts:
 		aimed[bolt["target"]["pos"]] = true
-	check(aimed.size() == 3, "each multishot bolt has its own target")
+	check(aimed.size() == 2, "each multishot bolt has its own target")
 
 	# Hits on the tower. Damage is set to nearly nothing so the enemy lives.
 	rules = quiet_rules()
@@ -1506,6 +1534,13 @@ func _lab_checks() -> void:
 			and GameSettings.tower_lab_text("crit_factor", level) == "×%.2f" % (1.0 + 0.03 * level))
 		range_research += int(level <= 80 and GameSettings.tower_lab_cost("range", level - 1) == int(cells[4]) and is_equal_approx(GameSettings.tower_lab_time("range", level - 1, 0), GameSettings.tower_lab_time("crit_factor", level - 1, 0)) \
 			and GameSettings.tower_lab_text("range", level) == "×%.2f" % (1.0 + 0.02 * level))
+	var metre_research := 0
+	for row in METRE_RESEARCH.split("; "):
+		var cells := row.split(" ")
+		var level := int(cells[0])
+		metre_research += int(GameSettings.tower_lab_cost("damage_metre", level - 1) == int(cells[4]) and floori(GameSettings.tower_lab_time("damage_metre", level - 1, 0) / 60.0 + 0.001) == (int(cells[1]) * 24 + int(cells[2])) * 60 + int(cells[3]) \
+			and GameSettings.tower_lab_text("damage_metre", level) == "×%.2f" % (1.0 + 0.02 * level))
+	check(metre_research == 99 and GameSettings.TOWER_LABS["damage_metre"]["max"] == 99, "every row of Ciaran's Damage / metre research table matches (%d of 99)" % metre_research)
 	check(range_research == 80 and GameSettings.TOWER_LABS["range"]["max"] == 80, "every row of Ciaran's Range research table matches (%d of 80)" % range_research)
 	check(research_right == 99, "every row of Ciaran's Critical factor research table matches (%d of 99)" % research_right)
 	for row in [[1, 0, 0, 0, 40, "×1.02"], [2, 0, 0, 9, 83, "×1.04"], [6, 0, 1, 52, 2100, "×1.12"], [17, 1, 1, 6, 70780, "×1.34"], [30, 4, 12, 14, 444900, "×1.60"],
@@ -1596,6 +1631,37 @@ func _save_checks() -> void:
 
 
 ## Whole runs, at the slowest and fastest speeds.
+## Damage / metre and Multishot targets, in a fight.
+func _far_shot_checks() -> void:
+	var none: Array[TowerRules.Event] = []
+	var rules := quiet_rules()
+	rules.workshop = {"damage_metre": 200}
+	rules.labs = {"damage_metre": 50}
+	check(is_equal_approx(rules.value("damage_metre"), 0.118), "research multiplies Damage / metre")
+	for metres: Array in [[20.0, 20], [20.9, 20], [21.0, 21], [0.4, 0], [-1.0, 0]]:
+		rules.enemies.clear()
+		rules.bolts.clear()
+		rules._shot_timer = 0.0
+		var enemy := rules.spawn("brute")
+		enemy["health"] = 1e9
+		enemy["pos"] = rules.centre() + Vector2(metres[0] * GameSettings.TOWER_METRE + enemy["size"], 0)
+		rules._step_shooting(0.0, none)
+		var times: float = rules.bolts[0]["damage"] / rules.strength() / (rules.value("crit_factor") if rules.bolts[0]["critical"] else 1.0)
+		check(rules.metres_to(enemy) == metres[1] and is_equal_approx(times, 1.0 + 0.118 * metres[1]), "%.1f m away counts as %d m (×%.2f)" % [metres[0], metres[1], times])
+	rules.workshop = {"multishot_targets": 7}
+	rules.gear["plus"] = {"multishot": 1.0}
+	rules.enemies.clear()
+	rules.bolts.clear()
+	rules._shot_timer = 0.0
+	for i in 12:
+		rules.spawn("drifter", rules.centre() + Vector2.from_angle(i * 0.5) * 80.0)["health"] = 1e9
+	rules._step_shooting(0.0, none)
+	check(rules.bolts.size() == 9, "all 7 levels of Multishot targets shoot at 9 enemies (%d)" % rules.bolts.size())
+	var progress := TowerProgress.new()
+	progress.unlocks = ["range", "multishot"] as Array[String]
+	check(progress.is_open("damage_metre") and progress.is_open("multishot_targets"), "a save with Range and Multishot open has the new ones open too")
+
+
 ## Range research, which can be set lower between runs, and the wider view.
 func _range_checks() -> void:
 	var prefs: Node = prefs_node()
