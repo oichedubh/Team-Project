@@ -1097,7 +1097,9 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		if target.has("doomed") and _is_simple(target):
 			_destroy(target, events)
 		else:
-			_damage_enemy(target, bolt["damage"] * weapons.light(self, target), bolt["critical"], events, bolt["super"])
+			_damage_enemy(target, bolt["damage"] * weapons.light(self, target) * rend(target), bolt["critical"], events, bolt["super"])
+		if (is_open("rend_chance") or gear["plus"].has("rend_chance")) and _rng.randf() < value("rend_chance"): # it counts from the next hit
+			target["rend"] = target.get("rend", 0.0) + value("rend_factor")
 		dealt -= maxf(0.0, target["health"])
 		if drain_time <= 0.0:
 			health = minf(value("health"), health + dealt * value("life_steal"))
@@ -1108,6 +1110,13 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 				/ (GameSettings.TOWER_ENEMIES[target["kind"]]["mass"] * target.get("mass", 1.0))
 		if value("bounce_chance") > 0.0:
 			_bounce(bolt, target)
+
+
+## How many times their damage bolts do to an enemy whose armour is weakened.
+func rend(enemy: Dictionary) -> float:
+	if not enemy.has("rend"):
+		return 1.0
+	return minf(1.0 + enemy["rend"], GameSettings.TOWER_REND_MOST + GameSettings.TOWER_LABS["rend_max"]["step"] * int(labs.get("rend_max", 0)) + special("rend_max"))
 
 
 ## Feather shot and Slow leak, as a bolt hits.
