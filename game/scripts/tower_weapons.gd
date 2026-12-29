@@ -26,7 +26,8 @@ func _init() -> void:
 
 func reset() -> void:
 	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
-		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0}
+		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0,
+		"rush": 0, "rush_kills": 0, "rush_cash": 0.0, "rush_coins": 0.0}
 	seekers.clear()
 	_stolen.clear()
 	clear_drawing()
@@ -115,6 +116,8 @@ func plus(rules: TowerRules, id: String) -> float:
 ## With its modules and perk, but on its own.
 func _own_amount(rules: TowerRules, id: String, part: String) -> float:
 	var value: float = GameSettings.tower_ultimate_value(id, part, level(rules, id, part)) + rules.gear["weapons"].get(id + "/" + part, 0.0)
+	if GameSettings.TOWER_WEAPON_LABS.has(id + "/" + part):
+		value += rules.lab_amount(GameSettings.TOWER_WEAPON_LABS[id + "/" + part])
 	if rules.perks.count("w_" + id) > 0: # a perk
 		match [id, part]:
 			["seekers", "quantity"]:
@@ -129,8 +132,6 @@ func _own_amount(rules: TowerRules, id: String, part: String) -> float:
 				value *= 1.5
 			["arc", "damage"]:
 				value *= 2.0
-	if id == "slowfield" and part == "duration":
-		value += rules.lab_amount("field_time")
 	if part == "cooldown":
 		value = maxf(GameSettings.TOWER_LEAST_WAIT.get(id, GameSettings.TOWER_LEAST_WAIT["all"]), value)
 	elif part == "slow":
@@ -227,6 +228,8 @@ func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> v
 			state["times"][id] -= delta
 			if state["times"][id] <= 0.0:
 				state["times"].erase(id)
+				if id == "goldrush":
+					_end_rush(rules)
 		if not is_on(rules, id):
 			continue
 		if GameSettings.TOWER_ULTIMATES[id]["parts"].has("cooldown"):
@@ -280,6 +283,10 @@ func _fire(rules: TowerRules, id: String) -> void:
 			state["well"] = rules.centre() + Vector2.from_angle(angle) * minf(rules.value("range"), 200.0)
 			if rules.has_special("twin_wells"): # on the other side
 				state["well_two"] = rules.centre() * 2.0 - state["well"]
+			state["times"][id] = amount(rules, id, "duration")
+		"goldrush":
+			_end_rush(rules) # if the last one is still on
+			state["rush"] += 1
 			state["times"][id] = amount(rules, id, "duration")
 		"aegis":
 			state["charges"] += 1
@@ -630,8 +637,31 @@ func well_reach(rules: TowerRules) -> float:
 
 
 ## Gold rush: what cash and coins from an enemy are multiplied by.
+func rush_on(rules: TowerRules) -> bool:
+	return time_left("goldrush") > 0.0 and is_on(rules, "goldrush")
+
+
+## Counts what an enemy paid during Gold rush, for Gold streak.
+func count_rush(rules: TowerRules, enemy: Dictionary, cash: float, coins: float) -> void:
+	if rush_on(rules):
+		state["rush_cash"] += cash
+		state["rush_coins"] += coins
+		if enemy.get("rush", 0) == state["rush"]: # it arrived during this one
+			state["rush_kills"] += 1
+
+
+## Gold streak pays when Gold rush ends.
+func _end_rush(rules: TowerRules) -> void:
+	if has_plus(rules, "goldrush"):
+		var bonus := pow(1.0 + plus(rules, "goldrush"), state["rush_kills"]) - 1.0
+		rules.earn(state["rush_cash"] * bonus, state["rush_coins"] * bonus)
+	state["rush_kills"] = 0
+	state["rush_cash"] = 0.0
+	state["rush_coins"] = 0.0
+
+
 func gold(rules: TowerRules) -> float:
-	return amount(rules, "goldrush", "bonus") if time_left("goldrush") > 0.0 and is_on(rules, "goldrush") else 1.0
+	return amount(rules, "goldrush", "bonus") if rush_on(rules) else 1.0
 
 
 ## Aegis: the share of a hit that gets through.

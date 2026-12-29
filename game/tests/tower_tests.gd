@@ -48,6 +48,8 @@ const RECOVERY_RESEARCH := "2 7 33 20000000000; 2 15 54 25010000000; 3 0 27 3007
 const SKIP_TABLE := "1 300.00M 300.00M; 10 444.01M 3.72B; 20 604.08M 9.04B; 30 764.32M 15.96B; 40 924.86M 24.49B; 50 2.17B 44.76B; 60 2.57B 68.95B; 70 2.90B 96.49B; 80 3.40B 128.17B; 90 7.52B 200.13B; 100 8.23B 279.24B; 110 9.67B 372.46B; 120 10.47B 473.55B; 130 25.23B 704.95B; 140 27.05B 967.24B; 150 28.89B 1.25T; 160 35.68B 1.59T; 170 75.76B 2.33T; 180 97.10B 3.20T; 190 102.62B 4.20T; 200 108.26B 5.26T; 210 228.03B 7.48T; 220 239.79B 9.83T; 230 251.82B 12.29T; 240 264.13B 14.88T; 250 553.48B 20.30T; 260 579.34B 25.98T; 270 605.87B 31.92T; 280 633.11B 38.12T; 290 1.98T 57.58T; 300 2.07T 77.88T; 310 2.16T 99.06T; 320 2.25T 121.14T; 330 7.03T 190.17T; 340 7.32T 262.06T; 350 7.62T 336.90T; 360 7.93T 414.78T; 370 24.73T 657.79T; 380 25.71T 910.48T; 390 26.72T 1.17q; 400 27.77T 1.45q; 410 86.52T 2.30q; 420 89.85T 3.18q; 430 93.27T 4.10q; 440 96.81T 5.05q; 450 301.37T 8.01q; 460 312.65T 11.09q; 470 324.29T 14.28q; 480 336.28T 17.59q; 490 1.39q 31.31q; 500 1.45q 45.54q; 510 1.50q 60.28q; 520 1.55q 75.56q; 530 6.43q 138.88q; 540 6.66q 204.48q; 550 6.90q 272.41q; 560 7.15q 342.77q; 570 29.59q 634.11q; 580 30.63q 935.70q; 590 31.70q 1.25Q; 600 32.80q 1.57Q; 610 135.72q 2.91Q; 620 140.38q 4.29Q; 630 145.18q 5.72Q; 640 150.12q 7.20Q; 650 775.99q 14.84Q; 660 802.09q 22.75Q; 670 828.94q 30.92Q; 680 856.53q 39.36Q; 690 4.42Q 82.96Q; 699 4.56Q 123.43Q"
 const SKIP_RESEARCH := "0 16 39 900000000; 1 1 1 1010000000; 1 9 30 1160000000; 1 18 19 1430000000; 2 3 38 1940000000; 2 13 41 2800000000; 3 0 40 4150000000; 3 12 50 6140000000; 4 2 25 8940000000; 4 17 39 12730000000; 5 10 49 17710000000; 6 6 8 24070000000; 7 3 53 32030000000; 8 4 21 41810000000; 9 7 46 53640000000; 10 14 27 67760000000; 12 0 40 84420000000; 13 14 41 103880000000; 15 8 48 126420000000; 17 7 19 152290000000"
 const WEAPON_RESEARCH := {
+	"rush_bonus": "2400/1000000 2901/1310000 3413/1850000 3954/3550000 4549/8500000 5226/20290000 6017/44330000 6958/88160000 8089/161660000 9451/277370000 11089/450680000 13050/700090000 15383/1050000000 18141/1520000000 21378/2140000000 25149/2950000000 29514/3980000000 34532/5270000000 40266/6880000000 46780/8840000000 54139/11220000000 62412/14080000000 71667/17480000000 81976/21490000000 93410/26190000000",
+	"rush_time": "2400/1000000 2901/1310000 3413/1850000 3954/3550000 4549/8500000 5226/20290000 6017/44330000 6958/88160000 8089/161660000 9451/277370000 11089/450680000 13050/700090000 15383/1050000000 18141/1520000000 21378/2140000000 25149/2950000000 29514/3980000000 34532/5270000000 40266/6880000000 46780/8840000000",
 	"spark_blast": "1200/250000 1701/560000 2213/1100000 2754/2800000 3349/7750000 4026/19540000 4817/43580000 5758/87410000 6889/160910000 8251/276620000 9889/449930000 11850/699340000 14183/1050000000 16941/1520000000 20178/2140000000 23949/2950000000 28314/3980000000 33332/5270000000 39066/6880000000 45580/8840000000",
 	"spark_spin": "1200/250000 1701/560000 2213/1100000 2754/2800000 3349/7750000 4026/19540000 4817/43580000 5758/87410000 6889/160910000 8251/276620000 9889/449930000 11850/699340000 14183/1050000000 16941/1520000000 20178/2140000000 23949/2950000000 28314/3980000000 33332/5270000000 39066/6880000000 45580/8840000000",
 	"spark_stun": "19999/250000000",
@@ -903,6 +905,8 @@ func _weapon_checks() -> void:
 	check(field.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [5530, 2910, 1506], "Time field costs 9,946 stones in all, as in Ciaran's table")
 	var mines: Dictionary = GameSettings.TOWER_ULTIMATES["mines"]["parts"]
 	check(mines.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [20817, 425, 1800], "Spark mines cost 23,042 stones in all, as in Ciaran's table")
+	var rush: Dictionary = GameSettings.TOWER_ULTIMATES["goldrush"]["parts"]
+	check(rush.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [8434, 14052, 4700], "Gold rush costs 27,186 stones in all, as in Ciaran's table")
 	var plus_total := 0
 	for i in GameSettings.tower_ultimate_max("seekers", "plus"):
 		plus_total += GameSettings.tower_ultimate_cost("seekers", "plus", i)
@@ -1027,6 +1031,32 @@ func _weapon_checks() -> void:
 	rules.weapons._fire(rules, "goldrush")
 	rules._damage_enemy(rules.spawn("brute", middle + Vector2(100, 0)), 1e9, false, none)
 	check(is_equal_approx(rules.just_killed.back()["coins"], paid["coins"] * 5.0) and is_equal_approx(rules.just_killed.back()["cash"], paid["cash"] * 5.0), "Gold rush pays 5 times the cash and coins")
+
+	rules = weapon_rules("goldrush")
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		if id != "goldrush":
+			rules.ultimates[id] = maker._new_weapon(id)
+	rules.labs = {"rush_bonus": 25, "rush_time": 20}
+	rules.pluses["goldrush"] = 14
+	check(is_equal_approx(rules.weapons.amount(rules, "goldrush", "bonus"), 8.75) and is_equal_approx(rules.weapons.amount(rules, "goldrush", "duration"), 35.0), "research makes Gold rush richer and longer")
+	var early := rules.spawn("brute")
+	rules.weapons._fire(rules, "goldrush")
+	rules.cash = 0.0
+	rules.coins_earned = 0.0
+	rules._destroy(early, none)
+	for i in 10:
+		rules._destroy(rules.spawn("brute"), none)
+	var rushed := [rules.cash, rules.coins_earned]
+	check(rules.weapons.state["rush_kills"] == 10, "Gold streak only counts enemies that arrive during Gold rush")
+	rules.weapons._fire(rules, "goldrush")
+	var streak := pow(1.0045, 10)
+	check(rushed[1] > 0.0 and is_equal_approx(rules.cash, rushed[0] * streak) and is_equal_approx(rules.coins_earned, rushed[1] * streak), "and pays x%.3f when it ends" % streak)
+	rules.enemies.clear()
+	rules.weapons.state["times"]["goldrush"] = 0.01
+	rules._destroy(rules.spawn("brute"), none)
+	var before_end := rules.coins_earned
+	rules.weapons.step(rules, 0.02, none)
+	check(rules.coins_earned > before_end and rules.weapons.state["rush_kills"] == 0, "also when its time runs out")
 
 	rules = weapon_rules("mire")
 	rules.weapons._fire(rules, "mire")
@@ -2385,7 +2415,7 @@ func _lab_checks() -> void:
 			done += int(GameSettings.tower_lab_cost(id, done) == int(row.get_slice("/", 1)) and absf(GameSettings.tower_lab_time(id, done, 0) / 60.0 - row.to_float()) < 0.02)
 		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
 	for row in [["arc_shock_chance", 1, "3.0%"], ["arc_shock_chance", 30, "17.5%"], ["arc_shock_power", 1, "×1.14"], ["arc_shock_power", 14, "×1.66"], ["arc_weaken", 30, "90.0%"], ["arc_splitter", 1, "×1.25"], ["arc_splitter", 30, "×37.50"],
-			["spark_blast", 20, "20.0 m"], ["spark_spin", 20, "+16.0° a second"], ["spark_jump", 10, "+50.0 s"], ["field_time", 30, "+30.0 s"], ["field_guard_more", 1, "10.5%"], ["field_guard_more", 30, "25.0%"], ["field_range", 20, "60.0 m"], ["reaper_health", 1, "525.0%"], ["reaper_health", 30, "1250.0%"], ["reaper_coins", 1, "×1.55"], ["reaper_coins", 20, "×2.50"], ["reaper_amplify", 1, "+6.50"], ["reaper_amplify", 30, "+50.00"], ["seeker_amplify", 1, "+2.50"], ["seeker_amplify", 25, "+38.50"], ["seeker_radius", 20, "13.0 m"], ["barrage_size", 6, "50"], ["barrage_again", 7, "200 waves"]]:
+			["rush_bonus", 25, "+3.75"], ["rush_time", 20, "+20.0 s"], ["spark_blast", 20, "20.0 m"], ["spark_spin", 20, "+16.0° a second"], ["spark_jump", 10, "+50.0 s"], ["field_time", 30, "+30.0 s"], ["field_guard_more", 1, "10.5%"], ["field_guard_more", 30, "25.0%"], ["field_range", 20, "60.0 m"], ["reaper_health", 1, "525.0%"], ["reaper_health", 30, "1250.0%"], ["reaper_coins", 1, "×1.55"], ["reaper_coins", 20, "×2.50"], ["reaper_amplify", 1, "+6.50"], ["reaper_amplify", 30, "+50.00"], ["seeker_amplify", 1, "+2.50"], ["seeker_amplify", 25, "+38.50"], ["seeker_radius", 20, "13.0 m"], ["barrage_size", 6, "50"], ["barrage_again", 7, "200 waves"]]:
 		check(GameSettings.tower_lab_text(row[0], row[1]) == row[2] and row[1] <= GameSettings.TOWER_LABS[row[0]]["max"], "%s level %d gives %s (%s)" % [GameSettings.TOWER_LABS[row[0]]["name"], row[1], row[2], GameSettings.tower_lab_text(row[0], row[1])])
 	check(GameSettings.tower_reward_text({"opens": "seeker_time"}, 7) == "Seeker flight time research and 3 more", "a milestone says how much research it opens (%s)" % GameSettings.tower_reward_text({"opens": "seeker_time"}, 7))
 	var cash_research := 0

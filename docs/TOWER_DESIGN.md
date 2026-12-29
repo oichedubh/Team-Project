@@ -361,9 +361,9 @@ Each has 3 parts to upgrade with stones:
 |--------|--------------|--------------------|
 | **Storm arc** | A bolt that hits can set off lightning, which leaps to the nearest enemies. | Damage ×2.00 to ×7,961, Strikes 1 to 5, Chance 5% to 27.5% |
 | **Seekers** | Launches missiles that chase enemies. | Damage ×10.00 to ×9,219, Missiles 5 to 20, Cooldown 3m 0s to 0m 20s |
-| **Reaper wave** | Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies drop half as many coins again. | Damage ×2.00 to ×9,119, Marking waves 1 to 5, Cooldown 5m 0s to 0m 50s |
-| **Time field** | Slows every enemy inside the tower's range. | Duration 5 s to 40 s, Slow 20% to 75%, Cooldown 3m 0s to 1m 0s |
-| **Spark mines** | Lays mines close round the tower. They blow up when touched. | Damage ×10.00 to ×3,021, Mines 3 to 6, Cooldown 3m 20s to 0m 50s |
+| **Reaper wave** | Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies take far more damage from it, drop ×1.5 coins, and add to your health. | Damage ×2.00 to ×9,119, Marking waves 1 to 5, Cooldown 5m 0s to 0m 50s |
+| **Time field** | Slows every enemy inside the tower's range. A new field replaces the old one. | Duration 5 s to 40 s, Slow 20% to 75%, Cooldown 3m 0s to 1m 0s |
+| **Spark mines** | Lays mines that circle the tower. They blow up when touched and hurt everything near. Mines still there keep their place, and new ones fill the gaps. | Damage ×10.00 to ×9,219, Mines 3 to 6, Cooldown 3m 20s to 0m 50s |
 | **Gold rush** | The tower turns gold, and every enemy it beats pays far more cash and coins. | Bonus ×5.00 to ×21.00, Duration 15 s to 53 s, Cooldown 5m 0s to 1m 40s |
 | **Mire** | A swamp round the tower hurts everything in it. | Damage ×10.00 to ×3,021, Duration 30 s to 100 s, Cooldown 2m 5s to 0m 50s |
 | **Gravity well** | Opens near the tower and drags ordinary enemies in, where they can't attack. | Size 30 m to 70 m, Duration 15 s to 38 s, Cooldown 3m 20s to 0m 50s |
@@ -372,14 +372,26 @@ Each has 3 parts to upgrade with stones:
 
 Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor × Critical chance) × (1 + Super critical factor × Super critical chance × Critical chance).
 
-**A fourth upgrade** opens on a weapon once you own all ten, free at its lowest value. It has 11 levels, for 12,650 stones in all. Ciaran's cost table goes on to level 14, but gives no values past 11.
+**A fourth upgrade** opens on a weapon once you own all ten, free at its lowest value:
 
 - **Thunderclap** (Storm arc): each strike has another go at Chance. If it works, it also does ×0.0005 to ×0.006 of the wave's enemy health, up to 100 times to each enemy.
-- **Cover fire** (Seekers): one more Seeker every 13 seconds, down to 2.
+- **Cover fire** (Seekers): one more Seeker every 13 seconds, down to 2. Both of these have 11 levels, for 12,650 stones: Ciaran's cost table goes on to 14, but gives no values past 11.
+- **Gathering wave** (Reaper wave): each enemy a marking wave hits adds ×3 to ×108 of the weapon's damage to the last wave. 14 levels.
+- **Merry-go-round** (Time field): enemies in the field circle the tower, once every 126 seconds down to 17, and are slowed another 2.5% to 65%. 13 levels, because the table has no value for 14.
+- **Slow charge** (Spark mines): each mine adds ×0.5 to ×50.9 of the weapon's damage every second until it blows up. 14 levels.
+- **Gold streak** (Gold rush): when it ends, pays income × ((1 + 0.03% × (level + 1)) ^ enemies beaten − 1). Only enemies that arrived during it count. If a new rush starts first, the old one pays then. 14 levels.
 
 **Research for Storm arc:** *Storm arc shock* gives each strike a chance (2.5% to 17.5%) to shock an enemy, which then takes ×1.10 to ×1.66 damage from everything. *Weakening arc* makes an enemy hit 10% less hard for each 6% of its health lost to Storm arc, up to 3% a level. *Splitter arc* adds ×1.25 a level of the first hit's damage for each time the same Splitter or Shard has been hit before. The last two had no names in Ciaran's paste, so these are ours. **Our reading:** a shock lasts as long as the enemy does.
 
 **Research for Seekers:** a Seeker only hurts its target until *Seeker explosions*, then others within 3 m, up to 13 m with *Seeker blast size*. *Seeker amplifier* makes the next Seeker to hit the same enemy stronger by ×2.5 to ×38.5 of the basic damage for each hit before it. *Seeker barrage* is a button (J) that launches 20 at once, up to 50, once a run; *Barrage recharge* lets you use it again after 1,500 waves, down to 200. **Our own estimates:** Seekers fizzle out after 5 seconds with nothing to hit, before *Seeker flight time* adds up to 20; a radius of 1 is 10 m, as for Land mines; and the amplifier's numbers are multiples, because the text gives no unit.
+
+**Reaper wave:** the marking waves reach everything on the field. The last wave stays inside the tower's range, goes round again until its damage is spent, and only spends what each enemy's health takes. Damage from a second use is added to what's left, and the ring turns blue. Each marking wave that hit an enemy adds ×5 to what the last wave does to it. Every marked enemy you beat adds 0.05% to your health for the run, up to 500%. *Reaper amplifier* raises the ×5 to ×50, *Reaper health* the limit to 1,250%, and *Reaper coins* the coins to ×2.50. **Estimated:** the starting ×1.50 coins and 500% are worked back from the research tables, and Gathering wave's numbers are multiples of the weapon's damage, because the text gives no unit.
+
+**Research for Time field:** *Time field duration* (up to +30 s, so it can stay on all the time), *Time field range* (up to 60 m past the tower's range), and *Time field shelter*: the tower takes 10% less damage while it's on, after Defence and Flat defence, or up to 25% with *Shelter strength*. **Our reading:** Merry-go-round's slow multiplies with the main one, so together they can pass the 90% limit, and fleets get half of it. A Leech's drain ignores the shelter, as it does every defence.
+
+**Research for Spark mines:** *Spark mine blast* (up to 20 m wider), *Spark mine spin* (up to 16° a second faster), *Spark mine stun* (2.4 s, and half for fleets) and *Charge jump*, which counts a mine as charged for 5 to 50 seconds more for each time the enemy was hit by one before. Charge jump opens with the fourth upgrade, because the page gives no milestone. **Estimated:** the starting blast (about 12 m) and spin (4° a second), and that the page's radius of 1 is 10 m and its speeds are degrees a second.
+
+**Research for Gold rush:** *Gold rush bonus* (up to +3.75, before the perk's ×1.5) and *Gold rush duration* (up to +20 s).
 
 - The Aegis starts again from its basic Block when a hit does damage. It never stops more than 99.99% of a hit.
 - Time field slows fleets half as much. Gravity well doesn't pull Overlords, elites or fleets.
@@ -387,7 +399,7 @@ Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor 
 
 The list, the first and top values and the shop's rules are Ciaran's. The steps between and the prices were looked up at [towerstats.org](https://towerstats.org/guide/ultimate-weapons/), [tower-hub.com](https://www.tower-hub.com/wiki/uw/the-dome) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Golden_Tower). The names and looks are our own.
 
-**Estimated:** the last 5 Cooldown prices of Reaper wave (they fit the right total), the Damage prices of Mire and Spark mines (the same as Seekers), how far and fast each weapon reaches in our units, and the half extra coins from marked enemies. Mire always sits round the tower.
+All the prices of the first six weapons are from Ciaran's tables. **Estimated:** the Damage prices of Mire, and how far and fast each weapon reaches in our units. Mire always sits round the tower.
 
 The first Aegis was a different weapon: a shell that went up for 20 seconds. Anyone who has it keeps it with at least the same Block, and it counts as the first weapon.
 
@@ -437,6 +449,12 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Ultimate | Seeker explosions (tier 7, wave 30), then Seeker blast size | 3 m, then +0.5 m | 1, 20 |
 | Ultimate | Seeker barrage (tier 8, wave 50), then Barrage size | 20 Seekers, then +5 | 1, 6 |
 | Ultimate | Barrage recharge (tier 14, wave 60) | 1,500 waves down to 200 | 7 |
+| Ultimate | Reaper health, Reaper coins, Reaper amplifier (tier 3, wave 250) | +25%, +×0.05, +×1.5 | 30, 20, 30 |
+| Ultimate | Time field duration, Time field range (tier 7, wave 90) | +1 s, +3 m | 30, 20 |
+| Ultimate | Time field shelter (tier 7, wave 90), then Shelter strength | 10%, then +0.5% | 1, 30 |
+| Ultimate | Spark mine blast, Spark mine spin, Spark mine stun (tier 7, wave 40) | +1 m, +0.8° a second, 2.4 s | 20, 20, 1 |
+| Ultimate | Charge jump (all ten weapons) | +5 s | 10 |
+| Ultimate | Gold rush bonus, Gold rush duration (tier 4, wave 200) | +×0.15, +1 s | 25, 20 |
 | Utility | Max interest (tier 2, wave 80) | $50 to $15,000 | 15 |
 | Utility | Package after boss (tier 3, wave 200) | always one after an Overlord's wave | 1 |
 | Utility | Package repair (tier 6, wave 150) | +0.4% | 20 |
@@ -455,7 +473,7 @@ More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and 
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
-All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables, and so are all the levels of Cash bonus, Cash / wave, Coins / kill, Coins / wave, Interest, Max interest, Recovery package, Enemy level skip, Storm arc, Seekers, and the orb, Shockwave, Land mine and Wall research. Level 18 of Wall thorns was cut short in the paste ("182.B"), so its 182.4B is a guess. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
+All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables, and so are all the levels of Cash bonus, Cash / wave, Coins / kill, Coins / wave, Interest, Max interest, Recovery package, Enemy level skip, the first six ultimate weapons, and the orb, Shockwave, Land mine and Wall research. Level 18 of Wall thorns was cut short in the paste ("182.B"), so its 182.4B is a guess. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 

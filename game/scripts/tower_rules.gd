@@ -1067,6 +1067,8 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 		"cash": float(info["cash"]) * GameSettings.TOWER_ENEMY_CASH * (1.0 + GameSettings.TOWER_CASH_GROWTH * (wave - 1)),
 		"hit_timer": 0.0, "incoming": 0.0, "flash": 0.0,
 	}
+	if weapons.rush_on(self):
+		enemy["rush"] = weapons.state["rush"]
 	if kind == "boss":
 		enemy["health"] *= perks.factor("boss_health")
 		enemy["max_health"] = enemy["health"]
@@ -1293,9 +1295,6 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	var info: Dictionary = GameSettings.TOWER_ENEMIES[enemy["kind"]]
 	var gold := weapons.gold(self)
 	var earned: float = gold * enemy["cash"] * value("cash_bonus") * perks.factor("kill_cash") * (card_value("enemy_balance") if cards.has("enemy_balance") else 1.0)
-	cash += earned
-	wave_earned_cash += earned
-	cash_total += earned
 	var coins := 0.0
 	if not is_sprinting():
 		coins = (info["coins"] + int(enemy.has("extra_coin"))) * kill_coin_rate()
@@ -1306,12 +1305,20 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 		weapons.state["grown"] += 1
 		health += value("health") - full
 	coins *= (1.0 + special("lucky_dip") / 100.0 * free_last_wave)
-	coins_earned += coins
-	wave_earned_coins += coins
+	earn(earned, coins)
+	weapons.count_rush(self, enemy, earned, coins)
 	just_killed.append({"pos": enemy["pos"], "kind": enemy["kind"], "cash": earned, "coins": coins, "stones": enemy.get("stones", 0)})
 	events.append(Event.KILLED)
 	_drop_mine(enemy["pos"])
 	return amount
+
+
+func earn(more_cash: float, more_coins: float) -> void:
+	cash += more_cash
+	wave_earned_cash += more_cash
+	cash_total += more_cash
+	coins_earned += more_coins
+	wave_earned_coins += more_coins
 
 
 # --- Shooting ---

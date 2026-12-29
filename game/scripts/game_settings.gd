@@ -302,7 +302,7 @@ const TOWER_MILESTONES := [
 const TOWER_TIER_MILESTONES := {
 	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 @interest/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
 	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k @package_boss/c500k @reaper_health/c1m -/c2.5m -/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
-	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
+	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m @rush_bonus/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
 	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
 	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 -/c7m @arc_shock/s10 c5m/c10m -/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
@@ -467,6 +467,7 @@ const TOWER_LEVEL_COINS := 9e18 # the most a level costs: a bigger number than t
 # How the effects of modules work in a run.
 const TOWER_DEFENCE_MOST := 0.98
 const TOWER_SLOW_MOST := 0.9
+const TOWER_WEAPON_LABS := {"slowfield/duration": "field_time", "goldrush/bonus": "rush_bonus", "goldrush/duration": "rush_time"} # research that adds to a weapon's upgrade
 const TOWER_SPIRAL_SLOW := [0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65] # Merry-go-round's own slow, on top
 const TOWER_DEFY_MOST := 0.5
 const TOWER_LEAST_WAIT := {"mines": 37.0, "all": 5.0} # seconds an ultimate weapon always waits
@@ -684,6 +685,8 @@ const TOWER_LABS := {
 	"spark_spin": {"group": "weapons", "name": "Spark mine spin", "step": 0.8, "max": 20, "format": "turn_speed", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 40, "needs_tier": 7, "tip": "Spark mines circle the tower faster."},
 	"spark_stun": {"group": "weapons", "name": "Spark mine stun", "step": 1.0, "max": 1, "format": "unlock", "curve": "arc_shock_chance", "first": [250000000, 1199940], "needs_wave": 40, "needs_tier": 7, "tip": "Spark mines stop the enemies they hit for 2.4 seconds, and fleets for half as long."},
 	"spark_jump": {"group": "weapons", "name": "Charge jump", "step": 5.0, "max": 10, "format": "seconds", "curve": "spark_jump", "first": [1000000000000000, 1440000], "needs_plus": true, "tip": "A Spark mine counts as charged for this much longer, for each time the enemy has been hit by one before."},
+	"rush_bonus": {"group": "weapons", "name": "Gold rush bonus", "step": 0.15, "max": 25, "format": "plus", "curve": "rush", "first": [1000000, 144000], "needs_wave": 200, "needs_tier": 4, "tip": "Added to what Gold rush multiplies cash and coins by."},
+	"rush_time": {"group": "weapons", "name": "Gold rush duration", "step": 1.0, "max": 20, "format": "seconds", "curve": "rush", "first": [1000000, 144000], "needs_wave": 200, "needs_tier": 4, "tip": "Gold rush lasts longer."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -929,6 +932,9 @@ const TOWER_LAB_TABLES := {
 	"spark_jump": {
 		"coins": [2100000000000000, 4200000000000000, 8600000000000000, 17700000000000000, 36200000000000000, 74200000000000000, 152200000000000000, 311900000000000000, 639400000000000000],
 		"minutes": [48000, 72000, 96000, 120000, 144000, 168000, 192000, 216000, 240000]},
+	"rush": {
+		"coins": [1310000, 1850000, 3550000, 8500000, 20290000, 44330000, 88160000, 161660000, 277370000, 450680000, 700090000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000, 11220000000, 14080000000, 17480000000, 21490000000, 26190000000],
+		"minutes": [2901, 3413, 3954, 4549, 5226, 6017, 6958, 8089, 9451, 11089, 13050, 15383, 18141, 21378, 25149, 29514, 34532, 40266, 46780, 54139, 62412, 71667, 81976, 93410]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1766,7 +1772,8 @@ const TOWER_ULTIMATES := {
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between uses.",
 			"values": [300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100],
 			"stones": [10, 28, 46, 64, 82, 100, 118, 136, 154, 172, 190, 208, 226, 244, 262, 300, 368, 476, 644, 872]},
-	}},
+	}, "plus": {"name": "Gold streak", "format": "fine_percent", "tip": "When Gold rush ends, you get a bonus on the cash and coins it earned. It grows by this much, on top of itself, for each enemy beaten that arrived during it.",
+		"values": [0.0003, 0.0006, 0.0009, 0.0012, 0.0015, 0.0018, 0.0021, 0.0024, 0.0027, 0.0030, 0.0033, 0.0036, 0.0039, 0.0042, 0.0045], "stones": [300, 360, 430, 510, 620, 750, 900, 1100, 1350, 1650, 2050, 2600, 3300, 4150]}},
 	"mire": {"name": "Mire", "icon": "mire", "tip": "A swamp round the tower hurts everything in it.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each second it does this many times the tower's damage.",
 			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
