@@ -234,7 +234,7 @@ Past wave 870 health and hits rise along a curve to wave 4500, from the tier 24 
 Four tabs, from Ciaran's screenshots. Some upgrades stay hidden until you unlock their group, in order:
 
 - **Attack:** Damage, Attack speed, Critical chance, Critical factor. Then Range and Damage / metre (50 coins for both), then Multishot chance and Multishot targets (400 for both), then Rapid fire chance and duration (1,500 for both). Rapid fire makes the tower shoot 4 times as fast; each shot can start it, unless it's already going. Then Bounce shot chance, targets and range (10,000 for all three), then Super critical chance and factor (100M for both), then Rend armour chance and factor (500B for both). A multishot shoots at several enemies at once.
-- **Defence:** Health and Health regen. Then Defence % (ignores a share of each hit) and Defence absolute (takes a fixed amount off each hit), 75 coins for both. Then Thorn damage (500): an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance, and Overlords lose half as much. Then Life steal (2,000) and Knockback (5,000).
+- **Defence:** Health and Health regen. Then Defence % (ignores a share of each hit) and Defence absolute (takes a fixed amount off each hit), 75 coins for both. Then Thorn damage (500): an enemy loses a share of its full health with each hit it lands, including shots and beams from a distance, and Overlords lose half as much. Then Life steal (2,000), then Knockback chance and Knockback force (5,000 for both).
 - **Utility:** Cash bonus, Cash / wave, Coin bonus, Coins / wave, Free attack, defence and utility upgrades, Interest / wave. Then Recovery packages (1.5M): a chance after each wave to repair the tower.
 - **Ultimate:** weapons bought with stones: see below.
 
@@ -264,7 +264,8 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 | Defence absolute | 5,000 | 1 | 80.21M | 1.23T |
 | Thorn damage | 99 | 1% | 99% | 2.33M |
 | Life steal | 80 | 0.1% | 4.46% | 1.48M |
-| Knockback | 80 | 1% | 80% | 1.6M |
+| Knockback chance | 80 | 1% | 80% | 1.6M |
+| Knockback force | 40 | 0.142 | 6.08 | 184K |
 | Cash bonus, Cash / wave | 149 | ×1.01, $4 | ×2.49, $596 | 14.82M each |
 | Coin bonus, Coins / wave | 149 | ×1.01, 2 | ×2.49, 150 | 19.47M each |
 | Free upgrades | 99 | 0.5% | 49.5% | 4.05M each |
@@ -277,7 +278,7 @@ Values and coin prices were looked up at [towerstats.org](https://towerstats.org
 - The websites only list some levels (the first 10 of most upgrades, then every 10th or 100th). The ones between follow a smooth curve.
 - Damage, Health, Health regen and Defence absolute have nothing listed from level 2 to 99, so those are a curve that fits both ends, the total, and the 55 coins for level 2 in Ciaran's screenshots.
 - Cash prices inside a run: no site gives them. Damage, Attack speed, Critical chance, Critical factor, Thorn damage, the three Free upgrades and Interest follow a curve through the prices in Ciaran's screenshots: the first price + rise × (levels bought in the run)^2.82. Its shape comes from six Thorn damage prices ($328 at 34% to $1.37K at 57%). The others only have one price each, and we assume Workshop levels don't count. Every other cash price is still our own guess.
-- Damage / metre between the levels Ciaran listed: a smooth curve up to level 70 that hits every listed value. Its cash price in a run, and the ones for Multishot targets, Rapid fire, Bounce shot, Super criticals and Rend armour, are our own guess.
+- Damage / metre between the levels Ciaran listed: a smooth curve up to level 70 that hits every listed value. Its cash price in a run, and the ones for Multishot targets, Rapid fire, Bounce shot, Super criticals, Rend armour and Knockback force, are our own guess.
 - A metre is 4.67 pixels, so the starting 30 m is the same ring as before.
 
 The other game also makes you unlock the first Utility upgrades. Here they're open from the start. Defence %, Defence absolute and Thorn damage were too, so a save from before that changed keeps them open.
@@ -297,6 +298,14 @@ Press an upgrade's name to see what it does, its value now and next, its level a
 **Thorns** work even when a hit does no damage. Enemies in a Bulwark's field take 60% less from them. A Leech drains instead of hitting, so it takes none until you research Bitter thorns: then 0.5% to 5% of Thorn damage each second. Thorns never bring Life steal.
 
 **Life steal** repairs the tower by a share of the whole damage of each bolt, including Multishot and bounces, and counting any beyond what the enemy had left.
+
+**Knockback** pushes an enemy straight away from the tower, even after a bounce. The push is 45 pixels × Knockback force ÷ the enemy's mass, so a Drifter moves 17 pixels (about 4 m) with no levels and 261 (56 m) at level 40. Fleets and Lancers never move. Prices are from Ciaran's tables. Force is 0.4 + 0.142 × level, as his text says. His rows 1 to 29 go up by 0.15 instead, which would make level 30 weaker than level 29.
+
+| Mass | Drifter, Dart, Spitter | Bulwark | Brute | Overlord | Leech, Splitter, Shard | Lancer | Fleets |
+|---|---|---|---|---|---|---|---|
+| to wave 525 | 1.05 | 2.1 | 5.1 | 13 | 200 | 500 | 1,000 |
+
+These are the same on all seven of Ciaran's screenshots, from wave 50 to 525. His text says enemies get heavier later on. **Our own estimates:** the 45 pixels, and that mass grows by 0.1% of itself a wave after wave 525 (double at wave 1,525).
 
 **Enemies heat up:** each hit an enemy lands on the tower makes its own next one ×1.04 as hard, with no limit. A Dynamo has ×1.4 instead. A Leech takes a share of full health, so it stays the same.
 

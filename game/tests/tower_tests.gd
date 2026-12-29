@@ -28,6 +28,8 @@ const DEFENCE_PRICES := "50 76 109 151 203 266 340 426 525 636 760 898 1.05K 1.2
 const DEFENCE_RESEARCH := "0 0 59 5000; 0 1 51 7500; 0 2 51 24000; 0 4 13 90500; 0 6 13 267000; 0 9 6 637500; 0 13 11 1310000; 0 18 47 2420000; 1 2 14 4110000; 1 11 54 6580000; 2 0 7 10020000; 2 15 18 14660000; 3 9 48 20760000; 4 8 2 28590000; 5 10 25 38440000; 6 17 22 50650000; 8 5 18 65570000; 9 22 39 83550000; 11 21 53 105010000; 14 3 26 130350000; 16 15 46 160040000; 19 11 22 194520000; 22 14 40 234290000; 26 2 12 279880000; 29 22 25 331820000; 34 3 49 390670000; 38 18 55 457020000; 43 20 13 531490000; 49 8 13 614700000; 55 7 27 707330000; 61 18 27 810050000; 68 17 43 923570000; 76 5 48 1050000000; 84 7 15 1190000000; 92 22 36 1340000000; 102 4 25 1500000000; 112 1 14 1680000000; 122 13 37 1870000000; 133 18 8 2090000000; 145 15 21 2310000000; 158 5 50 2560000000; 171 14 11 2830000000; 185 16 58 3110000000; 200 14 46 3420000000; 216 8 11 3750000000; 232 21 49 4100000000; 250 8 15 4480000000; 268 16 6 4880000000; 287 21 58 5310000000; 308 2 27 5760000000"
 const ABSOLUTE_TABLE := "1 1 50 50; 100 1.02K 77.24K 2.40M; 200 5.99K 610.39K 31.29M; 300 17.16K 1.50M 133.84M; 400 38.39K 2.86M 348.64M; 500 74.22K 4.70M 723.03M; 600 126.84K 7.05M 1.31B; 700 198.06K 9.94M 2.15B; 800 289.48K 13.39M 3.32B; 900 402.57K 17.41M 4.86B; 1000 538.72K 22.03M 6.82B; 1100 699.24K 27.24M 9.29B; 1200 885.36K 33.08M 12.30B; 1300 1.10M 39.54M 15.93B; 1400 1.34M 46.64M 20.24B; 1500 1.62M 54.40M 25.29B; 1600 1.94M 62.82M 31.15B; 1700 2.30M 71.92M 37.88B; 1800 2.70M 81.70M 45.56B; 1900 3.14M 92.17M 54.25B; 2000 3.65M 103.33M 64.03B; 2100 4.21M 115.21M 74.96B; 2200 4.84M 127.81M 87.11B; 2300 5.53M 141.13M 100.56B; 2400 6.29M 155.18M 115.37B; 2500 7.13M 169.97M 131.63B; 2600 8.04M 185.50M 149.40B; 2700 9.07M 201.79M 168.77B; 2800 10.22M 218.84M 189.81B; 2900 11.50M 236.66M 212.58B; 3000 12.92M 255.24M 237.18B; 3100 14.50M 274.61M 263.68B; 3200 16.23M 294.75M 292.15B; 3300 18.12M 315.69M 322.67B; 3400 20.19M 337.42M 355.33B; 3500 22.43M 359.96M 390.21B; 3600 24.85M 383.30M 427.37B; 3700 27.45M 407.45M 466.92B; 3800 30.25M 432.42M 508.92B; 3900 33.24M 458.20M 553.45B; 4000 36.44M 484.82M 600.61B; 4100 39.83M 512.27M 650.47B; 4200 43.43M 540.55M 703.12B; 4300 47.25M 569.67M 758.64B; 4400 51.28M 599.64M 817.11B; 4500 55.53M 630.46M 878.63B; 4600 60.01M 662.13M 943.26B; 4700 64.71M 694.66M 1.01T; 4800 69.64M 728.06M 1.08T; 4900 74.81M 762.32M 1.16T; 5000 80.21M 797.45M 1.23T"
 const THORN_PRICES := "60 85 117 157 206 264 331 409 497 596 706 828 961 1.11K 1.26K 1.43K 1.62K 1.81K 2.02K 2.24K 2.47K 2.72K 2.98K 3.26K 3.54K 3.85K 4.16K 4.49K 4.84K 5.20K 5.57K 5.96K 6.36K 6.78K 7.22K 7.66K 8.13K 8.61K 9.10K 9.61K 10.14K 10.68K 11.24K 11.81K 12.40K 13.00K 13.62K 14.26K 14.92K 15.59K 16.76K 17.48K 18.22K 18.98K 19.76K 20.55K 21.36K 22.19K 23.04K 23.90K 24.78K 25.68K 26.59K 27.53K 28.48K 29.45K 30.44K 31.44K 32.47K 33.51K 34.57K 35.65K 36.75K 37.87K 39.00K 42.16K 43.39K 44.64K 45.92K 47.21K 48.52K 49.85K 51.19K 52.57K 53.95K 55.37K 56.79K 58.25K 59.72K 61.21K 62.72K 64.25K 65.80K 67.38K 68.97K 70.59K 72.22K 73.88K 75.55K"
+const KNOCK_PRICES := "80 113 154 205 267 342 429 530 645 775 920 1.08K 1.26K 1.45K 1.66K 1.89K 2.13K 2.39K 2.67K 2.97K 3.29K 3.62K 3.97K 4.35K 4.74K 5.15K 5.59K 6.04K 6.51K 7.00K 7.52K 8.05K 8.61K 9.19K 9.79K 10.41K 11.05K 11.72K 12.40K 13.11K 13.84K 14.60K 15.37K 16.17K 17.00K 17.84K 18.71K 19.61K 20.52K 21.46K 23.10K 24.12K 25.16K 26.23K 27.32K 28.44K 29.59K 30.75K 31.95K 33.17K 34.42K 35.69K 36.99K 38.31K 39.67K 41.04K 42.45K 43.88K 45.34K 46.82K 48.34K 49.87K 51.44K 53.03K 54.66K 59.12K 60.88K 62.67K 64.49K 66.33K"
+const FORCE_PRICES := "80 113 154 206 269 346 436 540 659 794 945 1.11K 1.30K 1.50K 1.72K 1.96K 2.22K 2.50K 2.79K 3.11K 3.45K 3.80K 4.18K 4.58K 5.00K 5.44K 5.90K 6.39K 6.90K 7.43K 7.98K 8.55K 9.15K 9.78K 10.42K 11.09K 11.79K 12.50K 13.25K 14.01K"
 const STEAL_PRICES := "60 86 119 162 215 279 356 445 547 663 793 937 1.10K 1.27K 1.46K 1.67K 1.89K 2.13K 2.38K 2.66K 2.95K 3.25K 3.58K 3.92K 4.28K 4.66K 5.06K 5.47K 5.91K 6.36K 6.84K 7.33K 7.84K 8.38K 8.93K 9.50K 10.10K 10.71K 11.35K 12.00K 12.68K 13.37K 14.09K 14.83K 15.59K 16.38K 17.18K 18.01K 18.86K 19.73K 21.24K 22.18K 23.15K 24.14K 25.15K 26.19K 27.25K 28.33K 29.44K 30.57K 31.73K 32.90K 34.11K 35.34K 36.59K 37.87K 39.17K 40.50K 41.85K 43.23K 44.63K 46.06K 47.51K 48.99K 50.50K 54.63K 56.26K 57.92K 59.61K 61.32K"
 const STEAL_VALUES := "0.10 0.20 0.29 0.39 0.48 0.57 0.67 0.75 0.84 0.93 1.02 1.10 1.18 1.26 1.34 1.42 1.50 1.58 1.65 1.73 1.80 1.87 1.94 2.01 2.08 2.15 2.22 2.28 2.35 2.41 2.47 2.53 2.59 2.65 2.71 2.77 2.82 2.88 2.93 2.99 3.04 3.09 3.14 3.19 3.24 3.29 3.33 3.38 3.43 3.47 3.51 3.56 3.60 3.64 3.68 3.72 3.76 3.80 3.83 3.87 3.91 3.94 3.98 4.01 4.04 4.08 4.11 4.14 4.17 4.20 4.23 4.26 4.28 4.31 4.34 4.36 4.39 4.41 4.44 4.46"
 const REND_TABLE := "1 600.00M 0; 10 627.21M 6.14B; 20 664.96M 12.60B; 30 748.89M 19.64B; 40 977.40M 28.21B; 50 3.07B 53.14B; 60 5.60B 96.76B; 70 10.20B 175.79B; 80 19.09B 322.37B; 90 65.35B 843.44B; 100 107.13B 1.71T; 110 182.16B 3.22T; 120 276.67B 5.53T; 130 1.37T 16.56T; 140 1.96T 33.35T; 150 2.74T 57.06T; 160 4.35T 95.00T; 170 17.50T 249.08T; 180 27.97T 476.96T; 190 36.39T 801.50T; 200 46.70T 1.22q; 210 177.67T 2.82q; 220 222.82T 4.84q; 230 276.64T 7.36q; 240 340.31T 10.47q; 250 1.66q 25.68q; 260 2.01q 44.16q; 270 2.41q 66.44q; 280 2.88q 93.10q; 290 17.09q 251.67q; 299 19.83q 418.97q"
@@ -302,6 +304,15 @@ func _upgrade_checks() -> void:
 	for i in 80:
 		steal_right = steal_right and GameSettings.tower_number(GameSettings.tower_coin_cost("life_steal", i)) == steal_prices[i] and GameSettings.tower_value_text("life_steal", i + 1) == steal_values[i] + "%"
 	check(steal_right, "every row of Ciaran's Life steal table matches")
+	var knock_prices := KNOCK_PRICES.split(" ")
+	var force_prices := FORCE_PRICES.split(" ")
+	var knock_right: bool = knock_prices.size() == 80 and force_prices.size() == 40 and GameSettings.TOWER_UPGRADES["knockback"]["max"] == 80 and GameSettings.TOWER_UPGRADES["knockback_force"]["max"] == 40
+	for i in 80:
+		knock_right = knock_right and GameSettings.tower_number(GameSettings.tower_coin_cost("knockback", i)) == knock_prices[i] and is_equal_approx(GameSettings.tower_value("knockback", i + 1), 0.01 * (i + 1))
+	for i in 40:
+		knock_right = knock_right and GameSettings.tower_number(GameSettings.tower_coin_cost("knockback_force", i)) == force_prices[i] and is_equal_approx(GameSettings.tower_value("knockback_force", i + 1), 0.4 + 0.142 * (i + 1))
+	check(knock_right and GameSettings.tower_value_text("knockback_force", 30) == "4.66" and GameSettings.tower_value_text("knockback_force", 40) == "6.08", "every price in both Knockback tables matches, up to a force of 6.08")
+	check(is_equal_approx(GameSettings.tower_enemy_mass("drifter", 525), 1.05) and is_equal_approx(GameSettings.tower_enemy_mass("bulwark", 50), 2.1) and is_equal_approx(GameSettings.tower_enemy_mass("drifter", 1525), 2.1), "enemies get heavier after wave 525")
 	var super_prices := SUPER_CHANCE_PRICES.split(" ")
 	var super_right: bool = super_prices.size() == 100 and GameSettings.TOWER_UPGRADES["super_chance"]["max"] == 100 and GameSettings.TOWER_UPGRADES["super_factor"]["max"] == 120
 	for i in 100:
@@ -1114,8 +1125,8 @@ func _module_run_checks() -> void:
 	for id: String in GameSettings.TOWER_MODULES:
 		if GameSettings.TOWER_MODULES[id].has("unique"):
 			rules.gear["special"][id] = float(GameSettings.TOWER_MODULES[id]["unique"][0])
-	rules.gear["special"].merge({"knock_force": 1.0, "orbs": 1.0})
-	rules.gear["plus"] = {"range": 40.0, "rapid_chance": 0.5, "rapid_time": 1.0, "damage_metre": 0.1, "multishot": 0.5, "multishot_targets": 2.0, "knockback": 0.3, "package_chance": 1.0}
+	rules.gear["special"].merge({"orbs": 1.0})
+	rules.gear["plus"] = {"range": 40.0, "rapid_chance": 0.5, "rapid_time": 1.0, "damage_metre": 0.1, "multishot": 0.5, "multishot_targets": 2.0, "knockback": 0.3, "knockback_force": 1.0, "package_chance": 1.0}
 	rules.unlocks = ["recovery"] as Array[String]
 	rules.workshop = {"health": 2000, "damage": 60}
 	rules.new_run()
@@ -1379,6 +1390,7 @@ func _fight_checks() -> void:
 
 	rules = quiet_rules()
 	rules.bought["knockback"] = 100
+	rules.bought["knockback_force"] = 40
 	var pushed := rules.spawn("drifter", middle + Vector2(80, 0))
 	pushed["health"] = 1e6
 	run_for(rules, 0.2)
@@ -1391,6 +1403,26 @@ func _fight_checks() -> void:
 	run_for(rules, 0.2)
 	var push: float = heavy["pos"].distance_to(middle) - 100
 	check(push > 0.0 and push < 10.0, "an Overlord is so heavy it barely moves (%.1f)" % push)
+
+	# One hit that always pushes: 45 pixels x force / mass, away from the tower.
+	var pushes: Array[float] = []
+	for setup: Array in [[0, 1, 1.0], [40, 1, 1.0], [40, 1525, 1.0], [40, 1, 0.3]]:
+		rules = quiet_rules()
+		rules.workshop = {"knockback": 80, "knockback_force": setup[0]}
+		rules.gear["plus"] = {"knockback": 1.0}
+		if setup[2] < 1.0:
+			rules.perks.state["taken"] = {"t_steal": 1}
+			rules.perks.refresh(rules)
+		rules.wave = setup[1]
+		var hit := rules.spawn("drifter", middle + Vector2(60, 0))
+		hit["speed"] = 0.0
+		hit["health"] = 1e12
+		hit["max_health"] = 1e12
+		rules.bolts.assign([{"pos": hit["pos"], "from": rules.centre(), "target": hit, "strength": 1.0, "damage": 1.0, "critical": false, "super": false}])
+		rules._step_bolts(0.0, [] as Array[TowerRules.Event])
+		pushes.append(hit["pos"].x - middle.x - 60.0)
+	check(is_equal_approx(pushes[0], 45.0 * 0.4 / 1.05) and is_equal_approx(pushes[1], 45.0 * 6.08 / 1.05), "Knockback force sets how far a hit pushes (%.1f, then %.1f)" % [pushes[0], pushes[1]])
+	check(is_equal_approx(pushes[2], pushes[1] / 2.0) and is_equal_approx(pushes[3], pushes[1] * 0.3), "it's weaker on heavier enemies in late waves, and with the Life steal or Knockback perk")
 
 	rules = quiet_rules()
 	rules.health = 5

@@ -212,7 +212,11 @@ const TOWER_DART_SPEED := [[1, 2.1], [50, 2.16], [114, 2.63], [226, 3.2], [250, 
 const TOWER_DART_TOP := [750, 3.9] # ...until this wave, when they are this many times as fast as a Drifter
 const TOWER_HIT_TIME := 1.0 # seconds between an enemy's hits
 const TOWER_CASH_GROWTH := 0.06 # enemies pay this much more cash each wave (0.06 is 6%)
-const TOWER_KNOCKBACK := 45.0 # pixels, divided by the enemy's mass
+const TOWER_KNOCKBACK := 45.0 # pixels for each 1 of Knockback force, divided by the enemy's mass
+# Every mass is the same on Ciaran's screenshots of waves 50 to 525, and his text
+# says it rises later. How fast is our guess: this share of itself for each wave.
+const TOWER_MASS_FROM := 525
+const TOWER_MASS_GROWTH := 0.001
 const TOWER_INTEREST_LIMIT := 40.0 # most cash one wave's interest can pay, times the wave number
 const TOWER_SPEEDS := [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0] # game speeds, changed with - and +
 const TOWER_AUTOSAVE := 10.0 # seconds between saves of a run in progress
@@ -541,7 +545,7 @@ const TOWER_MODULE_EFFECTS := {
 		"thorns": {"name": "Thorn damage", "values": [0, 0, 2, 4, 7, 10], "format": "+%s%%", "to": ["plus", "thorns", 0.01]},
 		"life_steal": {"name": "Life steal", "values": [0, 0, 0.3, 0.5, 1.5, 2], "format": "+%s%%", "to": ["plus", "life_steal", 0.01]},
 		"knockback": {"name": "Knockback chance", "values": [0, 0, 2, 4, 6, 9], "format": "+%s%%", "to": ["plus", "knockback", 0.01]},
-		"knock_force": {"name": "Knockback force", "values": [0, 0, 0.1, 0.4, 0.9, 1.5], "format": "+%s", "to": ["special", "knock_force", 1.0]},
+		"knock_force": {"name": "Knockback force", "values": [0, 0, 0.1, 0.4, 0.9, 1.5], "format": "+%s", "to": ["plus", "knockback_force", 1.0]},
 		"orb_speed": {"name": "Orb speed", "values": [0, 0, 1, 1.5, 2, 3], "format": "+%s", "to": ["special", "orb_speed", 1.0]},
 		"orbs": {"name": "Orbs", "values": [0, 0, 0, 0, 1, 2], "format": "+%s", "to": ["special", "orbs", 1.0]},
 		"defy": {"name": "Defy death", "values": [0, 0, 0, 1.5, 3.5, 5], "format": "+%s%%", "to": ["special", "defy", 0.01]},
@@ -1064,14 +1068,14 @@ const TOWER_ENEMIES := {
 	"dart": {"name": "Dart", "group": "normal", "chance": [[2, 0.0], [50, 8.0], [114, 10.0], [226, 11.0], [250, 12.0], [451, 13.0], [502, 13.0], [525, 13.0]], "health": 1.0, "damage": 1.0, "speed": 1.0, "fast": true, "mass": 1.05, "size": 9.0, "cash": 1.5, "coins": 2, "stop": 0.0},
 	"brute": {"name": "Brute", "group": "normal", "chance": [[5, 0.0], [50, 7.0], [114, 10.0], [226, 13.0], [250, 14.0], [451, 16.0], [502, 16.0], [525, 16.0]], "health": 5.0, "damage": 1.0, "speed": 0.6, "mass": 5.1, "size": 16.0, "cash": 3.0, "coins": 4, "stop": 0.0},
 	"spitter": {"name": "Spitter", "group": "normal", "chance": [[11, 0.0], [50, 3.0], [114, 6.0], [226, 7.0], [250, 7.0], [451, 9.0], [502, 9.0], [525, 9.0]], "health": 1.0, "damage": 1.0, "speed": 1.2, "mass": 1.05, "size": 11.0, "cash": 1.5, "coins": 2, "stop": 120.0},
-	"bulwark": {"name": "Bulwark", "group": "normal", "chance": [[79, 0.0], [80, 1.0], [500, 4.0]], "from_tier": 2, "health": 0.6, "damage": 1.0, "speed": 0.4, "mass": 5.1, "size": 13.0, "cash": 1.5, "coins": 3, "stop": 0.0},
+	"bulwark": {"name": "Bulwark", "group": "normal", "chance": [[79, 0.0], [80, 1.0], [500, 4.0]], "from_tier": 2, "health": 0.6, "damage": 1.0, "speed": 0.4, "mass": 2.1, "size": 13.0, "cash": 1.5, "coins": 3, "stop": 0.0},
 	"leech": {"name": "Leech", "group": "elite", "health": 2.0, "damage": 1.0, "speed": 0.4, "mass": 200.0, "size": 15.0, "cash": 3.0, "coins": 4, "stop": 110.0},
 	"splitter": {"name": "Splitter", "group": "elite", "health": 2.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 17.0, "cash": 3.0, "coins": 4, "stop": 0.0},
 	"lancer": {"name": "Lancer", "group": "elite", "health": 1.0, "damage": 2.0, "speed": 0.4, "mass": 500.0, "size": 14.0, "cash": 3.0, "coins": 4, "stop": 140.0, "hit_time": 30.0},
 	"shard": {"name": "Shard", "group": "elite", "health": 1.0, "damage": 0.5, "speed": 0.6, "mass": 200.0, "size": 14.0, "cash": 0.0, "coins": 0, "stop": 0.0},
-	"gremlin": {"name": "Gremlin", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 1.0, "fast": true, "mass": 200.0, "size": 18.0, "cash": 3.0, "coins": 4, "stop": 0.0, "hit_time": 2.0, "escort": "dart"},
-	"herald": {"name": "Herald", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 0.2, "mass": 200.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 5.0, "escort": "brute"},
-	"dynamo": {"name": "Dynamo", "group": "fleet", "health": 20.0, "damage": 1.0, "speed": 0.2, "mass": 200.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 4.0, "escort": "spitter"},
+	"gremlin": {"name": "Gremlin", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 1.0, "fast": true, "mass": 1000.0, "size": 18.0, "cash": 3.0, "coins": 4, "stop": 0.0, "hit_time": 2.0, "escort": "dart"},
+	"herald": {"name": "Herald", "group": "fleet", "health": 20.0, "damage": 0.0, "speed": 0.2, "mass": 1000.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 5.0, "escort": "brute"},
+	"dynamo": {"name": "Dynamo", "group": "fleet", "health": 20.0, "damage": 1.0, "speed": 0.2, "mass": 1000.0, "size": 22.0, "cash": 3.0, "coins": 4, "stop": 130.0, "hit_time": 4.0, "escort": "spitter"},
 	"boss": {"name": "Overlord", "group": "boss", "health": 20.0, "damage": 1.0, "speed": 0.4, "mass": 13.0, "size": 30.0, "cash": 5.0, "coins": 5, "stop": 0.0},
 }
 # Bulwarks: at most one a wave, then a rest of this many waves, by tier.
@@ -1134,7 +1138,8 @@ const TOWER_UPGRADES := {
 	"defence_flat": {"tab": "defence", "name": "Defence absolute", "unlock": "defence", "max": 5000, "cost": 10.0, "growth": 1.11, "format": "number", "tip": "Taken off every hit, after Defence %. Stops small hits completely."},
 	"thorns": {"tab": "defence", "name": "Thorn damage", "unlock": "thorns", "base": 0.0, "step": 0.01, "max": 99, "cost": 10.0, "rise": 0.015264, "format": "percent", "tip": "An enemy loses this share of its full health with each hit it lands on the tower, from close up or far away. Overlords lose half as much."},
 	"life_steal": {"tab": "defence", "name": "Life steal", "unlock": "life_steal", "max": 80, "cost": 12.0, "growth": 1.072, "format": "percent2", "tip": "Share of the damage your bolts do that repairs the tower, even when it's more than the enemy had left."},
-	"knockback": {"tab": "defence", "name": "Knockback", "base": 0.0, "step": 0.01, "unlock": "knockback", "max": 80, "cost": 20.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy back. Heavy enemies barely move."},
+	"knockback": {"tab": "defence", "name": "Knockback chance", "base": 0.0, "step": 0.01, "unlock": "knockback", "max": 80, "cost": 20.0, "growth": 1.15, "format": "percent", "tip": "Chance for a hit to push the enemy away from the tower. Fleets and Lancers never move."},
+	"knockback_force": {"tab": "defence", "name": "Knockback force", "base": 0.4, "step": 0.142, "unlock": "knockback", "max": 40, "cost": 20.0, "growth": 1.15, "format": "decimal", "tip": "How far Knockback pushes. Heavy enemies move less, and enemies get heavier after wave 525."},
 	"cash_bonus": {"tab": "utility", "name": "Cash bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 7.0, "growth": 1.058, "format": "times", "tip": "Multiplies the cash enemies drop."},
 	"wave_cash": {"tab": "utility", "name": "Cash / wave", "base": 0.0, "step": 4.0, "max": 149, "cost": 12.0, "growth": 1.12, "format": "cash", "tip": "Cash paid each time you survive a wave."},
 	"coin_bonus": {"tab": "utility", "name": "Coin bonus", "base": 1.0, "step": 0.01, "max": 149, "cost": 30.0, "growth": 1.15, "format": "times", "tip": "Multiplies the coins you earn. Coins are kept after the run."},
@@ -1188,7 +1193,7 @@ const TOWER_VALUES := {
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage and Life steal are every row of
+# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot, Super critical chance, Defence %, Thorn damage, Life steal and both Knockbacks are every row of
 # Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. The prices of Damage, Health and Health regen jump at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
@@ -1323,7 +1328,15 @@ const TOWER_PRICES := {
 		[46, 16380], [47, 17180], [48, 18010], [49, 18860], [50, 19730], [51, 21240], [52, 22180], [53, 23150], [54, 24140], [55, 25150], [56, 26190], [57, 27250], [58, 28330], [59, 29440], [60, 30570],
 		[61, 31730], [62, 32900], [63, 34110], [64, 35340], [65, 36590], [66, 37870], [67, 39170], [68, 40500], [69, 41850], [70, 43230], [71, 44630], [72, 46060], [73, 47510], [74, 48990], [75, 50500],
 		[76, 54630], [77, 56260], [78, 57920], [79, 59610], [80, 61320]]},
-	"knockback": {"points": [[1, 80], [2, 113], [3, 154], [4, 205], [5, 267], [6, 342], [7, 429], [8, 530], [9, 645], [10, 775], [20, 2975], [30, 7000], [40, 13100], [50, 21470], [60, 33050], [70, 46560], [80, 65700]]},
+	"knockback": {"points": [[1, 80], [2, 113], [3, 154], [4, 205], [5, 267], [6, 342], [7, 429], [8, 530], [9, 645], [10, 775], [11, 920], [12, 1080], [13, 1260], [14, 1450], [15, 1660],
+		[16, 1890], [17, 2130], [18, 2390], [19, 2670], [20, 2970], [21, 3290], [22, 3620], [23, 3970], [24, 4350], [25, 4740], [26, 5150], [27, 5590], [28, 6040], [29, 6510], [30, 7000],
+		[31, 7520], [32, 8050], [33, 8610], [34, 9190], [35, 9790], [36, 10410], [37, 11050], [38, 11720], [39, 12400], [40, 13110], [41, 13840], [42, 14600], [43, 15370], [44, 16170], [45, 17000],
+		[46, 17840], [47, 18710], [48, 19610], [49, 20520], [50, 21460], [51, 23100], [52, 24120], [53, 25160], [54, 26230], [55, 27320], [56, 28440], [57, 29590], [58, 30750], [59, 31950], [60, 33170],
+		[61, 34420], [62, 35690], [63, 36990], [64, 38310], [65, 39670], [66, 41040], [67, 42450], [68, 43880], [69, 45340], [70, 46820], [71, 48340], [72, 49870], [73, 51440], [74, 53030], [75, 54660],
+		[76, 59120], [77, 60880], [78, 62670], [79, 64490], [80, 66330]]},
+	"knockback_force": {"points": [[1, 80], [2, 113], [3, 154], [4, 206], [5, 269], [6, 346], [7, 436], [8, 540], [9, 659], [10, 794], [11, 945], [12, 1110], [13, 1300], [14, 1500], [15, 1720],
+		[16, 1960], [17, 2220], [18, 2500], [19, 2790], [20, 3110], [21, 3450], [22, 3800], [23, 4180], [24, 4580], [25, 5000], [26, 5440], [27, 5900], [28, 6390], [29, 6900], [30, 7430],
+		[31, 7980], [32, 8550], [33, 9150], [34, 9780], [35, 10420], [36, 11090], [37, 11790], [38, 12500], [39, 13250], [40, 14010]]},
 	"cash_bonus": {"points": [[1, 30], [2, 57], [3, 92], [4, 139], [5, 195], [6, 264], [7, 346], [8, 441], [9, 550], [10, 674], [11, 816], [20, 2880], [30, 7060], [40, 13470], [50, 22310], [60, 34770], [70, 49380], [80, 70300], [90, 91980],
 		[100, 117010], [110, 157130], [120, 191730], [130, 257880], [140, 305530], [149, 352360]]},
 	"coin_bonus": {"points": [[1, 50], [2, 84], [3, 126], [4, 183], [5, 252], [6, 336], [7, 437], [8, 553], [9, 687], [10, 838], [20, 3580], [25, 5857], [30, 8841], [40, 17020], [50, 28410], [60, 44560], [70, 63660], [80, 91100], [90, 119750],
@@ -1577,6 +1590,8 @@ static func tower_format(value: float, format: String) -> String:
 			return "%.2f s" % value
 		"metres":
 			return "%d m" % value
+		"decimal":
+			return "%.2f" % value
 		"per_metre":
 			return "×" + (("%.5f" % value).rstrip("0").trim_suffix(".") if value >= 0.000005 else "0")
 		"range": # pixels
@@ -1818,6 +1833,11 @@ static func tower_enemy_speed(kind: String, wave: int) -> float:
 			var times: float = TOWER_DART_SPEED.back()[1] / TOWER_ENEMY_SPEED.back()[1]
 			pace *= lerpf(times, TOWER_DART_TOP[1], minf(1.0, float(wave - last) / (TOWER_DART_TOP[0] - last)))
 	return pace * info["speed"] * TOWER_SPEED_UNIT
+
+
+## How hard an enemy is to push back.
+static func tower_enemy_mass(kind: String, wave: int) -> float:
+	return TOWER_ENEMIES[kind]["mass"] * (1.0 + TOWER_MASS_GROWTH * maxi(0, wave - TOWER_MASS_FROM))
 
 
 ## Percent of a wave's normal enemies that are this kind. They add up to 100.

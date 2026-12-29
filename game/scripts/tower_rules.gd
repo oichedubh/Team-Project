@@ -1121,8 +1121,8 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		weapons.bolt_hit(self, target, events)
 		if target["health"] > 0.0 and _group(target) != "fleet" and target["kind"] != "lancer" and _rng.randf() < value("knockback"):
 			var away: Vector2 = target["pos"] - centre()
-			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK * (perks.factor("knockback_force") + special("knock_force")) \
-				/ (GameSettings.TOWER_ENEMIES[target["kind"]]["mass"] * target.get("mass", 1.0))
+			target["pos"] += away.normalized() * GameSettings.TOWER_KNOCKBACK * value("knockback_force") \
+				/ (GameSettings.tower_enemy_mass(target["kind"], wave) * target.get("mass", 1.0))
 		if value("bounce_chance") > 0.0:
 			_bounce(bolt, target)
 
@@ -1163,7 +1163,7 @@ func enemy_info(kind: String) -> Dictionary:
 		"boss":
 			chance = 100.0 if is_boss_wave(wave, tier) or is_sprinting() else 0.0
 	var made := {"chance": chance, "health": enemy_health() * float(info["health"]), "damage": enemy_damage() * float(info["damage"]),
-		"speed": GameSettings.tower_enemy_speed(kind, wave) * perks.factor("enemy_speed") / GameSettings.TOWER_SPEED_UNIT, "mass": info["mass"]}
+		"speed": GameSettings.tower_enemy_speed(kind, wave) * perks.factor("enemy_speed") / GameSettings.TOWER_SPEED_UNIT, "mass": GameSettings.tower_enemy_mass(kind, wave)}
 	if kind == "boss":
 		made["health"] *= perks.factor("boss_health")
 		made["speed"] *= perks.factor("boss_speed")
