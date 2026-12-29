@@ -165,8 +165,8 @@ Two weeks of missions that pay medals, from Ciaran's Events page. They open when
 |---------|-------|-------|
 | Play on days | 7 / 10 / 13 | in every event |
 | Buy cards | 20 / 40 / 80 | in every event |
-| Claim the daily gems in the Store times | 7 / 10 / 13 | in every event |
-| Finish days of research (rushed counts) | 12 / 30 / 90 | in every event |
+| Claim the daily gems in the Store, on this many days | 7 / 10 / 13 | in every event |
+| Finish this many days of research (rushed counts) | 12 / 30 / 90 | in every event |
 | Beat Drifters | 50,000 / 200,000 / 900,000 |  |
 | Beat Darts | 6,000 / 20,000 / 150,000 |  |
 | Beat Spitters | 4,000 / 15,000 / 100,000 |  |
@@ -178,37 +178,37 @@ Two weeks of missions that pay medals, from Ciaran's Events page. They open when
 | Press floating gems | 12 / 24 / 50 |  |
 | Buy Workshop upgrades | 50 / 150 / 400 |  |
 | Reach a wave with no cards, on a tier 2 below your highest (14 at most), or above | 20 / 40 / 60 |  |
-| Take no damage for waves in a row | 100 / 250 / 1,200 |  |
+| Take no damage for this many waves in a row | 100 / 250 / 1,200 |  |
 | Beat Overlords outside your range | 3 / 8 / 15 |  |
 | Get modules (merging doesn't count) | 40 / 80 / 160 | modules open |
 | Merge modules | 10 / 20 / 40 | modules open |
 | Earn reroll shards | 1,000 / 7,500 / 25,000 | modules open |
 | Land critical hits | 15,000 / 400,000 / 30,000,000 |  |
 | Get free upgrades | 3,000 / 6,000 / 15,000 | Free upgrades open |
-| Get the most interest for waves in a row | 60 / 300 / 500 | Interest open |
-| Hit enemies with Land mines times | 3,000 / 10,000 / 40,000 | Land mines open |
+| Get the most interest for this many waves in a row | 60 / 300 / 500 | Interest open |
+| Hit enemies with Land mines | 3,000 / 10,000 / 40,000 | Land mines open |
 | Beat enemies with Land mines | 750 / 2,500 / 10,000 | Land mines open |
 | Beat enemies with orbs | 1,000 / 4,000 / 40,000 | Orbs open |
 | Get recovery packages | 400 / 2,000 / 6,000 | Recovery packages open |
 | Stun enemies with Mine stun | 50,000 / 200,000 / 900,000 | Land mines open, that card |
 | Beat enemies with Death ray | 3,000 / 15,000 / 75,000 | that card |
 | Beat enemies with Nuke | 100 / 250 / 2,000 | that card |
-| Catch Overlords in Energy net times | 25 / 80 / 250 | that card |
+| Catch Overlords in Energy net | 25 / 80 / 250 | that card |
 | Let Energy shield block hits | 10 / 30 / 80 | that card |
 | Beat enemies in Demon mode | 300 / 2,000 / 20,000 | that card |
 | Skip waves, with Wave skip or Intro sprint | 30 / 100 / 500 | either card |
-| Hit one enemy with Seekers | 4 / 10 / 25 | that weapon |
+| Hit one enemy with this many Seekers | 4 / 10 / 25 | that weapon |
 | Beat enemies with Seekers | 250 / 1,000 / 15,000 | that weapon |
 | Beat enemies in Searchlights | 5,000 / 50,000 / 500,000 | that weapon |
 | Beat enemies during Gold rush | 4,000 / 25,000 / 250,000 | that weapon |
 | Beat enemies with Spark mines | 30 / 80 / 250 | that weapon |
-| Hit enemies with Spark mines times | 75 / 250 / 1,000 | that weapon |
+| Hit enemies with Spark mines | 75 / 250 / 1,000 | that weapon |
 | Beat enemies with Reaper wave | 250 / 2,500 / 25,000 | that weapon |
-| Hit enemies with Reaper wave times | 2,500 / 25,000 / 250,000 | that weapon |
+| Hit enemies with Reaper wave | 2,500 / 25,000 / 250,000 | that weapon |
 | Beat enemies slowed by Time field | 2,500 / 20,000 / 120,000 | that weapon |
-| Hold enemies in one Gravity well | 5 / 13 / 21 | that weapon |
+| Hold this many enemies in one Gravity well | 5 / 13 / 21 | that weapon |
 | Poison enemies with Mire | 2,000 / 10,000 / 60,000 | that weapon |
-| Hit enemies with Storm arc times | 3,000 / 20,000 / 400,000 | that weapon |
+| Hit enemies with Storm arc | 3,000 / 20,000 / 400,000 | that weapon |
 
 **Our reading, where the page doesn't say:** waves skipped don't count as waves without damage; a Splitter's pieces count as Splitters (that's how the page gets 148 to 4,500); hits from Reaper's marking waves count; "no cards" means none at any point in the run. **Left out:** the tournament mission, themes, backgrounds and songs.
 
