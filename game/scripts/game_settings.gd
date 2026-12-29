@@ -527,6 +527,8 @@ const TOWER_MODULE_EFFECTS := {
 		"bounce_chance": {"name": "Bounce shot chance", "values": [0, 2, 3, 5, 9, 12], "format": "+%s%%", "to": ["plus", "bounce_chance", 0.01]},
 		"bounce_targets": {"name": "Bounce shot targets", "values": [0, 0, 1, 2, 3, 4], "format": "+%s", "to": ["plus", "bounce_targets", 1.0]},
 		"bounce_range": {"name": "Bounce shot range", "values": [0, 0.5, 0.8, 1.2, 1.8, 2], "format": "+%s m", "to": ["plus", "bounce_range", TOWER_METRE]},
+		"super_chance": {"name": "Super critical chance", "values": [0, 0, 3, 5, 7, 10], "format": "+%s%%", "to": ["plus", "super_chance", 0.01]},
+		"super_factor": {"name": "Super critical factor", "values": [0, 0, 2, 3, 5, 7], "format": "+%s", "to": ["plus", "super_factor", 1.0]},
 	},
 	"armour": {
 		"regen": {"name": "Health regen", "values": [20, 40, 60, 100, 200, 400], "format": "+%s%%", "to": ["times", "regen", 0.01]},
@@ -592,6 +594,8 @@ const TOWER_MODULE_EFFECTS := {
 # is in docs/TOWER_DESIGN.md.
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
 const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "perks": "Perks", "modules": "Module"}
+# "step" multiplies the upgrade by 1 + step x level, unless "how" is add (step
+# x level is added) or steps (only what its Workshop levels add is multiplied).
 const TOWER_LABS := {
 	"start_cash": {"group": "main", "name": "Starting cash", "step": 5.0, "max": 99, "format": "cash", "curve": "main", "first": [30, 15], "tip": "Every run starts with more cash."},
 	"lab_discount": {"group": "main", "name": "Lab coin discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "tip": "All research costs fewer coins."},
@@ -607,6 +611,8 @@ const TOWER_LABS := {
 	"range": {"group": "attack", "name": "Range", "step": 0.02, "max": 80, "format": "times", "curve": "main", "first": [30, 15], "needs_wave": 30, "needs_tier": 2, "adjust": true, "tip": "The tower shoots further. Between runs you can set it lower, if you'd like enemies to come closer."},
 	"damage_metre": {"group": "attack", "name": "Damage / metre", "step": 0.02, "max": 99, "format": "times", "curve": "damage_metre", "first": [40, 20], "needs_wave": 30, "needs_tier": 3, "tip": "Far-off enemies take even more extra damage."},
 	"crit_factor": {"group": "attack", "name": "Critical factor", "step": 0.03, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Critical shots hit harder."},
+	"super_chance": {"group": "attack", "name": "Super critical chance", "step": 0.001, "max": 50, "format": "percent", "how": "add", "curve": "super_chance", "first": [200000, 99960], "needs_wave": 200, "needs_tier": 5, "tip": "Added to Super critical chance."},
+	"super_factor": {"group": "attack", "name": "Super critical factor", "step": 0.02, "max": 40, "format": "times", "how": "steps", "curve": "super_factor", "first": [200000, 99960], "needs_wave": 200, "needs_tier": 5, "tip": "Every level of Super critical factor adds more."},
 	"health": {"group": "defence", "name": "Health", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower can take more damage."},
 	"regen": {"group": "defence", "name": "Health regen", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "The tower repairs itself faster."},
 	"defence_flat": {"group": "defence", "name": "Defence absolute", "step": 0.03, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More is taken off every hit."},
@@ -687,6 +693,26 @@ const TOWER_LAB_TABLES := {
 			19385, 20205, 21044, 21903, 22782, 23681, 24601, 25542, 26503, 27485, 28488, 29512, 30557, 31624,
 			32712, 33821, 34953, 36106, 37281, 38478, 39697, 40938, 42202, 43488, 44797, 46129, 47484, 48861,
 			50262, 51686, 53133, 54603, 56097, 57615, 59156, 60721, 62310, 63923, 65560, 67222, 68907, 70618]},
+	"super_chance": {
+		"coins": [
+			401000, 625990, 974770, 1680000, 3130000, 5940000, 10970000, 19360000, 32540000, 52320000, 80840000, 120670000, 174800000, 246670000,
+			340200000, 459820000, 610490000, 797730000, 1030000000, 1310000000, 1640000000, 2040000000, 2520000000, 3070000000, 3720000000, 4480000000, 5340000000, 6340000000,
+			7480000000, 8770000000, 10230000000, 11870000000, 13720000000, 15780000000, 18080000000, 20640000000, 23480000000, 26610000000, 30070000000, 33870000000, 38030000000, 42600000000,
+			47580000000, 53000000000, 58910000000, 65320000000, 72260000000, 79780000000, 87900000000],
+		"minutes": [
+			2501, 3354, 4284, 5394, 6839, 8830, 11633, 15576, 21045, 28490, 38426, 51432, 68155, 89310,
+			115681, 148122, 187557, 234985, 291475, 358171, 436292, 527132, 632061, 752525, 890050, 1046236, 1222766, 1421401,
+			1643980, 1892426, 2168741, 2475009, 2813396, 3186152, 3595609, 4044184, 4534378, 5068774, 5650046, 6280949, 6964324, 7703102,
+			8500298, 9359016, 10282446, 11273868, 12336652, 13474252, 14690218]},
+	"super_factor": {
+		"coins": [
+			401000, 625990, 974770, 1680000, 3130000, 5940000, 10970000, 19360000, 32540000, 52320000, 80840000, 120670000, 174800000, 246670000,
+			340200000, 459820000, 610490000, 797730000, 1030000000, 1310000000, 1640000000, 2040000000, 2520000000, 3070000000, 3720000000, 4480000000, 5340000000, 6340000000,
+			7480000000, 8770000000, 10230000000, 11870000000, 13720000000, 15780000000, 18080000000, 20640000000, 23480000000, 26610000000, 30070000000],
+		"minutes": [
+			2501, 3351, 4261, 5298, 6562, 8178, 10301, 13111, 16821, 21666, 27914, 35858, 45821, 58151,
+			73229, 91458, 113274, 139138, 169541, 204999, 246061, 293298, 347314, 408738, 478229, 556471, 644181, 742098,
+			850994, 971666, 1104941, 1251671, 1412741, 1589058, 1781562, 1991218, 2219021, 2465991, 2733181]},
 	"lab": {
 		"coins": [
 			83, 211, 522, 1120, 2100, 3580, 5670, 8470, 12120, 16710, 22360, 29200, 37340, 46910,
@@ -1066,6 +1092,8 @@ const TOWER_UPGRADES := {
 	"bounce_chance": {"tab": "attack", "name": "Bounce shot chance", "base": 0.0, "step": 0.008, "unlock": "bounce", "max": 85, "cost": 10.0, "growth": 1.058, "format": "percent", "tip": "Chance for a bolt that hits an enemy to bounce on to others nearby."},
 	"bounce_targets": {"tab": "attack", "name": "Bounce shot targets", "base": 1.0, "step": 1.0, "unlock": "bounce", "max": 7, "cost": 100.0, "growth": 3.0, "format": "number", "tip": "How many more enemies a bouncing bolt can hit, one after another."},
 	"bounce_range": {"tab": "attack", "name": "Bounce shot range", "base": TOWER_METRE * 2.0, "step": TOWER_METRE * 0.1, "unlock": "bounce", "max": 60, "cost": 10.0, "growth": 1.058, "format": "range", "tip": "How far a bolt can bounce from one enemy to the next."},
+	"super_chance": {"tab": "attack", "name": "Super critical chance", "base": 0.0, "step": 0.002, "unlock": "super", "max": 100, "cost": 50.0, "growth": 1.08, "format": "percent", "tip": "Chance for a critical shot to be super critical and hit harder still."},
+	"super_factor": {"tab": "attack", "name": "Super critical factor", "base": 1.2, "step": 0.1, "unlock": "super", "max": 120, "cost": 50.0, "growth": 1.08, "format": "times", "tip": "How much harder a super critical shot hits, on top of Critical factor."},
 	"health": {"tab": "defence", "name": "Health", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "number", "tip": "How much damage the tower can take. The run ends at 0."},
 	"regen": {"tab": "defence", "name": "Health regen", "max": 6000, "cost": 8.0, "growth": 1.11, "format": "per_second", "tip": "Health the tower repairs each second."},
 	"defence": {"tab": "defence", "name": "Defence %", "base": 0.0, "step": 0.005, "max": 99, "cost": 15.0, "growth": 1.12, "format": "percent", "tip": "Share of every hit that the tower ignores."},
@@ -1111,7 +1139,7 @@ const TOWER_VALUES := {
 }
 # Coins for each level: [level, coins], with a smooth curve between. An "early"
 # one starts at "first" and climbs by slope x (level - 1) + rise x (level - 1)^power
-# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire and Bounce shot are every row of
+# up to level 100. Damage, Attack speed, Critical chance, Range, Multishot, Rapid fire, Bounce shot and Super critical chance are every row of
 # Ciaran's tables. His Critical factor table has every 10th; the rest fit its totals. Damage's price jumps at the
 # start of each hundred past 5000, which is what the running totals show.
 const TOWER_PRICES := {
@@ -1187,6 +1215,25 @@ const TOWER_PRICES := {
 		[16, 3310], [17, 3700], [18, 4130], [19, 4580], [20, 5060], [21, 5570], [22, 6110], [23, 6680], [24, 7290], [25, 7920], [26, 8580], [27, 9280], [28, 10010], [29, 10780], [30, 11570],
 		[31, 12400], [32, 13270], [33, 14170], [34, 15100], [35, 16070], [36, 17080], [37, 18120], [38, 19200], [39, 20320], [40, 21470], [41, 226580], [42, 238860], [43, 251510], [44, 2650000], [45, 2780000],
 		[46, 2920000], [47, 33660000], [48, 35260000], [49, 36910000], [50, 424670000], [51, 457100000], [52, 477300000], [53, 5980000000], [54, 6230000000], [55, 77900000000], [56, 81100000000], [57, 84380000000], [58, 1140000000000], [59, 1190000000000], [60, 1230000000000]]},
+	"super_chance": {"points": [[1, 50000], [2, 125010], [3, 200230], [4, 277070], [5, 359810], [6, 457720], [7, 587580], [8, 776320], [9, 1060000], [10, 1510000], [11, 2180000], [12, 3190000],
+		[13, 4650000], [14, 6720000], [15, 9600000], [16, 13510000], [17, 18730000], [18, 25580000], [19, 34420000], [20, 45700000], [21, 59880000], [22, 77540000], [23, 99300000], [24, 125850000],
+		[25, 157990000], [26, 196570000], [27, 242560000], [28, 297010000], [29, 361090000], [30, 436050000], [31, 523280000], [32, 624270000], [33, 740650000], [34, 874170000], [35, 1030000000], [36, 1200000000],
+		[37, 1400000000], [38, 1620000000], [39, 1870000000], [40, 2150000000], [41, 2470000000], [42, 2820000000], [43, 3210000000], [44, 3640000000], [45, 4120000000], [46, 4660000000], [47, 5240000000], [48, 5890000000],
+		[49, 6600000000], [50, 7370000000], [51, 8470000000], [52, 9420000000], [53, 10470000000], [54, 11600000000], [55, 12830000000], [56, 14170000000], [57, 15610000000], [58, 17180000000], [59, 18870000000], [60, 20700000000],
+		[61, 22660000000], [62, 24780000000], [63, 27050000000], [64, 29490000000], [65, 32110000000], [66, 34910000000], [67, 37910000000], [68, 41120000000], [69, 44550000000], [70, 48200000000], [71, 52090000000], [72, 56240000000],
+		[73, 60650000000], [74, 65340000000], [75, 70320000000], [76, 79390000000], [77, 85270000000], [78, 91510000000], [79, 98110000000], [80, 105100000000], [81, 112490000000], [82, 120290000000], [83, 128530000000], [84, 137220000000],
+		[85, 146390000000], [86, 156050000000], [87, 166230000000], [88, 176930000000], [89, 188200000000], [90, 200040000000], [91, 212480000000], [92, 225540000000], [93, 239250000000], [94, 253640000000], [95, 268720000000], [96, 284520000000],
+		[97, 301070000000], [98, 318400000000], [99, 336530000000], [100, 355490000000]]},
+	"super_factor": {"points": [[1, 30000], [2, 78600], [3, 125800], [4, 174100], [5, 226200], [6, 287700], [7, 369300], [8, 487900], [9, 662300], [10, 847800], [11, 1113000], [12, 1556000],
+		[13, 2184000], [14, 3051000], [15, 4227000], [16, 5779000], [17, 7793000], [18, 10360000], [19, 13590000], [20, 17600000], [21, 22510000], [22, 28660000], [23, 36150000], [24, 45170000],
+		[25, 55940000], [26, 68700000], [27, 83710000], [28, 101200000], [29, 121600000], [30, 145090000], [31, 171600000], [32, 202500000], [33, 238000000], [34, 278400000], [35, 325300000], [36, 375800000],
+		[37, 434900000], [38, 499400000], [39, 572000000], [40, 652710000], [41, 742600000], [42, 841300000], [43, 950900000], [44, 1071000000], [45, 1204000000], [46, 1354000000], [47, 1513000000], [48, 1690000000],
+		[49, 1883000000], [50, 2090000000], [51, 2383000000], [52, 2633000000], [53, 2909000000], [54, 3205000000], [55, 3525000000], [56, 3872000000], [57, 4243000000], [58, 4645000000], [59, 5076000000], [60, 5540000000],
+		[61, 6033000000], [62, 6566000000], [63, 7133000000], [64, 7740000000], [65, 8388000000], [66, 9077000000], [67, 9811000000], [68, 10590000000], [69, 11420000000], [70, 12300000000], [71, 13240000000], [72, 14230000000],
+		[73, 15280000000], [74, 16400000000], [75, 17580000000], [76, 19770000000], [77, 21150000000], [78, 22610000000], [79, 24140000000], [80, 25760000000], [81, 30180000000], [82, 34270000000], [83, 38860000000], [84, 43990000000],
+		[85, 49730000000], [86, 56130000000], [87, 63270000000], [88, 71220000000], [89, 80060000000], [90, 89880000000], [91, 210900000000], [92, 238900000000], [93, 270300000000], [94, 305400000000], [95, 344600000000], [96, 388300000000],
+		[97, 437100000000], [98, 491400000000], [99, 551800000000], [100, 618840000000], [101, 1559000000000], [102, 1756000000000], [103, 1975000000000], [104, 2220000000000], [105, 2492000000000], [106, 2794000000000], [107, 3129000000000], [108, 3501000000000],
+		[109, 3914000000000], [110, 4370000000000], [111, 10260000000000], [112, 11550000000000], [113, 12990000000000], [114, 14590000000000], [115, 16370000000000], [116, 18350000000000], [117, 20550000000000], [118, 22990000000000], [119, 25700000000000], [120, 28700000000000]]},
 	"multishot_targets": {"points": [[1, 450], [2, 2000], [3, 5000], [4, 12500], [5, 40000], [6, 120000], [7, 350000]]},
 	"defence": {"points": [[1, 50], [2, 76], [3, 109], [4, 151], [5, 203], [6, 266], [7, 340], [8, 426], [9, 525], [10, 636], [18, 2020], [20, 2520], [40, 11210], [60, 28280], [80, 56350], [99, 90730]]},
 	"thorns": {"points": [[1, 60], [2, 85], [3, 117], [4, 157], [5, 206], [6, 264], [7, 331], [8, 409], [9, 497], [10, 596], [26, 3843], [40, 9530], [60, 23900], [80, 47200], [99, 75700]]},
@@ -1211,6 +1258,7 @@ const TOWER_UNLOCKS := {
 	"multishot": {"tab": "attack", "name": "Multishot upgrades", "coins": 400},
 	"rapid": {"tab": "attack", "name": "Rapid fire upgrades", "coins": 1500},
 	"bounce": {"tab": "attack", "name": "Bounce shot upgrades", "coins": 10000},
+	"super": {"tab": "attack", "name": "Super critical upgrades", "coins": 100000000},
 	"life_steal": {"tab": "defence", "name": "Life steal upgrades", "coins": 2000},
 	"knockback": {"tab": "defence", "name": "Knockback upgrades", "coins": 5000},
 	"recovery": {"tab": "utility", "name": "Recovery package", "coins": 1500000},

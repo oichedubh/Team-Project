@@ -81,7 +81,7 @@ var spits: Array[Dictionary] = []
 ## What happened in the last step, for the board to animate.
 var did := {} # what happened since tower_game.gd last counted it for missions: how many of each
 var just_killed: Array[Dictionary] = [] # pos, kind, cash, coins
-var just_hit: Array[Dictionary] = [] # pos, damage, critical
+var just_hit: Array[Dictionary] = [] # pos, damage, critical, super
 var just_beams: Array[Dictionary] = [] # pos and kind of Lancers and Leeches that fired
 var just_pulsed: Array[Vector2] = [] # where Heralds pulsed
 var last_free_upgrades: Array[String] = []
@@ -144,7 +144,15 @@ func value(id: String) -> float:
 func value_at(id: String, at_level: int) -> float:
 	var amount := GameSettings.tower_value(id, at_level)
 	if labs.has(id):
-		amount *= 1.0 + GameSettings.TOWER_LABS[id]["step"] * mini(labs[id], lab_choice.get(id, labs[id]))
+		var lab: float = GameSettings.TOWER_LABS[id]["step"] * mini(labs[id], lab_choice.get(id, labs[id]))
+		match GameSettings.TOWER_LABS[id].get("how", ""):
+			"add":
+				amount += lab
+			"steps":
+				var start: float = GameSettings.TOWER_UPGRADES[id]["base"]
+				amount = start + (amount - start) * (1.0 + lab)
+			_:
+				amount *= 1.0 + lab
 	for card: String in cards:
 		var info: Dictionary = GameSettings.TOWER_CARDS[card]
 		if info["changes"].has(id):
@@ -939,7 +947,7 @@ func _hurt_tower(amount: float, events: Array[Event]) -> void:
 		events.append(Event.TOWER_HIT)
 
 
-func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Array[Event]) -> void:
+func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Array[Event], twice := false) -> void:
 	if enemy["health"] <= 0.0:
 		return
 	amount *= 1.0 + GameSettings.TOWER_SHOCK_STEP * enemy.get("shock", 0) # Static charge
@@ -948,7 +956,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	damage_dealt += minf(amount, enemy["health"])
 	enemy["health"] -= amount
 	enemy["flash"] = 0.1
-	just_hit.append({"pos": enemy["pos"], "damage": amount, "critical": critical})
+	just_hit.append({"pos": enemy["pos"], "damage": amount, "critical": critical, "super": twice})
 	if enemy["health"] > 0.0:
 		events.append(Event.HIT)
 		return
@@ -1007,8 +1015,9 @@ func _step_shooting(delta: float, events: Array[Event]) -> void:
 	var bolt_damage := strength()
 	for enemy in targets:
 		var critical := _rng.randf() < value("crit_chance")
-		var amount := bolt_damage * (value("crit_factor") if critical else 1.0)
-		var bolt := {"pos": centre(), "from": centre(), "strength": amount, "critical": critical}
+		var twice := critical and _rng.randf() < value("super_chance")
+		var amount := bolt_damage * (value("crit_factor") if critical else 1.0) * (value("super_factor") if twice else 1.0)
+		var bolt := {"pos": centre(), "from": centre(), "strength": amount, "critical": critical, "super": twice}
 		_aim(bolt, enemy)
 		bolts.append(bolt)
 	events.append(Event.SHOT)
@@ -1088,7 +1097,7 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		if target.has("doomed") and _is_simple(target):
 			_destroy(target, events)
 		else:
-			_damage_enemy(target, bolt["damage"] * weapons.light(self, target), bolt["critical"], events)
+			_damage_enemy(target, bolt["damage"] * weapons.light(self, target), bolt["critical"], events, bolt["super"])
 		dealt -= maxf(0.0, target["health"])
 		if drain_time <= 0.0:
 			health = minf(value("health"), health + dealt * value("life_steal"))

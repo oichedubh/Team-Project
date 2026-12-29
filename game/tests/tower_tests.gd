@@ -14,6 +14,13 @@ const RANGE_PRICES := "50 78 114 160 217 285 366 461 569 691 828 980 1.15K 1.33K
 const RAPID_PRICES := "120 183 257 343 444 560 693 845 1.01K 1.20K 1.41K 1.65K 1.90K 2.17K 2.47K 2.79K 3.14K 3.51K 3.90K 4.32K 4.76K 5.23K 5.73K 6.25K 6.81K 7.38K 7.99K 8.63K 9.29K 9.98K 10.70K 11.45K 12.24K 13.05K 13.89K 14.76K 15.66K 16.60K 17.56K 18.56K 19.59K 20.65K 21.75K 22.87K 24.03K 25.23K 26.46K 27.72K 29.01K 30.34K 32.65K 34.09K 35.57K 37.08K 38.63K 40.21K 41.83K 43.49K 45.19K 46.92K 48.69K 50.50K 52.34K 54.23K 56.15K 58.11K 60.11K 62.15K 64.22K 66.34K 68.50K 70.69K 72.93K 75.20K 77.52K 83.86K 86.38K 88.94K 91.54K 94.18K 96.87K 99.60K 102.37K 105.19K 108.05K 110.95K 113.90K 116.90K 119.93K 123.02K 126.14K 129.31K 132.53K 135.79K 139.10K 142.45K 145.85K 149.30K 152.79K"
 const BOUNCE_PRICES := "200 279 368 472 591 728 884 1.06K 1.26K 1.48K 1.72K 1.99K 2.28K 2.59K 2.94K 3.31K 3.70K 4.13K 4.58K 5.06K 5.57K 6.11K 6.68K 7.29K 7.92K 8.58K 9.28K 10.01K 10.78K 11.57K 12.40K 13.27K 14.17K 15.10K 16.07K 17.08K 18.12K 19.20K 20.32K 21.47K 22.66K 23.89K 25.15K 26.45K 27.80K 29.18K 30.60K 32.06K 33.56K 35.10K 37.78K 39.45K 41.16K 42.91K 44.71K 46.55K 48.43K 50.35K 52.32K 54.33K 56.39K 58.49K 60.64K 62.83K 65.07K 67.35K 69.67K 72.05K 74.46K 76.93K 79.44K 82.00K 84.60K 87.26K 89.96K 97.34K 100.27K 103.26K 106.29K 109.38K 112.52K 115.70K 118.94K 122.24K 125.58K"
 const BOUNCE_RANGE_PRICES := "200 279 368 472 591 728 884 1.06K 1.26K 1.48K 1.72K 1.99K 2.28K 2.59K 2.94K 3.31K 3.70K 4.13K 4.58K 5.06K 5.57K 6.11K 6.68K 7.29K 7.92K 8.58K 9.28K 10.01K 10.78K 11.57K 12.40K 13.27K 14.17K 15.10K 16.07K 17.08K 18.12K 19.20K 20.32K 21.47K 226.58K 238.86K 251.51K 2.65M 2.78M 2.92M 33.66M 35.26M 36.91M 424.67M 457.10M 477.30M 5.98B 6.23B 77.90B 81.10B 84.38B 1.14T 1.19T 1.23T"
+const SUPER_CHANCE_PRICES := "50.00K 125.01K 200.23K 277.07K 359.81K 457.72K 587.58K 776.32K 1.06M 1.51M 2.18M 3.19M 4.65M 6.72M 9.60M 13.51M 18.73M 25.58M 34.42M 45.70M 59.88M 77.54M 99.30M 125.85M 157.99M 196.57M 242.56M 297.01M 361.09M 436.05M 523.28M 624.27M 740.65M 874.17M 1.03B 1.20B 1.40B 1.62B 1.87B 2.15B 2.47B 2.82B 3.21B 3.64B 4.12B 4.66B 5.24B 5.89B 6.60B 7.37B 8.47B 9.42B 10.47B 11.60B 12.83B 14.17B 15.61B 17.18B 18.87B 20.70B 22.66B 24.78B 27.05B 29.49B 32.11B 34.91B 37.91B 41.12B 44.55B 48.20B 52.09B 56.24B 60.65B 65.34B 70.32B 79.39B 85.27B 91.51B 98.11B 105.10B 112.49B 120.29B 128.53B 137.22B 146.39B 156.05B 166.23B 176.93B 188.20B 200.04B 212.48B 225.54B 239.25B 253.64B 268.72B 284.52B 301.07B 318.40B 336.53B 355.49B"
+# Super critical factor: level, price, coins in total.
+const SUPER_FACTOR_TABLE := "1 30.00K 0; 10 847.80K 3.29e6; 20 17.60M 70.55e6; 30 145.09M 779.32e6; 40 652.71M 4.53e9; 50 2.09B 17.87e9; 60 5.54B 55.9e9; 70 12.30B 144.96e9; 80 25.76B 335.12e9; 90 89.88B 892.71e9; 100 618.84B 4.75e12; 110 4.37T 32.46e12; 120 28.70T 214.5e12"
+# Super critical research: minutes, then coins, which both share.
+const SUPER_CHANCE_MINUTES := [1666, 2501, 3354, 4284, 5394, 6839, 8830, 11633, 15576, 21045, 28490, 38426, 51432, 68155, 89310, 115681, 148122, 187557, 234985, 291475, 358171, 436292, 527132, 632061, 752525, 890050, 1046236, 1222766, 1421401, 1643980, 1892426, 2168741, 2475009, 2813396, 3186152, 3595609, 4044184, 4534378, 5068774, 5650046, 6280949, 6964324, 7703102, 8500298, 9359016, 10282446, 11273868, 12336652, 13474252, 14690218]
+const SUPER_FACTOR_MINUTES := [1666, 2501, 3351, 4261, 5298, 6562, 8178, 10301, 13111, 16821, 21666, 27914, 35858, 45821, 58151, 73229, 91458, 113274, 139138, 169541, 204999, 246061, 293298, 347314, 408738, 478229, 556471, 644181, 742098, 850994, 971666, 1104941, 1251671, 1412741, 1589058, 1781562, 1991218, 2219021, 2465991, 2733181]
+const SUPER_COINS := [200000, 401000, 625990, 974770, 1680000, 3130000, 5940000, 10970000, 19360000, 32540000, 52320000, 80840000, 120670000, 174800000, 246670000, 340200000, 459820000, 610490000, 797730000, 1030000000, 1310000000, 1640000000, 2040000000, 2520000000, 3070000000, 3720000000, 4480000000, 5340000000, 6340000000, 7480000000, 8770000000, 10230000000, 11870000000, 13720000000, 15780000000, 18080000000, 20640000000, 23480000000, 26610000000, 30070000000, 33870000000, 38030000000, 42600000000, 47580000000, 53000000000, 58910000000, 65320000000, 72260000000, 79780000000, 87900000000]
 const MULTISHOT_PRICES := "60 103 156 220 299 392 501 627 770 932 1.11K 1.31K 1.54K 1.78K 2.04K 2.33K 2.64K 2.97K 3.32K 3.70K 4.10K 4.53K 4.98K 5.45K 5.96K 6.49K 7.04K 7.62K 8.23K 8.86K 9.53K 10.22K 10.94K 11.68K 12.46K 13.26K 14.10K 14.96K 15.85K 16.77K 17.73K 18.71K 19.72K 20.77K 21.84K 22.95K 24.09K 25.26K 26.46K 27.70K 29.83K 31.17K 32.54K 33.95K 35.39K 36.86K 38.37K 39.91K 41.49K 43.10K 44.75K 46.44K 48.16K 49.91K 51.71K 53.53K 55.40K 57.30K 59.24K 61.21K 63.22K 65.27K 67.36K 69.48K 71.65K 77.54K 79.89K 82.28K 84.71K 87.18K 89.69K 92.24K 94.83K 97.46K 100.14K 102.86K 105.61K 108.41K 111.25K 114.14K 117.06K 120.03K 123.04K 126.09K 129.19K 132.32K 135.51K 138.73K 142.00K"
 # Damage / metre: level, value, price as the game writes it, coins in total.
 const METRE_TABLE := [[1, 0.00079, "50", 0], [10, 0.00742, "691", 2.99e3], [20, 0.01376, "2.78K", 2.002e4], [30, 0.01913, "6.63K", 6.741e4], [40, 0.02365, "12.46K", 1.6407e5],
@@ -217,6 +224,18 @@ func _upgrade_checks() -> void:
 	for i in 7:
 		bounce_right = bounce_right and GameSettings.tower_coin_cost("bounce_targets", i) == [700, 3000, 12000, 25000, 80000, 200000, 650000][i] and GameSettings.tower_value("bounce_targets", i + 1) == 2.0 + i
 	check(bounce_right, "every row of his three Bounce shot tables matches")
+	var super_prices := SUPER_CHANCE_PRICES.split(" ")
+	var super_right: bool = super_prices.size() == 100 and GameSettings.TOWER_UPGRADES["super_chance"]["max"] == 100 and GameSettings.TOWER_UPGRADES["super_factor"]["max"] == 120
+	for i in 100:
+		super_right = super_right and GameSettings.tower_number(GameSettings.tower_coin_cost("super_chance", i)) == super_prices[i] and is_equal_approx(GameSettings.tower_value("super_chance", i + 1), 0.002 * (i + 1))
+	check(super_right, "every row of his Super critical chance table matches")
+	for row in SUPER_FACTOR_TABLE.split("; "):
+		var cells := row.split(" ")
+		var spent := 0.0
+		for i in int(cells[0]):
+			spent += GameSettings.tower_coin_cost("super_factor", i)
+		check(GameSettings.tower_number(GameSettings.tower_coin_cost("super_factor", int(cells[0]) - 1)) == cells[1] and is_equal_approx(GameSettings.tower_value("super_factor", int(cells[0])), 1.2 + 0.1 * int(cells[0])) \
+			and (float(cells[2]) == 0.0 or absf(spent / float(cells[2]) - 1.0) < 0.002), "Super critical factor level %s matches his table (total %s)" % [cells[0], GameSettings.format_number(spent)])
 	var targets_right: bool = GameSettings.TOWER_UPGRADES["multishot_targets"]["max"] == 7 and GameSettings.tower_value("multishot_targets", 0) == 2.0
 	for i in 7:
 		targets_right = targets_right and GameSettings.tower_coin_cost("multishot_targets", i) == [450, 2000, 5000, 12500, 40000, 120000, 350000][i] and GameSettings.tower_value("multishot_targets", i + 1) == 3.0 + i
@@ -280,7 +299,9 @@ func _upgrade_checks() -> void:
 	progress.coins = 1500
 	check(progress.buy_unlock("attack") and progress.coins == 0 and progress.is_open("rapid_chance") and progress.is_open("rapid_time") and progress.next_unlock("attack") == "bounce", "and 1,500 coins open both parts")
 	progress.coins = 10000
-	check(progress.buy_unlock("attack") and progress.coins == 0 and progress.is_open("bounce_range") and progress.next_unlock("attack") == "", "then Bounce shot for 10,000, the last on the tab")
+	check(progress.buy_unlock("attack") and progress.coins == 0 and progress.is_open("bounce_range") and progress.next_unlock("attack") == "super", "then Bounce shot for 10,000")
+	progress.coins = 100000000
+	check(progress.buy_unlock("attack") and progress.coins == 0 and progress.is_open("super_chance") and progress.is_open("super_factor") and progress.next_unlock("attack") == "", "and Super criticals for 100M, the last on the tab")
 	progress.coins = 600
 	progress.stones = 40
 	progress.stones = 100
@@ -1565,6 +1586,12 @@ func _lab_checks() -> void:
 		var level := int(cells[0])
 		metre_research += int(GameSettings.tower_lab_cost("damage_metre", level - 1) == int(cells[4]) and floori(GameSettings.tower_lab_time("damage_metre", level - 1, 0) / 60.0 + 0.001) == (int(cells[1]) * 24 + int(cells[2])) * 60 + int(cells[3]) \
 			and GameSettings.tower_lab_text("damage_metre", level) == "×%.2f" % (1.0 + 0.02 * level))
+	var super_research := 0
+	for i in 50:
+		super_research += int(GameSettings.tower_lab_cost("super_chance", i) == SUPER_COINS[i] and floori(GameSettings.tower_lab_time("super_chance", i, 0) / 60.0 + 0.001) == SUPER_CHANCE_MINUTES[i] and GameSettings.tower_lab_text("super_chance", i + 1) == "%.1f%%" % (0.1 * (i + 1)))
+	for i in 40:
+		super_research += int(GameSettings.tower_lab_cost("super_factor", i) == SUPER_COINS[i] and floori(GameSettings.tower_lab_time("super_factor", i, 0) / 60.0 + 0.001) == SUPER_FACTOR_MINUTES[i] and GameSettings.tower_lab_text("super_factor", i + 1) == "×%.2f" % (1.0 + 0.02 * (i + 1)))
+	check(super_research == 90 and GameSettings.TOWER_LABS["super_chance"]["max"] == 50 and GameSettings.TOWER_LABS["super_factor"]["max"] == 40, "every row of both Super critical research tables matches (%d of 90)" % super_research)
 	check(metre_research == 99 and GameSettings.TOWER_LABS["damage_metre"]["max"] == 99, "every row of Ciaran's Damage / metre research table matches (%d of 99)" % metre_research)
 	check(range_research == 80 and GameSettings.TOWER_LABS["range"]["max"] == 80, "every row of Ciaran's Range research table matches (%d of 80)" % range_research)
 	check(research_right == 99, "every row of Ciaran's Critical factor research table matches (%d of 99)" % research_right)
@@ -1692,6 +1719,23 @@ func _far_shot_checks() -> void:
 	rules._shot_timer = 0.0
 	rules._step_shooting(0.0, none)
 	check(rules.rapid_time == 2.0, "and doesn't start again while it's going")
+	# Super criticals: only when a critical lands.
+	rules.workshop = {"super_chance": 100, "super_factor": 120}
+	rules.labs = {"super_chance": 50, "super_factor": 40}
+	check(is_equal_approx(rules.value("super_chance"), 0.25) and is_equal_approx(rules.value("super_factor"), 22.8), "research takes Super criticals to 25%% and ×22.8 (×%.2f)" % rules.value("super_factor"))
+	rules.labs = {}
+	var kinds := {}
+	for crit: float in [1.0, -1.0]:
+		rules.gear["plus"] = {"crit_chance": crit, "super_chance": 0.3}
+		for i in 60:
+			rules.bolts.clear()
+			rules.enemies.clear()
+			rules.spawn("drifter", rules.centre() + Vector2(60, 0))["health"] = 1e9
+			rules._shot_timer = 0.0
+			rules._step_shooting(0.0, none)
+			kinds[[crit > 0.0, rules.bolts[0]["super"]]] = rules.bolts[0]["strength"] / rules.strength()
+	check(kinds.size() == 3 and is_equal_approx(kinds[[true, false]], rules.value("crit_factor")) and is_equal_approx(kinds[[true, true]], rules.value("crit_factor") * 13.2) and kinds[[false, false]] == 1.0, "a super critical does Critical factor × Super critical factor, and only on a critical")
+
 	# Bounce shot: a row of enemies, each 3 m from the next.
 	rules.workshop = {"bounce_targets": 1, "bounce_range": 10}
 	rules.gear["plus"] = {"bounce_chance": 1.0}

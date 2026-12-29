@@ -76,7 +76,7 @@ func add_effects() -> void:
 		_blasts.append({"pos": at, "age": 0.0})
 	for hit in rules.just_hit:
 		if hit["critical"]:
-			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.tower_number(hit["damage"]) + "!", CRITICAL)
+			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.tower_number(hit["damage"]) + ("!!" if hit["super"] else "!"), CRITICAL)
 	for kill in rules.just_killed:
 		var colour: Color = ENEMY_COLOURS[kill["kind"]]
 		var count := 24 if kill["kind"] == "boss" else 7
