@@ -852,7 +852,8 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 			continue
 		if enemy["kind"] == "lancer":
 			just_beams.append({"pos": enemy["pos"], "kind": "lancer"})
-			_hurt_tower(enemy["damage"] * weapons.softened(self, enemy), events)
+			_hurt_tower(_hit_strength(enemy), events)
+			_heat_up(enemy)
 			_thorns(enemy, events)
 			continue
 		if enemy["kind"] == "leech":
@@ -870,12 +871,23 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 		if enemy["stop"] > 0.0:
 			_shoot_tower(enemy)
 			continue
-		_hurt_tower(enemy["damage"] * weapons.softened(self, enemy), events)
+		_hurt_tower(_hit_strength(enemy), events)
+		_heat_up(enemy)
 		_thorns(enemy, events)
 
 
+## What an enemy's next hit would do, before the tower's defences.
+func _hit_strength(enemy: Dictionary) -> float:
+	return enemy["damage"] * enemy.get("heat", 1.0) * weapons.softened(self, enemy)
+
+
+## Every hit makes an enemy's next one harder.
+func _heat_up(enemy: Dictionary) -> void:
+	enemy["heat"] = enemy.get("heat", 1.0) * (GameSettings.TOWER_DYNAMO_GROWTH if enemy["kind"] == "dynamo" else GameSettings.TOWER_HEAT)
+
+
 func _shoot_tower(enemy: Dictionary) -> void:
-	spits.append({"pos": enemy["pos"], "damage": enemy["damage"] * weapons.softened(self, enemy), "from": enemy, "kind": enemy["kind"]})
+	spits.append({"pos": enemy["pos"], "damage": _hit_strength(enemy), "from": enemy, "kind": enemy["kind"]})
 
 
 ## A Leech's beam: a share of the tower's full health, whatever its defences.
@@ -925,8 +937,7 @@ func _step_spits(delta: float, events: Array[Event]) -> void:
 			_hurt_tower(spit["damage"], events)
 			spits.remove_at(i)
 			if spit.has("from"): # shots in older saves don't say who fired them
-				if spit["from"]["kind"] == "dynamo":
-					spit["from"]["damage"] *= GameSettings.TOWER_DYNAMO_GROWTH
+				_heat_up(spit["from"])
 				_thorns(spit["from"], events)
 
 
