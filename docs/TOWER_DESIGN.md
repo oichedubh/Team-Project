@@ -26,7 +26,7 @@ All kinds hit equally hard. Speed 1 is 46 pixels a second.
 | Enemy | Looks like | From wave | Health | Speed | Mass | What it does |
 |-------|-----------|-----------|--------|-------|------|--------------|
 | **Drifter** | orange square | 1 | ×1 | ×1 | 1.05 | the ordinary one |
-| **Dart** | yellow arrowhead | 3 | ×1 | its own, about ×2 to ×2.7 | 1.05 | fast |
+| **Dart** | yellow arrowhead | 3 | ×1 | its own, about ×2 to ×3.2 | 1.05 | fast |
 | **Brute** | purple hexagon | 6 | ×5 | ×0.6 | 5.1 | slow and tough |
 | **Spitter** | green triangle | 12 | ×1 | ×1.2 | 1.05 | stops at a distance and shoots |
 | **Overlord** | big red star | every 10th | ×20 | ×0.4 | 13 | the boss, drops 10 coins |
@@ -35,7 +35,7 @@ Mass is how hard an enemy is to push: knockback moves it 45 pixels divided by it
 
 ### Wave table
 
-Waves 50, 114, 226 and 250 are Ciaran's balance targets (28 Dec). The game fills in the waves between them smoothly.
+Waves 50, 114, 226, 250 and 451 are Ciaran's balance targets. The game fills in the waves between them smoothly.
 
 | Wave | Health | Hit | Drifter speed | Dart speed | Drifter / Dart / Brute / Spitter | Enemies |
 |------|--------|-----|---------------|------------|----------------------------------|---------|
@@ -45,8 +45,9 @@ Waves 50, 114, 226 and 250 are Ciaran's balance targets (28 Dec). The game fills
 | 114 | 6,190 | 544 | 1.08 | 2.63 | 74 / 10 / 10 / 6% | 22 |
 | 226 | 84,290 | 3,360 | 1.17 | 3.20 | 69 / 11 / 13 / 7% | 26 |
 | 250 | 142,350 | 4,610 | 1.21 | 3.31 | 67 / 12 / 14 / 7% | 28 |
+| 451 | 2,539,500 | 27,620 | 1.35 | 4.33 | 62 / 13 / 16 / 9% | 32 |
 
-After wave 250 health and hits keep growing along the same curve, and the rest stays as it is.
+After wave 451 health and hits keep growing along the same curve, and the rest stays as it is.
 
 ## Upgrades
 
@@ -115,9 +116,9 @@ All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower"
 godot --headless --path game -s res://tests/tower_balance.gd
 ```
 
-Three practice games with the current numbers: the first runs fall at the Overlords on waves 10 and 20, wave 30 comes around run 3 to 6, wave 100 around run 9 to 13 and wave 250 around run 12 to 16. The Overlord waves are the walls it gets stuck at, as intended. The practice player researches in the Lab and equips the cards it finds. Before those were added, wave 250 took 18 to 20 runs.
+Three practice games with the current numbers: the first runs fall at the Overlords on waves 10 and 20, wave 30 comes around run 3 to 6, wave 100 around run 9 to 13, wave 250 around run 12 to 16 and wave 451 around run 15 to 19. The Overlord waves are the walls it gets stuck at, as intended. The practice player researches in the Lab and equips the cards it finds. Before those were added, wave 250 took 18 to 20 runs.
 
-A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about half an hour at ×5.
+A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about half an hour at ×5. Wave 451 is about 4 hours 20 minutes at ×1, or 53 minutes at ×5.
 
 ## Ideas for later
 

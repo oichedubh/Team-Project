@@ -141,7 +141,8 @@ func _wave_checks() -> void:
 	# Ciaran's targets: wave, then Drifter health, damage and speed, Dart speed,
 	# chances of Drifter, Dart, Brute and Spitter, and enemies in the wave.
 	for row in [[50, 477.46, 81.33, 1.03, 2.16, 82, 8, 7, 3, 17], [114, 6190.0, 543.8, 1.08, 2.63, 74, 10, 10, 6, 22],
-			[226, 84290.0, 3360.0, 1.17, 3.2, 69, 11, 13, 7, 26], [250, 142350.0, 4610.0, 1.21, 3.31, 67, 12, 14, 7, 28]]:
+			[226, 84290.0, 3360.0, 1.17, 3.2, 69, 11, 13, 7, 26], [250, 142350.0, 4610.0, 1.21, 3.31, 67, 12, 14, 7, 28],
+			[451, 2539500.0, 27620.0, 1.35, 4.33, 62, 13, 16, 9, 32]]:
 		var number: int = row[0]
 		var unit := GameSettings.TOWER_SPEED_UNIT
 		var got := [GameSettings.tower_enemy_health(number), GameSettings.tower_enemy_damage(number),
@@ -154,11 +155,11 @@ func _wave_checks() -> void:
 			matches = matches and is_equal_approx(got[i], row[i + 1])
 		check(matches, "wave %d matches its balance targets" % number)
 	var rising := true
-	for number in range(1, 400):
+	for number in range(1, 700):
 		rising = rising and GameSettings.tower_enemy_health(number + 1) > GameSettings.tower_enemy_health(number) \
 			and GameSettings.tower_enemy_damage(number + 1) > GameSettings.tower_enemy_damage(number)
-	check(rising, "health and damage rise every wave, past 250 too")
-	check(GameSettings.tower_wave_enemies(1000) == 28 and is_equal_approx(GameSettings.tower_enemy_chance("drifter", 1000), 67), "the mix and number of enemies stay put after wave 250")
+	check(rising, "health and damage rise every wave, past 451 too")
+	check(GameSettings.tower_wave_enemies(1000) == 32 and is_equal_approx(GameSettings.tower_enemy_chance("drifter", 1000), 62), "the mix and number of enemies stay put after wave 451")
 	var early := {}
 	for i in 300:
 		early[rules._pick_kind(1)] = true

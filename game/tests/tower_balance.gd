@@ -2,11 +2,11 @@ extends SceneTree
 ## Plays The Tower by itself to see how hard it is. Not a pass/fail test.
 ## A simple player buys upgrades in a run, dies, spends its coins in the
 ## Workshop and the Lab, equips the cards it found and goes again. Prints how far each run got.
-## It takes a minute or two. Add a number to play a different random game:
+## It takes a few minutes. Add a number to play a different random game:
 ##   godot --headless --path game -s res://tests/tower_balance.gd -- 2
 
 const RUNS := 20
-const LONGEST_RUN := 2.6 * 3600.0 # seconds at x1, about wave 268; then it moves on
+const LONGEST_RUN := 4.6 * 3600.0 # seconds at x1, about wave 474; then it moves on
 # How much the player likes each upgrade: it buys the one with the lowest
 # cost divided by this.
 const LIKES := {"damage": 3.0, "attack_speed": 2.5, "health": 2.0, "regen": 1.5, "crit_chance": 1.0, "crit_factor": 1.0,
