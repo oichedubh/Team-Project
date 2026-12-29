@@ -89,8 +89,8 @@ func _build() -> void:
 	back_button = game._small_button("Main menu", "", game._show_menu, "MainMenu")
 	bar.add_child(back_button)
 
-	var half := (WIDTH - GAP) / 2.0
-	var daily := _panel(Vector2(LEFT, 84), Vector2(half, 260), game.GEM)
+	var third := (WIDTH - GAP * 2) / 3.0
+	var daily := _panel(Vector2(LEFT, 84), Vector2(third, 260), game.GEM)
 	daily.add_child(_line("Daily gems", 28, game.GEM))
 	daily.add_child(_prizes([["gem", game.GEM, str(GameSettings.TOWER_DAILY_GEMS)]]))
 	gems_note = _line("", 18, game.SOFT)
@@ -104,8 +104,8 @@ func _build() -> void:
 	bonus_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(bonus_label)
 
-	var third := (WIDTH - GAP * 2) / 3.0
 	var column := 0
+	var above := 1 # after the daily gems
 	for id: String in GameSettings.TOWER_STORE:
 		var pack: Dictionary = GameSettings.TOWER_STORE[id]
 		var box: VBoxContainer
@@ -113,7 +113,8 @@ func _build() -> void:
 			box = _panel(Vector2(LEFT + column * (third + GAP), 406), Vector2(third, 294), pack["colour"])
 			column += 1
 		else:
-			box = _panel(Vector2(LEFT + half + GAP, 84), Vector2(half, 260), pack["colour"])
+			box = _panel(Vector2(LEFT + above * (third + GAP), 84), Vector2(third, 260), pack["colour"])
+			above += 1
 		box.add_child(_line(pack["name"], 28, pack["colour"]))
 		var prizes := []
 		if pack.has("coins"):
@@ -122,11 +123,15 @@ func _build() -> void:
 			prizes.append(["stone", game.STONE, str(pack["stones"])])
 		if pack.has("gems"):
 			prizes.append(["gem", game.GEM, str(pack["gems"])])
+		if pack.has("tickets"):
+			prizes.append(["ticket", pack["colour"], str(pack["tickets"])])
 		box.add_child(_prizes(prizes))
+		if pack.has("tickets"):
+			box.add_child(_line("For modules: tier 2, wave %d" % GameSettings.TOWER_MODULE_WAVE, 18, game.SOFT))
 		if pack.has("coins"):
 			box.add_child(_line("All coins earned ×%s, for good" % str(pack["coins"]).trim_suffix(".0"), 18, game.SOFT))
 		var count := _line("", 18, game.SOFT)
-		count.visible = not pack.has("coins")
+		count.visible = pack["limit"] > 1
 		box.add_child(count)
 		var button := _button(_claim.bind(id), id.to_pascal_case(), pack["colour"])
 		box.add_child(button)

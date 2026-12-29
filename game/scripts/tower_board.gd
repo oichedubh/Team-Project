@@ -154,6 +154,11 @@ func _draw() -> void:
 		draw_arc(rules.centre(), GameSettings.TOWER_ORB_REACH, turn - 0.7, turn, 16, Color(ORB, 0.3), 4.0, true)
 		draw_circle(orb, GameSettings.TOWER_ORB_SIZE + 4.0, Color(ORB, 0.25))
 		draw_circle(orb, GameSettings.TOWER_ORB_SIZE, ORB)
+	for at in rules.moonlet_positions():
+		draw_circle(at, 8.0, Color(COIN, 0.25))
+		draw_circle(at, 5.0, COIN)
+	for small in rules.small_orbs:
+		draw_circle(small["pos"], GameSettings.TOWER_SMALL_ORBS[2], ORB)
 	for piece in _pieces:
 		var fade: float = 1.0 - piece["age"] / PIECE_TIME
 		draw_rect(Rect2(piece["pos"] - Vector2(2.5, 2.5), Vector2(5, 5)), Color(piece["colour"], fade))
@@ -206,8 +211,7 @@ func _draw_weapon_floor() -> void:
 		for i in 9:
 			var at := middle + Vector2.from_angle(i * 2.4) * reach * (0.35 + 0.07 * i)
 			draw_arc(at, 4.0 + 5.0 * fposmod(_time * 0.7 + i * 0.37, 1.0), 0, TAU, 12, Color(MIRE, 0.7), 1.5, true)
-	if weapons.time_left("well") > 0.0 and weapons.is_on(rules, "well"):
-		var at: Vector2 = weapons.state["well"]
+	for at in weapons.wells(rules):
 		var reach := weapons.well_reach(rules)
 		draw_circle(at, reach, Color(WELL, 0.1))
 		for i in 4:
@@ -332,6 +336,9 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			_draw_shape(_polygon(at, radius * 0.4, 4, -_time), colour)
 		_:
 			_draw_shape(_polygon(at, radius, 4, _time * 0.8), colour)
+	if enemy.has("doomed"): # by Grim notice: a cross over it
+		for side in [1, -1]:
+			draw_line(at + Vector2(-5, -5 * side), at + Vector2(5, 5 * side), HURT, 2.5, true)
 	if enemy["health"] < enemy["max_health"]:
 		var width := radius * 2.0
 		var corner := at + Vector2(-radius, -radius - 9.0)

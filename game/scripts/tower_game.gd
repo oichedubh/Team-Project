@@ -14,7 +14,7 @@ extends Control
 ## the left and the upgrade panel on the right. The same panel is the shop in
 ## a run (cash) and the Workshop (coins). The rules are in tower_rules.gd.
 
-enum State { MENU, CARDS, LAB, MISSIONS, STORE, PERKS, WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, STORE, PERKS, MODULES, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
 const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
@@ -22,6 +22,7 @@ const LAB_SCRIPT := preload("res://scripts/tower_lab.gd")
 const STORE_SCRIPT := preload("res://scripts/tower_store.gd")
 const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
 const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
+const MODULES_SCRIPT := preload("res://scripts/tower_module_screen.gd")
 const CARDS_SCRIPT := preload("res://scripts/tower_cards.gd")
 const BACKGROUND := Color("090b1a")
 const CARD := Color("171b3d")
@@ -86,6 +87,7 @@ var perk_taken: Label
 var perk_auto: Button
 var perk_button: Button # on the field
 var perks_screen: Control
+var modules_screen: Control
 var weapon_buttons: Array[Button] = []
 var weapon := "" # the ultimate weapon whose upgrades are open in the Workshop
 var banner: Label
@@ -174,12 +176,14 @@ func _start_run() -> void:
 	new_run_box.hide()
 	_empty_field()
 	_new_best = false
+	progress.modules.new_run()
 	_enter_run("Wave 1")
 
 
 func _continue_run() -> void:
 	progress.tier = progress.saved_run.get("tier", 1)
 	rules.best_wave = progress.best(progress.tier)
+	rules.gear = progress.modules.effects()
 	rules.load_run(progress.saved_run)
 	_banked = int(progress.saved_run.get("banked", 0))
 	_new_best = bool(progress.saved_run.get("new_best", false))
@@ -236,6 +240,10 @@ func _show_perk_plan() -> void:
 	_leave_field(State.PERKS)
 
 
+func _show_modules() -> void:
+	_leave_field(State.MODULES)
+
+
 func _show_missions() -> void:
 	_leave_field(State.MISSIONS)
 
@@ -265,6 +273,7 @@ func _empty_field() -> void:
 	rules.tier = progress.tier
 	rules.cards = progress.equipped_levels()
 	rules.best_wave = progress.best(rules.tier)
+	rules.gear = progress.modules.effects()
 	rules.new_run()
 	_banked = 0
 	board.clear_effects()
@@ -282,14 +291,15 @@ func _set_state(new_state: State) -> void:
 	weapon_box.visible = false
 	perk_box.visible = false
 	perks_screen.visible = state == State.PERKS
+	modules_screen.visible = state == State.MODULES
 	menu.visible = state == State.MENU
 	cards_screen.visible = state == State.CARDS
 	lab_screen.visible = state == State.LAB
 	missions_screen.visible = state == State.MISSIONS
 	store_screen.visible = state == State.STORE
 	for part in play_parts:
-		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS]
-	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS] else Vector2(16, TOP + 14)
+		part.visible = state not in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES]
+	banner.position = Vector2(260, 18) if state in [State.MENU, State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES] else Vector2(16, TOP + 14)
 	banner.visible = true
 	workshop_card.visible = state == State.WORKSHOP
 	continue_button.visible = not progress.saved_run.is_empty()
@@ -311,6 +321,8 @@ func _set_state(new_state: State) -> void:
 		store_screen.open()
 	elif state == State.PERKS:
 		perks_screen.open()
+	elif state == State.MODULES:
+		modules_screen.open()
 	elif state == State.WORKSHOP:
 		(continue_button if continue_button.visible else start_button).grab_focus.call_deferred()
 	elif state == State.PLAYING:
@@ -362,12 +374,7 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		board.flash_tower()
 	if events.has(TowerRules.Event.WAVE_STARTED):
 		_show_banner("Wave %d" % rules.wave)
-		if rules.wave >= GameSettings.TOWER_LAB_WAVE and rules.tier == 1 and not progress.lab_open():
-			_banner_after = "The Lab is open!"
-			_save_run()
-		if rules.wave >= GameSettings.tower_unlock_wave(rules.tier + 1) and progress.tiers_open() == rules.tier and rules.tier < GameSettings.TOWER_TIERS.size():
-			_banner_after = "Tier %d is open! Pick it on the main menu" % (rules.tier + 1)
-			_save_run()
+		_say_what_opened()
 	if events.has(TowerRules.Event.FREE_UPGRADE):
 		Sound.play("upgrade_ding")
 		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, " and ".join(rules.last_free_upgrades.map(func(id: String) -> String: return GameSettings.TOWER_UPGRADES[id]["name"]))])
@@ -393,11 +400,32 @@ func _react(events: Array[TowerRules.Event]) -> void:
 	for kill in rules.just_killed:
 		if kill["kind"] == "boss":
 			_beat_overlord(kill["stones"])
+		elif GameSettings.TOWER_ENEMIES[kill["kind"]]["group"] in ["elite", "fleet"] and progress.modules.opened:
+			_beat_special(kill["kind"])
+	if events.has(TowerRules.Event.PACKAGE):
+		_find(progress.modules.drop(rules.tier, rules.wave, GameSettings.TOWER_DROP_SHARE))
 	if events.has(TowerRules.Event.GAME_OVER):
 		Sound.play("smoke_poof")
 		_end_run()
 		_end_timer = END_PAUSE
 		_set_state(State.OVER)
+
+
+## Announces what this wave opens. Everything is checked before the save,
+## which notes the wave and so opens it.
+func _say_what_opened() -> void:
+	var news: Array[String] = []
+	if rules.wave >= GameSettings.TOWER_LAB_WAVE and rules.tier == 1 and not progress.lab_open():
+		news.append("The Lab is open!")
+	if rules.tier == 2 and rules.wave >= GameSettings.TOWER_MODULE_WAVE and not progress.modules.opened:
+		news.append("Modules are open! You have %d free tickets" % GameSettings.TOWER_MODULE_TICKETS)
+	if rules.tier == GameSettings.TOWER_ASSIST_TIER and rules.wave >= GameSettings.TOWER_ASSIST_WAVE and not progress.assists_open():
+		news.append("Assist slots are open! See Modules")
+	if rules.wave >= GameSettings.tower_unlock_wave(rules.tier + 1) and progress.tiers_open() == rules.tier and rules.tier < GameSettings.TOWER_TIERS.size():
+		news.append("Tier %d is open! Pick it on the main menu" % (rules.tier + 1))
+	if not news.is_empty():
+		_banner_after = news.back()
+		_save_run()
 
 
 func _beat_overlord(stones: int) -> void:
@@ -408,10 +436,31 @@ func _beat_overlord(stones: int) -> void:
 	if stones > 0:
 		text += ", +%d stone%s" % [stones, "" if stones == 1 else "s"]
 	_show_banner(text)
+	_find(progress.modules.drop(rules.tier, rules.wave))
 	if rules.over:
 		progress.save()
 	else:
 		_save_run() # so the Overlord can't be beaten twice for twice the gems
+
+
+## Fleets drop shards, and they and elites can leave a module.
+func _beat_special(kind: String) -> void:
+	var fleet: bool = GameSettings.TOWER_ENEMIES[kind]["group"] == "fleet"
+	if fleet:
+		var amount: int = GameSettings.TOWER_FLEET_SHARDS[0] + GameSettings.TOWER_FLEET_SHARDS[1] * (rules.tier - 1)
+		var found: String = progress.modules.find_shards(amount)
+		_show_banner("%s beaten: +%d %s shards" % [kind.capitalize(), amount, GameSettings.TOWER_MODULE_KINDS[found]["name"]])
+	_find(progress.modules.drop(rules.tier, rules.wave, 1.0 if fleet else GameSettings.TOWER_DROP_SHARE))
+	if fleet and not rules.over:
+		_save_run()
+
+
+## Says what was left behind, after whatever the banner is showing now.
+func _find(left: Dictionary) -> void:
+	if left.has("module"):
+		_banner_after = "Module found: %s!" % progress.modules.title(left["module"])
+	elif left.has("rerolls"):
+		_banner_after = "+%d reroll shards" % left["rerolls"]
 
 
 ## Finishes research that's due, even while paused or just after opening.
@@ -683,12 +732,12 @@ func _input(event: InputEvent) -> void:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			if state == State.CARDS and cards_screen.rename_box.visible:
 				cards_screen.close_rename()
-			else:
+			elif state != State.MODULES or not modules_screen.close_box():
 				_show_menu()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
@@ -739,7 +788,7 @@ func _refresh() -> void:
 		missions_screen.refresh()
 	elif state == State.STORE:
 		store_screen.refresh()
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES]:
 		return # Cards changes only when something is pressed
 	var in_workshop := state == State.WORKSHOP
 	cash_label.text = "" if in_workshop else "$ " + GameSettings.format_number(floorf(rules.cash))
@@ -983,7 +1032,10 @@ func _build_screen() -> void:
 	perks_screen = PERKS_SCRIPT.new()
 	perks_screen.game = self
 	add_child(perks_screen)
-	move_child(banner, cards_screen.get_index()) # messages show over all six
+	modules_screen = MODULES_SCRIPT.new()
+	modules_screen.game = self
+	add_child(modules_screen)
+	move_child(banner, cards_screen.get_index()) # messages show over all seven
 	_build_workshop_card()
 
 	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Cards", _save_and_show_cards], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])

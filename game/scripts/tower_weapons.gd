@@ -4,6 +4,7 @@ extends RefCounted
 ## and the on/off switch. TowerRules makes one and calls it; `rules` is passed
 ## in each time. The numbers are TOWER_ULTIMATES in game_settings.gd.
 
+const FUSED: Array[String] = ["reaper", "goldrush", "well"]
 const FIELD_EDGE := 520.0 # pixels from the tower: past the corners of the play area
 
 ## Everything a saved run needs. waits: seconds until each weapon fires again;
@@ -24,7 +25,7 @@ func _init() -> void:
 
 func reset() -> void:
 	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
-		"mark_rings": [], "well": Vector2.ZERO, "tick": 0.0, "charges": 0, "turn": 0.0}
+		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0}
 	seekers.clear()
 	_stolen.clear()
 	clear_drawing()
@@ -92,7 +93,17 @@ func level(rules: TowerRules, id: String, part: String) -> int:
 
 
 func amount(rules: TowerRules, id: String, part: String) -> float:
-	var value := GameSettings.tower_ultimate_value(id, part, level(rules, id, part))
+	if part == "cooldown" and is_fused(rules, id):
+		var total := 0.0
+		for each: String in FUSED:
+			total += _own_amount(rules, each, part)
+		return maxf(GameSettings.TOWER_LEAST_WAIT["all"], total / FUSED.size() + rules.special("three_as_one"))
+	return _own_amount(rules, id, part)
+
+
+## With its modules and perk, but on its own.
+func _own_amount(rules: TowerRules, id: String, part: String) -> float:
+	var value: float = GameSettings.tower_ultimate_value(id, part, level(rules, id, part)) + rules.gear["weapons"].get(id + "/" + part, 0.0)
 	if rules.perks.count("w_" + id) > 0: # a perk
 		match [id, part]:
 			["seekers", "quantity"]:
@@ -107,12 +118,28 @@ func amount(rules: TowerRules, id: String, part: String) -> float:
 				value *= 1.5
 			["arc", "damage"]:
 				value *= 2.0
+	if part == "cooldown":
+		value = maxf(GameSettings.TOWER_LEAST_WAIT.get(id, GameSettings.TOWER_LEAST_WAIT["all"]), value)
+	elif part == "slow":
+		value = minf(GameSettings.TOWER_SLOW_MOST, value)
 	return value
+
+
+## Three as one: these fire together once all three are owned.
+func is_fused(rules: TowerRules, id: String) -> bool:
+	return rules.has_special("three_as_one") and id in FUSED and FUSED.all(func(each: String) -> bool: return owns(rules, each))
+
+
+## Quick parcel: takes seconds off every wait but Mire's.
+func hurry(seconds: float) -> void:
+	for id: String in state["waits"]:
+		if id != "mire":
+			state["waits"][id] = maxf(0.0, state["waits"][id] - seconds)
 
 
 ## What a weapon's hit does: its multiplier x Damage x the average critical hit.
 func damage(rules: TowerRules, id: String) -> float:
-	var hit := amount(rules, id, "damage") * rules.value("damage") * (1.0 + rules.value("crit_factor") * rules.value("crit_chance"))
+	var hit := amount(rules, id, "damage") * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance"))
 	if id in ["seekers", "mines", "mire"] and rules.cards.has("area_of_effect"):
 		hit *= 1.0 + rules.card_value("area_of_effect")
 	return hit
@@ -178,6 +205,9 @@ func steal(rules: TowerRules, gremlin: Dictionary) -> void:
 
 func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
 	state["turn"] = fmod(state["turn"] + GameSettings.TOWER_LIGHT_TURN * delta, TAU)
+	var together := FUSED.filter(func(id: String) -> bool: return is_fused(rules, id) and state["waits"].has(id))
+	for id: String in together: # they share the shortest wait
+		state["waits"][id] = together.map(func(each: String) -> float: return state["waits"][each]).min()
 	for id: String in rules.armoury():
 		if state["times"].has(id):
 			state["times"][id] -= delta
@@ -192,10 +222,24 @@ func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> v
 				state["waits"][id] += amount(rules, id, "cooldown")
 				_fire(rules, id)
 				events.append(TowerRules.Event.WEAPON)
+	if rules.has_special("welcome_mat") and owns(rules, "mines"):
+		_welcome(rules, events)
 	_step_seekers(rules, delta, events)
 	_step_mines(rules, events)
 	_step_reaper(rules, delta, events)
 	_step_mire(rules, delta, events)
+
+
+## Welcome mat: mines fired at big enemies as they come into range.
+func _welcome(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
+	for enemy: Dictionary in rules.enemies.duplicate():
+		if rules._group(enemy) == "normal" or enemy.has("welcomed") or rules._distance(enemy) > rules.value("range"):
+			continue
+		enemy["welcomed"] = true
+		if rules._group(enemy) == "elite" and rules._rng.randf() >= GameSettings.TOWER_WELCOME_ELITES:
+			continue
+		for i in int(rules.special("welcome_mat")):
+			_blast(rules, enemy["pos"], damage(rules, "mines"), events)
 
 
 func _fire(rules: TowerRules, id: String) -> void:
@@ -219,6 +263,8 @@ func _fire(rules: TowerRules, id: String) -> void:
 			if not nearest.is_empty():
 				angle = (nearest["pos"] - rules.centre()).angle()
 			state["well"] = rules.centre() + Vector2.from_angle(angle) * minf(rules.value("range"), 200.0)
+			if rules.has_special("twin_wells"): # on the other side
+				state["well_two"] = rules.centre() * 2.0 - state["well"]
 			state["times"][id] = amount(rules, id, "duration")
 		"aegis":
 			state["charges"] += 1
@@ -338,6 +384,8 @@ func bolt_hit(rules: TowerRules, struck: Dictionary, events: Array[TowerRules.Ev
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["pos"].distance_squared_to(from) < b["pos"].distance_squared_to(from))
 	for enemy: Dictionary in near.slice(0, int(amount(rules, "arc", "quantity"))):
 		just_arcs.append({"from": from, "to": enemy["pos"]})
+		if rules.has_special("static_charge"):
+			enemy["shock"] = mini(int(rules.special("static_charge")), enemy.get("shock", 0) + 1)
 		_hit(rules, enemy, strike, events)
 
 
@@ -349,8 +397,25 @@ func light(rules: TowerRules, enemy: Dictionary) -> float:
 	var half := deg_to_rad(amount(rules, "lights", "angle")) / 2.0
 	for middle in light_angles(rules):
 		if absf(angle_difference(middle, angle)) <= half:
-			return amount(rules, "lights", "bonus")
-	return 1.0
+			return amount(rules, "lights", "bonus") * _watched(rules, enemy)
+	return _watched(rules, enemy)
+
+
+## The Overlord that Watchful eye follows, or {}.
+func _watched_boss(rules: TowerRules) -> Dictionary:
+	if rules.has_special("watchful_eye"):
+		for enemy in rules.enemies:
+			if enemy["kind"] == "boss" and rules._distance(enemy) <= rules.value("range"):
+				return enemy
+	return {}
+
+
+## What damage is multiplied by near that Overlord.
+func _watched(rules: TowerRules, enemy: Dictionary) -> float:
+	var boss := _watched_boss(rules)
+	if boss.is_empty() or is_same(boss, enemy) or boss["pos"].distance_to(enemy["pos"]) > GameSettings.TOWER_EYE_REACH:
+		return 1.0
+	return rules.special("watchful_eye")
 
 
 ## Where the middle of each light points.
@@ -359,6 +424,9 @@ func light_angles(rules: TowerRules) -> Array[float]:
 	var count := int(amount(rules, "lights", "quantity"))
 	for i in count:
 		angles.append(state["turn"] + TAU * i / count)
+	var boss := _watched_boss(rules)
+	if not boss.is_empty() and not angles.is_empty():
+		angles[0] = (boss["pos"] - rules.centre()).angle()
 	return angles
 
 
@@ -371,10 +439,37 @@ func pace(rules: TowerRules, enemy: Dictionary) -> float:
 
 ## Gravity well: moves an enemy it has hold of. True if it does.
 func pull(rules: TowerRules, enemy: Dictionary, delta: float) -> bool:
-	if time_left("well") <= 0.0 or not is_on(rules, "well") or rules._group(enemy) != "normal" or enemy["pos"].distance_to(state["well"]) > well_reach(rules):
+	if time_left("well") <= 0.0 or not is_on(rules, "well") or rules._group(enemy) != "normal":
 		return false
-	enemy["pos"] = enemy["pos"].move_toward(state["well"], GameSettings.TOWER_WELL_PULL * delta)
-	return true
+	for well in wells(rules):
+		if enemy["pos"].distance_to(well) <= well_reach(rules):
+			enemy["pos"] = enemy["pos"].move_toward(well, GameSettings.TOWER_WELL_PULL * delta)
+			return true
+	return false
+
+
+## Where the open Gravity wells are: Twin wells makes a second.
+func wells(rules: TowerRules) -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	if time_left("well") > 0.0 and is_on(rules, "well"):
+		found.append(state["well"])
+		if rules.has_special("twin_wells") and state["well_two"] != Vector2.INF:
+			found.append(state["well_two"])
+	return found
+
+
+## What an enemy's hit is multiplied by: less in a well with Twin wells.
+func softened(rules: TowerRules, enemy: Dictionary) -> float:
+	if rules.has_special("twin_wells") and wells(rules).any(func(well: Vector2) -> bool: return enemy["pos"].distance_to(well) <= well_reach(rules)):
+		return 1.0 - rules.special("twin_wells") / 100.0
+	return 1.0
+
+
+## Swamp fever: whether an enemy in the Mire misses.
+func misses(rules: TowerRules, enemy: Dictionary) -> bool:
+	if not rules.has_special("swamp_fever") or time_left("mire") <= 0.0 or not is_on(rules, "mire") or enemy["pos"].distance_to(rules.centre()) > mire_reach(rules) + enemy["size"]:
+		return false
+	return rules._rng.randf() * 100.0 < rules.special("swamp_fever") * (0.5 if enemy["kind"] == "boss" else 1.0)
 
 
 func well_reach(rules: TowerRules) -> float:

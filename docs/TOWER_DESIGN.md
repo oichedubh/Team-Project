@@ -121,7 +121,7 @@ Coins are that many times what one mission pays.
 | Catch 4 Overlords with Energy net; beat 150 enemies with Death ray (once you have the card) | looked up |
 | Beat 300 enemies, 20 Brutes, 3 Overlords or 20 Spitters; buy 1 card; start 1 piece of research | our own |
 
-**Swapped:** medals in the boxes became gems, one for one, because nothing here uses medals. **Left out:** module shards, guild tokens, and missions about skins, tournaments and ads.
+**Swapped:** medals in the boxes became gems, one for one, because nothing here uses medals. Once modules are open, each mission also pays module shards (see Modules). **Left out:** guild tokens, and missions about skins, tournaments and ads.
 
 **Sources:** [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Daily_Missions) and [towerstats.org](https://towerstats.org/guide/events/). The Fandom page Ciaran linked couldn't be opened. The two sites disagree on the gems at 15 and 20 missions (15 and 20, or 20 and 25, before our medal swap); the higher ones are used. The first only gives examples of missions, not a full list.
 
@@ -133,6 +133,7 @@ Everything is free. There are no prices or payments anywhere. From Ciaran's scre
 |------|-------|-----------|
 | Daily gems | 50 gems | once a day, from 00:00 on your own clock |
 | Holiday bundle | 375 stones, 375 gems | twice |
+| Module tickets | 10 tickets for drawing modules (our own size) | once |
 | Starter pack | all coins ×2 for good, 150 gems | once |
 | Epic pack | all coins ×3 for good, 750 gems | once |
 | Bonus pack | all coins ×1.5 for good | once |
@@ -207,7 +208,7 @@ When they come was looked up on [tower-hub.com](https://www.tower-hub.com/wiki/e
 
 **Our own estimates:** when Bulwarks start and how common they are (1% of enemies at wave 80, 4% by wave 500), the size of a Bulwark's ring and a Herald's reach, how often fleets attack or pulse, and the size of a Herald's boost, because the websites disagree.
 
-**Left out:** modules, reroll shards and elite cells, because nothing here uses them.
+**Left out:** elite cells, because nothing here uses them. What Overlords, fleets and elites leave for modules is under Modules.
 
 ### Wave table
 
@@ -453,6 +454,56 @@ The rules and numbers are Ciaran's. Research prices and times, and what a borrow
 
 **Left out:** the Land mine damage and Bounce shot perks, because this game has neither. That leaves 71 of the 79.
 
+## Modules
+
+Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: Cannon (damage), Armour (health), Generator (all coins) and Core (ultimate weapon damage). Each has one slot. The rules are Ciaran's, and the names and art are ours.
+
+- **Drawing:** a ticket or 20 gems each. Common 68.5%, Rare 29%, Epic 2.5%. The first 10 draws have an epic for certain, every 10 at once have a rare, and an epic is never more than 150 draws away.
+- **Slots have the levels**, up to 300, for shards of that kind and coins. A module counts only as many as its rarity allows. Restore gives everything back.
+- **Sub-effects:** a common starts with 1, the rest with 2. More open at slot levels 41, 101, 141, 161, 201 and 241. Reroll shards change them; each one you lock makes that dearer (10 up to 3,000). Auto goes on until it gets the effect and rarity you pick.
+- **Merging** raises the rarity, with Ciaran's recipes: a rare as far as Legendary+, an epic as far as Ancestral with 5 stars. It uses up the least useful modules first, never favourites or ones in use, and always asks.
+- **Shattering** turns modules into shards. Research lets you undo a merge for 20 gems.
+- **Where shards come from:** each daily mission, fleets and shattering. Overlords and fleets have a 15% chance of reroll shards, 2% of a common module and 0.5% of a rare one, with a rest of 5 waves. Elites and recovery packages have a quarter of that.
+- **Two sets** of equipped modules, with Card presets research.
+- **350** at most.
+
+**Unique effects**, which only modules drawn as epics have, at Epic / Legendary / Mythic / Ancestral:
+
+| Module | Kind | What it does |
+|---|---|---|
+| Grim notice | Cannon | 5 / 8 / 11 / 15% of ordinary enemies arrive marked. The first bolt to hit one destroys it. |
+| Feather shot | Cannon | Bolts have a 1% chance to make an enemy 10 / 20 / 30 / 40% lighter, so Knockback pushes it further. |
+| Trophy hunter | Cannon | Beating an Overlord, elite or fleet makes bolts do 5 times the damage for 5 / 11 / 18 / 26 seconds. |
+| Leaden orbit | Armour | Each time an orb touches an enemy it can't destroy, that enemy gets 1 / 1.5 / 2 / 2.5% slower and weaker, up to 50%. |
+| Moonlets | Armour | 2 / 4 / 6 / 8 moonlets circle the tower. Each touch takes 15% of an enemy's health, or a quarter of that from Overlords and fleets. |
+| Standing guard | Armour | Orbs from cards, perks or sub-effects stand still. Each fires 1 / 2 / 3 / 4 small orbs every 2 seconds instead. |
+| Quick parcel | Generator | Each recovery package takes 10 / 13 / 17 / 20 seconds off the wait of every ultimate weapon but Mire. |
+| Slow leak | Generator | Bolts have a 1 / 1.5 / 2 / 2.5% chance to make an enemy as weak as one from the wave before. |
+| Lucky dip | Generator | Enemies drop 3 / 5 / 7 / 10% more coins for each free upgrade the last wave gave. |
+| Deep ledger | Generator | Damage is multiplied by 12.5 / 25 / 50 / 100% of the number of digits in your cash, when that's more than 1. |
+| Second breath | Generator | A recovery package makes the tower shoot 50% faster for 15 / 20 / 25 / 30 seconds. Then it wears off. |
+| Watchful eye | Core | A Searchlight follows an Overlord in range, and other enemies near it take 2 / 4 / 7 / 15 times the damage from bolts and weapons. |
+| Swamp fever | Core | Hits from enemies in the Mire miss 15 / 20 / 25 / 30% of the time. Half that for Overlords. |
+| Static charge | Core | Each Storm arc strike makes an enemy take 5% more damage, up to 5 / 10 / 15 / 20 times over. |
+| Three as one | Core | Reaper wave, Gold rush and Gravity well fire together, once you own all three. Their wait is the average of the three, changed by 20 / 10 / 1 / -10 seconds. |
+| Welcome mat | Core | Fires 1 / 2 / 3 / 4 Spark mines at each Overlord and fleet that comes into range, and at a quarter of elites. |
+| Twin wells | Core | Opens a second Gravity well. Enemies in a well do 60 / 65 / 75 / 90% less damage. |
+
+**Assist slots** open at tier 19, wave 40, for 1,000 stones each. They hold a second module of the same kind, with a different name, at 1% of its main effect and sub-effects. Stones and research raise that. Counts such as orbs are rounded down.
+
+**Research** (24 pieces): better drop chances, more reroll and mission shards, undoing merges, cheaper levels, bans on sub-effects, more from shattering, and stronger main and assist slots.
+
+**Looked up:** level prices ([atwiki](https://w.atwiki.jp/the_tower/pages/35.html), [towerstats.org](https://towerstats.org/guide/modules/) and [tower-loop.com](https://tower-loop.com/the-tower/modules/generator/)), main and sub-effect values, unique effects, research totals and [assist slots](https://towerstats.org/guide/modules/assist-modules/).
+
+**Our own estimates:**
+- Main effects between the levels we found numbers for (up to 127, and 200), and everything past 200.
+- Research prices for each level, where only the total was given. The four "main bonus" ones cost far more in the original (38.35S in all) than this game can count, so ours are 1 to 9Q a level. For the same reason no slot level costs more than 9Q.
+- Shards from missions (10, and 2 more a tier) and fleets (5, and 1 more a tier).
+- The chances for elites and packages, and how much less often an epic comes once you have it at 5 stars (half).
+- Rapid fire is 4 times faster for 0.7 seconds before sub-effects. The reach and timing of moonlets, small orbs, Watchful eye and Second breath are ours too.
+
+**Left out:** the Vault, guilds, events, mail, the Guardian and featured banners; sub-effects for bounce shot, super crit, rend armour, shockwave, land mines, the wall and max recovery; and 11 unique effects that need things this game doesn't have.
+
 ## Controls
 
 | Action | Keyboard / mouse | Controller |
@@ -463,20 +514,21 @@ The rules and numbers are Ciaran's. Research prices and times, and what a borrow
 | Change tier (main menu) | the < and > buttons, or Q / E | LB / RB |
 | Demon mode, Nuke | their buttons, or F and G | d-pad or stick, then A |
 | Perks | the Perks button, or P; then click one, or 1 to 4 | d-pad or stick, then A |
+| Draw, equip, merge and reroll modules | click on the Modules screen | d-pad or stick, then A |
 | Pause / carry on | Esc | Start (B also works) |
 
 ## Screens
 
 - **Main menu** (the game opens here): see above. Esc goes to All games.
 - **Workshop**: spend coins and stones, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
-- **Lab**, **Cards**, **Store**, **Daily missions** and **Perks**: opened from the main menu. Esc or Main menu goes back.
+- **Lab**, **Cards**, **Store**, **Daily missions**, **Perks** and **Modules**: opened from the main menu. Esc or Main menu goes back.
 - **Playing**: the field on the left, upgrades on the right.
 - **Paused**: Resume, Cards and Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
 
 ## Saving
 
-Everything is saved in `settings.cfg`, including one run in progress: its tier, wave, enemies, health, cash, upgrades, cards and perks. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Workshop and Lab upgrades you get while a run is saved also help that run.
+Everything is saved in `settings.cfg`, including one run in progress: its tier, wave, enemies, health, cash, upgrades, cards and perks. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Modules can't be swapped until the run ends. Workshop and Lab upgrades you get while a run is saved also help that run.
 
 Saves from before the Workshop, Cards and Lab were rebuilt carry over: Workshop, card and Lab levels, card slots, labs and running research are all kept, and anything already bought counts as unlocked. The old Free upgrade level goes to all three new ones. Where a level is now worth less (such as Range, Multishot and Cash bonus in the Workshop, and Starting cash and Lab speed in the Lab), you get more levels to make up for it. Health and Health regen follow a new curve, so low levels of those are weaker than they were.
 
@@ -504,4 +556,3 @@ A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 a
 - A wave information screen showing the current enemy numbers.
 - Coins for time away, like Gatewarden.
 - Buying several levels at once.
-- Modules: Ciaran has sent the rules for these.

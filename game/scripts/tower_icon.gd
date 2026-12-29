@@ -145,6 +145,19 @@ func _draw() -> void:
 			_shape([3, 5, 13, 5, 13, 15, 3, 15])
 			draw_line(Vector2(7, 28), Vector2(25, 4), colour, 2.5, true)
 			_dollar(Vector2(24, 25))
+		"ticket":
+			_shape([3, 9, 29, 9, 29, 13, 26, 16, 29, 19, 29, 23, 3, 23, 3, 19, 6, 16, 3, 13])
+			draw_line(Vector2(20, 11), Vector2(20, 21), colour, 2.0, true)
+		"reroll": # a broken crystal
+			_shape([13, 3, 20, 12, 14, 20, 7, 12])
+			_shape([23, 14, 27, 20, 23, 26, 18, 21])
+			_shape([10, 21, 14, 25, 11, 29, 6, 25])
+		"module":
+			_shape([9, 9, 23, 9, 23, 23, 9, 23])
+			for at: float in [12.0, 20.0]:
+				for ends: Vector2 in [Vector2(3, 9), Vector2(23, 29)]:
+					draw_line(Vector2(ends.x, at), Vector2(ends.y, at), colour, 2.0, true)
+					draw_line(Vector2(at, ends.x), Vector2(at, ends.y), colour, 2.0, true)
 		"orb":
 			_ring(13.0, 1.5)
 			draw_circle(Vector2(16, 16), 4.0, Color(colour, 0.5))

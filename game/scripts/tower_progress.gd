@@ -26,6 +26,7 @@ var card_slots := 1
 var presets: Array = [] # sets of equipped cards
 var preset_names: Array[String] = []
 var preset := 0
+var modules := TowerModules.new()
 var perk_plan := {"first": [], "banned": [], "ranking": [], "auto": true} # perk choices made between runs, and whether Auto pick is on
 var history: Array = [] # the last runs, newest first: tier, wave, coins, kills, time
 var missions: Array[Dictionary] = [] # held now: id, have (how much is done)
@@ -57,6 +58,7 @@ func _init(from_store: Node = null) -> void:
 		copies[id] = 0
 	for id in GameSettings.TOWER_STORE:
 		packs[id] = 0
+	modules.labs = labs
 	for i in GameSettings.TOWER_PRESETS:
 		presets.append([])
 		preset_names.append("Set %d" % (i + 1))
@@ -84,6 +86,7 @@ func save() -> void:
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan,
+		GameSettings.TOWER_MODULES_KEY: modules.save(),
 		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done},
 		GameSettings.TOWER_STORE_KEY: {"packs": packs, "gem_day": gem_day},
 		GameSettings.TOWER_RUN_KEY: saved_run,
@@ -168,6 +171,8 @@ func _load() -> void:
 		if plan.get(list) is Array:
 			perk_plan[list] = plan[list].filter(func(id: Variant) -> bool: return GameSettings.TOWER_PERKS.has(id)).slice(0, plan_size(list))
 	perk_plan["auto"] = plan.get("auto") != false
+	modules.load_from(_dictionary(GameSettings.TOWER_MODULES_KEY))
+	open_modules() # for saves that got far enough before there were any
 	var shop := _dictionary(GameSettings.TOWER_STORE_KEY)
 	gem_day = int(shop.get("gem_day", -1))
 	if shop.get("packs") is Dictionary:
@@ -223,6 +228,94 @@ func reach_wave(on_tier: int, wave: int) -> bool:
 	if wave <= best(on_tier):
 		return false
 	bests[on_tier - 1] = wave
+	open_modules()
+	return true
+
+
+# --- Modules. What they are and do is in tower_modules.gd; this pays for them. ---
+
+## Opens them once tier 2 has been far enough, with the free tickets. True the first time.
+func open_modules() -> bool:
+	if modules.opened or best(2) < GameSettings.TOWER_MODULE_WAVE:
+		return false
+	modules.opened = true
+	modules.tickets += GameSettings.TOWER_MODULE_TICKETS
+	return true
+
+
+## Why modules can't be swapped just now, or "".
+func modules_stuck() -> String:
+	return "" if saved_run.is_empty() else "Modules can't be swapped until your run ends."
+
+
+func draw_modules(count: int) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	if not modules.opened or modules.is_full(count) or gems < modules.draw_cost(count):
+		return found
+	gems -= modules.draw_cost(count)
+	found = modules.draw(count)
+	save()
+	return found
+
+
+## Assist slots open far up. Then each costs stones, and so does making it better.
+func assists_open() -> bool:
+	return modules.opened and best(GameSettings.TOWER_ASSIST_TIER) >= GameSettings.TOWER_ASSIST_WAVE
+
+
+func buy_assist(kind: String, part: String) -> bool:
+	var price := modules.assist_cost(kind, part)
+	if not assists_open() or price < 0 or stones < price or (part != "open" and modules.assists[kind]["open"] == 0):
+		return false
+	stones -= price
+	modules.assists[kind][part] += 1
+	save()
+	return true
+
+
+func can_level_slot(slot: String) -> bool:
+	var cost := modules.level_cost(slot)
+	return modules.opened and not cost.is_empty() and modules.shards[TowerModules.kind_in(slot)] >= cost[0] and coins >= cost[1] \
+		and (not TowerModules.is_assist(slot) or modules.assists[TowerModules.kind_in(slot)]["open"] == 1)
+
+
+func level_slot(slot: String) -> bool:
+	if not can_level_slot(slot):
+		return false
+	coins -= int(modules.level_cost(slot)[1])
+	modules.level_up(slot)
+	save()
+	return true
+
+
+## Levels a slot as far as the next sub-effect, or as far as you can pay for.
+## Returns how many levels.
+func level_slot_far(slot: String) -> int:
+	var goal := 300
+	for level: int in GameSettings.TOWER_SUB_LEVELS:
+		if level > modules.levels[slot]:
+			goal = level
+			break
+	var before: int = modules.levels[slot]
+	while modules.levels[slot] < goal and can_level_slot(slot):
+		coins -= int(modules.level_cost(slot)[1])
+		modules.level_up(slot)
+	save()
+	return modules.levels[slot] - before
+
+
+func restore_slot(slot: String) -> void:
+	var back := int(modules.restore(slot))
+	coins = coins + back if coins < int(GameSettings.TOWER_LEVEL_COINS) - back else int(GameSettings.TOWER_LEVEL_COINS)
+	save()
+
+
+func unmerge(item: Dictionary) -> bool:
+	if not modules.can_unmerge(item) or gems < GameSettings.TOWER_UNMERGE_GEMS or modules.is_full(GameSettings.TOWER_UNMERGES[item["rarity"]].get("copies", 0)):
+		return false
+	gems -= GameSettings.TOWER_UNMERGE_GEMS
+	modules.unmerge(item)
+	save()
 	return true
 
 
@@ -331,13 +424,16 @@ func count_missions(happened: Dictionary) -> void:
 ## Pays for a finished mission, and opens a box if it's the 5th, 10th and so
 ## on this week. Returns the money, and "boxes" opened.
 func claim_mission(id: String) -> Dictionary:
-	var won := {"coins": 0, "gems": 0, "stones": 0, "boxes": 0}
+	var won := {"coins": 0, "gems": 0, "stones": 0, "boxes": 0, "shards": 0, "kind": ""}
 	for mission in missions:
 		if mission["id"] != id or not mission_done(mission):
 			continue
 		missions.erase(mission)
 		won["coins"] = mission_coins()
 		won["gems"] = GameSettings.TOWER_MISSION_GEMS
+		if modules.opened:
+			won["shards"] = GameSettings.TOWER_MISSION_SHARDS[0] + GameSettings.TOWER_MISSION_SHARDS[1] * (tiers_open() - 1) + int(labs["mission_shards"])
+			won["kind"] = modules.find_shards(won["shards"])
 		week_done += 1
 		for box: Dictionary in GameSettings.TOWER_BOXES:
 			if box["missions"] == week_done:
@@ -389,6 +485,7 @@ func claim_pack(id: String) -> bool:
 	packs[id] += 1
 	gems += pack.get("gems", 0)
 	stones += pack.get("stones", 0)
+	modules.tickets += pack.get("tickets", 0)
 	save()
 	return true
 
@@ -513,6 +610,8 @@ func job_in(lab: int) -> Dictionary:
 ## Some research opens at a milestone. Levels from before that rule count.
 func research_open(id: String) -> bool:
 	if labs.get(GameSettings.TOWER_LABS[id].get("needs_lab", ""), 1) == 0 and labs[id] == 0:
+		return false
+	if GameSettings.TOWER_LABS[id]["group"] == "modules" and not modules.opened:
 		return false
 	return lab_open() and (best(GameSettings.TOWER_LABS[id].get("needs_tier", 1)) >= GameSettings.TOWER_LABS[id].get("needs_wave", 0) or labs[id] > 0)
 
