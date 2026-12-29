@@ -27,6 +27,7 @@ var unlocks: Array[String] = []
 var packs := {} # claimed in the Store: id -> times
 var ultimates := {}
 var pluses := {} # and the level of their "plus"
+var bots := TowerBotRun.new() # and the bots
 var weapons := TowerWeapons.new() # what the ultimate weapons are doing
 var perks := TowerPerks.new() # and the perks taken this run
 var gear := TowerModules.no_effects() # what the equipped modules add, from TowerModules.effects()
@@ -137,6 +138,7 @@ func new_run() -> void:
 	perks.reset()
 	perks.refresh(self)
 	weapons.reset()
+	bots.reset()
 	bought = {}
 	for id in GameSettings.TOWER_UPGRADES:
 		bought[id] = 0
@@ -409,6 +411,7 @@ func step(delta: float) -> Array[Event]:
 	just_pulsed.clear()
 	just_blasts.clear()
 	weapons.clear_drawing()
+	bots.just_started.clear()
 	while delta > 0.0001 and not over:
 		var part := minf(delta, MAX_STEP)
 		delta -= part
@@ -467,6 +470,7 @@ func _step_once(delta: float, events: Array[Event]) -> void:
 	_step_ray(delta, events)
 	_step_overlord_cards(events)
 	weapons.step(self, delta, events)
+	bots.step(self, delta, events)
 	_step_shooting(delta, events)
 	_step_bolts(delta, events)
 
@@ -891,6 +895,7 @@ func save_run() -> Dictionary:
 	for key: String in _SAVED + _SAVED_LATER:
 		saved[key] = get(key)
 	saved["weapons"] = weapons.save()
+	saved["bots"] = bots.save()
 	saved["land_mines"] = land_mines.duplicate(true)
 	saved["perks"] = perks.save()
 	for enemy: Dictionary in saved["enemies"]:
@@ -977,6 +982,7 @@ func load_run(saved: Dictionary) -> void:
 	if mines is Array:
 		land_mines.assign(mines.filter(func(mine: Variant) -> bool: return mine is Dictionary and mine.get("pos") is Vector2 and mine.get("time") is float))
 	weapons.load_state(saved.get("weapons"))
+	bots.load_state(saved.get("bots"))
 	weapons.count_stolen(self)
 
 
@@ -1301,7 +1307,7 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 			var pace: float = enemy["speed"]
 			if cards.has("cold_ring") and _distance(enemy) <= value("range"):
 				pace *= 1.0 - card_value("cold_ring")
-			pace *= weapons.pace(self, enemy)
+			pace *= weapons.pace(self, enemy) * bots.pace(enemy)
 			if enemy["kind"] == "lancer":
 				enemy["hit_timer"] = _hit_time(enemy) # it charges up once it's in place
 			enemy["pos"] += to_tower / distance * minf(pace * delta, distance - stop)
@@ -1345,7 +1351,7 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 
 ## What an enemy's next hit would do, before the tower's defences.
 func _hit_strength(enemy: Dictionary) -> float:
-	return enemy["damage"] * (1.0 + foe(enemy["kind"], "attack")) * enemy.get("heat", 1.0) * weapons.softened(self, enemy) * weapons.weakened(self, enemy)
+	return enemy["damage"] * (1.0 + foe(enemy["kind"], "attack")) * enemy.get("heat", 1.0) * weapons.softened(self, enemy) * weapons.weakened(self, enemy) * bots.weakened(self, enemy)
 
 
 ## Every hit makes an enemy's next one harder.
@@ -1400,7 +1406,7 @@ func _thorns(enemy: Dictionary, events: Array[Event], part := 1.0) -> void:
 
 
 func _hit_time(enemy: Dictionary) -> float:
-	return GameSettings.TOWER_ENEMIES[enemy["kind"]].get("hit_time", GameSettings.TOWER_HIT_TIME) * _hit_wait() / _foe_pace(enemy["kind"])
+	return GameSettings.TOWER_ENEMIES[enemy["kind"]].get("hit_time", GameSettings.TOWER_HIT_TIME) * _hit_wait() / _foe_pace(enemy["kind"]) / (1.0 - enemy.get("titan", 0.0)) # titan is from the Static bot
 
 
 ## Attack speed left to elites and fleets after the Vault, from 1 down to 0.7.
@@ -1573,6 +1579,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 		coins *= 1.0 + lab_amount("well_coins")
 	if weapons.in_light(self, enemy):
 		coins *= 1.0 + lab_amount("light_coins")
+	coins *= bots.coins(self, enemy)
 	if enemy.has("marked"): # by Reaper wave
 		coins *= 1.0 + lab_amount("reaper_coins")
 		var full := value("health")
@@ -1604,6 +1611,7 @@ func elite_cells(enemy: Dictionary) -> float:
 	cells += card_value("cells")
 	if has_mastery("cells"):
 		cells *= mastery("cells")
+	cells *= bots.cells(self, enemy)
 	return cells * (GameSettings.TOWER_CELL_SPRINT if is_sprinting() else 1.0)
 
 
@@ -1710,7 +1718,7 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 		bolts.remove_at(i)
 		target["incoming"] -= bolt["damage"]
 		_bolt_modules(target)
-		var dealt: float = bolt["damage"] * weapons.light(self, target) * rend(target)
+		var dealt: float = bolt["damage"] * weapons.light(self, target) * rend(target) * bots.echo(self, target)
 		if vault.get("damage_cap", 0) > 0 and not is_sprinting():
 			dealt = minf(dealt, target["max_health"] * vault["damage_cap"] / 100.0)
 		if target.has("doomed") and _is_simple(target):

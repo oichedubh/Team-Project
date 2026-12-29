@@ -49,6 +49,7 @@ var gift := {"ready": 0, "time": 0.0, "day": -1, "today": 0} # gem gifts waiting
 var block_time := 0.0 # when a floating gem was last pressed
 var medals := 0
 var events := TowerEvents.new()
+var bots := TowerBots.new()
 var cells := 0
 var boosts: Array[Dictionary] = [] # for each lab: times (how fast), until (clock time)
 var trades := {} # trade -> how many since the prices last started again...
@@ -128,6 +129,7 @@ func save() -> void:
 		GameSettings.TOWER_STORE_KEY: {"packs": packs, "gem_day": gem_day},
 		GameSettings.TOWER_GEMS_EXTRA_KEY: gift.merged({"block": block_time}),
 		GameSettings.TOWER_EVENT_KEY: events.save(),
+		GameSettings.TOWER_BOTS_KEY: bots.save(),
 		GameSettings.TOWER_CELLS_KEY: {"cells": cells, "boosts": boosts},
 		GameSettings.TOWER_MEDALS_KEY: {"medals": medals, "trades": trades, "turn": trade_turn},
 		GameSettings.TOWER_WELCOME_KEY: welcomed,
@@ -196,6 +198,7 @@ func _load() -> void:
 			choose_level(id, int(chosen[id]))
 	lab_slots = clampi(int(lab.get("slots", 1)), 1, GameSettings.TOWER_LAB_SLOTS.size())
 	events.load_from(_dictionary(GameSettings.TOWER_EVENT_KEY))
+	bots.load_from(_dictionary(GameSettings.TOWER_BOTS_KEY))
 	var jar := _dictionary(GameSettings.TOWER_CELLS_KEY)
 	cells = maxi(0, int(jar.get("cells", 0)))
 	if jar.get("boosts") is Array:
@@ -592,6 +595,7 @@ func respec_vault() -> bool:
 	power.clear()
 	vault_sections.clear()
 	rescues.assign(GameSettings.TOWER_RESCUES.keys())
+	bots.lose_vault(self)
 	while equipped.size() > card_room():
 		equipped.pop_back()
 	save()
@@ -1401,7 +1405,7 @@ func _locked_in(ids: Array) -> Array:
 	return locked
 
 
-## Switches to another set of equipped cards, once Card presets is researched.
+## Switches to another set of equipped cards, once Presets is researched.
 ## In a run it has to have the same padlocked cards.
 func use_preset(number: int) -> bool:
 	if number == preset:

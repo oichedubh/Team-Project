@@ -15,7 +15,7 @@ extends Control
 ## the upgrades below. The same upgrades are the shop in a run (cash) and the
 ## Workshop (coins). The look is in tower_ui.gd and the rules in tower_rules.gd.
 
-enum State { MENU, CARDS, LAB, MISSIONS, EVENT, STORE, PERKS, MODULES, VAULT, WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, EVENT, STORE, BOTS, PERKS, MODULES, VAULT, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
 const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
@@ -23,6 +23,7 @@ const LAB_SCRIPT := preload("res://scripts/tower_lab.gd")
 const STORE_SCRIPT := preload("res://scripts/tower_store.gd")
 const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
 const EVENT_SCRIPT := preload("res://scripts/tower_event_screen.gd")
+const BOTS_SCRIPT := preload("res://scripts/tower_bots_screen.gd")
 const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
 const VAULT_SCRIPT := preload("res://scripts/tower_vault.gd")
 const MODULES_SCRIPT := preload("res://scripts/tower_module_screen.gd")
@@ -43,6 +44,7 @@ const TAB_ICONS := {"attack": "sword", "defence": "shield", "utility": "star", "
 const LAB_COLOUR := Color("5fe0c0")
 const TAB_NAMES := {"attack": "Attack", "defence": "Defence", "utility": "Utility", "ultimate": "Ultimate"}
 const BUTTON_COUNT := 17 # the Attack tab has the most
+const MEDAL := Color("ffb45a")
 const TILE_WIDTH := (TowerUI.INSIDE - TowerUI.GAP) / 2.0
 const STATUS_HEIGHT := 78.0
 const STRIP_HEIGHT := 44.0
@@ -63,6 +65,7 @@ var cards_screen: Control
 var lab_screen: Control
 var missions_screen: Control
 var event_screen: Control
+var bots_screen: Control
 var store_screen: Control
 var phone: Control # the tall screen in the middle that holds everything
 var phone_back: ColorRect
@@ -165,6 +168,7 @@ func _ready() -> void:
 	rules.masteries = progress.masteries
 	rules.kept_out = progress.kept_out
 	rules.vault = progress.vault_choice
+	rules.bots.kit = progress.bots
 	rules.power = progress.power
 	rules.rescues = progress.rescues
 	rules.perk_plan = progress.perk_plan
@@ -342,6 +346,10 @@ func _show_missions() -> void:
 	_leave_field(State.MISSIONS)
 
 
+func _show_bots() -> void:
+	_leave_field(State.BOTS)
+
+
 func _show_event() -> void:
 	_leave_field(State.EVENT)
 
@@ -404,6 +412,7 @@ func _set_state(new_state: State) -> void:
 	lab_screen.visible = state == State.LAB
 	missions_screen.visible = state == State.MISSIONS
 	event_screen.visible = state == State.EVENT
+	bots_screen.visible = state == State.BOTS
 	store_screen.visible = state == State.STORE
 	var in_run := state in [State.PLAYING, State.PAUSED, State.OVER]
 	for part in run_parts:
@@ -435,6 +444,8 @@ func _set_state(new_state: State) -> void:
 		missions_screen.open()
 	elif state == State.EVENT:
 		event_screen.open()
+	elif state == State.BOTS:
+		bots_screen.open()
 	elif state == State.STORE:
 		store_screen.open()
 	elif state == State.PERKS:
@@ -1038,7 +1049,7 @@ func _input(event: InputEvent) -> void:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.EVENT, State.STORE, State.PERKS, State.MODULES, State.VAULT]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.EVENT, State.STORE, State.BOTS, State.PERKS, State.MODULES, State.VAULT]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			var here: Control = {State.CARDS: cards_screen, State.LAB: lab_screen, State.MODULES: modules_screen, State.VAULT: vault_screen}.get(state)
@@ -1046,6 +1057,8 @@ func _input(event: InputEvent) -> void:
 				return
 			if lab_in_run:
 				_back_to_run()
+			elif state == State.BOTS:
+				_show_store()
 			else:
 				_show_menu()
 		return
@@ -1310,7 +1323,7 @@ func _fill_button(button: Button, title: String, value: String, price: String, i
 	button.get_node("%Price").text = price
 	button.get_node("%Icon").visible = icon != ""
 	button.get_node("%Icon").show_kind(icon if icon != "" else "coin")
-	button.get_node("%Icon").colour = STONE if icon == "stone" else GOLD
+	button.get_node("%Icon").colour = STONE if icon == "stone" else MEDAL if icon == "medal" else GOLD
 	button.tooltip_text = tip
 	# Not "disabled", so tooltips and the controller frame still work on it.
 	if not button.has_meta("can") or button.get_meta("can") != can:
@@ -1448,6 +1461,7 @@ func _build_screen() -> void:
 	lab_screen = _add_screen(LAB_SCRIPT)
 	missions_screen = _add_screen(MISSIONS_SCRIPT)
 	event_screen = _add_screen(EVENT_SCRIPT)
+	bots_screen = _add_screen(BOTS_SCRIPT)
 	store_screen = _add_screen(STORE_SCRIPT)
 	perks_screen = _add_screen(PERKS_SCRIPT)
 	modules_screen = _add_screen(MODULES_SCRIPT)
@@ -1955,24 +1969,7 @@ func _weapon_card(id: String) -> Dictionary:
 	row.add_child(picture)
 	var cells := {}
 	for part: String in info["parts"].keys() + (["plus"] if info.has("plus") else []):
-		var button := _bare_button(_buy_part.bind(id, part), part)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		TowerUI.dress(button, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.1)), TowerUI.flat(Color(1, 1, 1, 0.2)))
-		var stack := VBoxContainer.new()
-		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stack.add_theme_constant_override("separation", 0)
-		TowerUI.fill(stack, 0, 0, 0, 6)
-		button.add_child(stack)
-		var name_label := _label("", 13, Color.WHITE)
-		name_label.name = "Name"
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.custom_minimum_size = Vector2(0, 26)
-		_name_button(name_label, _about_part.bind(id, part), button)
-		stack.add_child(name_label)
-		var cell := _cell(button, 0, 17, 14)
-		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		stack.add_child(cell)
-		_own(button, [name_label] + button.get_meta("parts"))
+		var button := part_button(_buy_part.bind(id, part), _about_part.bind(id, part), part)
 		if part == "plus": # on a line of its own
 			button.custom_minimum_size = Vector2(0, 84)
 			column.add_child(button)
@@ -1983,6 +1980,30 @@ func _weapon_card(id: String) -> Dictionary:
 	space.custom_minimum_size = Vector2(0, 0)
 	row.add_child(space)
 	return {"card": card, "cells": cells}
+
+
+## One part of a weapon or a bot: its name, which opens the box about it, over
+## its value and price. _fill_button() fills it in.
+func part_button(action: Callable, about: Callable, node_name: String) -> Button:
+	var button := _bare_button(action, node_name)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	TowerUI.dress(button, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.1)), TowerUI.flat(Color(1, 1, 1, 0.2)))
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 0)
+	TowerUI.fill(stack, 0, 0, 0, 6)
+	button.add_child(stack)
+	var name_label := _label("", 13, Color.WHITE)
+	name_label.name = "Name"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.custom_minimum_size = Vector2(0, 26)
+	_name_button(name_label, about, button)
+	stack.add_child(name_label)
+	var cell := _cell(button, 0, 17, 14)
+	cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(cell)
+	_own(button, [name_label] + button.get_meta("parts"))
+	return button
 
 
 ## Lets `owner_node` find these by name with get_node("%Name").

@@ -12,6 +12,7 @@ var header: Dictionary
 var bonus_label: Label
 var gems_button: Button
 var gems_note: Label
+var bots_button: Button
 var packs := {} # pack id -> button and count
 var medals_label: Label
 var trades_note: Label
@@ -61,6 +62,8 @@ func refresh() -> void:
 	gems_note.text = "%d gems ready. New ones come at 00:00." % GameSettings.TOWER_DAILY_GEMS if ready else "More in %s, at 00:00" % GameSettings.tower_time_text(progress.next_gems_in())
 	medals_label.text = GameSettings.tower_number(progress.medals)
 	trades_note.text = "Each trade makes the next of its kind dearer.\nPrices start again with the next event, in %s." % GameSettings.tower_time_text(progress.event_ends_in())
+	var bots := progress.bots
+	bots_button.text = "Bots: %d of %d" % [bots.own.size(), GameSettings.TOWER_BOTS.size()] + ("" if bots.all_owned() else "\nThe next costs %s medals" % GameSettings.tower_number(bots.bot_cost()))
 	for key: String in trade_buttons:
 		var id := key.get_slice("/", 0)
 		var price := progress.trade_price(id)
@@ -135,6 +138,10 @@ func _build_event_shop(column: VBoxContainer) -> void:
 	shop["row"].hide()
 	var grid: GridContainer = game._tile_grid()
 	shop["row"].add_sibling(grid)
+	bots_button = game._small_button("Bots", "Little helpers that circle the tower", game._show_bots, "Bots")
+	bots_button.custom_minimum_size = Vector2(0, 58)
+	TowerUI.neon(bots_button, MEDAL)
+	grid.add_sibling(bots_button)
 	for id: String in GameSettings.TOWER_TRADES:
 		for kind: String in GameSettings.TOWER_MODULE_KINDS if id == "shards" else [""]:
 			var button: Button = game._small_button("", "", _trade.bind(id, kind), "Trade" + (kind if kind != "" else id).capitalize())

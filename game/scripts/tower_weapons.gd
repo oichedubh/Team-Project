@@ -153,16 +153,16 @@ func hurry(seconds: float) -> void:
 
 ## What a weapon's hit does: its multiplier x Damage x the average critical hit.
 func damage(rules: TowerRules, id: String) -> float:
-	return _strike(rules, id, amount(rules, id, "damage"))
+	return strike(rules, id, amount(rules, id, "damage"))
 
 
-func _strike(rules: TowerRules, id: String, times: float) -> float:
+func strike(rules: TowerRules, id: String, times: float) -> float:
 	var hit := times * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance")) \
 		* (1.0 + rules.value("super_factor") * rules.value("super_chance") * rules.value("crit_chance"))
 	hit *= rules.power_times("w_all")
 	if id in ["arc", "seekers", "reaper", "mines", "mire"]:
 		hit *= rules.power_times("w_" + id)
-	if id in ["seekers", "mines", "mire"] and rules.cards.has("area_of_effect"):
+	if id in ["seekers", "mines", "mire", "ember"] and rules.cards.has("area_of_effect"):
 		hit *= 1.0 + rules.card_value("area_of_effect")
 	if rules.has_mastery("super_tower") and rules.is_super(): # Super weapons
 		hit *= maxf(1.0, GameSettings.TOWER_SUPER_SHARE * rules.card_value("super_tower"))
@@ -337,7 +337,7 @@ func barrage(rules: TowerRules) -> bool:
 ## `critical` can come from the Ultimate crit card. `mission` counts it if it beats the enemy.
 func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event], mission := "") -> void:
 	var critical := rules.cards.has("ultimate_crit") and rules._rng.randf() < rules.card_value("ultimate_crit") + rules.mastery("ultimate_crit")
-	rules._damage_enemy(enemy, strike * light(rules, enemy) * (rules.value("crit_factor") if critical else 1.0), critical, events)
+	rules._damage_enemy(enemy, strike * light(rules, enemy) * rules.bots.weapon_echo(rules, enemy) * (rules.value("crit_factor") if critical else 1.0), critical, events)
 	if mission != "" and enemy["health"] <= 0.0:
 		rules._note(mission)
 
@@ -411,7 +411,7 @@ func _step_light_seekers(rules: TowerRules, delta: float) -> void:
 	state["light_wait"] += delta
 	if state["light_wait"] >= rules.lab_amount("light_seekers"):
 		state["light_wait"] = 0.0
-		_launch(rules, 1, _strike(rules, "seekers", amount(rules, "seekers", "damage") if owns(rules, "seekers") else GameSettings.TOWER_LIGHT_SEEKER))
+		_launch(rules, 1, strike(rules, "seekers", amount(rules, "seekers", "damage") if owns(rules, "seekers") else GameSettings.TOWER_LIGHT_SEEKER))
 
 
 func _step_mines(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
@@ -471,7 +471,7 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 	for enemy in _swept(rules, from, state["ring"]):
 		var full: float = enemy["health"]
 		var times: float = 1.0 + rules.lab_amount("reaper_amplify") * enemy.get("marks", 0)
-		var spent_by := times * light(rules, enemy) # bonuses make the pool last longer
+		var spent_by := times * light(rules, enemy) * rules.bots.weapon_echo(rules, enemy) # bonuses make the pool last longer
 		enemy["marked"] = true
 		rules._note("reaper_hit")
 		_hit(rules, enemy, minf(state["pool"] * times, full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events, "reaper")
@@ -579,8 +579,12 @@ func weakened(rules: TowerRules, enemy: Dictionary) -> float:
 	return 1.0 - minf(steps * GameSettings.TOWER_ARC_WEAKEN[1], rules.lab_amount("arc_weaken"))
 
 
-## Searchlights: what damage to this enemy is multiplied by.
+## Searchlights and bots: what damage to this enemy is multiplied by.
 func light(rules: TowerRules, enemy: Dictionary) -> float:
+	return _searchlight(rules, enemy) * rules.bots.light(rules, enemy)
+
+
+func _searchlight(rules: TowerRules, enemy: Dictionary) -> float:
 	if not is_on(rules, "lights"):
 		return 1.0
 	if not in_light(rules, enemy):

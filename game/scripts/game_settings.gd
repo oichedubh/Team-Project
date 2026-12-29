@@ -304,12 +304,12 @@ const TOWER_TIER_MILESTONES := {
 	2: "c250/c350 -/c500 -/g25 @attack_discount/c1k @defence_discount/g30 @utility_discount/c1k g20/g30 @interest/c5k @modules/c25k T/g50 @unlock_perks/c100k g25/g30 @first_perk/c200k g30/g35 @improve_trades/c3m g30/g40 -/s5 -/g45 s5/s10 g35/g45 g40/g50 s10/- -/s20",
 	3: "-/c5k g10/g15 -/c7.5k c10k/c10k @shock_size/g30 c25k/c25k g25/g35 @orb_speed/c50k g30/g40 T/g70 -/c300k @package_boss/c500k @reaper_health/c1m -/c2.5m @light_seekers/c5m g30/g40 g35/g45 s5/s10 g35/g50 s5/s15 g40/g60 -/s15 -/s20",
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m @rush_bonus/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
-	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 @well_damage/c3m -/c5m s5/s10 g35/g50 g45/g60 @well_second/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
+	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k @ember_cooldown/g40 @static_cooldown/c1m @midas_cooldown/g45 @lens_cooldown/c2.5m T/g80 @well_damage/c3m -/c5m s5/s10 g35/g50 g45/g60 @well_second/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
 	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
 	7: "-/c3m g25/g30 @seeker_time/c5m @spark_blast/g30 @mire_size/c7m @arc_shock/s10 c5m/c10m @light_coins/s10 @field_time/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
 	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 @barrage/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
-	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
+	10: "c20m/c40m g40/g40 s5/s10 -/g50 @midas_time/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
 	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 @skip_attack/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
 	12: "@wall_guard/c150m g45/g45 s10/s15 g50/g60 s10/s15 -/c300m s10/s15 g90/g90 s10/s15 T/g160 s15/s20 g70/g80 s15/s20 g90/g105 s15/s20 g100/g125 s15/s20 g100/g145 s15/s20 g100/g160 s20/s25 -/s30 -/s40",
 	13: "-/c300m g50/g50 s15/s20 g60/g60 s15/s20 c300m/c600m s15/s20 g100/g100 s15/s20 T/g180 s20/s25 g100/g100 s20/s25 g100/g130 s20/s25 g115/g150 s20/s25 g130/g180 s20/s25 g150/g200 s25/s30 -/s30 -/s45",
@@ -624,7 +624,7 @@ const TOWER_BOOSTS := [[1.5, 15], [2.0, 100], [3.0, 840], [4.0, 3360], [5.0, 119
 const TOWER_BOOST_HOURS := [1, 8, 24]
 const TOWER_BOOST_MOST := 7 * 24 # hours a boost can add up to; our own limit
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
-const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "weapons": "Ultimate weapon", "perks": "Perks", "modules": "Module", "mastery": "Card mastery"}
+const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "weapons": "Ultimate weapon", "bots": "Bot", "perks": "Perks", "modules": "Module", "mastery": "Card mastery"}
 # "step" multiplies the upgrade by 1 + step x level, unless "how" is add (step
 # x level is added). "from" is what it starts at.
 const TOWER_LABS := {
@@ -635,7 +635,7 @@ const TOWER_LABS := {
 	"defence_discount": {"group": "main", "name": "Defence discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 50, "needs_tier": 2, "tip": "Defence upgrades cost fewer coins in the Workshop."},
 	"utility_discount": {"group": "main", "name": "Utility discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "needs_wave": 60, "needs_tier": 2, "tip": "Utility upgrades cost fewer coins in the Workshop."},
 	"round_stats": {"group": "main", "name": "More round stats", "step": 1.0, "max": 1, "format": "unlock", "curve": "round_stats", "first": [250000, 43200], "needs_wave": 250, "tip": "Shows more about each run when it ends, and keeps a history of your last 20."},
-	"presets": {"group": "main", "name": "Card presets", "step": 1.0, "max": 1, "format": "unlock", "curve": "presets", "first": [350000, 49964], "needs_wave": 400, "tip": "Keeps 2 sets of modules and 5 sets of equipped cards to switch between."},
+	"presets": {"group": "main", "name": "Presets", "step": 1.0, "max": 2, "format": "sets", "curve": "presets", "first": [350000, 49964], "needs_wave": 400, "tip": "Level 1 keeps 2 sets of modules and 5 sets of equipped cards to switch between. Level 2 keeps 2 sets of bots."},
 	"damage": {"group": "attack", "name": "Damage", "step": 0.02, "max": 100, "format": "times", "curve": "main", "first": [30, 15], "tip": "More damage from every bolt."},
 	"attack_speed": {"group": "attack", "name": "Attack speed", "step": 0.02, "max": 99, "format": "times", "curve": "main", "first": [30, 15], "tip": "Shots come faster."},
 	"range": {"group": "attack", "name": "Range", "step": 0.02, "max": 80, "format": "times", "curve": "main", "first": [30, 15], "needs_wave": 30, "needs_tier": 2, "adjust": true, "tip": "The tower shoots further. Between runs you can set it lower, if you'd like enemies to come closer."},
@@ -743,7 +743,17 @@ const TOWER_LABS := {
 	"m_berserker": {"group": "mastery", "name": "Last fury", "from": 30.0, "step": 30.0, "max": 9, "format": "long_seconds", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "berserker", "tip": "After Defy death saves the tower, Berserker can reach 500 times the Damage for this long."},
 	"m_ultimate_crit": {"group": "mastery", "name": "Keener weapons", "from": 0, "step": 0, "max": 9, "format": "percent", "values": [0.003, 0.007, 0.01, 0.013, 0.017, 0.02, 0.023, 0.027, 0.03, 0.033], "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "ultimate_crit", "tip": "Adds to the chance that ultimate weapon hits are critical."},
 	"m_nuke": {"group": "mastery", "name": "Fallout", "from": 0.05, "step": 0.05, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "nuke", "tip": "Enemies hit this much less often for 300 waves after you use Nuke."},
-	"m_area_of_effect": {"group": "mastery", "name": "Bigger bangs", "from": 0.025, "step": 0.025, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "area_of_effect", "tip": "Land mines, Seeker explosions and Mire reach this much further."},
+	"m_area_of_effect": {"group": "mastery", "name": "Bigger bangs", "from": 0.025, "step": 0.025, "max": 9, "format": "percent", "curve": "mastery", "first": [1100000000000000, 1800000], "needs_mastery": "area_of_effect", "tip": "Land mines, Seeker explosions, Mire and the Ember bot reach this much further."},
+	"ember_cooldown": {"group": "bots", "name": "Ember cooldown", "step": -1.0, "max": 25, "format": "sooner", "curve": "bot_cooldown", "first": [30000000, 139980], "needs_wave": 60, "needs_tier": 5, "tip": "The Ember bot starts again sooner."},
+	"static_cooldown": {"group": "bots", "name": "Static cooldown", "step": -1.0, "max": 25, "format": "sooner", "curve": "bot_cooldown", "first": [30000000, 139980], "needs_wave": 70, "needs_tier": 5, "tip": "The Static bot starts again sooner."},
+	"midas_cooldown": {"group": "bots", "name": "Midas cooldown", "step": -1.0, "max": 25, "format": "sooner", "curve": "bot_cooldown", "first": [30000000, 139980], "needs_wave": 80, "needs_tier": 5, "tip": "The Midas bot starts again sooner."},
+	"lens_cooldown": {"group": "bots", "name": "Lens cooldown", "step": -1.0, "max": 25, "format": "sooner", "curve": "bot_cooldown", "first": [30000000, 139980], "needs_wave": 90, "needs_tier": 5, "tip": "The Lens bot starts again sooner."},
+	"helper_cooldown": {"group": "bots", "name": "Helper cooldown", "step": -1.0, "max": 25, "format": "sooner", "curve": "bot_cooldown", "first": [30000000, 139980], "needs_wave": 90, "needs_tier": 5, "tip": "The Helper bot starts again sooner."},
+	"ember_stacks": {"group": "bots", "name": "Burn stacks", "step": 1.0, "max": 5, "format": "count", "curve": "ember_stacks", "first": [43000000000000, 3942000], "needs_wave": 50, "needs_tier": 10, "tip": "Each time the Ember bot catches an enemy that's still burning, it adds this many burns, up to 10. Each burn hurts once a second."},
+	"static_linger": {"group": "bots", "name": "Static linger time", "step": 0.5, "max": 20, "format": "long_seconds", "from": 3.0, "curve": "bot_time", "first": [100000000000, 720000], "needs_wave": 50, "needs_tier": 10, "tip": "How long enemies stay slow after the Static bot's stun."},
+	"midas_time": {"group": "bots", "name": "Midas duration", "step": 0.5, "max": 20, "format": "seconds", "curve": "bot_time", "first": [100000000000, 720000], "needs_wave": 50, "needs_tier": 10, "tip": "The Midas bot works for longer each time."},
+	"lens_time": {"group": "bots", "name": "Lens duration", "step": 0.5, "max": 20, "format": "seconds", "curve": "bot_time", "first": [100000000000, 720000], "needs_wave": 50, "needs_tier": 10, "tip": "The Lens bot works for longer each time."},
+	"helper_time": {"group": "bots", "name": "Helper duration", "step": 0.5, "max": 20, "format": "seconds", "curve": "bot_time", "first": [100000000000, 720000], "needs_wave": 50, "needs_tier": 10, "tip": "The Helper bot works for longer each time."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -1011,6 +1021,16 @@ const TOWER_LAB_TABLES := {
 	"light_seekers": {
 		"coins": [200313514, 200854054, 202551351, 207502703, 219286486, 243329730, 287156757, 360659459, 476367568, 649686486, 899091892, 1246380469, 1716892188, 2339679844, 3147731875, 4178160938, 5472394380],
 		"minutes": [10101, 10613, 11154, 11749, 12426, 13217, 14158, 15289, 16651, 18289, 20250, 22583, 25341, 28578, 32349, 36714, 41732]},
+	"bot_cooldown": {
+		"coins": [60050000, 91600000, 132150000, 201200000, 336250000, 598800000, 1080000000, 1910000000, 3250000000, 5330000000, 8410000000, 12830000000, 18980000000, 27340000000, 38450000000, 52940000000, 71530000000, 95050000000, 124400000000, 160630000000, 204870000000, 258370000000, 322540000000, 398880000000],
+		"minutes": [2834, 3347, 3894, 4504, 5216, 6071, 7119, 8413, 10011, 11977, 14379, 17286, 20777, 24929, 29826, 35555, 42206, 49874, 58656, 68652, 79966, 92705, 106979, 122902]},
+	"bot_time": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 3840000000000, 5770000000000, 8650000000000, 12970000000000, 19460000000000, 29190000000000, 43790000000000, 65680000000000, 98530000000000, 147790000000000, 221680000000000],
+		"minutes": [13800, 15870, 18250, 20988, 24136, 27756, 31920, 36708, 42214, 48546, 55828, 64202, 73833, 84908, 97644, 112291, 129135, 148505, 170781]},
+	"ember_stacks": {
+		"coins": [64500000000000, 96750000000000, 145130000000000, 217690000000000],
+		"minutes": [75555, 86888, 99921, 114909]},
+	"presets": {"coins": [3500000], "minutes": [2880]},
 	"mastery": {
 		"coins": [1300000000000000, 2000000000000000, 3400000000000000, 5600000000000000, 7700000000000000, 9100000000000000, 9800000000000000, 10000000000000000],
 		"minutes": [45000, 60000, 75000, 90000, 105000, 120000, 135000, 150000]},
@@ -1241,6 +1261,7 @@ const TOWER_VAULT_SECTIONS := {
 	"cards": {"tab": "harmony", "name": "Cards", "keys": 5},
 	"weapons": {"tab": "harmony", "name": "Ultimate weapons", "keys": 5},
 	"modules": {"tab": "harmony", "name": "Modules", "keys": 5},
+	"bots": {"tab": "harmony", "name": "Bots", "keys": 10},
 	"workshop": {"tab": "harmony", "name": "Workshop", "keys": 10},
 	"attack": {"tab": "power", "name": "Attack", "keys": 25},
 	"defence": {"tab": "power", "name": "Defence", "keys": 25},
@@ -1273,6 +1294,10 @@ const TOWER_VAULT := {
 	"swap_missions": {"section": "modules", "name": "Swap missions", "keys": [15], "tip": "Swap daily missions for free, with no research needed."},
 	"cheap_rerolls": {"section": "modules", "name": "Cheaper rerolls", "keys": [5, 10, 15, 20, 25, 30, 35, 40], "step": 0.025, "tip": "Each level takes 2.5% off the price of rerolling a module."},
 	"module_sets": {"section": "modules", "name": "Module sets", "keys": [20], "tip": "Three more sets of equipped modules."},
+	"bot_respec": {"section": "bots", "name": "Cheaper bot respecs", "keys": [5, 10, 15], "tip": "Getting your medals back from bots costs 201 gems, then 102, then nothing."},
+	"bot_sets": {"section": "bots", "name": "Bot sets", "keys": [20], "tip": "Three more sets of bots, and no limit on how often you can get your medals back."},
+	"bot_range": {"section": "bots", "name": "Bot range", "keys": [10, 20, 30, 40], "step": 2.0, "tip": "Each level makes every bot reach 2 m further."},
+	"bot_slider": {"section": "bots", "name": "Bot cooldown sliders", "keys": [15], "tip": "Lets you make each bot's cooldown longer on the Bots screen, so that bots can start together."},
 	"orb_ring": {"section": "workshop", "name": "Orb adjuster", "keys": [15], "choices": [["60%", 60], ["80%", 80], ["100%", 100], ["120%", 120], ["140%", 140]], "start": 100, "tip": "How far from the tower the Workshop's orbs circle."},
 }
 # Power: "step" is what a level gives. "times" multiplies the upgrade's final
@@ -1433,6 +1458,57 @@ const TOWER_TRADES := {
 	"stones": {"name": "Stones", "icon": "stone", "amount": 15},
 	"shards": {"name": "Module shards", "icon": "module", "amount": 250},
 }
+# Bots circle the tower and work by themselves. They cost medals: the 1st to 5th
+# as in TOWER_BOT_PRICES, and every level 100 and then 40 more each time. Each
+# part starts at "from" and changes by "step" a level. "lab" is research that
+# adds to it. The numbers are from Ciaran's pages, except the Helper's steps,
+# which are ours. Once you own all five, each can learn a "plus" for stones,
+# raised with medals: its values and prices are in "values" and "medals".
+const TOWER_BOTS_KEY := "tower_bots"
+const TOWER_BOT_PRICES := [150, 300, 600, 900, 1200]
+const TOWER_BOT_LEVEL_PRICE := [100, 40]
+const TOWER_BOT_PLUS_STONES := 1250
+const TOWER_BOT_PATH_STONES := 1500 # opens 2 places on one path, and then one more each time
+const TOWER_BOT_RESPEC := [300, 201, 102, 0] # gems, by level of the Vault's discount
+const TOWER_BOT_SETS := [2, 3] # with the second level of Presets research, and more from the Vault
+const TOWER_BOTS := {
+	"ember": {"name": "Ember", "icon": "flame", "colour": Color("ff7a3c"), "tip": "Each time it starts, it sets the enemies near it on fire. Burning ones lose health every second, and hit less hard.", "parts": {
+		"weaken": {"name": "Weaker hits", "format": "percent", "from": 0.2, "step": 0.03, "max": 25, "tip": "How much less damage burning enemies do."},
+		"cooldown": {"name": "Cooldown", "format": "time", "from": 75.0, "step": -3.0, "max": 15, "lab": "ember_cooldown", "tip": "From one start to the next."},
+		"damage": {"name": "Damage", "format": "times", "from": 50.0, "step": 8.0, "max": 30, "tip": "Each burn does this many times the tower's damage every second."},
+		"range": {"name": "Range", "format": "metres", "from": 30.0, "step": 4.0, "max": 15, "tip": "How far it reaches. A longer tower Range makes it reach further too."}},
+		"plus": {"name": "Wild fire", "format": "times", "from": 1.5, "step": 0.1, "max": 20, "tip": "Enemies it catches also take this many times the damage from everything, for a while. More Damage makes it last longer."}},
+	"static": {"name": "Static", "icon": "arc", "colour": Color("6fd3ff"), "tip": "Each time it starts, it stuns the enemies near it. They're slow for a while afterwards. Overlords and elites only feel half of it.", "parts": {
+		"duration": {"name": "Stun", "format": "time", "from": 5.0, "step": 0.5, "max": 20, "tip": "How long enemies stop for."},
+		"cooldown": {"name": "Cooldown", "format": "time", "from": 120.0, "step": -3.0, "max": 15, "lab": "static_cooldown", "tip": "From one start to the next."},
+		"linger": {"name": "Linger", "format": "percent", "from": 0.2, "step": 0.03, "max": 20, "tip": "How much slower enemies are once the stun is over."},
+		"range": {"name": "Range", "format": "metres", "from": 25.0, "step": 3.0, "max": 15, "tip": "How far it reaches. A longer tower Range makes it reach further too."}},
+		"plus": {"name": "Titan shock", "format": "percent", "from": 0.05, "step": 0.01, "max": 20, "tip": "Enemies it stuns wait longer between hits for good: this much slower for each digit of their mass, up to 80%."}},
+	"midas": {"name": "Midas", "icon": "coin", "colour": Color("ffd84a"), "tip": "While it's on, enemies beaten near it drop more coins.", "parts": {
+		"duration": {"name": "Duration", "format": "time", "from": 20.0, "step": 0.5, "max": 30, "lab": "midas_time", "tip": "How long it stays on."},
+		"cooldown": {"name": "Cooldown", "format": "time", "from": 120.0, "step": -3.0, "max": 15, "lab": "midas_cooldown", "tip": "From one start to the next."},
+		"bonus": {"name": "Bonus", "format": "times", "from": 2.0, "step": 0.2, "max": 30, "tip": "Multiplies the coins those enemies drop."},
+		"range": {"name": "Range", "format": "metres", "from": 20.0, "step": 2.0, "max": 20, "tip": "How far it reaches. A longer tower Range makes it reach further too."}},
+		"plus": {"name": "Bonus cells", "format": "times", "from": 1.25, "step": 0.05, "max": 25, "tip": "Elites beaten near it drop this many times the cells."}},
+	"lens": {"name": "Lens", "icon": "light", "colour": Color("c9a2ff"), "tip": "While it's on, enemies near it take more damage from bolts and weapons.", "parts": {
+		"duration": {"name": "Duration", "format": "time", "from": 20.0, "step": 0.5, "max": 30, "lab": "lens_time", "tip": "How long it stays on."},
+		"cooldown": {"name": "Cooldown", "format": "time", "from": 120.0, "step": -3.0, "max": 15, "lab": "lens_cooldown", "tip": "From one start to the next."},
+		"bonus": {"name": "Bonus", "format": "times", "from": 3.5, "step": 0.4, "max": 30, "tip": "Multiplies the damage they take."},
+		"range": {"name": "Range", "format": "metres", "from": 25.0, "step": 2.0, "max": 18, "tip": "How far it reaches. A longer tower Range makes it reach further too."}},
+		"plus": {"name": "Echo", "format": "count", "from": 3.0, "step": 1.0, "max": 9, "medals": [100, 300, 500, 700, 900, 1100, 1300, 1500, 1700], "tip": "Each bolt that hits an enemy near it counts as this many. Hits from ultimate weapons get a third of that."}},
+	"helper": {"name": "Helper", "icon": "star", "colour": Color("7dff9b"), "tip": "While it's on, other bots near it work better: more damage, coins or stun.", "parts": {
+		"duration": {"name": "Duration", "format": "time", "from": 20.0, "step": 0.5, "max": 30, "lab": "helper_time", "tip": "How long it stays on."},
+		"cooldown": {"name": "Cooldown", "format": "time", "from": 120.0, "step": -3.0, "max": 15, "lab": "helper_cooldown", "tip": "From one start to the next."},
+		"bonus": {"name": "Bonus", "format": "fine_times", "from": 1.05, "step": 0.015, "max": 30, "tip": "Multiplies Ember's Damage, Static's Stun, Midas's Bonus and Lens's Bonus."},
+		"range": {"name": "Range", "format": "metres", "from": 25.0, "step": 2.0, "max": 18, "tip": "How far it reaches. A longer tower Range makes it reach further too."}},
+		"plus": {"name": "Full power", "format": "times", "from": 1.25, "step": 0.05, "max": 20, "tip": "Multiplies what the other bots near it have learned, too."}},
+}
+const TOWER_BOT_BURN := 10.0 # seconds a burn lasts...
+const TOWER_BOT_BURNS := 10 # ...and how many an enemy can have at once
+const TOWER_BOT_WILD := 10.0 # Wild fire lasts Ember's Damage / this, in seconds
+const TOWER_BOT_TITAN := 0.8 # the most Titan shock can slow hits
+const TOWER_BOT_STEP := 5 # seconds the Vault's slider moves
+const TOWER_BOT_TURN := 0.22 # how fast they go round, in radians a second
 const TOWER_DAILY_GEMS := 50 # once a day, from 00:00 on the player's clock
 const TOWER_STORE := {
 	"holiday": {"name": "Holiday bundle", "icon": "gift", "colour": Color("ffd84d"), "limit": 2, "stones": 375, "gems": 375},
@@ -1572,7 +1648,7 @@ const TOWER_CARDS := {
 	"wave_accelerator": {"name": "Wave accelerator", "locked": true, "icon": "fast", "rarity": "epic", "changes": [], "how": "percent", "values": [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54], "tip": "Shortens the breather between waves by this much."},
 	"berserker": {"name": "Berserker", "icon": "rage", "rarity": "epic", "changes": [], "how": "percent1", "values": [0.008, 0.009, 0.01, 0.011, 0.012, 0.013, 0.014], "tip": "This share of all the damage the tower has taken this run is added to its own, up to 7 times its Damage."},
 	"ultimate_crit": {"name": "Ultimate crit", "icon": "critcoin", "rarity": "epic", "changes": [], "how": "percent2", "needs_milestone": [14, 50], "values": [0.01, 0.0133, 0.0166, 0.02, 0.0233, 0.0266, 0.03], "tip": "Chance for ultimate weapon hits to be critical: Storm arc, Seekers, Spark mines, Reaper wave and Mire."},
-	"area_of_effect": {"name": "Area of effect", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "needs_milestone": [20, 80], "values": [0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.25], "tip": "More damage from Seekers, Land mines, Spark mines and Mire."},
+	"area_of_effect": {"name": "Area of effect", "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "needs_milestone": [20, 80], "values": [0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.25], "tip": "More damage from Seekers, Land mines, Spark mines, Mire and the Ember bot."},
 	"nuke": {"name": "Nuke", "locked": true, "icon": "nuke", "rarity": "epic", "changes": [], "how": "percent", "needs_milestone": [11, 10], "values": [0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1.0], "tip": "Once a run, press its button (or G): destroys this share of the enemies on the field, except Overlords and anything a Bulwark protects. The tower can't be hurt for 15 seconds after. Not during Intro sprint."},
 }
 # Orbs make value("orb_speed") turns a minute. The Workshop's are 60 m out, plus
@@ -2232,6 +2308,39 @@ static func tower_ultimate_value(weapon: String, part: String, level: int) -> fl
 	return tower_ultimate_part(weapon, part)["values"][level]
 
 
+## What a bot's part, or "plus", is at a level, before research and the Vault.
+static func tower_bot_value(bot: String, part: String, level: int) -> float:
+	var info := tower_bot_part(bot, part)
+	return info["from"] + info["step"] * level
+
+
+static func tower_bot_part(bot: String, part: String) -> Dictionary:
+	return TOWER_BOTS[bot]["plus"] if part == "plus" else TOWER_BOTS[bot]["parts"][part]
+
+
+## Medals for the next level of a bot's part or "plus".
+static func tower_bot_cost(bot: String, part: String, level: int) -> int:
+	var info := tower_bot_part(bot, part)
+	if info.has("medals"):
+		return info["medals"][level]
+	return 100 + 50 * level if part == "plus" else TOWER_BOT_LEVEL_PRICE[0] + TOWER_BOT_LEVEL_PRICE[1] * level
+
+
+static func tower_bot_text(bot: String, part: String, amount: float) -> String:
+	match tower_bot_part(bot, part)["format"]:
+		"percent":
+			return "%d%%" % roundi(amount * 100.0)
+		"time":
+			return ("%.1f s" % amount).replace(".0 ", " ")
+		"times":
+			return "×" + ("%.2f" % amount).trim_suffix("0").trim_suffix(".0")
+		"fine_times":
+			return "×%.3f" % amount
+		"metres":
+			return "%d m" % roundi(amount)
+	return str(roundi(amount))
+
+
 static func tower_ultimate_part(weapon: String, part: String) -> Dictionary:
 	return TOWER_ULTIMATES[weapon]["plus"] if part == "plus" else TOWER_ULTIMATES[weapon]["parts"][part]
 
@@ -2396,6 +2505,8 @@ static func tower_lab_text(id: String, level: int) -> String:
 			return "%.1f%%" % (amount * 100.0)
 		"unlock":
 			return "Open" if level > 0 else "Not yet"
+		"sets":
+			return ["None", "Cards and modules", "Bots too"][level]
 		"waves":
 			return "%d waves" % -roundi(amount)
 		"count":
