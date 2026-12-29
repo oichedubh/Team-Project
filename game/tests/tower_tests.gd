@@ -2021,6 +2021,17 @@ func _screen_checks() -> void:
 	check(not shelf.found_box.visible and game.state == game.State.MODULES, "Esc closes the box first")
 	var made: Dictionary = game.progress.modules.add("trophy_hunter")
 	shelf._pick(made["uid"])
+	for each: String in GameSettings.TOWER_MODULE_KINDS:
+		shelf.slot_buttons[each].grab_focus()
+		await press_pad(JOY_BUTTON_Y)
+		check(game.tip_box.visible and game.tip_box.title.text == GameSettings.TOWER_MODULE_KINDS[each]["name"] and game.tip_box.facts.get_child_count() >= 2, "Y says what the %s slot does" % each)
+		game.tip_box.close()
+	var first_module: Button = shelf.list.get_child(0)
+	first_module.grab_focus()
+	await press(KEY_T)
+	check(shelf.details_box.visible and shelf.about.text.contains("at level"), "T opens a module's details")
+	shelf.close_box()
+	await process_frame
 	shelf.slot_buttons["cannon"].pressed.emit()
 	shelf._pick(made["uid"])
 	shelf.equip_button.pressed.emit()

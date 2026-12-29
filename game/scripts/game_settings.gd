@@ -397,10 +397,10 @@ const TOWER_MODULE_PITY := 150 # draws without an epic, at most
 const TOWER_MODULE_LIMIT := 350
 const TOWER_MODULE_CHANCES := {"common": 68.5, "rare": 29.0, "epic": 2.5}
 const TOWER_MODULE_KINDS := { # "main" is what the main effect multiplies
-	"cannon": {"name": "Cannon", "icon": "cannon", "main": "damage", "main_name": "Damage", "colour": Color("66b3ff")},
-	"armour": {"name": "Armour", "icon": "shield", "main": "health", "main_name": "Health", "colour": Color("ff7a9a")},
-	"generator": {"name": "Generator", "icon": "coin", "main": "coins", "main_name": "All coins", "colour": Color("ffd84d")},
-	"core": {"name": "Core", "icon": "well", "main": "ultimate", "main_name": "Ultimate weapon damage", "colour": Color("6fe08a")},
+	"cannon": {"name": "Cannon", "icon": "cannon", "main": "damage", "main_name": "Damage", "tip": "Makes every bolt hit harder. Its sub-effects are for attacking.", "colour": Color("66b3ff")},
+	"armour": {"name": "Armour", "icon": "shield", "main": "health", "main_name": "Health", "tip": "Gives the tower more health. Its sub-effects are for defending.", "colour": Color("ff7a9a")},
+	"generator": {"name": "Generator", "icon": "coin", "main": "coins", "main_name": "All coins", "tip": "You earn more of every kind of coin. Its sub-effects are for cash, coins and free upgrades.", "colour": Color("ffd84d")},
+	"core": {"name": "Core", "icon": "well", "main": "ultimate", "main_name": "Ultimate weapon damage", "tip": "Makes ultimate weapons hit harder. Its sub-effects improve single weapons you own.", "colour": Color("6fe08a")},
 }
 # From common to 5 stars. "level" is as high as the slot counts, "subs" the most
 # sub-effects, "tier" which column of a sub-effect's values it can reach, and

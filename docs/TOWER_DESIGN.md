@@ -520,7 +520,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Hide or show upgrades at their top level (in a run, the Workshop and the Lab; remembered) | the Hide maxed button, or H outside the Lab | d-pad or stick, then A |
 | Draw, equip, merge and reroll modules | click on the Modules screen | d-pad or stick, then A |
 | Wave information | the wave box, or I | d-pad or stick, then A |
-| What something does (upgrade, ultimate weapon, perk) | its name, the i on a perk, or T | Y |
+| What something does (upgrade, ultimate weapon, perk, module) | its name, the i on a perk or module slot, or T | Y |
 | Pause / carry on | Esc, or the menu button | Start (B also works) |
 
 ## Screens
@@ -536,7 +536,7 @@ The whole game is drawn as a tall phone-shaped screen, 540 wide and at least 960
 - **Store**, **Daily missions** and **Perks**: Esc goes back.
 - **Playing**: the field on top, upgrades below, and the money over the field. An Overlord's health shows at the top.
 - **Wave information**: press the wave box, or I, in a run. It lists every enemy's chance, health, attack, speed and mass now, and a second page shows how the run has gone. The game waits while it's open.
-- **What things do**: a box with a name, a plain description, the value now and next, and the level out of the top level. It opens from an upgrade's name, an ultimate weapon's name or picture, the name of one of its parts, and the i on a perk. Pressing any research opens one with its price and time too, and nothing starts until you press Research. If you can't start it, the box says why. A run waits while a box is open. Modules and cards have their own boxes.
+- **What things do**: a box with a name, a plain description, the value now and next, and the level out of the top level. It opens from an upgrade's name, an ultimate weapon's name or picture, the name of one of its parts, and the i on a perk or a module slot. Pressing any research opens one with its price and time too, and nothing starts until you press Research. If you can't start it, the box says why. A run waits while a box is open. Modules and cards have their own boxes.
 - **Paused**: Resume, Cards and Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
 - **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
 

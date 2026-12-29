@@ -140,6 +140,17 @@ func _pick(uid: int) -> void:
 	equip_button.grab_focus.call_deferred()
 
 
+## The i on a slot, or Y or T: what that kind of module does.
+func _about_slot(each: String) -> void:
+	var info: Dictionary = GameSettings.TOWER_MODULE_KINDS[each]
+	var each_slot := each + (TowerModules.ASSIST if assist else "")
+	var item := modules.find(modules.equipped[each_slot])
+	var facts := [["Module", "Empty" if item.is_empty() else modules.title(item)], ["Slot level", str(modules.levels[each_slot])]]
+	if not item.is_empty():
+		facts.append([info["main_name"], "×%.3f" % modules.main_effect(item)])
+	game.tip_box.open({"small": "ASSIST SLOT" if assist else "MODULE SLOT", "title": info["name"], "text": info["tip"] + " A higher slot level makes the module in it stronger.", "facts": facts}, slot_buttons[each])
+
+
 func _draw_modules(count: int) -> void:
 	if modules.is_full(count):
 		message.text = "There's only room for %d modules. Shatter or merge some first." % GameSettings.TOWER_MODULE_LIMIT
@@ -427,6 +438,7 @@ func _refresh_list() -> void:
 		var button := _item_button(item, _pick.bind(item["uid"]))
 		button.custom_minimum_size = Vector2(game.TILE_WIDTH, 76)
 		button.set_meta("uid", item["uid"])
+		button.set_meta("about", _pick.bind(item["uid"]))
 		list.add_child(button)
 		if item["uid"] == had:
 			button.grab_focus.call_deferred()
@@ -532,6 +544,13 @@ func _build() -> void:
 	column.add_child(slots)
 	for each: String in TowerModules.KINDS:
 		slot_buttons[each] = _slot_button(each)
+		var corner := Control.new() # the i, in the top right corner
+		corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		corner.offset_left = -34
+		corner.offset_bottom = 34
+		slot_buttons[each].add_child(corner)
+		TowerUI.put_on(game._name_button(corner, _about_slot.bind(each), slot_buttons[each]), TowerIcon.new("info", Color(1, 1, 1, 0.75), 18))
 		slots.add_child(slot_buttons[each])
 	level_button = _button("", "Raises this slot. Its levels stay when you change module.", _level.bind(false), "LevelUp")
 	far_button = _button("Level to the\nnext sub-effect", "Goes on until the next sub-effect opens, or you run out", _level.bind(true), "LevelFar")
