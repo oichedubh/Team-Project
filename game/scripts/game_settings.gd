@@ -305,8 +305,8 @@ const TOWER_TIER_MILESTONES := {
 	4: "c50k/c100k g20/g25 -/c150k g25/g30 @auto_perk/c200k g30/g40 -/c250k @perk_options/c300k g35/g45 T/g70 -/c1m -/c1.5m g35/g45 -/c8m g40/g50 g40/s10 g45/g60 s5/s10 g50/g70 s5/s10 g60/g80 -/s15 -/s25",
 	5: "c150k/c300k g20/g25 -/c500k @ban_perks/g30 c500k/c750k -/g40 -/c1m -/g45 -/c2.5m T/g80 -/c3m -/c5m s5/s10 g35/g50 g45/g60 -/c14m g50/g70 s5/s10 g55/g75 s10/s15 g70/g90 s20/- -/s25",
 	6: "c500k/c600k g20/g25 @mine_decay/c900k g25/g30 @extra_adjust/c1.3m c1m/c2.5m s5/s10 @extra_orbs/c4m g35/g60 T/g85 @recovery/c7m g40/g50 s5/s10 g40/g60 g45/s10 g50/g70 @orb_boss/c20m s10/s15 g60/g80 s10/s15 g75/g100 -/s20 -/s25",
-	7: "-/c3m g25/g30 -/c5m -/g30 -/c7m -/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
-	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 -/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
+	7: "-/c3m g25/g30 @seeker_time/c5m -/g30 -/c7m @arc_shock/s10 c5m/c10m -/s10 -/c15m T/g100 g40/g50 g45/g60 -/s10 g50/g70 s5/s15 g50/g75 s10/s15 g60/g85 s10/s15 g70/g100 s10/s20 -/s20 -/s25",
+	8: "@wall_health/c6m -/g30 s5/s5 g30/g40 @barrage/c12m g35/g50 c10m/c20m s5/s10 g40/g60 T/g110 g45/g50 s5/s15 g50/g60 -/s15 g60/g75 s10/s15 g70/g85 s10/s20 g75/g100 s10/s20 g85/g110 s25/- -/s30",
 	9: "-/c15m -/g35 -/g45 -/s10 -/g50 -/c3.5m g40/g50 g70/g80 s5/s10 T/g130 g50/g50 s5/s10 g55/g60 -/s15 -/g80 s10/s15 g75/g90 s10/s20 g75/g100 s10/s20 g85/g120 -/s25 -/s30",
 	10: "c20m/c40m g40/g40 s5/s10 -/g50 -/g60 s5/s10 @wall_regen/c65m g60/g70 s5/s10 T/g140 g60/g60 s5/s15 g60/g70 s10/s15 g65/g85 s10/s15 g80/g100 s10/s20 g80/g115 s10/s20 g90/g130 -/s25 -/s30",
 	11: "-/c100m g45/g45 s5/s10 g50/g60 s5/s10 c50m/c150m s5/s10 g60/g80 s5/s15 T/g150 g60/g70 @skip_attack/s15 g70/g80 s10/s15 g75/g90 s10/s15 g80/g100 s10/s20 g80/g120 s15/s20 g90/g140 s25/- -/s35",
@@ -314,7 +314,7 @@ const TOWER_TIER_MILESTONES := {
 	13: "-/c300m g50/g50 s15/s20 g60/g60 s15/s20 c300m/c600m s15/s20 g100/g100 s15/s20 T/g180 s20/s25 g100/g100 s20/s25 g100/g130 s20/s25 g115/g150 s20/s25 g130/g180 s20/s25 g150/g200 s25/s30 -/s30 -/s45",
 	14: "c1.5b/c3b -/g75 s20/s30 -/g90 -/s30 @wall_over/c6b s20/s30 g150/g150 s20/s30 T/g200 s30/s40 g150/g150 s30/s40 g200/g300 s30/s40 g150/g200 s30/s40 g200/g250 s30/s40 g200/g300 s40/s50 s50/- -/s60",
 	15: "c15b/c30b g100/g100 s30/s40 g120/g120 s30/s40 c30b/c60b s30/s40 g200/g200 s30/s40 g200/g250 s40/s50 g200/g200 s40/s50 T/g400 s40/s50 g200/g250 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s75 -/s100",
-	16: "c30b/c60b g60/g60 s20/s30 -/g90 -/s30 -/c120b s25/s30 g120/g120 s25/s30 -/g150 s25/s35 g120/g120 s25/s35 T/g160 s30/s35 g150/g180 s25/s35 g150/g180 s25/s35 g150/g200 s25/s35 -/s50 -/s60",
+	16: "c30b/c60b g60/g60 s20/s30 -/g90 -/s30 @arc_weaken/c120b s25/s30 g120/g120 s25/s30 -/g150 s25/s35 g120/g120 s25/s35 T/g160 s30/s35 g150/g180 s25/s35 g150/g180 s25/s35 g150/g200 s25/s35 -/s50 -/s60",
 	17: "c60b/c150b g80/g80 s30/s35 g100/g100 s30/s35 c100b/c300b s30/s35 g150/g150 s30/s35 g180/g180 s30/s40 g160/g180 s30/s40 T/g250 s30/s45 g200/g220 s30/s45 g220/g280 s35/s45 g220/g300 s35/s50 s80/- -/s100",
 	18: "c100b/c300b g110/g110 s35/s40 g125/g125 s30/s45 c200b/c500b s30/s45 g220/g200 s35/s40 g250/g250 s40/s55 g200/g200 s45/s50 T/g400 s40/s55 g200/g260 s40/s50 g250/g300 s40/s50 g250/g350 s50/s70 -/s110 -/s130",
 }
@@ -610,9 +610,9 @@ const TOWER_MODULE_EFFECTS := {
 # (with his Lab speed and discount taken off) and looked up; what's estimated
 # is in docs/TOWER_DESIGN.md.
 const TOWER_LAB_SLOTS := [0, 100, 400, 1400, 3000] # gems for each lab; the first is free
-const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "perks": "Perks", "modules": "Module"}
+const TOWER_LAB_GROUPS := {"main": "Main", "attack": "Attack", "defence": "Defence", "utility": "Utility", "weapons": "Ultimate weapon", "perks": "Perks", "modules": "Module"}
 # "step" multiplies the upgrade by 1 + step x level, unless "how" is add (step
-# x level is added).
+# x level is added). "from" is what it starts at.
 const TOWER_LABS := {
 	"start_cash": {"group": "main", "name": "Starting cash", "step": 5.0, "max": 99, "format": "cash", "curve": "main", "first": [30, 15], "tip": "Every run starts with more cash."},
 	"lab_discount": {"group": "main", "name": "Lab coin discount", "step": 0.003, "max": 99, "format": "percent", "curve": "lab", "first": [40, 20], "tip": "All research costs fewer coins."},
@@ -660,6 +660,18 @@ const TOWER_LABS := {
 	"package_chance": {"group": "utility", "name": "Package chance", "step": 0.002, "max": 20, "format": "percent", "how": "add", "curve": "recovery", "first": [20000000000, 199980], "needs_wave": 150, "needs_tier": 6, "tip": "Added to Package chance."},
 	"skip_attack": {"group": "utility", "name": "Enemy attack level skip", "step": 0.001, "max": 20, "format": "percent", "how": "add", "curve": "skips", "first": [900000000, 59940], "needs_wave": 200, "needs_tier": 11, "tip": "Added to Enemy attack level skip."},
 	"skip_health": {"group": "utility", "name": "Enemy health level skip", "step": 0.001, "max": 20, "format": "percent", "how": "add", "curve": "skips", "first": [900000000, 59940], "needs_wave": 200, "needs_tier": 11, "tip": "Added to Enemy health level skip."},
+	"arc_shock": {"group": "weapons", "name": "Storm arc shock", "step": 1.0, "max": 1, "format": "unlock", "curve": "arc_shock", "first": [950000, 85980], "needs_wave": 60, "needs_tier": 7, "tip": "Storm arc strikes have a 2.5% chance to shock an enemy, which then takes 10% more damage from everything."},
+	"arc_shock_chance": {"group": "weapons", "name": "Shock chance", "step": 0.005, "max": 30, "format": "percent", "from": 0.025, "needs_lab": "arc_shock", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 60, "needs_tier": 7, "tip": "Storm arc shocks enemies more often."},
+	"arc_shock_power": {"group": "weapons", "name": "Shock strength", "step": 0.04, "max": 14, "format": "times", "from": 0.1, "needs_lab": "arc_shock", "curve": "arc_shock_chance", "first": [250000, 72000], "needs_wave": 60, "needs_tier": 7, "tip": "What damage to a shocked enemy is multiplied by."},
+	"arc_weaken": {"group": "weapons", "name": "Weakening arc", "step": 0.03, "max": 30, "format": "percent", "curve": "arc_weaken", "first": [100000000000, 719940], "needs_wave": 60, "needs_tier": 16, "tip": "An enemy hits 10% less hard for every 6% of its health that Storm arc has taken. This is the most it can be."},
+	"arc_splitter": {"group": "weapons", "name": "Splitter arc", "step": 1.25, "max": 30, "format": "plain_times", "curve": "arc_weaken", "first": [100000000000, 720000], "needs_wave": 60, "needs_tier": 16, "tip": "Each time Storm arc hits the same Splitter again, it does this many times the first hit's damage on top."},
+	"seeker_time": {"group": "weapons", "name": "Seeker flight time", "step": 1.0, "max": 20, "format": "seconds", "curve": "seeker_time", "first": [250000, 71940], "needs_wave": 30, "needs_tier": 7, "tip": "Seekers with nothing to chase last longer before they fizzle out."},
+	"seeker_amplify": {"group": "weapons", "name": "Seeker amplifier", "step": 1.5, "max": 25, "format": "plus", "from": 1.0, "curve": "seeker_amplify", "first": [500000, 71940], "needs_wave": 30, "needs_tier": 7, "tip": "Each Seeker that hits an enemy adds this many times the damage to the next one that hits it."},
+	"seeker_blast": {"group": "weapons", "name": "Seeker explosions", "step": 1.0, "max": 1, "format": "unlock", "curve": "seeker_blast", "first": [900000, 79980], "needs_wave": 30, "needs_tier": 7, "tip": "Seekers also hurt other enemies within 3 metres."},
+	"seeker_radius": {"group": "weapons", "name": "Seeker blast size", "step": 0.5, "max": 20, "format": "metres", "from": 3.0, "needs_lab": "seeker_blast", "curve": "seeker_radius", "first": [800000, 139980], "needs_wave": 30, "needs_tier": 7, "tip": "Seeker explosions reach further."},
+	"barrage": {"group": "weapons", "name": "Seeker barrage", "step": 1.0, "max": 1, "format": "unlock", "curve": "barrage", "first": [1500000, 575940], "needs_wave": 50, "needs_tier": 8, "tip": "A button that launches 20 Seekers at once, once a run. You need Seekers."},
+	"barrage_size": {"group": "weapons", "name": "Barrage size", "step": 5.0, "max": 6, "format": "count", "from": 20.0, "needs_lab": "barrage", "curve": "barrage_size", "first": [750000, 72000], "needs_wave": 50, "needs_tier": 8, "tip": "More Seekers in a barrage."},
+	"barrage_again": {"group": "weapons", "name": "Barrage recharge", "step": 1.0, "max": 7, "format": "recharge", "needs_lab": "barrage", "curve": "barrage_again", "first": [550000000000, 450000], "needs_wave": 60, "needs_tier": 14, "tip": "The barrage can be used again after this many waves."},
 	"unlock_perks": {"group": "perks", "name": "Unlock perks", "step": 1.0, "max": 1, "format": "unlock", "curve": "unlock_perks", "first": [1500000, 299940], "needs_wave": 150, "needs_tier": 2, "tip": "Lets you pick a perk every 200 waves or so in a run."},
 	"waves_required": {"group": "perks", "name": "Waves required", "step": 1.0, "max": 100, "format": "waves", "curve": "waves_required", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Perks come sooner. Each level takes a wave off the wait for every perk."},
 	"perk_bonus": {"group": "perks", "name": "Standard perk bonus", "step": 0.01, "max": 25, "format": "percent", "curve": "perk_bonus", "first": [100000, 5940], "needs_lab": "unlock_perks", "tip": "Makes standard perks stronger."},
@@ -869,6 +881,27 @@ const TOWER_LAB_TABLES := {
 	"skips": {
 		"coins": [1010000000, 1160000000, 1430000000, 1940000000, 2800000000, 4150000000, 6140000000, 8940000000, 12730000000, 17710000000, 24070000000, 32030000000, 41810000000, 53640000000, 67760000000, 84420000000, 103880000000, 126420000000, 152290000000],
 		"minutes": [1501, 2010, 2539, 3098, 3701, 4360, 5090, 5905, 6819, 7849, 9008, 10313, 11781, 13426, 15267, 17320, 19601, 22128, 24919]},
+	"arc_shock_chance": {
+		"coins": [560000, 1100000, 2800000, 7750000, 19540000, 43580000, 87410000, 160910000, 276620000, 449930000, 699340000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000, 11220000000, 14080000000, 17480000000, 21490000000, 26190000000, 31660000000, 37990000000, 45280000000, 53620000000, 63130000000],
+		"minutes": [1701, 2213, 2754, 3349, 4026, 4817, 5758, 6889, 8251, 9889, 11850, 14183, 16941, 20178, 23949, 28314, 33332, 39066, 45580, 52939, 61212, 70467, 80776, 92210, 104845, 118757, 134021, 150718, 168928]},
+	"arc_weaken": {
+		"coins": [150000000000, 225000000000, 337500000000, 506250000000, 759380000000, 1140000000000, 1710000000000, 2560000000000, 3840000000000, 5770000000000, 8650000000000, 12970000000000, 19460000000000, 29190000000000, 43790000000000, 65680000000000, 98530000000000, 147790000000000, 221680000000000, 332530000000000, 498790000000000, 748180000000000, 1120000000000000, 1680000000000000, 2530000000000000, 3790000000000000, 5680000000000000, 8520000000000000, 12780000000000000],
+		"minutes": [13440, 15052, 16859, 18882, 21148, 23685, 26528, 29711, 33276, 37270, 41742, 46751, 52361, 58645, 65682, 73564, 82392, 92279, 103353, 115755, 129646.1833, 145203, 162628, 182143, 204000, 228480, 255898, 286606.4167, 320999]},
+	"seeker_time": {
+		"coins": [285000, 496980, 1450000, 4230000, 10500000, 22580000, 43470000, 76880000, 127310000, 200030000, 301120000, 437550000, 617110000, 848510000, 1140000000, 1510000000, 1950000000, 2500000000, 3150000000],
+		"minutes": [1401, 1613, 1854, 2149, 2526, 3017, 3658, 4489, 5551, 6889, 8550, 10583, 13041, 15978, 19449, 23514, 28232, 33666, 39880]},
+	"seeker_amplify": {
+		"coins": [860000, 1450000, 3200000, 8200000, 20040000, 44130000, 88010000, 161560000, 277320000, 450680000, 700140000, 1050000000, 1520000000, 2140000000, 2950000000, 3980000000, 5270000000, 6880000000, 8840000000, 11220000000, 14080000000, 17480000000, 21490000000, 26190000000],
+		"minutes": [1701, 2213, 2754, 3349, 4026, 4817, 5758, 6889, 8251, 9889, 11850, 14183, 16941, 20178, 23949, 28314, 33332, 39066, 45580, 52939, 61212, 70467, 80776, 92210]},
+	"seeker_radius": {
+		"coins": [835000, 1050000, 2000000, 4780000, 11050000, 23130000, 44020000, 77430000, 127860000, 200580000, 301670000, 438100000, 617660000, 849060000, 1140000000, 1510000000, 1960000000, 2500000000, 3150000000],
+		"minutes": [2534, 2746, 2987, 3282, 3659, 4150, 4792, 5622, 6684, 8022, 9683, 11716, 14174, 17111, 20583, 24648, 29366, 34800, 41013]},
+	"barrage_size": {
+		"coins": [1660000, 2860000, 5750000, 13900000, 34080000],
+		"minutes": [2534, 3886, 5305, 6876, 8723]},
+	"barrage_again": {
+		"coins": [1050000000000, 1550000000000, 2050000000000, 2560000000000, 3070000000000, 3600000000000],
+		"minutes": [9501, 11574.6500, 14350, 20278, 35729, 73932]},
 	"leech_thorns": {
 		"coins": [7100, 13300, 26700, 50900, 89500, 146100, 224300, 327700, 459900],
 		"minutes": [1805, 2029, 2339, 2765, 3333, 4065, 4985, 6114, 7472]},
@@ -1633,6 +1666,8 @@ const TOWER_STONE_WAVES := 50 # the Overlord on every 50th wave drops stones: on
 const TOWER_WEAPON_PRICES := [5, 50, 150, 300, 800, 1250, 1750, 2400, 3000, 3650] # stones, by how many you have
 const TOWER_WEAPON_CHOICES := 3 # offered at a time
 const TOWER_WEAPON_TOGGLES := 40 # times they can be turned on or off in a run
+# "plus" is one more thing to raise, open once you own every weapon.
+const TOWER_PLUS_STONES := [300, 375, 475, 600, 725, 925, 1150, 1450, 1800, 2200, 2650]
 const TOWER_ULTIMATES := {
 	"arc": {"name": "Storm arc", "icon": "arc", "tip": "A bolt that hits can set off lightning, which leaps to the nearest enemies.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each strike does this many times the tower's damage.",
@@ -1644,18 +1679,20 @@ const TOWER_ULTIMATES := {
 		"chance": {"name": "Chance", "format": "percent", "tip": "Chance with each bolt that hits.",
 			"values": [0.05, 0.065, 0.08, 0.095, 0.11, 0.125, 0.14, 0.155, 0.17, 0.185, 0.2, 0.215, 0.23, 0.245, 0.26, 0.275],
 			"stones": [8, 26, 44, 62, 80, 98, 116, 134, 152, 170, 188, 206, 224, 242, 260]},
-	}},
-	"seekers": {"name": "Seekers", "icon": "seeker", "tip": "Launches missiles that chase enemies and blow up.", "parts": {
+	}, "plus": {"name": "Thunderclap", "format": "tiny_times", "tip": "Each strike has another go at Chance. If it works, it also does this many times the wave's enemy health in damage, up to 100 times to each enemy.",
+		"values": [0.0005, 0.001, 0.0015, 0.002, 0.0025, 0.003, 0.0035, 0.004, 0.0045, 0.005, 0.0055, 0.006], "stones": TOWER_PLUS_STONES}},
+	"seekers": {"name": "Seekers", "icon": "seeker", "tip": "Launches missiles that chase enemies.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "Each blast does this many times the tower's damage.",
-			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021],
-			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636]},
+			"values": [10, 11, 13, 16, 20, 26, 34, 43, 55, 69, 87, 108, 134, 164, 200, 243, 293, 352, 421, 502, 597, 708, 838, 989, 1165, 1370, 1608, 1886, 2209, 2585, 3021, 3776, 4720, 5900, 7375, 9219],
+			"stones": [5, 11, 17, 23, 29, 35, 41, 47, 53, 61, 71, 84, 100, 120, 144, 174, 210, 252, 302, 362, 432, 528, 654, 810, 996, 1222, 1488, 1804, 2180, 2636, 2742, 2848, 2954, 3060, 3166]},
 		"quantity": {"name": "Missiles", "format": "count", "tip": "Missiles in each launch.",
 			"values": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
 			"stones": [4, 12, 35, 70, 120, 180, 275, 350, 420, 500, 600, 750, 950, 1200, 1500]},
 		"cooldown": {"name": "Cooldown", "format": "time", "tip": "Time between launches.",
 			"values": [180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20],
 			"stones": [8, 24, 40, 56, 72, 88, 104, 120, 136, 152, 168, 184, 200, 216, 232, 750]},
-	}},
+	}, "plus": {"name": "Cover fire", "format": "seconds", "tip": "Launches one more Seeker each time this many seconds pass.",
+		"values": [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2], "stones": TOWER_PLUS_STONES}},
 	"reaper": {"name": "Reaper wave", "icon": "wave", "tip": "Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies drop half as many coins again.", "parts": {
 		"damage": {"name": "Damage", "format": "times", "tip": "The last wave holds this many times the tower's damage, shared by everything it hits.",
 			"values": [2, 3, 5, 9, 14, 22, 32, 46, 63, 85, 113, 148, 191, 244, 309, 387, 482, 596, 723, 877, 1064, 1290, 1569, 1916, 2356, 2919, 3637, 4544, 5678, 7078, 9119],
@@ -1746,8 +1783,12 @@ const TOWER_ULTIMATES := {
 	}},
 }
 const TOWER_ARC_REACH := 170.0 # pixels lightning can leap
+const TOWER_ARC_WEAKEN := [0.06, 0.1] # share of health lost to Storm arc, and how much less hard the enemy hits
+const TOWER_THUNDERCLAPS := 100 # most for each enemy
+const TOWER_SEEKER_TIME := 5.0 # seconds before one fizzles out
+const TOWER_BARRAGE_WAVES := [0, 1500, 1250, 1000, 750, 500, 350, 200] # before it can be used again; 0 is never
 const TOWER_SEEKER_SPEED := 330.0
-const TOWER_BLAST := 55.0 # pixels round a Seeker or Spark mine that blows up
+const TOWER_BLAST := 55.0 # pixels round a Spark mine that blows up
 const TOWER_MINE_REACH := 62.0 # pixels from the tower to the mines
 const TOWER_MIRE_REACH := 125.0
 const TOWER_MARK_GAP := 4.0 # seconds between marking waves
@@ -1814,15 +1855,19 @@ static func tower_coin_cost(id: String, bought: int) -> int:
 ## An ultimate weapon's part, such as aegis and block: its value, and the
 ## stones for the next level.
 static func tower_ultimate_value(weapon: String, part: String, level: int) -> float:
-	return TOWER_ULTIMATES[weapon]["parts"][part]["values"][level]
+	return tower_ultimate_part(weapon, part)["values"][level]
+
+
+static func tower_ultimate_part(weapon: String, part: String) -> Dictionary:
+	return TOWER_ULTIMATES[weapon]["plus"] if part == "plus" else TOWER_ULTIMATES[weapon]["parts"][part]
 
 
 static func tower_ultimate_cost(weapon: String, part: String, level: int) -> int:
-	return TOWER_ULTIMATES[weapon]["parts"][part]["stones"][level]
+	return tower_ultimate_part(weapon, part)["stones"][level]
 
 
 static func tower_ultimate_max(weapon: String, part: String) -> int:
-	return TOWER_ULTIMATES[weapon]["parts"][part]["stones"].size()
+	return tower_ultimate_part(weapon, part)["stones"].size()
 
 
 ## Writes a value the way an upgrade shows it: "15", "1.08/s", "5%", "×1.20" or "$9".
@@ -1834,6 +1879,8 @@ static func tower_format(value: float, format: String) -> String:
 			if value > 0.0 and value < 0.01 - 0.00001:
 				return "%.2f%%" % (value * 100.0)
 			return ("%.1f" % (value * 100.0)).trim_suffix(".0") + "%"
+		"tiny_times":
+			return "×%.4f" % value
 		"fine_percent": # for upgrades with very small steps
 			return "%.2f%%" % (value * 100.0)
 		"time":
@@ -1925,9 +1972,19 @@ static func _lab_curve(id: String, level: int, part: String) -> float:
 	return table["coins"][level - 2] if part == "coins" else table["minutes"][level - 2] * 60.0
 
 
+static func tower_lab_amount(id: String, level: int) -> float:
+	return TOWER_LABS[id].get("from", 0.0) + TOWER_LABS[id]["step"] * level
+
+
 static func tower_lab_text(id: String, level: int) -> String:
-	var amount: float = TOWER_LABS[id]["step"] * level
+	var amount := tower_lab_amount(id, level)
 	match TOWER_LABS[id]["format"]:
+		"plain_times":
+			return "×%.2f" % amount
+		"metres":
+			return "%.1f m" % amount
+		"recharge":
+			return "%s waves" % format_number(TOWER_BARRAGE_WAVES[level]) if level > 0 else "Once a run"
 		"cash":
 			return "+$%d" % roundi(amount)
 		"percent":
@@ -2069,7 +2126,10 @@ static func tower_reward_text(reward: Dictionary, tier: int) -> String:
 	if reward.has("stones"):
 		return "%d stones" % reward["stones"]
 	if TOWER_LABS.has(reward["opens"]):
-		return "%s research" % TOWER_LABS[reward["opens"]]["name"]
+		var lab: Dictionary = TOWER_LABS[reward["opens"]]
+		var more := TOWER_LABS.keys().filter(func(id: String) -> bool:
+			return id != reward["opens"] and TOWER_LABS[id].get("needs_wave", 0) == lab.get("needs_wave", 0) and TOWER_LABS[id].get("needs_tier", 1) == lab.get("needs_tier", 1)).size()
+		return "%s research%s" % [lab["name"], " and %d more" % more if more > 0 else ""]
 	if reward["opens"] == "modules":
 		return "Opens Modules"
 	if reward["opens"] == "assist":

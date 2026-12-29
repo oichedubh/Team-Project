@@ -360,7 +360,7 @@ Each has 3 parts to upgrade with stones:
 | Weapon | What it does | First to top level |
 |--------|--------------|--------------------|
 | **Storm arc** | A bolt that hits can set off lightning, which leaps to the nearest enemies. | Damage ×2.00 to ×7,961, Strikes 1 to 5, Chance 5% to 27.5% |
-| **Seekers** | Launches missiles that chase enemies and blow up. | Damage ×10.00 to ×3,021, Missiles 5 to 20, Cooldown 3m 0s to 0m 20s |
+| **Seekers** | Launches missiles that chase enemies. | Damage ×10.00 to ×9,219, Missiles 5 to 20, Cooldown 3m 0s to 0m 20s |
 | **Reaper wave** | Sends out marking waves, then a wave of damage that keeps going until it's spent. Marked enemies drop half as many coins again. | Damage ×2.00 to ×9,119, Marking waves 1 to 5, Cooldown 5m 0s to 0m 50s |
 | **Time field** | Slows every enemy inside the tower's range. | Duration 5 s to 40 s, Slow 20% to 75%, Cooldown 3m 0s to 1m 0s |
 | **Spark mines** | Lays mines close round the tower. They blow up when touched. | Damage ×10.00 to ×3,021, Mines 3 to 6, Cooldown 3m 20s to 0m 50s |
@@ -370,7 +370,16 @@ Each has 3 parts to upgrade with stones:
 | **Searchlights** | Lights turn round the tower. Enemies in them take more damage from bolts and weapons. | Bonus ×8.00 to ×43.00, Angle 30° to 90°, Lights 1 to 4 |
 | **Aegis** | Blocks part of every hit. It gets stronger with time, until a hit does damage. | Block 25% to 80%, Amplification 1% to 20%, Cooldown 5m 0s to 0m 50s |
 
-Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor × Critical chance). Ciaran's formula also has super critical hits, which this game doesn't have.
+Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor × Critical chance) × (1 + Super critical factor × Super critical chance × Critical chance).
+
+**A fourth upgrade** opens on a weapon once you own all ten, free at its lowest value. It has 11 levels, for 12,650 stones in all. Ciaran's cost table goes on to level 14, but gives no values past 11.
+
+- **Thunderclap** (Storm arc): each strike has another go at Chance. If it works, it also does ×0.0005 to ×0.006 of the wave's enemy health, up to 100 times to each enemy.
+- **Cover fire** (Seekers): one more Seeker every 13 seconds, down to 2.
+
+**Research for Storm arc:** *Storm arc shock* gives each strike a chance (2.5% to 17.5%) to shock an enemy, which then takes ×1.10 to ×1.66 damage from everything. *Weakening arc* makes an enemy hit 10% less hard for each 6% of its health lost to Storm arc, up to 3% a level. *Splitter arc* adds ×1.25 a level of the first hit's damage for each time the same Splitter or Shard has been hit before. The last two had no names in Ciaran's paste, so these are ours. **Our reading:** a shock lasts as long as the enemy does.
+
+**Research for Seekers:** a Seeker only hurts its target until *Seeker explosions*, then others within 3 m, up to 13 m with *Seeker blast size*. *Seeker amplifier* makes the next Seeker to hit the same enemy stronger by ×2.5 to ×38.5 of the basic damage for each hit before it. *Seeker barrage* is a button (J) that launches 20 at once, up to 50, once a run; *Barrage recharge* lets you use it again after 1,500 waves, down to 200. **Our own estimates:** Seekers fizzle out after 5 seconds with nothing to hit, before *Seeker flight time* adds up to 20; a radius of 1 is 10 m, as for Land mines; and the amplifier's numbers are multiples, because the text gives no unit.
 
 - The Aegis starts again from its basic Block when a hit does damage. It never stops more than 99.99% of a hit.
 - Time field slows fleets half as much. Gravity well doesn't pull Overlords, elites or fleets.
@@ -378,7 +387,7 @@ Damage is the weapon's multiplier × the tower's Damage × (1 + Critical factor 
 
 The list, the first and top values and the shop's rules are Ciaran's. The steps between and the prices were looked up at [towerstats.org](https://towerstats.org/guide/ultimate-weapons/), [tower-hub.com](https://www.tower-hub.com/wiki/uw/the-dome) and [Game Vault](https://the-tower-idle-tower-defense.game-vault.net/wiki/Golden_Tower). The names and looks are our own.
 
-**Estimated:** the last 5 Cooldown prices of Reaper wave (they fit the right total), the Damage prices of Mire and Spark mines (the same as Seekers), one Storm arc value that looked like a misprint, how far and fast each weapon reaches in our units, and the half extra coins from marked enemies. Mire always sits round the tower.
+**Estimated:** the last 5 Cooldown prices of Reaper wave (they fit the right total), the Damage prices of Mire and Spark mines (the same as Seekers), how far and fast each weapon reaches in our units, and the half extra coins from marked enemies. Mire always sits round the tower.
 
 The first Aegis was a different weapon: a shell that went up for 20 seconds. Anyone who has it keeps it with at least the same Block, and it counts as the first weapon.
 
@@ -422,6 +431,12 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Defence | Thicker wall (tier 14, wave 60) | +20% past full | 60 |
 | Utility | Cash bonus, Cash / wave, Coins / kill, Coins / wave | +0.02 | 99 |
 | Utility | Interest (tier 2, wave 80) | +0.02 | 99 |
+| Ultimate | Storm arc shock (tier 7, wave 60), then Shock chance and Shock strength | 2.5% and ×1.10, then +0.5% and +0.04 | 1, 30, 14 |
+| Ultimate | Weakening arc, Splitter arc (tier 16, wave 60) | +3%, +×1.25 | 30 |
+| Ultimate | Seeker flight time, Seeker amplifier (tier 7, wave 30) | +1 s, +×1.5 | 20, 25 |
+| Ultimate | Seeker explosions (tier 7, wave 30), then Seeker blast size | 3 m, then +0.5 m | 1, 20 |
+| Ultimate | Seeker barrage (tier 8, wave 50), then Barrage size | 20 Seekers, then +5 | 1, 6 |
+| Ultimate | Barrage recharge (tier 14, wave 60) | 1,500 waves down to 200 | 7 |
 | Utility | Max interest (tier 2, wave 80) | $50 to $15,000 | 15 |
 | Utility | Package after boss (tier 3, wave 200) | always one after an Overlord's wave | 1 |
 | Utility | Package repair (tier 6, wave 150) | +0.4% | 20 |
@@ -440,7 +455,7 @@ More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and 
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
-All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables, and so are all the levels of Cash bonus, Cash / wave, Coins / kill, Coins / wave, Interest, Max interest, Recovery package, Enemy level skip, and the orb, Shockwave, Land mine and Wall research. Level 18 of Wall thorns was cut short in the paste ("182.B"), so its 182.4B is a guess. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
+All 100 levels of Damage, 99 of Critical factor, Damage / metre and Lab speed, and 80 of Range are from Ciaran's tables, and so are all the levels of Cash bonus, Cash / wave, Coins / kill, Coins / wave, Interest, Max interest, Recovery package, Enemy level skip, Storm arc, Seekers, and the orb, Shockwave, Land mine and Wall research. Level 18 of Wall thorns was cut short in the paste ("182.B"), so its 182.4B is a guess. Lab coin discount uses the Lab speed table. The other research on the "Most research" line uses the same table, because the websites say it costs the same and it fits Ciaran's Labs screenshots, once their Lab speed (×1.10) and discount (0.9%) are taken off. The rest was looked up at [towerstats.org](https://towerstats.org/guide/labs/) and [tower-hub.com](https://tower-hub.com/wiki/lab/lab-upgrades). **Estimated:** the size and prices of the three Workshop discounts and Orb speed, the seconds for level 1 (the tables round them to 0 minutes) and Rush prices between known points.
 
 Left out: **Game speed** research (Ciaran wants ×5 open to everyone from the start) and **Speed up**, which needs another kind of money.
 

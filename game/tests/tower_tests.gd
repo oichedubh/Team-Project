@@ -47,6 +47,15 @@ const RECOVERY_TABLE := "1 1.00K 1.00K; 10 20.90K 59.12K; 20 334.63K 1.52M; 30 1
 const RECOVERY_RESEARCH := "2 7 33 20000000000; 2 15 54 25010000000; 3 0 27 30070000000; 3 9 34 35330000000; 3 19 44 40970000000; 4 7 36 47260000000; 4 21 51 54530000000; 5 15 19 63130000000; 6 12 53 73510000000; 7 15 31 86140000000; 9 0 17 101550000000; 10 16 19 120320000000; 12 16 46 143080000000; 15 2 57 170500000000; 18 0 9 203310000000; 21 9 46 242270000000; 25 9 15 288200000000; 30 0 6 341960000000; 35 7 54 404450000000; 41 10 16 476600000000"
 const SKIP_TABLE := "1 300.00M 300.00M; 10 444.01M 3.72B; 20 604.08M 9.04B; 30 764.32M 15.96B; 40 924.86M 24.49B; 50 2.17B 44.76B; 60 2.57B 68.95B; 70 2.90B 96.49B; 80 3.40B 128.17B; 90 7.52B 200.13B; 100 8.23B 279.24B; 110 9.67B 372.46B; 120 10.47B 473.55B; 130 25.23B 704.95B; 140 27.05B 967.24B; 150 28.89B 1.25T; 160 35.68B 1.59T; 170 75.76B 2.33T; 180 97.10B 3.20T; 190 102.62B 4.20T; 200 108.26B 5.26T; 210 228.03B 7.48T; 220 239.79B 9.83T; 230 251.82B 12.29T; 240 264.13B 14.88T; 250 553.48B 20.30T; 260 579.34B 25.98T; 270 605.87B 31.92T; 280 633.11B 38.12T; 290 1.98T 57.58T; 300 2.07T 77.88T; 310 2.16T 99.06T; 320 2.25T 121.14T; 330 7.03T 190.17T; 340 7.32T 262.06T; 350 7.62T 336.90T; 360 7.93T 414.78T; 370 24.73T 657.79T; 380 25.71T 910.48T; 390 26.72T 1.17q; 400 27.77T 1.45q; 410 86.52T 2.30q; 420 89.85T 3.18q; 430 93.27T 4.10q; 440 96.81T 5.05q; 450 301.37T 8.01q; 460 312.65T 11.09q; 470 324.29T 14.28q; 480 336.28T 17.59q; 490 1.39q 31.31q; 500 1.45q 45.54q; 510 1.50q 60.28q; 520 1.55q 75.56q; 530 6.43q 138.88q; 540 6.66q 204.48q; 550 6.90q 272.41q; 560 7.15q 342.77q; 570 29.59q 634.11q; 580 30.63q 935.70q; 590 31.70q 1.25Q; 600 32.80q 1.57Q; 610 135.72q 2.91Q; 620 140.38q 4.29Q; 630 145.18q 5.72Q; 640 150.12q 7.20Q; 650 775.99q 14.84Q; 660 802.09q 22.75Q; 670 828.94q 30.92Q; 680 856.53q 39.36Q; 690 4.42Q 82.96Q; 699 4.56Q 123.43Q"
 const SKIP_RESEARCH := "0 16 39 900000000; 1 1 1 1010000000; 1 9 30 1160000000; 1 18 19 1430000000; 2 3 38 1940000000; 2 13 41 2800000000; 3 0 40 4150000000; 3 12 50 6140000000; 4 2 25 8940000000; 4 17 39 12730000000; 5 10 49 17710000000; 6 6 8 24070000000; 7 3 53 32030000000; 8 4 21 41810000000; 9 7 46 53640000000; 10 14 27 67760000000; 12 0 40 84420000000; 13 14 41 103880000000; 15 8 48 126420000000; 17 7 19 152290000000"
+const WEAPON_RESEARCH := {
+	"arc_shock_chance": "1200.000/250000 1701.000/560000 2213.000/1100000 2754.000/2800000 3349.000/7750000 4026.000/19540000 4817.000/43580000 5758.000/87410000 6889.000/160910000 8251.000/276620000 9889.000/449930000 11850.000/699340000 14183.000/1050000000 16941.000/1520000000 20178.000/2140000000 23949.000/2950000000 28314.000/3980000000 33332.000/5270000000 39066.000/6880000000 45580.000/8840000000 52939.000/11220000000 61212.000/14080000000 70467.000/17480000000 80776.000/21490000000 92210.000/26190000000 104845.000/31660000000 118757.000/37990000000 134021.000/45280000000 150718.000/53620000000 168928.000/63130000000",
+	"arc_weaken": "11999.000/100000000000 13440.000/150000000000 15052.000/225000000000 16859.000/337500000000 18882.000/506250000000 21148.000/759380000000 23685.000/1140000000000 26528.000/1710000000000 29711.000/2560000000000 33276.000/3840000000000 37270.000/5770000000000 41742.000/8650000000000 46751.000/12970000000000 52361.000/19460000000000 58645.000/29190000000000 65682.000/43790000000000 73564.000/65680000000000 82392.000/98530000000000 92279.000/147790000000000 103353.000/221680000000000 115755.000/332530000000000 129646.183/498790000000000 145203.000/748180000000000 162628.000/1120000000000000 182143.000/1680000000000000 204000.000/2530000000000000 228480.000/3790000000000000 255898.000/5680000000000000 286606.417/8520000000000000 320999.000/12780000000000000",
+	"seeker_time": "1199.000/250000 1401.000/285000 1613.000/496980 1854.000/1450000 2149.000/4230000 2526.000/10500000 3017.000/22580000 3658.000/43470000 4489.000/76880000 5551.000/127310000 6889.000/200030000 8550.000/301120000 10583.000/437550000 13041.000/617110000 15978.000/848510000 19449.000/1140000000 23514.000/1510000000 28232.000/1950000000 33666.000/2500000000 39880.000/3150000000",
+	"seeker_amplify": "1199.000/500000 1701.000/860000 2213.000/1450000 2754.000/3200000 3349.000/8200000 4026.000/20040000 4817.000/44130000 5758.000/88010000 6889.000/161560000 8251.000/277320000 9889.000/450680000 11850.000/700140000 14183.000/1050000000 16941.000/1520000000 20178.000/2140000000 23949.000/2950000000 28314.000/3980000000 33332.000/5270000000 39066.000/6880000000 45580.000/8840000000 52939.000/11220000000 61212.000/14080000000 70467.000/17480000000 80776.000/21490000000 92210.000/26190000000",
+	"seeker_radius": "2333.000/800000 2534.000/835000 2746.000/1050000 2987.000/2000000 3282.000/4780000 3659.000/11050000 4150.000/23130000 4792.000/44020000 5622.000/77430000 6684.000/127860000 8022.000/200580000 9683.000/301670000 11716.000/438100000 14174.000/617660000 17111.000/849060000 20583.000/1140000000 24648.000/1510000000 29366.000/1960000000 34800.000/2500000000 41013.000/3150000000",
+	"barrage_size": "1200.000/750000 2534.000/1660000 3886.000/2860000 5305.000/5750000 6876.000/13900000 8723.000/34080000",
+	"barrage_again": "7500.000/550000000000 9501.000/1050000000000 11574.650/1550000000000 14350.000/2050000000000 20278.000/2560000000000 35729.000/3070000000000 73932.000/3600000000000",
+}
 const CASH_RESEARCH := [40, 81, 188, 408, 782, 1350, 2130, 3180, 4520, 6180, 8180, 10570, 13360, 16590, 20280, 24450, 29140, 34370, 40170, 46550, 53540, 61170, 69470, 78440, 88130, 98540, 109710, 121660, 134400, 147960, 162360, 177630, 193790, 210840, 228830, 247770, 267670, 288570, 310480, 333410, 357400, 382460, 408610, 435880, 464270, 493820, 524540, 556440, 589560, 623890, 659500, 696350, 734500, 773950, 814720, 856840, 900310, 945160, 991420, 1040000, 1090000, 1140000, 1190000, 1240000, 1300000, 1360000, 1410000, 1470000, 1530000, 1600000, 1660000, 1730000, 1800000, 1870000, 1940000, 2010000, 2080000, 2160000, 2240000, 2320000, 2400000, 2480000, 2570000, 2650000, 2740000, 2830000, 2930000, 3020000, 3120000, 3220000, 3320000, 3420000, 3520000, 3630000, 3740000, 3850000, 3960000, 4070000, 4190000]
 const WALL_HEALTH_TABLE := "1 8.00M 8.00M; 100 31.91M 1.90B; 200 111.04M 8.54B; 300 398.70M 39.03B; 400 665.11M 91.49B; 500 2.09B 260.95B; 600 3.14B 520.54B; 700 9.02B 1.28T; 800 12.52B 2.35T; 900 33.73B 5.28T; 1000 44.29B 9.17T; 1100 113.82B 19.27T; 1200 143.51B 32.11T; 1300 356.03B 64.22T; 1400 435.37B 103.74T; 1500 1.58T 247.75T; 1600 1.88T 420.62T; 1700 6.68T 1.04q; 1800 23.48T 3.21q"
 const WALL_REBUILD_TABLE := "1 16.00M 16.00M; 10 23.21M 196.03M; 20 31.37M 472.81M; 30 39.98M 833.36M; 40 49.45M 1.28B; 50 60.28M 1.84B; 60 150.51M 3.22B; 70 182.21M 4.89B; 80 231.80M 6.98B; 90 281.18M 9.56B; 100 341.30M 12.69B; 110 894.47M 20.90B; 120 1.08B 30.86B; 130 1.47B 43.66B; 140 1.77B 59.93B; 150 2.12B 79.47B; 160 8.79B 160.81B; 170 10.44B 257.63B; 180 14.93B 384.84B; 190 17.56B 548.32B; 200 20.54B 739.97B; 210 71.71B 1.41T; 220 83.06B 2.19T; 230 95.76B 3.09T; 240 109.90B 4.12T; 250 125.59B 5.31T; 260 571.70B 10.71T; 270 648.06B 16.84T; 280 731.87B 23.77T; 290 823.55B 31.59T; 300 923.56B 40.37T"
@@ -479,7 +488,7 @@ func _upgrade_checks() -> void:
 	check(progress.buy_part("aegis", "block") and progress.stones == 0 and progress.ultimates["aegis"]["block"] == 1 and not progress.buy_part("aegis", "cooldown"), "and more stones upgrade them")
 	# Ciaran's Workshop screenshot: 31.0% costs 30, 1.0% costs 30, 5 minutes costs 20.
 	check(is_equal_approx(GameSettings.tower_ultimate_value("aegis", "block", 2), 0.31) and GameSettings.tower_ultimate_cost("aegis", "block", 2) == 30 and GameSettings.tower_ultimate_cost("aegis", "amplify", 0) == 30 and GameSettings.tower_ultimate_cost("aegis", "cooldown", 0) == 20, "the Aegis matches the screenshot")
-	for row in [["arc", 2, 7961, 1, 5, 0.05, 0.275], ["seekers", 10, 3021, 5, 20, 180, 20], ["reaper", 2, 9119, 1, 5, 300, 50], ["slowfield", 5, 40, 0.2, 0.75, 180, 60], ["mines", 10, 3021, 3, 6, 200, 50],
+	for row in [["arc", 2, 7961, 1, 5, 0.05, 0.275], ["seekers", 10, 9219, 5, 20, 180, 20], ["reaper", 2, 9119, 1, 5, 300, 50], ["slowfield", 5, 40, 0.2, 0.75, 180, 60], ["mines", 10, 3021, 3, 6, 200, 50],
 			["goldrush", 5, 21, 15, 53, 300, 100], ["mire", 10, 3021, 30, 100, 125, 50], ["well", 30, 70, 15, 38, 200, 50], ["lights", 8, 43, 30, 90, 1, 4], ["aegis", 0.25, 0.8, 0.01, 0.2, 300, 50]]:
 		var parts: Array = GameSettings.TOWER_ULTIMATES[row[0]]["parts"].keys()
 		var right := parts.size() == 3
@@ -797,6 +806,97 @@ func _weapon_checks() -> void:
 	check(rules.weapons.seekers.is_empty() and target["health"] == 1e9, "a weapon waits for its cooldown first")
 	run_for(rules, 3.0)
 	check(is_equal_approx(1e9 - target["health"], rules.weapons.damage(rules, "seekers") * 5) and is_equal_approx(rules.weapons.wait_left("seekers"), 17.5), "5 Seekers chase an enemy down, and the wait has started again (%.1f)" % rules.weapons.wait_left("seekers"))
+
+	# Storm arc's research.
+	var maker := TowerProgress.new()
+	rules = weapon_rules("arc", [0, 0, 15])
+	rules.labs = {"arc_shock": 1, "arc_shock_chance": 30, "arc_shock_power": 14, "arc_weaken": 30, "arc_splitter": 1}
+	var shocked := 0
+	for i in 1000:
+		var victim: Dictionary = {"kind": "brute", "pos": middle, "health": 1e9, "max_health": 1e9, "flash": 0.0, "size": 10.0, "speed": 0.0}
+		rules.weapons._arc_hit(rules, victim, 1.0, none)
+		shocked += int(victim.has("shocked"))
+	check(absi(shocked - 175) < 50, "17.5%% of strikes shock an enemy (%d of 1,000)" % shocked)
+	target = tough.call(rules, "brute", Vector2(100, 0))
+	target["shocked"] = true
+	check(is_equal_approx(rules._damage_enemy(target, 100.0, false, none), 166.0), "which then takes x1.66 damage")
+	target = tough.call(rules, "brute", Vector2(100, 0))
+	target["arc_lost"] = 0.119
+	var one_step := rules.weapons.weakened(rules, target)
+	target["arc_lost"] = 0.12
+	var two_steps := rules.weapons.weakened(rules, target)
+	target["arc_lost"] = 0.99
+	check(is_equal_approx(one_step, 0.9) and is_equal_approx(two_steps, 0.8) and is_equal_approx(rules.weapons.weakened(rules, target), 0.1), "each 6% of health lost to it makes an enemy hit 10% less hard, up to 90%")
+	rules.labs = {"arc_splitter": 1}
+	target = tough.call(rules, "splitter", Vector2(100, 0))
+	for i in 3:
+		rules.weapons._arc_hit(rules, target, 1000.0, none)
+	check(is_equal_approx(1e9 - target["health"], 1000.0 * (1.0 + 2.25 + 3.5)), "hits on the same Splitter add up")
+	target = tough.call(rules, "brute", Vector2(100, 0))
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		if id != "arc":
+			rules.ultimates[id] = maker._new_weapon(id)
+	rules.pluses = {"arc": 11}
+	rules.gear["weapons"] = {"arc/chance": 1.0}
+	for i in 150:
+		rules.weapons._arc_hit(rules, target, 0.0, none)
+	check(is_equal_approx(1e9 - target["health"], 100.0 * 0.006 * rules.enemy_health()), "Thunderclap does a share of the wave's health, up to 100 times")
+	rules.ultimates.erase("aegis")
+	check(not rules.weapons.has_plus(rules, "arc"), "and needs every weapon")
+
+	# Seekers' research.
+	rules = weapon_rules("seekers", [0, 0, 0])
+	target = tough.call(rules, "brute", Vector2(250, 0))
+	var beside: Dictionary = tough.call(rules, "brute", Vector2(250, 24))
+	var seeker := {"pos": target["pos"], "target": target, "damage": 100.0, "time": 1.0}
+	rules.weapons._seeker_hit(rules, seeker, none)
+	check(is_equal_approx(1e9 - target["health"], 100.0) and beside["health"] == 1e9, "a Seeker only hurts its target")
+	rules.labs = {"seeker_blast": 1, "seeker_radius": 20, "seeker_amplify": 1}
+	rules.weapons._seeker_hit(rules, seeker, none)
+	check(is_equal_approx(1e9 - target["health"], 100.0 + 350.0) and is_equal_approx(1e9 - beside["health"], 100.0), "until explosions are researched, and the amplifier makes the next hit stronger")
+	rules.enemies.clear()
+	rules.labs = {}
+	rules._to_spawn.clear()
+	rules.weapons._launch(rules, 3)
+	rules.weapons._step_seekers(rules, 4.9, none)
+	var flying := rules.weapons.seekers.size()
+	rules.weapons._step_seekers(rules, 0.2, none)
+	check(flying == 3 and rules.weapons.seekers.is_empty(), "with nothing to chase they fizzle out after 5 seconds")
+	check(not rules.weapons.barrage(rules), "the barrage needs its research")
+	rules.labs = {"barrage": 1, "barrage_size": 6}
+	check(rules.weapons.barrage(rules) and rules.weapons.seekers.size() == 50 and not rules.weapons.barrage(rules), "then it launches 50, once a run")
+	rules.labs["barrage_again"] = 7
+	rules.wave = 200
+	var too_soon := rules.weapons.can_barrage(rules)
+	rules.wave = 201
+	check(not too_soon and rules.weapons.can_barrage(rules), "or again after 200 waves")
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		if id != "seekers":
+			rules.ultimates[id] = maker._new_weapon(id)
+	rules.weapons.seekers.clear()
+	for i in 14:
+		rules.weapons._step_cover(rules, 1.0)
+	check(rules.weapons.seekers.size() == 1, "Cover fire launches one every 13 seconds")
+
+	# The plus.
+	var owner := TowerProgress.new()
+	owner.stones = 1000
+	owner.ultimates["arc"] = owner._new_weapon("arc")
+	check(not owner.buy_part("arc", "plus"), "a plus can't be raised until you own every weapon")
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		owner.ultimates[id] = owner._new_weapon(id)
+	check(owner.buy_part("arc", "plus") and owner.stones == 700 and owner.part_level("arc", "plus") == 1, "then its first level costs 300 stones")
+	var plus_total := 0
+	for i in GameSettings.tower_ultimate_max("seekers", "plus"):
+		plus_total += GameSettings.tower_ultimate_cost("seekers", "plus", i)
+	var arc: Dictionary = GameSettings.TOWER_ULTIMATES["arc"]["parts"]
+	check(arc["damage"]["values"] == [2, 3, 5, 9, 14, 22, 32, 46, 63, 85, 113, 148, 191, 244, 309, 387, 482, 596, 733, 898, 1094, 1328, 1607, 1937, 2329, 2794, 3342, 3990, 4755, 5655, 6715, 7961] \
+		and arc.values().map(func(part: Dictionary) -> int: return part["stones"].reduce(func(a: int, b: int) -> int: return a + b)) == [15710, 655, 2010], "Storm arc matches Ciaran's tables, 18,375 stones in all")
+	var seeker_total := 0
+	for part: String in GameSettings.TOWER_ULTIMATES["seekers"]["parts"]:
+		for i in GameSettings.tower_ultimate_max("seekers", part):
+			seeker_total += GameSettings.tower_ultimate_cost("seekers", part, i)
+	check(plus_total == 12650 and seeker_total == 39177, "Seekers cost 39,177 stones in all, as in Ciaran's table (%d, and %d for the plus)" % [seeker_total, plus_total])
 
 	rules = weapon_rules("mines", [0, 3, 0])
 	rules.weapons._fire(rules, "mines")
@@ -2178,6 +2278,15 @@ func _lab_checks() -> void:
 			var cells := row.split(" ")
 			done += int(GameSettings.tower_lab_cost(entry[0], done) == int(cells[3]) and floori(GameSettings.tower_lab_time(entry[0], done, 0) / 60.0 + 0.001) == (int(cells[0]) * 24 + int(cells[1])) * 60 + int(cells[2]))
 		check(done == GameSettings.TOWER_LABS[entry[0]]["max"] and GameSettings.tower_lab_text(entry[0], done) == entry[2], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[entry[0]]["name"], done])
+	for id: String in WEAPON_RESEARCH:
+		var done := 0
+		for row: String in WEAPON_RESEARCH[id].split(" "):
+			done += int(GameSettings.tower_lab_cost(id, done) == int(row.get_slice("/", 1)) and absf(GameSettings.tower_lab_time(id, done, 0) / 60.0 - row.to_float()) < 0.02)
+		check(done == GameSettings.TOWER_LABS[id]["max"], "every row of Ciaran's %s research table matches (%d)" % [GameSettings.TOWER_LABS[id]["name"], done])
+	for row in [["arc_shock_chance", 1, "3.0%"], ["arc_shock_chance", 30, "17.5%"], ["arc_shock_power", 1, "×1.14"], ["arc_shock_power", 14, "×1.66"], ["arc_weaken", 30, "90.0%"], ["arc_splitter", 1, "×1.25"], ["arc_splitter", 30, "×37.50"],
+			["seeker_amplify", 1, "+2.50"], ["seeker_amplify", 25, "+38.50"], ["seeker_radius", 20, "13.0 m"], ["barrage_size", 6, "50"], ["barrage_again", 7, "200 waves"]]:
+		check(GameSettings.tower_lab_text(row[0], row[1]) == row[2] and row[1] <= GameSettings.TOWER_LABS[row[0]]["max"], "%s level %d gives %s (%s)" % [GameSettings.TOWER_LABS[row[0]]["name"], row[1], row[2], GameSettings.tower_lab_text(row[0], row[1])])
+	check(GameSettings.tower_reward_text({"opens": "seeker_time"}, 7) == "Seeker flight time research and 3 more", "a milestone says how much research it opens (%s)" % GameSettings.tower_reward_text({"opens": "seeker_time"}, 7))
 	var cash_research := 0
 	for row: String in METRE_RESEARCH.split("; "): # the times are the same
 		var cells := row.split(" ")

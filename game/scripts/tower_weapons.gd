@@ -10,11 +10,12 @@ const FIELD_EDGE := 520.0 # pixels from the tower: past the corners of the play 
 ## Everything a saved run needs. waits: seconds until each weapon fires again;
 ## times: seconds it's still working; off: switched off; toggles: switches used.
 var state := {}
-## Seekers in the air: pos, target, damage. Like bolts, they aren't saved.
+## Seekers in the air: pos, target, damage, time (left). Like bolts, they aren't saved.
 var seekers: Array[Dictionary] = []
 ## For the board to draw, from the last step.
 var just_arcs: Array[Dictionary] = [] # from, to
 var just_blasts: Array[Vector2] = []
+var just_pops: Array[Dictionary] = [] # Seekers that hit: pos, size
 
 var _stolen := {} # weapon id -> levels Gremlins have taken
 
@@ -25,7 +26,7 @@ func _init() -> void:
 
 func reset() -> void:
 	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
-		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0}
+		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0}
 	seekers.clear()
 	_stolen.clear()
 	clear_drawing()
@@ -34,6 +35,7 @@ func reset() -> void:
 func clear_drawing() -> void:
 	just_arcs.clear()
 	just_blasts.clear()
+	just_pops.clear()
 
 
 func save() -> Dictionary:
@@ -101,6 +103,15 @@ func amount(rules: TowerRules, id: String, part: String) -> float:
 	return _own_amount(rules, id, part)
 
 
+## Whether a weapon's plus works: you own them all, and it's on.
+func has_plus(rules: TowerRules, id: String) -> bool:
+	return rules.ultimates.size() == GameSettings.TOWER_ULTIMATES.size() and is_on(rules, id)
+
+
+func plus(rules: TowerRules, id: String) -> float:
+	return GameSettings.tower_ultimate_value(id, "plus", int(rules.pluses.get(id, 0)))
+
+
 ## With its modules and perk, but on its own.
 func _own_amount(rules: TowerRules, id: String, part: String) -> float:
 	var value: float = GameSettings.tower_ultimate_value(id, part, level(rules, id, part)) + rules.gear["weapons"].get(id + "/" + part, 0.0)
@@ -139,7 +150,8 @@ func hurry(seconds: float) -> void:
 
 ## What a weapon's hit does: its multiplier x Damage x the average critical hit.
 func damage(rules: TowerRules, id: String) -> float:
-	var hit := amount(rules, id, "damage") * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance"))
+	var hit := amount(rules, id, "damage") * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance")) \
+		* (1.0 + rules.value("super_factor") * rules.value("super_chance") * rules.value("crit_chance"))
 	if id in ["seekers", "mines", "mire"] and rules.cards.has("area_of_effect"):
 		hit *= 1.0 + rules.card_value("area_of_effect")
 	return hit
@@ -224,6 +236,7 @@ func step(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> v
 				events.append(TowerRules.Event.WEAPON)
 	if rules.has_special("welcome_mat") and owns(rules, "mines"):
 		_welcome(rules, events)
+	_step_cover(rules, delta)
 	_step_seekers(rules, delta, events)
 	_step_mines(rules, events)
 	_step_reaper(rules, delta, events)
@@ -245,8 +258,7 @@ func _welcome(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
 func _fire(rules: TowerRules, id: String) -> void:
 	match id:
 		"seekers":
-			for i in int(amount(rules, id, "quantity")):
-				seekers.append({"pos": rules.centre() + Vector2.from_angle(TAU * i / amount(rules, id, "quantity")) * 30.0, "target": {}, "damage": damage(rules, id)})
+			_launch(rules, int(amount(rules, id, "quantity")))
 		"mines":
 			state["mines"].clear()
 			var count := int(amount(rules, id, "quantity"))
@@ -272,6 +284,28 @@ func _fire(rules: TowerRules, id: String) -> void:
 			state["times"][id] = amount(rules, id, "duration")
 
 
+func _launch(rules: TowerRules, count: int) -> void:
+	for i in count:
+		seekers.append({"pos": rules.centre() + Vector2.from_angle(TAU * i / count) * 30.0, "target": {}, "damage": damage(rules, "seekers"),
+			"time": GameSettings.TOWER_SEEKER_TIME + rules.lab_amount("seeker_time")})
+
+
+## The Seeker barrage: once a run, or again after some waves with research.
+func can_barrage(rules: TowerRules) -> bool:
+	if rules.over or rules.is_sprinting() or int(rules.labs.get("barrage", 0)) == 0 or not is_on(rules, "seekers"):
+		return false
+	var wait: int = GameSettings.TOWER_BARRAGE_WAVES[int(rules.labs.get("barrage_again", 0))]
+	return state["barrage"] == 0 or wait > 0 and rules.wave - state["barrage"] >= wait
+
+
+func barrage(rules: TowerRules) -> bool:
+	if not can_barrage(rules):
+		return false
+	state["barrage"] = rules.wave
+	_launch(rules, int(rules.lab_amount("barrage_size")))
+	return true
+
+
 ## `critical` can come from the Ultimate crit card.
 func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event]) -> void:
 	var critical := rules.cards.has("ultimate_crit") and rules._rng.randf() < rules.card_value("ultimate_crit")
@@ -291,6 +325,10 @@ func _blast(rules: TowerRules, at: Vector2, strike: float, events: Array[TowerRu
 func _step_seekers(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
 	for i in range(seekers.size() - 1, -1, -1):
 		var seeker := seekers[i]
+		seeker["time"] -= delta
+		if seeker["time"] <= 0.0:
+			seekers.remove_at(i)
+			continue
 		if seeker["target"].get("health", 0.0) <= 0.0:
 			if rules.enemies.is_empty():
 				continue # it waits for something to chase
@@ -299,7 +337,30 @@ func _step_seekers(rules: TowerRules, delta: float, events: Array[TowerRules.Eve
 		seeker["pos"] = seeker["pos"].move_toward(target["pos"], GameSettings.TOWER_SEEKER_SPEED * delta)
 		if seeker["pos"].distance_to(target["pos"]) <= target["size"]:
 			seekers.remove_at(i)
-			_blast(rules, seeker["pos"], seeker["damage"], events)
+			_seeker_hit(rules, seeker, events)
+
+
+## Explosions only hurt the enemies around once they're researched. Each hit
+## makes the next one on the same enemy stronger, with research.
+func _seeker_hit(rules: TowerRules, seeker: Dictionary, events: Array[TowerRules.Event]) -> void:
+	var target: Dictionary = seeker["target"]
+	var reach := rules.lab_amount("seeker_radius") * GameSettings.TOWER_METRE if int(rules.labs.get("seeker_blast", 0)) > 0 else 0.0
+	var amplify := rules.lab_amount("seeker_amplify") if int(rules.labs.get("seeker_amplify", 0)) > 0 else 0.0
+	just_pops.append({"pos": seeker["pos"], "size": maxf(12.0, reach)})
+	for enemy: Dictionary in rules.enemies.duplicate():
+		if is_same(enemy, target) or reach > 0.0 and enemy["pos"].distance_to(seeker["pos"]) <= reach + enemy["size"]:
+			_hit(rules, enemy, seeker["damage"] * (1.0 + amplify * enemy.get("seekers", 0)), events)
+	target["seekers"] = target.get("seekers", 0) + 1
+
+
+## Cover fire: Seekers' plus.
+func _step_cover(rules: TowerRules, delta: float) -> void:
+	if not has_plus(rules, "seekers"):
+		return
+	state["cover"] += delta
+	if state["cover"] >= plus(rules, "seekers"):
+		state["cover"] = 0.0
+		_launch(rules, 1)
 
 
 func _step_mines(rules: TowerRules, events: Array[TowerRules.Event]) -> void:
@@ -384,7 +445,29 @@ func bolt_hit(rules: TowerRules, struck: Dictionary, events: Array[TowerRules.Ev
 		just_arcs.append({"from": from, "to": enemy["pos"]})
 		if rules.has_special("static_charge"):
 			enemy["shock"] = mini(int(rules.special("static_charge")), enemy.get("shock", 0) + 1)
-		_hit(rules, enemy, strike, events)
+		_arc_hit(rules, enemy, strike, events)
+
+
+func _arc_hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event]) -> void:
+	if enemy["kind"] == "splitter" or enemy["kind"] == "shard": # Splitter arc
+		strike *= 1.0 + rules.lab_amount("arc_splitter") * enemy.get("arcs", 0)
+		enemy["arcs"] = enemy.get("arcs", 0) + 1
+	var before: float = enemy["health"]
+	_hit(rules, enemy, strike, events)
+	if enemy["health"] > 0.0 and has_plus(rules, "arc") and enemy.get("claps", 0) < GameSettings.TOWER_THUNDERCLAPS and rules._rng.randf() < amount(rules, "arc", "chance"):
+		enemy["claps"] = enemy.get("claps", 0) + 1
+		rules._damage_enemy(enemy, plus(rules, "arc") * rules.enemy_health(), false, events)
+	if enemy["health"] <= 0.0:
+		return
+	enemy["arc_lost"] = enemy.get("arc_lost", 0.0) + (before - enemy["health"]) / enemy["max_health"]
+	if int(rules.labs.get("arc_shock", 0)) > 0 and rules._rng.randf() < rules.lab_amount("arc_shock_chance"):
+		enemy["shocked"] = true
+
+
+## Weakening arc: what an enemy's hits are multiplied by.
+func weakened(rules: TowerRules, enemy: Dictionary) -> float:
+	var steps := floorf(enemy.get("arc_lost", 0.0) / GameSettings.TOWER_ARC_WEAKEN[0] + 0.000001)
+	return 1.0 - minf(steps * GameSettings.TOWER_ARC_WEAKEN[1], rules.lab_amount("arc_weaken"))
 
 
 ## Searchlights: what damage to this enemy is multiplied by.

@@ -12,6 +12,7 @@ var gems := 0 # for cards and card slots
 var stones := 0 # for ultimate weapons
 var unlocks: Array[String] = [] # groups of TOWER_UNLOCKS opened
 var weapon_choices: Array[String] = [] # the ultimate weapons on offer, until one is bought
+var pluses := {} # weapon id -> level of its "plus"
 var ultimates := {} # weapon id -> {part id: level}, for the ones owned
 var tier := 1 # picked on the main menu, for the next run
 var bests: Array[int] = [] # best wave on each tier
@@ -79,7 +80,7 @@ func save() -> void:
 		GameSettings.TOWER_GEMS_KEY: gems,
 		GameSettings.TOWER_STONES_KEY: stones,
 		GameSettings.TOWER_UNLOCKS_KEY: {"open": unlocks, "version": 4},
-		GameSettings.TOWER_ULTIMATES_KEY: ultimates.merged({"version": 2, "choices": weapon_choices}),
+		GameSettings.TOWER_ULTIMATES_KEY: ultimates.merged({"version": 2, "choices": weapon_choices, "plus": pluses}),
 		GameSettings.TOWER_BEST_KEY: bests[0],
 		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
 		GameSettings.TOWER_MILESTONES_KEY: claimed,
@@ -128,6 +129,9 @@ func _load() -> void:
 		if weapons.get(id) is Dictionary:
 			ultimates[id] = _new_weapon(id)
 			_load_levels(ultimates[id], weapons[id], func(part: String) -> int: return GameSettings.tower_ultimate_max(id, part))
+	for id: String in GameSettings.TOWER_ULTIMATES:
+		if GameSettings.TOWER_ULTIMATES[id].has("plus") and weapons.get("plus") is Dictionary and weapons["plus"].has(id):
+			pluses[id] = clampi(int(weapons["plus"][id]), 0, GameSettings.tower_ultimate_max(id, "plus"))
 	if ultimates.has("aegis") and not weapons.has("version"):
 		# From when it started at 31% Block, with 2% a level. Never less than before.
 		var block: float = 0.31 + 0.02 * int(weapons["aegis"].get("block", 0))
@@ -589,14 +593,26 @@ func buy_weapon(id: String) -> bool:
 	return true
 
 
+## Every weapon's "plus" opens once you own them all.
+func plus_open() -> bool:
+	return ultimates.size() == GameSettings.TOWER_ULTIMATES.size()
+
+
+func part_level(id: String, part: String) -> int:
+	return pluses.get(id, 0) if part == "plus" else ultimates[id][part]
+
+
 func buy_part(id: String, part: String) -> bool:
-	if not ultimates.has(id) or ultimates[id][part] >= GameSettings.tower_ultimate_max(id, part):
+	if not ultimates.has(id) or part == "plus" and not plus_open() or part_level(id, part) >= GameSettings.tower_ultimate_max(id, part):
 		return false
-	var price := GameSettings.tower_ultimate_cost(id, part, ultimates[id][part])
+	var price := GameSettings.tower_ultimate_cost(id, part, part_level(id, part))
 	if stones < price:
 		return false
 	stones -= price
-	ultimates[id][part] += 1
+	if part == "plus":
+		pluses[id] = part_level(id, part) + 1
+	else:
+		ultimates[id][part] += 1
 	save()
 	return true
 

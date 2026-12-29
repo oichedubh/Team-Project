@@ -26,6 +26,7 @@ var cards := {}
 var unlocks: Array[String] = []
 var packs := {} # claimed in the Store: id -> times
 var ultimates := {}
+var pluses := {} # and the level of their "plus"
 var weapons := TowerWeapons.new() # what the ultimate weapons are doing
 var perks := TowerPerks.new() # and the perks taken this run
 var gear := TowerModules.no_effects() # what the equipped modules add, from TowerModules.effects()
@@ -186,6 +187,11 @@ func value_at(id: String, at_level: int) -> float:
 	elif id == "damage" and has_special("deep_ledger"):
 		amount *= maxf(1.0, special("deep_ledger") / 100.0 * str(int(minf(cash, 9e18))).length())
 	return amount
+
+
+## What a piece of research is worth now.
+func lab_amount(id: String) -> float:
+	return GameSettings.tower_lab_amount(id, int(labs.get(id, 0)))
 
 
 ## The value of a module's special effect, or 0 without it.
@@ -1145,7 +1151,7 @@ func _step_enemies(delta: float, events: Array[Event]) -> void:
 
 ## What an enemy's next hit would do, before the tower's defences.
 func _hit_strength(enemy: Dictionary) -> float:
-	return enemy["damage"] * enemy.get("heat", 1.0) * weapons.softened(self, enemy)
+	return enemy["damage"] * enemy.get("heat", 1.0) * weapons.softened(self, enemy) * weapons.weakened(self, enemy)
 
 
 ## Every hit makes an enemy's next one harder.
@@ -1248,6 +1254,8 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	if enemy["health"] <= 0.0:
 		return 0.0
 	amount *= 1.0 + GameSettings.TOWER_SHOCK_STEP * enemy.get("shock", 0) # Static charge
+	if enemy.has("shocked"): # by Storm arc
+		amount *= 1.0 + lab_amount("arc_shock_power")
 	if blockable and amount < enemy["health"] / (1.0 - GameSettings.TOWER_BULWARK_BLOCK) and is_protected(enemy):
 		amount *= 1.0 - GameSettings.TOWER_BULWARK_BLOCK # a bigger hit gets through anyway
 	damage_dealt += minf(amount, enemy["health"])

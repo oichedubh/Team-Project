@@ -74,6 +74,8 @@ func add_effects() -> void:
 			_arcs.append({"from": arc["from"], "to": arc["to"], "age": 0.0})
 	for at in rules.weapons.just_blasts:
 		_blasts.append({"pos": at, "age": 0.0, "size": GameSettings.TOWER_BLAST})
+	for pop in rules.weapons.just_pops:
+		_blasts.append({"pos": pop["pos"], "age": 0.0, "size": pop["size"]})
 	for at in rules.just_blasts:
 		_blasts.append({"pos": at, "age": 0.0, "size": rules.mine_reach()})
 	for hit in rules.just_hit:
@@ -313,6 +315,9 @@ func _draw_enemy(enemy: Dictionary) -> void:
 	var radius: float = enemy["size"]
 	var colour: Color = Color.WHITE if enemy["flash"] > 0.0 else ENEMY_COLOURS[enemy["kind"]]
 	var facing := (rules.centre() - at).angle()
+	if enemy.has("shocked"): # by Storm arc
+		draw_arc(at, radius + 6.0, _time * 5.0, _time * 5.0 + 1.6, 8, Color("7df0ff"), 2.0, true)
+		draw_arc(at, radius + 6.0, _time * 5.0 + PI, _time * 5.0 + PI + 1.6, 8, Color("7df0ff"), 2.0, true)
 	match enemy["kind"]:
 		"dart":
 			_draw_shape(PackedVector2Array([
