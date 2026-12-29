@@ -1,5 +1,6 @@
 extends Control
 ## Game 5, The Tower (docs/TOWER_DESIGN.md). Reached from box 5 on the start menu.
+## It opens on its own main menu (tower_menu.gd).
 ##
 ## The tower shoots by itself. You spend cash on upgrades while waves close
 ## in, until the tower falls. Coins earned on the way are kept, and buy
@@ -11,9 +12,10 @@ extends Control
 ## the left and the upgrade panel on the right. The same panel is the shop in
 ## a run (cash) and the Workshop (coins). The rules are in tower_rules.gd.
 
-enum State { WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
+const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
 const BACKGROUND := Color("090b1a")
 const CARD := Color("171b3d")
 const BUTTON := Color("2f4f8f")
@@ -31,11 +33,13 @@ const TOP := 72.0
 const END_PAUSE := 1.0 # seconds to see the tower fall before the pop-up
 
 var rules := TowerRules.new()
-var state := State.WORKSHOP
+var state := State.MENU
 var tab := "attack"
 var speed_index := 0
 var progress: TowerProgress
 
+var menu: Control # the main menu
+var play_parts: Array[Control] = [] # everything the main menu hides
 var board: Control
 var cash_label: Label
 var coins_label: Label
@@ -70,6 +74,7 @@ var _end_timer := 0.0
 var _banner_timer := 0.0
 var _new_best := false
 var _save_timer := 0.0
+var _banner_after := "" # shown when the banner now up has had its time
 
 
 func _ready() -> void:
@@ -79,8 +84,7 @@ func _ready() -> void:
 	rules.workshop = progress.workshop
 	rules.labs = progress.labs
 	_build_screen()
-	_empty_field()
-	_set_state(State.WORKSHOP)
+	_show_menu()
 	_check_research()
 
 
@@ -98,8 +102,7 @@ func _bank_coins() -> void:
 	if earned > _banked:
 		progress.coins += earned - _banked
 		_banked = earned
-	if rules.wave > progress.best:
-		progress.best = rules.wave
+	if progress.reach_wave(rules.tier, rules.wave):
 		_new_best = true
 
 
@@ -127,27 +130,26 @@ func _ask_new_run() -> void:
 	if progress.saved_run.is_empty():
 		_start_run()
 		return
-	new_run_text.text = "This ends your saved run on wave %d.\nYou keep the coins it earned." % progress.saved_run["wave"]
+	new_run_text.text = "This ends your saved run on tier %d, wave %d.\nYou keep the coins it earned." % [progress.saved_run.get("tier", 1), progress.saved_run["wave"]]
 	new_run_box.show()
 	new_run_box.get_node("%KeepIt").grab_focus.call_deferred()
 
 
 func _close_new_run_box() -> void:
 	new_run_box.hide()
-	continue_button.grab_focus.call_deferred()
+	(menu.battle_button if state == State.MENU else continue_button).grab_focus.call_deferred()
 
 
 func _start_run() -> void:
 	new_run_box.hide()
-	rules.cards = progress.equipped_levels()
-	rules.new_run()
-	_banked = 0
+	_empty_field()
 	_new_best = false
 	_enter_run("Wave 1")
 
 
 func _continue_run() -> void:
 	rules.load_run(progress.saved_run)
+	progress.tier = rules.tier
 	_banked = int(progress.saved_run.get("banked", 0))
 	_new_best = bool(progress.saved_run.get("new_best", false))
 	speed_index = clampi(int(progress.saved_run.get("speed", 0)), 0, GameSettings.TOWER_SPEEDS.size() - 1)
@@ -175,15 +177,33 @@ func _give_up() -> void:
 	_show_workshop()
 
 
-func _show_workshop() -> void:
+## `open_tab` is attack, defence, utility, lab or cards.
+func _show_workshop(open_tab := tab) -> void:
+	tab = open_tab
+	_leave_field(State.WORKSHOP)
+
+
+func _show_menu() -> void:
+	_leave_field(State.MENU)
+
+
+## Pause > Main menu: the run waits, saved.
+func _save_and_show_menu() -> void:
+	_save_run()
+	_show_menu()
+
+
+func _leave_field(new_state: State) -> void:
 	_end_timer = 0.0
 	banner.text = ""
+	_banner_after = ""
 	_empty_field()
-	_set_state(State.WORKSHOP)
+	_set_state(new_state)
 
 
 ## An empty field, with the tower as it will start the next run.
 func _empty_field() -> void:
+	rules.tier = progress.tier
 	rules.cards = progress.equipped_levels()
 	rules.new_run()
 	_banked = 0
@@ -199,6 +219,11 @@ func _set_state(new_state: State) -> void:
 	pause_box.visible = state == State.PAUSED
 	over_box.visible = state == State.OVER and _end_timer <= 0.0
 	new_run_box.visible = false
+	menu.visible = state == State.MENU
+	for part in play_parts:
+		part.visible = state != State.MENU
+	banner.position = Vector2(260, 18) if state == State.MENU else Vector2(16, TOP + 14)
+	banner.visible = true
 	workshop_card.visible = state == State.WORKSHOP
 	continue_button.visible = not progress.saved_run.is_empty()
 	intro.visible = not continue_button.visible
@@ -207,6 +232,8 @@ func _set_state(new_state: State) -> void:
 	start_button.text = "New run" if continue_button.visible else "Start run"
 	if state == State.PAUSED:
 		pause_box.get_node("%Resume").grab_focus.call_deferred()
+	elif state == State.MENU:
+		menu.battle_button.grab_focus.call_deferred()
 	elif state == State.WORKSHOP:
 		(continue_button if continue_button.visible else start_button).grab_focus.call_deferred()
 	elif state == State.PLAYING:
@@ -238,6 +265,10 @@ func _process(delta: float) -> void:
 		_banner_timer -= delta
 		if _banner_timer <= 0.0:
 			banner.text = ""
+			if _banner_after != "":
+				Sound.play("away_fanfare")
+				_show_banner(_banner_after)
+				_banner_after = ""
 	board.animate(game_delta if state == State.PLAYING else delta)
 	_refresh()
 
@@ -253,6 +284,12 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		board.flash_tower()
 	if events.has(TowerRules.Event.WAVE_STARTED):
 		_show_banner("Wave %d" % rules.wave)
+		if rules.wave == GameSettings.TOWER_LAB_WAVE and not progress.lab_open():
+			_banner_after = "The Lab is open!"
+			_save_run()
+		if rules.wave == GameSettings.TOWER_TIER_WAVE and progress.tiers_open() == rules.tier and rules.tier < GameSettings.TOWER_TIERS.size():
+			_banner_after = "Tier %d is open! Pick it on the main menu" % (rules.tier + 1)
+			_save_run()
 	if events.has(TowerRules.Event.FREE_UPGRADE):
 		Sound.play("upgrade_ding")
 		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, GameSettings.TOWER_UPGRADES[rules.last_free_upgrade]["name"]])
@@ -293,14 +330,14 @@ func _check_research() -> void:
 		return
 	Sound.play("away_fanfare")
 	_show_banner("Research done: %s" % ", ".join(done.map(func(id: String) -> String: return GameSettings.TOWER_LABS[id]["name"])))
-	if state == State.WORKSHOP:
+	if state in [State.MENU, State.WORKSHOP]:
 		_empty_field()
 
 
 func _show_over_box() -> void:
 	_end_timer = 0.0
-	over_text.text = "You reached wave %d\n%s enemies beaten\n+%s coins to spend in the Workshop" % [rules.wave, GameSettings.format_number(rules.kills), GameSettings.format_number(_banked)]
-	over_note.text = "New best wave!" if _new_best else "Best: wave %d" % progress.best
+	over_text.text = "You reached wave %d on tier %d\n%s enemies beaten\n+%s coins to spend in the Workshop" % [rules.wave, rules.tier, GameSettings.format_number(rules.kills), GameSettings.format_number(_banked)]
+	over_note.text = "New best wave!" if _new_best else "Best: wave %d" % progress.best(rules.tier)
 	if _new_best:
 		Sound.play("away_fanfare")
 	_set_state(State.OVER)
@@ -375,6 +412,8 @@ func _buy_slot() -> void:
 # --- Input ---
 
 func _input(event: InputEvent) -> void:
+	if menu.settings_open():
+		return # the Settings window handles its own keys
 	if state == State.OVER:
 		if event.is_action_pressed("ui_cancel") and over_box.visible:
 			get_viewport().set_input_as_handled()
@@ -385,6 +424,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_close_new_run_box()
 		return
+	if state == State.MENU:
+		if menu.handle_key(event):
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if state == State.PLAYING:
@@ -392,7 +435,7 @@ func _input(event: InputEvent) -> void:
 		elif state == State.PAUSED:
 			_resume()
 		else:
-			_to_all_games()
+			_show_menu()
 		return
 	if state == State.PAUSED:
 		return
@@ -416,21 +459,24 @@ func _input(event: InputEvent) -> void:
 # --- What the screen shows ---
 
 func _refresh() -> void:
+	if state == State.MENU:
+		menu.refresh()
+		return
 	var in_workshop := state == State.WORKSHOP
 	cash_label.text = "" if in_workshop else "$ " + GameSettings.format_number(floorf(rules.cash))
 	coins_label.text = "Coins  " + GameSettings.format_number(progress.coins + floori(rules.coins_earned) - _banked)
-	best_label.text = "Best  wave %d" % progress.best if progress.best > 0 else ""
+	best_label.text = "Best  wave %d" % progress.best(rules.tier) if progress.best(rules.tier) > 0 else ""
 
 	var full := rules.value("health")
 	health_bar.max_value = full
 	health_bar.value = rules.health
 	health_label.text = "%s / %s" % [GameSettings.format_number(minf(ceilf(rules.health), roundf(full))), GameSettings.format_number(full)]
 	stats_label.text = "Damage %s    Regen %s" % [_value_text("damage"), _value_text("regen")]
-	wave_label.text = "Workshop" if in_workshop else "Wave %d" % rules.wave
+	wave_label.text = "Workshop" if in_workshop else "Tier %d  ·  Wave %d" % [rules.tier, rules.wave]
 	wave_bar.modulate.a = 0.0 if in_workshop else 1.0
 	wave_bar.value = 0.0 if in_workshop else rules.wave_progress()
 	enemy_label.text = "Upgrades here last forever" if in_workshop else "Enemy hit %s    Health %s" % [
-		_short(GameSettings.tower_enemy_damage(rules.wave)), _short(GameSettings.tower_enemy_health(rules.wave))]
+		_short(rules.enemy_damage()), _short(rules.enemy_health())]
 	speed_label.text = "Speed  ×%.1f" % speed()
 
 	if tab == "lab":
@@ -465,6 +511,9 @@ func _refresh_slots() -> void:
 	if tab == "lab":
 		slot_label.text = "%d of %d researching. Carries on while the game's closed." % [progress.research.size(), progress.lab_slots]
 		price = progress.lab_slot_cost()
+		if not progress.lab_open():
+			slot_label.text = "Reach wave %d on tier 1 to open the Lab." % GameSettings.TOWER_LAB_WAVE
+			price = -1
 	else:
 		slot_label.text = "%d of %d equipped. Each Overlord you beat drops a card." % [progress.equipped.size(), progress.card_slots]
 		if state == State.PLAYING:
@@ -597,10 +646,15 @@ func _build_screen() -> void:
 	add_child(hint)
 
 	_build_panel()
+	play_parts.append_array([bar, board, hint])
+	menu = MENU_SCRIPT.new()
+	menu.game = self
+	add_child(menu)
+	move_child(banner, menu.get_index()) # messages show over the main menu
 	_build_workshop_card()
 
-	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Workshop", _save_and_leave], ["Give up", _give_up], ["All games", _to_all_games]])
-	over_box = _make_popup("The tower has fallen", "", [["Workshop", _show_workshop], ["Play again", _start_run], ["All games", _to_all_games]])
+	pause_box = _make_popup("Paused", "Your run is saved if you leave.\nGiving up ends it, but you keep its coins.", [["Resume", _resume], ["Workshop", _save_and_leave], ["Give up", _give_up], ["Main menu", _save_and_show_menu]])
+	over_box = _make_popup("The tower has fallen", "", [["Workshop", _show_workshop], ["Play again", _start_run], ["Main menu", _show_menu]])
 	over_text = over_box.get_node("%Text")
 	over_note = _label("", 24, GOLD)
 	over_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -620,6 +674,7 @@ func _build_panel() -> void:
 	column.size = Vector2(PANEL_WIDTH, 632)
 	column.add_theme_constant_override("separation", 8)
 	add_child(column)
+	play_parts.append(column)
 
 	var status := HBoxContainer.new()
 	status.add_theme_constant_override("separation", 8)
@@ -763,7 +818,7 @@ func _build_workshop_card() -> void:
 	workshop_card.add_child(continue_button)
 	start_button = _small_button("Start run", "", _ask_new_run, "StartRun")
 	workshop_card.add_child(start_button)
-	workshop_card.add_child(_small_button("All games", "", _to_all_games, "AllGames"))
+	workshop_card.add_child(_small_button("Main menu", "", _show_menu, "MainMenu"))
 
 
 func _small_button(text: String, tip: String, action: Callable, node_name: String) -> Button:

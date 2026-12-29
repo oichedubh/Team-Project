@@ -48,6 +48,8 @@ func _initialize() -> void:
 		total_minutes += time / 60.0
 		var earned := floori(rules.coins_earned)
 		progress.coins += earned
+		progress.reach_wave(1, rules.wave)
+		progress.claim_milestones()
 		_spend_coins(rules, progress)
 		print("  run %2d  wave %3d  %5.1f min at x1  %5d coins   (total %.0f min)" % [run + 1, rules.wave, time / 60.0, earned, total_minutes])
 	quit()

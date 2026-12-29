@@ -213,12 +213,58 @@ const TOWER_KNOCKBACK := 45.0 # pixels, divided by the enemy's mass
 const TOWER_INTEREST_LIMIT := 40.0 # most cash one wave's interest can pay, times the wave number
 const TOWER_SPEEDS := [1.0, 1.5, 2.0, 3.0, 4.0, 5.0] # game speeds, changed with - and +
 const TOWER_AUTOSAVE := 10.0 # seconds between saves of a run in progress
-const TOWER_BEST_KEY := "tower_best_wave" # these are all kept in settings.cfg
+const TOWER_BEST_KEY := "tower_best_wave" # tier 1 only; these are all kept in settings.cfg
 const TOWER_COINS_KEY := "tower_coins"
 const TOWER_WORKSHOP_KEY := "tower_workshop"
 const TOWER_LAB_KEY := "tower_lab"
 const TOWER_CARDS_KEY := "tower_cards"
 const TOWER_RUN_KEY := "tower_run"
+const TOWER_TIERS_KEY := "tower_tiers"
+const TOWER_MILESTONES_KEY := "tower_milestones"
+# Difficulty tiers, picked on the main menu. Reaching wave TOWER_TIER_WAVE on
+# one tier opens the next. "health" and "damage" multiply every enemy's, and
+# "coins" multiplies all the coins the run earns.
+const TOWER_TIER_WAVE := 100
+const TOWER_TIERS := [
+	{"health": 1.0, "damage": 1.0, "coins": 1.0},
+	{"health": 4.0, "damage": 3.0, "coins": 1.5},
+	{"health": 12.0, "damage": 7.0, "coins": 2.0},
+	{"health": 40.0, "damage": 18.0, "coins": 2.75},
+	{"health": 130.0, "damage": 45.0, "coins": 3.5},
+	{"health": 400.0, "damage": 110.0, "coins": 5.0},
+]
+# Milestones: one-off rewards for first reaching each wave, on every tier.
+# "free" and "bonus" are the two columns; both are free for everyone. A reward
+# is one of: coins, cards (random ones), lab_speed (levels of that research),
+# or opens (lab or tier). Waves and coins are from Ciaran's screenshots; what
+# we swapped is in docs/TOWER_DESIGN.md. Coins are for tier 1: higher tiers
+# multiply them by the tier's coin bonus.
+const TOWER_LAB_WAVE := 30 # the Lab opens on reaching this wave
+const TOWER_MILESTONES := [
+	{"wave": 10, "free": {"coins": 40}, "bonus": {"coins": 50}},
+	{"wave": 20, "free": {"cards": 1}, "bonus": {"cards": 1}},
+	{"wave": TOWER_LAB_WAVE, "free": {"opens": "lab"}, "bonus": {"cards": 1}},
+	{"wave": 40, "free": {"coins": 150}, "bonus": {"coins": 300}},
+	{"wave": 50, "free": {"cards": 1}, "bonus": {"cards": 1}},
+	{"wave": 60, "free": {"coins": 300}, "bonus": {"cards": 1}},
+	{"wave": 70, "free": {"coins": 400}, "bonus": {"coins": 600}},
+	{"wave": 80, "free": {"coins": 1500}, "bonus": {"coins": 8000}},
+	{"wave": 90, "free": {"cards": 1}, "bonus": {"cards": 1}},
+	{"wave": TOWER_TIER_WAVE, "free": {"opens": "tier"}, "bonus": {"cards": 3}},
+	{"wave": 150, "free": {"lab_speed": 3}, "bonus": {"coins": 2500}},
+	{"wave": 200, "free": {"cards": 1}, "bonus": {"cards": 1}},
+	{"wave": 250, "free": {"coins": 10000}, "bonus": {"coins": 30000}},
+	{"wave": 300, "free": {"cards": 1}, "bonus": {"cards": 1}},
+	{"wave": 400, "free": {"coins": 25000}, "bonus": {"coins": 100000}},
+	{"wave": 500, "free": {"cards": 1}, "bonus": {"cards": 2}},
+	{"wave": 750, "free": {"cards": 2}, "bonus": {"cards": 2}},
+	{"wave": 1000, "free": {"cards": 2}, "bonus": {"cards": 2}},
+	{"wave": 1250, "free": {"cards": 2}, "bonus": {"cards": 2}},
+	{"wave": 1500, "free": {"coins": 100000}, "bonus": {"coins": 200000}},
+	{"wave": 2000, "free": {"cards": 2}, "bonus": {"cards": 2}},
+	{"wave": 2500, "free": {"coins": 300000}, "bonus": {"coins": 200000}},
+	{"wave": 4500, "free": {"coins": 500000}, "bonus": {"coins": 300000}},
+]
 # The Lab: research costs coins and takes real time, even with the game closed.
 # Each level adds "step": a share on top of the upgrade with the same id (0.02 is
 # +2%), except start_cash (dollars) and lab_speed (research is that much
@@ -399,6 +445,29 @@ static func tower_curve(points: Array, wave: int, growing := false, carry_on := 
 		return from[1] * pow(to[1] / from[1], power)
 	var share: float = float(wave - from[0]) / (to[0] - from[0])
 	return lerpf(from[1], to[1], share if carry_on else minf(1.0, share))
+
+
+## What a milestone (an entry of TOWER_MILESTONES) gives on a tier. `column` is
+## free or bonus.
+static func tower_milestone_reward(milestone: Dictionary, column: String, tier: int) -> Dictionary:
+	var reward: Dictionary = milestone[column]
+	if reward.has("coins"):
+		return {"coins": roundi(reward["coins"] * TOWER_TIERS[tier - 1]["coins"])}
+	if reward.get("opens") == "lab" and tier > 1:
+		return {"cards": 1} # the Lab is open by then
+	if reward.get("opens") == "tier" and tier == TOWER_TIERS.size():
+		return {"cards": 3} # there's no tier after this
+	return reward
+
+
+static func tower_reward_text(reward: Dictionary, tier: int) -> String:
+	if reward.has("coins"):
+		return "%s coins" % format_number(reward["coins"])
+	if reward.has("cards"):
+		return "1 card" if reward["cards"] == 1 else "%d cards" % reward["cards"]
+	if reward.has("lab_speed"):
+		return "Lab speed +%d levels" % reward["lab_speed"]
+	return "Opens the Lab" if reward["opens"] == "lab" else "Opens tier %d" % (tier + 1)
 
 
 static func tower_wave_enemies(wave: int) -> int:

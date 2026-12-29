@@ -10,6 +10,66 @@ Box 5 on the start menu. An idle tower defence game: your tower stands in the mi
 - Each wave has more and tougher enemies: see the wave table below.
 - Every 10th wave is led by an **Overlord**, the boss.
 
+## Main menu
+
+The game opens here. It shows your coins, a close-up of the tower, and:
+
+- **Milestones**: see below. The button says how many are ready to claim.
+- **Total coin bonus**: what every coin you earn is multiplied by (Coin bonus in the Workshop × Coins in the Lab × the Treasure map card × the tier).
+- **Difficulty**: pick a tier, and see your highest wave on it.
+- **Start battle**, or **Resume battle** when a run is saved. **New run** then sits under it, and asks before ending the saved run.
+- Tabs for the **Workshop**, **Lab** and **Cards**, a cog for **Settings**, and **All games**.
+
+The layout follows Ciaran's screenshot. The icons and the tower are our own, drawn in code. Ads, a shop, gems, tournaments, events, guilds, leaderboards and mail are left out.
+
+## Difficulty tiers
+
+Reaching wave 100 on a tier opens the next one. Our own numbers:
+
+| Tier | Enemy health | Enemy hits | Coins |
+|------|--------------|------------|-------|
+| 1 | ×1 | ×1 | ×1 |
+| 2 | ×4 | ×3 | ×1.5 |
+| 3 | ×12 | ×7 | ×2 |
+| 4 | ×40 | ×18 | ×2.75 |
+| 5 | ×130 | ×45 | ×3.5 |
+| 6 | ×400 | ×110 | ×5 |
+
+A saved run keeps the tier it started on. In a test with one upgraded tower, tiers 2, 4 and 6 all paid 15 to 30% more coins a minute than tier 1, in shorter runs.
+
+## Milestones
+
+One-off rewards the first time you reach a wave, on every tier. There are two columns and both are free: the second is a paid pass in the game the screenshots came from, and Ciaran asked for it as a free extra. Tier 1:
+
+| Wave | Reward | Bonus |
+|------|--------|-------|
+| 10 | 40 coins | 50 coins |
+| 20 | 1 card* | 1 card* |
+| 30 | opens the Lab | 1 card* |
+| 40 | 150 coins | 300 coins |
+| 50 | 1 card* | 1 card* |
+| 60 | 300 coins* | 1 card* |
+| 70 | 400 coins* | 600 coins |
+| 80 | 1,500 coins | 8,000 coins |
+| 90 | 1 card* | 1 card* |
+| 100 | opens tier 2 | 3 cards* |
+| 150 | Lab speed +3 levels* | 2,500 coins |
+| 200 | 1 card* | 1 card* |
+| 250 | 10,000 coins* | 30,000 coins |
+| 300 | 1 card* | 1 card* |
+| 400 | 25,000 coins* | 100,000 coins |
+| 500 | 1 card* | 2 cards* |
+| 750, 1000, 1250, 2000 | 2 cards* | 2 cards* |
+| 1500 | 100,000 coins* | 200,000 coins* |
+| 2500 | 300,000 coins* | 200,000 coins* |
+| 4500 | 500,000 coins* | 300,000 coins* |
+
+Rewards marked * are our swaps, for things this game doesn't have: gems became cards, stones became coins, and the tournament, event, extra statistics, presets, skin and relic became coins. The rest are the numbers in the screenshots.
+
+Higher tiers use the same list with coins multiplied by the tier's coin bonus. There, wave 30 gives a card, and wave 100 on the last tier gives 3 cards.
+
+The Lab opens at wave 30 on tier 1. Anyone who used the Lab before this rule keeps it.
+
 ## Two kinds of money
 
 | Money | Comes from | Buys | After the run |
@@ -71,7 +131,7 @@ Hover over an upgrade (or stop on it with a controller) to see what it does and 
 
 ## The Lab
 
-Research costs coins and takes real time. It carries on during runs and while the game is closed, and its bonus is permanent. You can start research at any time, even in the middle of a run.
+The Lab opens at wave 30. Research costs coins and takes real time. It carries on during runs and while the game is closed, and its bonus is permanent. You can start research at any time, even in the middle of a run.
 
 - 8 kinds: Damage, Health, Health regen, Cash and Coins (+2% a level), Attack speed (+1%), Starting cash (+$20) and Lab speed (research 5% faster). Each has 30 levels, except Lab speed with 20.
 - The first level takes 5 minutes. Each level takes 20% longer than the last, up to a day, and costs 25% more coins.
@@ -107,18 +167,20 @@ A drop is common 70% of the time, rare 24% and epic 6%.
 | Buy, research or equip | click it, or 1 to 9 and 0 | d-pad or stick, then A |
 | Change tab | click it, or Q / E | LB / RB |
 | Game speed (×1, ×1.5, ×2, ×3, ×4, ×5) | the - and + buttons or keys | X |
+| Change tier (main menu) | the < and > buttons, or Q / E | LB / RB |
 | Pause / carry on | Esc | Start (B also works) |
 
 ## Screens
 
-- **Workshop** (the game opens here): spend coins, research, equip cards, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one.
+- **Main menu** (the game opens here): see above. Esc goes to All games.
+- **Workshop**: spend coins, research, equip cards, then Start run. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc or Main menu goes back.
 - **Playing**: the field on the left, upgrades on the right.
-- **Paused**: Resume, Workshop (the run is saved), Give up (ends the run, coins kept), All games (the run is saved).
-- **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or All games.
+- **Paused**: Resume, Workshop (the run is saved), Give up (ends the run, coins kept), Main menu (the run is saved).
+- **The tower has fallen**: the wave reached, enemies beaten and coins earned, then Workshop, Play again or Main menu.
 
 ## Saving
 
-Everything is saved in `settings.cfg`, including one run in progress: its wave, enemies, health, cash, upgrades and cards. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Workshop and Lab upgrades you get while a run is saved also help that run.
+Everything is saved in `settings.cfg`, including one run in progress: its tier, wave, enemies, health, cash, upgrades and cards. A run saves every 10 seconds and whenever you leave, so closing the game never loses it. If the computer crashes you lose 10 seconds at most. Workshop and Lab upgrades you get while a run is saved also help that run.
 
 ## Tuning
 
@@ -128,7 +190,7 @@ All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower"
 godot --headless --path game -s res://tests/tower_balance.gd
 ```
 
-Three practice games with the current numbers: the first runs fall at the Overlords on waves 10 and 20, wave 30 comes around run 3 to 6, wave 100 around run 9 to 13, wave 250 around run 12 to 16 and wave 451 around run 15 to 19. Two games played on to wave 502 got there in runs 18 and 19. The Overlord waves are the walls it gets stuck at, as intended. The practice player researches in the Lab and equips the cards it finds. Before those were added, wave 250 took 18 to 20 runs.
+Three practice games with the current numbers, all on tier 1: the first runs fall at the Overlords on waves 10 and 20, wave 30 comes around run 3 to 5, wave 100 around run 6 to 8, wave 250 around run 7 or 8 and wave 451 around run 9 to 11. Milestones make a big difference: before them, wave 250 took 12 to 16 runs. The jump comes at wave 80, where the bonus column pays 8,000 coins and a run pays about 500. The practice player claims milestones, researches in the Lab and equips the cards it finds.
 
 A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about half an hour at ×5. Wave 451 is about 4 hours 20 minutes at ×1, or 53 minutes at ×5, and wave 502 just under an hour at ×5.
 
@@ -137,6 +199,5 @@ A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 a
 - More enemy kinds, such as ones that shield others.
 - A wave information screen showing the current enemy numbers.
 - Coins for time away, like Gatewarden.
-- Tougher tiers with better coin rewards, unlocked by reaching a wave.
 - Buying several levels at once.
 - Special weapons to unlock, such as mines or a slowing field.

@@ -61,6 +61,7 @@ func _run() -> void:
 	_card_checks()
 	_lab_checks()
 	_save_checks()
+	_tier_checks()
 	_full_run_checks()
 	await _screen_checks()
 	await _start_menu_checks()
@@ -369,6 +370,7 @@ func _card_checks() -> void:
 func _lab_checks() -> void:
 	var now := [1000.0]
 	var progress := TowerProgress.new()
+	progress.reach_wave(1, 30) # the Lab is open
 	progress.clock = func() -> float: return now[0]
 	check(not progress.start_research("damage"), "research needs coins")
 	progress.coins = 1000
@@ -403,6 +405,7 @@ func _save_checks() -> void:
 	rules.buy("damage")
 
 	var progress := TowerProgress.new(prefs)
+	progress.reach_wave(1, 30) # the Lab is open
 	progress.coins = 500
 	progress.add_card("cold_ring")
 	progress.toggle_card("cold_ring")
@@ -450,7 +453,107 @@ func _full_run_checks() -> void:
 		check(rules.over and rules.wave >= 5 and rules.wave <= 40 and most <= GameSettings.TOWER_ENEMY_LIMIT, "a first run at x%d with sensible buying ends at a fair wave (%d)" % [game_speed, rules.wave])
 
 
+# --- Tiers and milestones ---
+
+func _tier_checks() -> void:
+	var rules := TowerRules.new(1)
+	rules.tier = 3
+	rules.new_run()
+	var enemy := rules.spawn("drifter")
+	check(is_equal_approx(enemy["health"], GameSettings.tower_enemy_health(1) * 12.0) and is_equal_approx(enemy["damage"], GameSettings.tower_enemy_damage(1) * 7.0), "tier 3 enemies are 12 times as tough and hit 7 times as hard")
+	rules._survived_wave([] as Array[TowerRules.Event])
+	check(is_equal_approx(rules.coins_earned, 2.0), "and coins are doubled")
+	var saved := rules.save_run()
+	var other := TowerRules.new(1)
+	other.load_run(saved)
+	check(TowerRules.is_good_save(saved) and other.tier == 3, "a saved run remembers its tier")
+	saved.erase("tier")
+	other.load_run(saved)
+	check(TowerRules.is_good_save(saved) and other.tier == 1, "a run saved before tiers carries on as tier 1")
+	saved["tier"] = 99
+	check(not TowerRules.is_good_save(saved), "a run on a tier that doesn't exist is spotted")
+
+	var prefs: Node = root.get_node("Prefs")
+	prefs.set_values({GameSettings.TOWER_BEST_KEY: 540, GameSettings.TOWER_TIERS_KEY: {}, GameSettings.TOWER_MILESTONES_KEY: []})
+	var progress := TowerProgress.new(prefs)
+	check(progress.best(1) == 540 and progress.tiers_open() == 2, "a best wave from before tiers counts for tier 1")
+	check(progress.milestones_ready().size() == 16, "and its milestones can be claimed")
+	var won := progress.claim_milestones()
+	check(won["coins"] == 40 + 50 + 150 + 300 + 300 + 400 + 600 + 1500 + 8000 + 2500 + 10000 + 30000 + 25000 + 100000 and won["cards"].size() == 18 and progress.labs["lab_speed"] == 3, "claiming pays the coins, 18 cards and 3 Lab speed levels")
+	check(progress.claim_milestones()["coins"] == 0, "but only once")
+	progress.choose_tier(5)
+	var again := TowerProgress.new(prefs)
+	check(again.tier == 2 and again.best(1) == 540 and again.milestones_ready().is_empty(), "the tier, best waves and claims are saved")
+	again.reach_wave(2, 10)
+	check(again.claim_milestones()["coins"] == 135, "tier 2 milestones pay half as much again")
+
+	var new_player := TowerProgress.new()
+	new_player.coins = 1000
+	check(not new_player.start_research("damage") and not new_player.buy_lab_slot() and new_player.coins == 1000, "a new player's Lab is shut")
+	new_player.labs["health"] = 1
+	check(new_player.lab_open(), "anyone who has already used the Lab keeps it")
+	prefs.set_values({GameSettings.TOWER_BEST_KEY: 0, GameSettings.TOWER_TIERS_KEY: {}, GameSettings.TOWER_MILESTONES_KEY: [], GameSettings.TOWER_LAB_KEY: {}, GameSettings.TOWER_CARDS_KEY: {}, GameSettings.TOWER_COINS_KEY: 0})
+
+
 # --- The real screen ---
+
+## The main menu of a new player; ends in the Workshop.
+func _menu_checks(game: Control) -> void:
+	var menu: Control = game.menu
+	check(game.state == game.State.MENU and menu.visible and not game.board.visible and menu.coins_label.text == "12", "the game opens on its main menu, with your saved coins")
+	check(menu.battle_button.text == "Start battle" and not menu.new_run_button.visible and menu.highest_label.text == "Highest wave: none yet", "a new player sees Start battle")
+	await press(KEY_E)
+	check(game.progress.tier == 1, "a tier that isn't open can't be picked")
+	game.progress.reach_wave(1, 100)
+	await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(game.progress.tier == 2 and menu.tier_label.text == "Tier 2" and menu.bonus_label.text == "×1.50", "reaching wave 100 opens tier 2, and RB picks it")
+
+	menu.milestones_button.pressed.emit()
+	await process_frame
+	check(menu.milestone_box.visible and menu.claim_button.text == "Claim all (10)", "Milestones shows how many you can claim")
+	menu.claim_button.pressed.emit()
+	await process_frame
+	check(game.progress.coins == 12 + 11340 and not menu.claim_button.visible and menu.milestones_button.text == "Milestones", "Claim all pays both columns")
+	await press(KEY_ESCAPE)
+	check(not menu.milestone_box.visible and game.state == game.State.MENU, "Esc closes Milestones")
+	menu.settings_button.pressed.emit()
+	await process_frame
+	await press(KEY_E)
+	await press(KEY_ESCAPE)
+	await process_frame
+	check(not menu.settings_open() and game.state == game.State.MENU and current_scene == game, "Settings opens on top, and Esc closes only that")
+
+	menu.battle_button.pressed.emit()
+	check(game.state == game.State.PLAYING and game.rules.tier == 2 and not menu.visible and game.wave_label.text == "Tier 2  ·  Wave 1", "Start battle plays the tier you picked")
+	await press(KEY_ESCAPE)
+	game.pause_box.get_node("%MainMenu").pressed.emit()
+	await press(KEY_Q)
+	check(game.state == game.State.MENU and menu.battle_button.text == "Resume battle\nTier 2, wave 1" and menu.new_run_button.text == "New run on tier 1", "Main menu saves the run, and a new run can use another tier")
+	menu.new_run_button.pressed.emit()
+	check(game.new_run_box.visible, "a new run asks before ending the saved one")
+	await press(KEY_ESCAPE)
+	menu.battle_button.pressed.emit()
+	check(game.state == game.State.PLAYING and game.rules.tier == 2 and game.progress.tier == 2, "Resume battle carries on with the run's own tier")
+	game.rules._begin_wave(99)
+	game.rules.wave_time = GameSettings.TOWER_WAVE_TIME + GameSettings.TOWER_BREAK_TIME - 0.05
+	await wait_seconds(0.2)
+	check(game.rules.wave == 100 and game.progress.tiers_open() == 3, "wave 100 on tier 2 opens tier 3")
+	game.rules.health = 1e9
+	await wait_seconds(2.6)
+	check(game.banner.text.begins_with("Tier 3 is open"), "and says so, after the Overlord's warning")
+	game._give_up()
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.MENU and menu.battle_button.text == "Start battle", "Esc in the Workshop goes to the main menu")
+
+	# Back to a new player for the checks after this.
+	game.progress.coins = 12
+	game.progress.tier = 1
+	game.progress.bests.fill(0)
+	game.progress.claimed.fill(0)
+	for id in game.progress.copies:
+		game.progress.copies[id] = 0
+	menu.find_child("Workshop", true, false).pressed.emit()
+
 
 func _screen_checks() -> void:
 	var prefs: Node = root.get_node("Prefs")
@@ -459,7 +562,8 @@ func _screen_checks() -> void:
 	root.add_child(game)
 	current_scene = game
 	await process_frame
-	check(game.state == game.State.WORKSHOP and game.workshop_card.visible and game.progress.coins == 12, "the game opens in the Workshop with your saved coins")
+	await _menu_checks(game)
+	check(game.state == game.State.WORKSHOP and game.workshop_card.visible and not game.menu.visible and game.progress.coins == 12, "the Workshop tab opens the Workshop with your saved coins")
 	var price := GameSettings.tower_coin_cost("damage", 0)
 	await press(KEY_1)
 	check(game.progress.workshop["damage"] == 1 and game.progress.coins == 12 - price, "1 buys Damage in the Workshop with coins")
@@ -530,6 +634,10 @@ func _screen_checks() -> void:
 	# Lab and Cards tabs.
 	game.progress.coins = 100
 	game.tab_buttons["lab"].pressed.emit()
+	await press(KEY_1)
+	check(game.progress.research.is_empty() and game.slot_label.text.begins_with("Reach wave 30"), "the Lab stays shut until you reach wave 30")
+	game.progress.reach_wave(1, 30)
+	game._refresh()
 	check(game.upgrade_buttons[7].visible and not game.upgrade_buttons[8].visible and game.slot_row.visible, "the Lab tab lists 8 kinds of research")
 	await press(KEY_1)
 	check(game.progress.is_researching("damage") and game.upgrade_buttons[0].get_node("%Price").text.ends_with("left"), "1 starts research, and the button counts down")

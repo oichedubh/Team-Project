@@ -16,6 +16,7 @@ var bought := {}
 var labs := {}
 var cards := {}
 var second_wind_used := false
+var tier := 1 # difficulty, from 1; see TOWER_TIERS
 
 var wave := 1
 var wave_time := 0.0 # seconds into this wave
@@ -105,6 +106,20 @@ func card_value(card: String) -> float:
 	return GameSettings.tower_card_value(card, cards[card]) if cards.has(card) else 0.0
 
 
+## What every coin earned is multiplied by: upgrades, Lab, cards and the tier.
+func coin_rate() -> float:
+	return value("coin_bonus") * float(GameSettings.TOWER_TIERS[tier - 1]["coins"])
+
+
+## An ordinary enemy's health and hit on this wave and tier.
+func enemy_health() -> float:
+	return GameSettings.tower_enemy_health(wave) * float(GameSettings.TOWER_TIERS[tier - 1]["health"])
+
+
+func enemy_damage() -> float:
+	return GameSettings.tower_enemy_damage(wave) * float(GameSettings.TOWER_TIERS[tier - 1]["damage"])
+
+
 func is_maxed(id: String) -> bool:
 	return level(id) >= GameSettings.TOWER_UPGRADES[id]["max"]
 
@@ -190,7 +205,7 @@ const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills",
 ## Everything needed to carry this run on later. Bolts in the air are left
 ## out; the tower just shoots again.
 func save_run() -> Dictionary:
-	var saved := {"bought": bought.duplicate(), "cards": cards.duplicate(), "enemies": enemies.duplicate(true), "spits": spits.duplicate(true), "to_spawn": Array(_to_spawn)}
+	var saved := {"tier": tier, "bought": bought.duplicate(), "cards": cards.duplicate(), "enemies": enemies.duplicate(true), "spits": spits.duplicate(true), "to_spawn": Array(_to_spawn)}
 	for key: String in _SAVED:
 		saved[key] = get(key)
 	for enemy: Dictionary in saved["enemies"]:
@@ -203,6 +218,9 @@ static func is_good_save(saved: Dictionary) -> bool:
 	for key: String in _SAVED:
 		if not (saved.get(key) is float or saved.get(key) is int or saved.get(key) is bool):
 			return false
+	var saved_tier: Variant = saved.get("tier", 1) # runs from before tiers have none
+	if not saved_tier is int or saved_tier < 1 or saved_tier > GameSettings.TOWER_TIERS.size():
+		return false
 	for key in ["bought", "cards"]:
 		if not saved.get(key) is Dictionary:
 			return false
@@ -227,6 +245,7 @@ static func is_good_save(saved: Dictionary) -> bool:
 
 ## Carries on a run from save_run().
 func load_run(saved: Dictionary) -> void:
+	tier = saved.get("tier", 1)
 	new_run()
 	for id in bought:
 		bought[id] = int(saved["bought"].get(id, 0))
@@ -292,7 +311,7 @@ func _survived_wave(events: Array[Event]) -> void:
 	events.append(Event.WAVE_SURVIVED)
 	var interest := minf(cash * value("interest"), GameSettings.TOWER_INTEREST_LIMIT * wave)
 	cash += value("wave_cash") + interest
-	coins_earned += value("wave_coins") * value("coin_bonus")
+	coins_earned += value("wave_coins") * coin_rate()
 	if _rng.randf() < value("free_upgrade"):
 		var choices: Array = GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool: return not is_maxed(id))
 		if not choices.is_empty():
@@ -309,10 +328,10 @@ func spawn(kind: String, at := Vector2.INF) -> Dictionary:
 		var half: Vector2 = centre() + Vector2.ONE * float(info["size"])
 		var reach := minf(half.x / maxf(absf(direction.x), 0.0001), half.y / maxf(absf(direction.y), 0.0001))
 		at = centre() + direction * reach
-	var full := GameSettings.tower_enemy_health(wave) * float(info["health"])
+	var full := enemy_health() * float(info["health"])
 	var enemy := {
 		"kind": kind, "pos": at, "health": full, "max_health": full,
-		"damage": GameSettings.tower_enemy_damage(wave) * float(info["damage"]),
+		"damage": enemy_damage() * float(info["damage"]),
 		"speed": GameSettings.tower_enemy_speed(kind, wave), "size": float(info["size"]), "stop": float(info["stop"]),
 		"cash": float(info["cash"]) * (1.0 + GameSettings.TOWER_CASH_GROWTH * (wave - 1)),
 		"hit_timer": 0.0, "incoming": 0.0, "flash": 0.0,
@@ -395,7 +414,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	cash += earned
 	var coins := 0.0
 	if _rng.randf() < info["coin_chance"]:
-		coins = info["coins"] * value("coin_bonus")
+		coins = info["coins"] * coin_rate()
 		coins_earned += coins
 	just_killed.append({"pos": enemy["pos"], "kind": enemy["kind"], "cash": earned, "coins": coins})
 	events.append(Event.KILLED)

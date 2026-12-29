@@ -1,12 +1,14 @@
 class_name TowerProgress
 extends RefCounted
-## What the player keeps between runs of The Tower: coins, the best wave,
-## Workshop levels, Lab research, cards, and a saved run in progress.
+## What the player keeps between runs of The Tower: coins, the best wave
+## on each tier, milestones claimed, Workshop levels, Lab research, cards, and a saved run in progress.
 ## `store` is the Prefs autoload, which writes settings.cfg; the tests and the
 ## practice player can leave it out and nothing is saved.
 
 var coins := 0
-var best := 0
+var tier := 1 # picked on the main menu, for the next run
+var bests: Array[int] = [] # best wave on each tier
+var claimed: Array[int] = [] # the last milestone wave claimed on each tier
 var workshop := {} # upgrade id -> level
 var labs := {} # research id -> level
 var research: Array[Dictionary] = [] # running now: id, finish (clock time), time (seconds it takes)
@@ -24,6 +26,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _init(from_store: Node = null) -> void:
 	store = from_store
+	bests.resize(GameSettings.TOWER_TIERS.size())
+	claimed.resize(GameSettings.TOWER_TIERS.size())
 	for id in GameSettings.TOWER_UPGRADES:
 		workshop[id] = 0
 	for id in GameSettings.TOWER_LABS:
@@ -42,7 +46,9 @@ func save() -> void:
 		return
 	store.set_values({
 		GameSettings.TOWER_COINS_KEY: coins,
-		GameSettings.TOWER_BEST_KEY: best,
+		GameSettings.TOWER_BEST_KEY: bests[0],
+		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
+		GameSettings.TOWER_MILESTONES_KEY: claimed,
 		GameSettings.TOWER_WORKSHOP_KEY: workshop,
 		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots},
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots},
@@ -52,7 +58,12 @@ func save() -> void:
 
 func _load() -> void:
 	coins = maxi(0, int(store.get_value(GameSettings.TOWER_COINS_KEY, 0)))
-	best = int(store.get_value(GameSettings.TOWER_BEST_KEY, 0))
+	var tiers := _dictionary(GameSettings.TOWER_TIERS_KEY)
+	_load_numbers(bests, tiers.get("bests"))
+	# Saves from before tiers only have this one.
+	bests[0] = maxi(bests[0], int(store.get_value(GameSettings.TOWER_BEST_KEY, 0)))
+	tier = clampi(int(tiers.get("tier", 1)), 1, tiers_open())
+	_load_numbers(claimed, store.get_value(GameSettings.TOWER_MILESTONES_KEY, []))
 	_load_levels(workshop, _dictionary(GameSettings.TOWER_WORKSHOP_KEY), func(id: String) -> int: return GameSettings.TOWER_UPGRADES[id]["max"])
 
 	var lab := _dictionary(GameSettings.TOWER_LAB_KEY)
@@ -81,6 +92,12 @@ func _dictionary(key: String) -> Dictionary:
 	return saved if saved is Dictionary else {}
 
 
+func _load_numbers(numbers: Array[int], saved: Variant) -> void:
+	if saved is Array:
+		for i in mini(numbers.size(), saved.size()):
+			numbers[i] = maxi(0, int(saved[i]))
+
+
 func _load_levels(levels: Dictionary, saved: Dictionary, highest: Callable) -> void:
 	for id in levels:
 		levels[id] = clampi(int(saved.get(id, 0)), 0, highest.call(id))
@@ -91,6 +108,60 @@ func _spend(price: int) -> bool:
 		return false
 	coins -= price
 	return true
+
+
+# --- Tiers and milestones ---
+
+func best(on_tier: int) -> int:
+	return bests[on_tier - 1]
+
+
+## Notes a wave reached. True if it's a new best for that tier.
+func reach_wave(on_tier: int, wave: int) -> bool:
+	if wave <= best(on_tier):
+		return false
+	bests[on_tier - 1] = wave
+	return true
+
+
+## How many tiers can be played: one more for each that reached TOWER_TIER_WAVE.
+func tiers_open() -> int:
+	var open := 1
+	while open < bests.size() and best(open) >= GameSettings.TOWER_TIER_WAVE:
+		open += 1
+	return open
+
+
+func choose_tier(new_tier: int) -> void:
+	tier = clampi(new_tier, 1, tiers_open())
+	save()
+
+
+## Milestones reached but not claimed yet, on every tier: [tier, milestone].
+func milestones_ready() -> Array:
+	var ready := []
+	for on_tier in range(1, bests.size() + 1):
+		for milestone: Dictionary in GameSettings.TOWER_MILESTONES:
+			if milestone["wave"] > claimed[on_tier - 1] and milestone["wave"] <= best(on_tier):
+				ready.append([on_tier, milestone])
+	return ready
+
+
+## Pays out every milestone that's ready, both columns. Returns the coins, and the cards found.
+func claim_milestones() -> Dictionary:
+	var paid := 0
+	var found: Array[String] = []
+	for entry in milestones_ready():
+		claimed[entry[0] - 1] = entry[1]["wave"]
+		for column in ["free", "bonus"]:
+			var reward := GameSettings.tower_milestone_reward(entry[1], column, entry[0])
+			paid += reward.get("coins", 0)
+			labs["lab_speed"] = mini(labs["lab_speed"] + reward.get("lab_speed", 0), GameSettings.TOWER_LABS["lab_speed"]["max"])
+			for i in reward.get("cards", 0):
+				found.append(GameSettings.TOWER_CARDS[find_card()["id"]]["name"])
+	coins += paid
+	save()
+	return {"coins": paid, "cards": found}
 
 
 # --- Workshop ---
@@ -104,6 +175,12 @@ func buy_upgrade(id: String) -> bool:
 
 
 # --- Lab ---
+
+## The Lab opens at a milestone. Anyone who used it before that rule keeps it.
+func lab_open() -> bool:
+	return best(1) >= GameSettings.TOWER_LAB_WAVE or lab_slots > 1 or not research.is_empty() \
+		or labs.values().any(func(level: int) -> bool: return level > 0)
+
 
 func is_researching(id: String) -> bool:
 	return research.any(func(job: Dictionary) -> bool: return job["id"] == id)
@@ -121,7 +198,7 @@ func time_left(id: String) -> float:
 
 
 func can_research(id: String) -> bool:
-	return research.size() < lab_slots and not is_researching(id) and labs[id] < GameSettings.TOWER_LABS[id]["max"] \
+	return lab_open() and research.size() < lab_slots and not is_researching(id) and labs[id] < GameSettings.TOWER_LABS[id]["max"] \
 		and coins >= GameSettings.tower_lab_cost(id, labs[id])
 
 
@@ -155,7 +232,7 @@ func lab_slot_cost() -> int:
 
 
 func buy_lab_slot() -> bool:
-	if lab_slot_cost() < 0 or not _spend(lab_slot_cost()):
+	if not lab_open() or lab_slot_cost() < 0 or not _spend(lab_slot_cost()):
 		return false
 	lab_slots += 1
 	save()
