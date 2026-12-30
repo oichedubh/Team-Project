@@ -1,7 +1,7 @@
 class_name PolyglowIcon
 extends Control
 ## A little picture of one Polyglow piece, for the goals, the menu and the
-## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "covers", "generators", "sparks", "row", "nova", "prism", "dart" or "lumen".
+## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "covers", "generators", "sparks", "lamp_on", "lamp_off", "row", "nova", "prism", "dart" or "lumen".
 
 const BOARD := preload("res://scripts/polyglow_board.gd")
 
@@ -48,6 +48,13 @@ func _draw() -> void:
 			BOARD.draw_generator(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7), _time)
 		"sparks":
 			BOARD.draw_spark(self, middle, radius * 1.15, _time)
+		"lamp_on", "lamp_off":
+			var lit := what == "lamp_on"
+			draw_circle(middle, radius * 1.2, TowerUI.NIGHT)
+			draw_arc(middle, radius * 1.2, 0, TAU, 32, BOARD.CLAMP if lit else TowerUI.NAV_ICON, maxf(2.0, radius * 0.14), true)
+			if lit:
+				draw_circle(middle, radius * 1.05, Color(BOARD.CLAMP, 0.35))
+				draw_circle(middle, radius * 0.7, BOARD.CLAMP.lightened(0.5))
 		"comets":
 			BOARD.draw_comet(self, middle, radius, _time)
 		"exit":

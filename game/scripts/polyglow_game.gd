@@ -95,6 +95,7 @@ var _held := "" # the direction being held, for repeats
 var _repeat_timer := 0.0
 var _stick := ""
 var _settings: SettingsPanel
+var _tally := {} # done since the last settle, for the Daily Lights
 var _card: Control # paused to show this box, not the pause box
 
 
@@ -318,6 +319,9 @@ func _burst() -> void:
 		_settled()
 		return
 	board.show_step(step)
+	_tally["pieces"] = _tally.get("pieces", 0) + step["cleared"].size()
+	_tally["made"] = _tally.get("made", 0) + step["made"].size()
+	_tally["prisms"] = _tally.get("prisms", 0) + step["made"].filter(func(entry: Array) -> bool: return entry[1].special == PolyglowRules.Special.PRISM).size()
 	Sound.play(SOUND_POPS[mini(rules.chain, SOUND_POPS.size()) - 1])
 	if not step["blasts"].is_empty():
 		var prism: bool = step["blasts"].any(func(blast: Array) -> bool: return blast[1] == PolyglowRules.Special.PRISM)
@@ -326,8 +330,22 @@ func _burst() -> void:
 	_refresh()
 
 
+# Counts what's been done towards the Daily Lights. Returns some words if
+# that lit a lamp.
+func _light_lamps() -> String:
+	if _tally.is_empty():
+		return ""
+	var lit := PolyglowLights.add(_tally, PolyglowLevels.today())
+	_tally.clear()
+	return "" if lit.is_empty() else "Lamp lit: %s" % " and ".join(lit)
+
+
 # Everything has stopped moving.
 func _settled() -> void:
+	var lit := _light_lamps()
+	if lit != "":
+		Sound.play("upgrade_ding")
+		board.add_float(board.size * Vector2(0.5, 0.35), lit, 30)
 	var gained := rules.take_charge()
 	if gained > 0:
 		Sound.play("upgrade_ding")
@@ -368,6 +386,12 @@ func _show_end() -> void:
 		PolyglowLevels.earn(earned)
 		if earned > 0:
 			lines += "\n+%d Lumens" % earned
+		_tally = {"wins": 1}
+		if mode == "daily":
+			_tally["daily"] = 1
+		var lit := _light_lamps()
+		if lit != "":
+			lines += "\n" + lit
 		won_box.get_node("%Text").text = lines
 		var row: HBoxContainer = won_box.get_node("%Stars")
 		for i in 3:

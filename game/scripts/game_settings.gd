@@ -3505,6 +3505,7 @@ const POLYGLOW_ENDLESS_KEY := "polyglow_endless"
 const POLYGLOW_DAILY_KEY := "polyglow_daily"
 const POLYGLOW_LUMENS_KEY := "polyglow_lumens"
 const POLYGLOW_ZAPS_KEY := "polyglow_zaps"
+const POLYGLOW_LIGHTS_KEY := "polyglow_lights" # the Daily Lights cards (scripts/polyglow_lights.gd)
 # The "How they work" cards that have been shown.
 const POLYGLOW_CARD_KEYS := {"bulbs": "polyglow_bulbs_seen", "clamps": "polyglow_clamps_seen", "comets": "polyglow_comets_seen",
 	"covers": "polyglow_covers_seen", "generators": "polyglow_generators_seen"}

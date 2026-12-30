@@ -41,6 +41,7 @@ func _run() -> void:
 	_goal_checks()
 	_level_checks()
 	_daily_checks()
+	_light_checks()
 	await _screen_checks()
 	await _menu_checks()
 	await _start_menu_checks()
@@ -534,6 +535,36 @@ func _daily_checks() -> void:
 	check(levels.streak("2027-01-03") == 0, "a missed day starts again")
 
 
+func _light_checks() -> void:
+	var days := range(40).map(func(d: int) -> String: return Time.get_date_string_from_unix_time(1798675200 + d * 86400))
+	var lights: GDScript = load("res://scripts/polyglow_lights.gd")
+	var do_task := func(card: int, date: String) -> Array:
+		var job: Array = lights.task(card, date)
+		return lights.add({job[0]: job[1]}, date)
+	check(lights.days_left(0, days[0]) == 14 and not lights.any_full(days[0]), "a new lights card has 14 days")
+	var job: Array = lights.task(1, days[0])
+	lights.add({job[0]: job[1] - 1}, days[0])
+	check(not lights.add({}, days[0]).has("Bright"), "a task that isn't finished lights nothing")
+	check(lights.add({job[0]: 1}, days[0]).has("Bright"), "finishing it lights a lamp")
+	check(not do_task.call(1, days[0]).has("Bright"), "but only one a day on each card")
+	check(lights.state(days[1])["counts"].is_empty(), "the next day starts counting again")
+	for d in range(1, 6):
+		do_task.call(1, days[d])
+	check(lights.is_full(1, days[5]) and lights.is_full(1, days[30]), "six lamps fill a card, and it waits for you to open it")
+	prefs.set_value(GameSettings.POLYGLOW_ZAPS_KEY, -1)
+	var before: int = levels.lumens()
+	check(lights.open_chest(1, days[5]) and levels.lumens() == before + 50 and levels.zaps() == -1, "before the Zap comes in, a chest gives only Lumens")
+	check(not lights.open_chest(1, days[5]) and not do_task.call(1, days[5]).has("Bright") and do_task.call(1, days[6]).has("Bright"), "a new card starts, with its first lamp the next day")
+	check(lights.state(days[19])["cards"][1]["lit"] == 0 and lights.days_left(1, days[19]) == 14, "a card that isn't full in 14 days starts again")
+	levels.add_zaps(1)
+	for d in range(20, 26):
+		do_task.call(2, days[d])
+	before = levels.lumens()
+	check(lights.open_chest(2, days[25]) and levels.lumens() == before + 60 and levels.zaps() == 4, "the hardest card's chest gives 60 Lumens and 3 Zaps")
+	prefs.set_value(GameSettings.POLYGLOW_ZAPS_KEY, -1)
+	prefs.set_value(GameSettings.POLYGLOW_LIGHTS_KEY, {})
+
+
 # --- The real screen ---
 
 func press(key: Key) -> void:
@@ -673,6 +704,8 @@ func _screen_checks() -> void:
 	check(game.state == game.State.OVER and game.won_box.visible and game.stars_won == 3, "meeting the goals shows the cleared box with stars")
 	check(rules.score == 12000 + 10 * GameSettings.POLYGLOW_MOVE_POINTS, "moves left over are worth 100 each")
 	check(levels.saved_stars()[0] == 3, "the stars are saved")
+	var counted: Dictionary = load("res://scripts/polyglow_lights.gd").state(levels.today())["counts"]
+	check(counted["wins"] == 1 and counted["pieces"] > 0 and game.won_box.get_node("%Text").text.contains("Lamp lit") == (load("res://scripts/polyglow_lights.gd").task(0, levels.today())[0] == "wins"), "what you do counts towards the Daily Lights, and the box says when a lamp is lit")
 	check(levels.lumens() == 52, "one more star than before earns 2 Lumens")
 	game.won_box.get_node("%NextLevel").pressed.emit()
 	check(game.level_index == 1 and game.state == game.State.PLAYING and rules.score == 0, "Next level starts level 2")
@@ -802,12 +835,21 @@ func _menu_checks() -> void:
 	await process_frame
 	var menu: Control = game.menu
 	var names := menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return String(b.name))
-	check(names == ["Campaign", "Endless", "DailyChallenge", "Options", "Quit"], "the menu has Campaign, Endless, Daily challenge, Options and Quit")
+	check(names == ["Campaign", "Endless", "DailyChallenge", "Options", "Quit", "DailyLights"], "the menu has Campaign, Endless, Daily challenge, Options and Quit, with Daily Lights in the corner")
 	menu.find_child("Campaign", true, false).pressed.emit()
 	var buttons: Array = menu.find_child("Levels", true, false).get_children()
 	check(buttons.size() == levels.LEVELS.size() and not buttons[1].disabled and buttons[2].disabled, "Campaign lists the levels, locked past the next one")
 	await press(KEY_ESCAPE)
 	check(menu.page == "main", "Esc goes back to the menu")
+	var today: String = levels.today()
+	prefs.set_value(GameSettings.POLYGLOW_LIGHTS_KEY, {"day": today, "counts": {}, "cards": [{"start": today, "lit": 6, "last": today}]})
+	menu.find_child("DailyLights", true, false).pressed.emit()
+	var cards: Array = menu.find_child("Cards", true, false).get_children()
+	check(cards.size() == 3 and cards[0].find_child("OpenChest", true, false) != null, "Daily Lights shows three cards, and a full one can be opened")
+	var had: int = levels.lumens()
+	cards[0].find_child("OpenChest", true, false).pressed.emit()
+	check(levels.lumens() == had + 15 and menu.find_child("OpenChest", true, false) == null, "opening it pays out and starts a new card")
+	menu.pad_back()
 	menu.find_child("Options", true, false).pressed.emit()
 	var hints: Button = menu.find_child("Hints", true, false)
 	check(hints.text == "Hints:  On", "hints are on to start with")

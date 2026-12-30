@@ -73,6 +73,18 @@ It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There
 - **Lumens** are the game's coins. They only come from playing, never from real money: 50 as a welcome gift, 2 for each star a level hadn't given before, and 5 for finishing the day's Daily challenge.
 - **Spending:** a Zap costs 10. When a Campaign level runs out of moves, 10 buys 5 more and puts a Prism on the board. These prices are guesses, to be adjusted after some play.
 
+## Daily Lights
+
+Our version of the daily stamps in Ciaran's pictures. The button is in the corner of Polyglow's menu, and turns gold when a chest is ready. There are three cards with six lamps each. Every card has one task a day, picked by the date, and finishing it lights one lamp. A card can light one lamp a day.
+
+| Card | Tasks, one a day in turn | Chest |
+|---|---|---|
+| Starter | Clear 1 level, make 8 special pieces, clear 200 pieces | 15 Lumens and 1 Zap |
+| Bright | Make 25 special pieces, clear 600 pieces, clear 3 levels | 30 Lumens and 2 Zaps |
+| Brilliant | Clear 6 levels, finish the Daily challenge, make 4 Prisms | 60 Lumens and 3 Zaps |
+
+Everything played counts, in any mode; a finished Daily challenge is a level too. A card that isn't full after 14 days starts again. A full one waits until its chest is opened, then starts again. Before level 7 brings in the Zap, a chest gives 10 Lumens for each Zap instead. There's no real money. The tasks and chests are guesses, in `game/scripts/polyglow_lights.gd`.
+
 ## The menu
 
 - **Campaign**: 55 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 39 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play, except 23, 32 and 33, which are ours until there are pictures of them. Level 24's number was hidden in its picture, so it might be 23. Levels 40 to 55 are our own.

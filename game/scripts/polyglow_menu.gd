@@ -1,12 +1,13 @@
 extends Control
 ## Polyglow's own menu: Campaign (the level list), Endless, Daily challenge,
-## Options and Quit (back to the nine games). Built in code in The Tower's
+## Options and Quit (back to the nine games),
+## with the Daily Lights cards in the corner. Built in code in The Tower's
 ## style. polyglow_game.gd shows it and does what's chosen.
 
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 var game: Control # polyglow_game.gd
-var page := "" # "main", "levels" or "options"
+var page := "" # "main", "levels", "lights" or "options"
 
 var _first: Control # what gets focus first on this page
 var _settings: SettingsPanel
@@ -34,6 +35,7 @@ func open(which := "main") -> void:
 	add_child(_purse())
 	match which:
 		"levels": _build_levels()
+		"lights": _build_lights()
 		"options": _build_options()
 		_: _build_main()
 
@@ -97,6 +99,13 @@ func _build_main() -> void:
 			TowerUI.put_on(button, stack)
 		button.name = String(entry[0]).to_pascal_case()
 		column.add_child(button)
+	var ready: bool = PolyglowLights.any_full(today)
+	var lights: Button = game.make_button("Open chest!" if ready else "Daily Lights", open.bind("lights"), game.GOLD if ready else TowerUI.TEAL)
+	lights.name = "DailyLights"
+	lights.tooltip_text = "Finish daily tasks to light lamps and open chests"
+	lights.position = Vector2(maxf(20.0, (size.x - 1074.0) / 2.0), 17)
+	lights.size = Vector2(170, 50)
+	add_child(lights)
 	column.get_node("Quit").tooltip_text = "Back to the nine games"
 	_focus(column.get_node("Campaign"))
 
@@ -157,6 +166,95 @@ func _build_levels() -> void:
 		grid.add_child(button)
 	_back_button()
 	_focus(grid.get_child(open_levels - 1))
+
+
+# --- Daily Lights ---
+
+func _build_lights() -> void:
+	_heading("DAILY LIGHTS")
+	var today := PolyglowLevels.today()
+	var now := PolyglowLights.state(today)
+	var tall: bool = game.is_tall()
+	var width := minf(size.x - 28.0, 1074.0)
+	var column := VBoxContainer.new()
+	column.position = Vector2((size.x - width) / 2.0, 100)
+	column.size = Vector2(width, size.y - 114.0)
+	column.add_theme_constant_override("separation", 14)
+	add_child(column)
+	var words: Label = game.make_label("Finish a card's task to light a lamp, one a day on each card. Light all six to open its chest.", 18, game.SOFT)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.custom_minimum_size = Vector2(width, 0)
+	column.add_child(words)
+	var grid := GridContainer.new()
+	grid.name = "Cards"
+	grid.columns = 1 if tall else 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	column.add_child(grid)
+	_back_button()
+	_focus(get_node("Back"))
+	for i in PolyglowLights.CARDS.size():
+		var card := _light_card(i, now, today, width if tall else (width - 28.0) / 3.0)
+		grid.add_child(card)
+		if PolyglowLights.is_full(i, today):
+			_focus(card.find_child("OpenChest", true, false))
+
+
+# One card: its lamps, today's task and what's in the chest.
+func _light_card(index: int, now: Dictionary, today: String, width: float) -> PanelContainer:
+	var card: Dictionary = now["cards"][index]
+	var full: bool = card["lit"] >= PolyglowLights.LAMPS
+	var colour: Color = [TowerUI.TEAL, TowerUI.PURPLE, game.GOLD][index]
+	var panel := PanelContainer.new()
+	panel.name = PolyglowLights.CARDS[index]["name"]
+	panel.custom_minimum_size = Vector2(width, 0)
+	panel.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.POPUP, colour, 16, Color(colour, 0.35)))
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 10)
+	panel.add_child(stack)
+	var top := HBoxContainer.new()
+	var title: Label = game.make_label(panel.name, 26, Color.WHITE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	var left := PolyglowLights.days_left(index, today)
+	top.add_child(game.make_label("Full" if full else "Last day" if left == 1 else "%d days left" % left, 16, colour.lerp(Color.WHITE, 0.5)))
+	stack.add_child(top)
+	var lamps := HBoxContainer.new()
+	lamps.name = "Lamps"
+	lamps.alignment = BoxContainer.ALIGNMENT_CENTER
+	lamps.add_theme_constant_override("separation", 4)
+	for i in PolyglowLights.LAMPS:
+		lamps.add_child(PolyglowIcon.new("lamp_on" if i < card["lit"] else "lamp_off", 44))
+	stack.add_child(lamps)
+
+	var prize := PolyglowLights.prize(index)
+	var chest := "%d Lumens" % prize[0]
+	if prize[1] > 0:
+		chest += " and %d %s" % [prize[1], "Zap" if prize[1] == 1 else "Zaps"]
+	if full:
+		var button: Button = game.make_button("Open chest", func() -> void:
+			if PolyglowLights.open_chest(index, today):
+				Sound.play("away_fanfare")
+			open("lights"), game.GOLD)
+		stack.add_child(button)
+	else:
+		var job := PolyglowLights.task(index, today)
+		var lit_today: bool = card["last"] == today
+		var words := PolyglowLights.task_words(index, today)
+		words += "\n" + ("Lit for today. A new task comes at midnight." if lit_today else "%d of %d" % [mini(now["counts"].get(job[0], 0), job[1]), job[1]])
+		var label: Label = game.make_label(words, 18, Color.WHITE)
+		label.name = "Task"
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size = Vector2(0, 50)
+		stack.add_child(label)
+	var inside := HBoxContainer.new()
+	inside.alignment = BoxContainer.ALIGNMENT_CENTER
+	inside.add_child(TowerIcon.new("gift", game.GOLD, 28))
+	inside.add_child(game.make_label(chest, 18, game.GOLD))
+	stack.add_child(inside)
+	return panel
 
 
 # --- Options ---
@@ -236,6 +334,7 @@ func _purse() -> HBoxContainer:
 
 func _back_button() -> void:
 	var button: Button = game.make_button("Back", open.bind("main"), TowerUI.BLUE)
+	button.name = "Back"
 	button.position = Vector2(size.x - 150.0 - maxf(20.0, (size.x - 1074.0) / 2.0), 17)
 	button.size = Vector2(150, 50)
 	add_child(button)
