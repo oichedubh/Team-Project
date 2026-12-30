@@ -80,6 +80,7 @@ var slots: Array[Panel] = []
 var zap_button: Button
 var zap_count: Label
 var gift_box: Control
+var bulb_box: Control # how bulbs work
 var zap_box: Control # what the Zap does, and buying more
 var aim_label: Label
 var note_label: Label
@@ -94,7 +95,7 @@ var _held := "" # the direction being held, for repeats
 var _repeat_timer := 0.0
 var _stick := ""
 var _settings: SettingsPanel
-var _zap_open := false # paused to show the Zap's box, not the pause box
+var _card: Control # paused to show this box, not the pause box
 
 
 func _ready() -> void:
@@ -147,6 +148,10 @@ func play_level(index: int) -> void:
 	if index + 1 >= GameSettings.POLYGLOW_ZAP_LEVEL and PolyglowLevels.zaps() < 0:
 		PolyglowLevels.add_zaps(GameSettings.POLYGLOW_ZAP_GIFT)
 		_show_zap_box(true)
+	elif rules.count_left("bulbs") > 0 and not Prefs.get_value(GameSettings.POLYGLOW_BULBS_KEY, false):
+		Prefs.set_value(GameSettings.POLYGLOW_BULBS_KEY, true)
+		_card = bulb_box
+		_set_state(State.PAUSED)
 	_refresh()
 
 
@@ -203,12 +208,13 @@ func _set_state(new_state: State) -> void:
 	menu.visible = state == State.MENU
 	screen.visible = state != State.MENU
 	if state != State.PAUSED:
-		_zap_open = false
+		_card = null
 	if state != State.PLAYING:
 		board.aiming = false
 	aim_label.visible = board.aiming
-	pause_box.visible = state == State.PAUSED and not _zap_open
-	zap_box.visible = state == State.PAUSED and _zap_open
+	pause_box.visible = state == State.PAUSED and _card == null
+	for box: Control in [zap_box, bulb_box]:
+		box.visible = state == State.PAUSED and _card == box
 	won_box.visible = state == State.OVER and shown_box == won_box
 	lost_box.visible = state == State.OVER and shown_box == lost_box
 	board.playing = state == State.PLAYING and phase != Phase.ENDING
@@ -220,8 +226,8 @@ func _set_state(new_state: State) -> void:
 	_held = ""
 	if pause_box.visible:
 		pause_box.get_node("%Resume").grab_focus.call_deferred()
-	elif zap_box.visible:
-		zap_box.get_node("%CarryOn").grab_focus.call_deferred()
+	elif state == State.PAUSED:
+		_card.get_node("%CarryOn").grab_focus.call_deferred()
 
 
 func _pause() -> void:
@@ -401,7 +407,7 @@ func _left_over() -> Array:
 static func goal_word(key: String, count: int) -> String:
 	if key == "static":
 		return "static"
-	if key in ["blocks", "barriers"]:
+	if key in ["blocks", "barriers", "bulbs"]:
 		return key.trim_suffix("s") if count == 1 else key
 	if count == 1:
 		return key
@@ -451,7 +457,7 @@ func _on_zap_asked(square: Vector2i) -> void:
 
 
 func _show_zap_box(is_new: bool) -> void:
-	_zap_open = true
+	_card = zap_box
 	zap_box.get_node("%Title").text = "New booster: Zap" if is_new else "Out of Zaps"
 	zap_box.get_node("%Text").text = "Clears any one piece, or a layer of a barrier or block. It doesn't use a move.\n" + (
 			"You have %d free." % GameSettings.POLYGLOW_ZAP_GIFT if is_new else "You have %d Lumens." % PolyglowLevels.lumens())
@@ -713,7 +719,20 @@ func _build_screen() -> void:
 	bolt.add_child(TowerIcon.new("arc", GOLD, 72))
 	zap_box.get_node("%Text").add_sibling(bolt)
 	bolt.get_parent().move_child(bolt, 1)
-	for box in [pause_box, won_box, lost_box, zap_box, gift_box]:
+	bulb_box = _make_popup("Bulbs", "How they work", [["Carry on", _resume]])
+	var steps := VBoxContainer.new()
+	steps.add_theme_constant_override("separation", 14)
+	for entry in [["bulbs", "Match beside a bulb to knock off one of its corner plates."], ["bulb_last", "Knock off the last plate and it bursts, hitting all eight squares round it."]]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		row.add_child(PolyglowIcon.new(entry[0], 92))
+		var words := make_label(entry[1], 20, SOFT)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
+		steps.add_child(row)
+	bulb_box.get_node("%Text").add_sibling(steps)
+	for box in [pause_box, won_box, lost_box, zap_box, bulb_box, gift_box]:
 		add_child(box)
 
 

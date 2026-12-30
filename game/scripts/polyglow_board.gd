@@ -27,6 +27,7 @@ const COLOURS: Array[Color] = [
 	Color("ff3a4c"), Color("ff9433"), Color("ffe53b"), Color("3dff74"),
 	Color("35c3ff"), Color("5a62ff"), Color("e46bff"),
 ]
+const BULB := Color("ffe9a8")
 const BURST_TIME := 0.5
 const FLOAT_TIME := 0.9
 const BLAST_TIME := 0.35
@@ -166,7 +167,8 @@ func show_step(step: Dictionary) -> void:
 		_spark(at, colour_of(piece))
 	for square: Vector2i in step["chipped"]:
 		middle += centre(square)
-		_spark(centre(square), BARRIER_COLOURS[mini(rules.at(square).layers, BARRIER_COLOURS.size() - 1)])
+		var bulb := rules.at(square).kind == PolyglowRules.BULB
+		_spark(centre(square), BULB if bulb else BARRIER_COLOURS[mini(rules.at(square).layers, BARRIER_COLOURS.size() - 1)])
 	for entry: Array in step["made"]:
 		_born[entry[1]] = 0.0
 	for entry: Array in step["blasts"]:
@@ -284,6 +286,11 @@ func _draw_dispenser(x: int, drops: String) -> void:
 	draw_style_box(TowerUI.box(TowerUI.TILE, TowerUI.EDGE, 0, Color(TowerUI.GLOW, 0.6)), Rect2(middle - wide / 2.0, wide))
 	if drops == "prism":
 		draw_piece(self, middle, cell * 0.17, PolyglowRules.NO_KIND, PolyglowRules.Special.PRISM, _time)
+	elif drops == "nova":
+		draw_circle(middle, cell * 0.08, SPARK)
+		for i in 4:
+			var start := _time * 2.0 + TAU * i / 4
+			draw_arc(middle, cell * 0.17, start, start + 1.0, 8, SPARK, 2.5, true)
 	else: # an arrow each way: a Beam
 		for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 			var reach := cell * (0.3 if way.y == 0 else 0.17)
@@ -324,11 +331,15 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 	if hint.has(square):
 		var other: Vector2i = hint[1] if hint[0] == square else hint[0]
 		at += Vector2(other - square) * 0.1 * maxf(0.0, sin(_time * 7.0))
-	if piece.is_barrier():
+	if piece.stays_put():
 		var hides: bool = rules.static_layers[square.y][square.x] > 0
 		if hides: # static underneath glows round the edge
 			draw_rect(_rect_of(square).grow(-1.5), Color(TowerUI.TEAL, 0.9), false, 3.0)
-		draw_barrier(self, _rect_of(square).grow(-3.0 if hides else 0.0), piece.layers)
+		var rect := _rect_of(square).grow(-3.0 if hides else 0.0)
+		if piece.kind == PolyglowRules.BULB:
+			draw_bulb(self, rect, piece.layers, _time)
+		else:
+			draw_barrier(self, rect, piece.layers)
 	else:
 		draw_piece(self, (at + Vector2(0.5, 0.5)) * cell, radius, piece.kind, piece.special, _time, alpha)
 
@@ -367,7 +378,7 @@ func _draw_corners(square: Vector2i, colour: Color, out: float) -> void:
 
 
 static func colour_of(piece: PolyglowRules.Piece) -> Color:
-	return BARRIER_COLOURS[0] if piece.is_barrier() else STEEL if piece.is_block() else Color.WHITE if piece.kind == PolyglowRules.NO_KIND else COLOURS[piece.kind]
+	return BULB if piece.kind == PolyglowRules.BULB else BARRIER_COLOURS[0] if piece.is_barrier() else STEEL if piece.is_block() else Color.WHITE if piece.kind == PolyglowRules.NO_KIND else COLOURS[piece.kind]
 
 
 ## Static behind a piece: flickering scan lines, brighter and boxed in twice
@@ -410,9 +421,36 @@ static func draw_barrier(canvas: CanvasItem, rect: Rect2, layers: int, alpha := 
 			canvas.draw_circle(panel.get_center() + Vector2.from_angle(turn) * out, wide * 0.055, Color(1, 1, 1, alpha))
 
 
+## A bulb held in a square mount by one plate at a corner for each layer. The
+## fewer plates are left, the bigger and brighter it glows.
+static func draw_bulb(canvas: CanvasItem, rect: Rect2, layers: int, time := 0.0, alpha := 1.0) -> void:
+	var panel := rect.grow(-rect.size.x * 0.05)
+	var wide := panel.size.x
+	var middle := panel.get_center()
+	var bright := 1.0 - (clampi(layers, 1, 4) - 1) / 4.0
+	canvas.draw_rect(panel, Color(FLOOR.lerp(BULB, 0.12 + 0.12 * bright), alpha))
+	canvas.draw_rect(panel, Color(BULB, 0.7 * alpha), false, maxf(1.5, wide * 0.035))
+	var radius := wide * (0.16 + 0.14 * bright)
+	var pulse := 1.0 + 0.08 * sin(time * 5.0) * (1.0 if layers <= 1 else 0.0)
+	canvas.draw_circle(middle, radius * 1.45 * pulse, Color(BULB, 0.22 * bright * alpha))
+	canvas.draw_circle(middle, radius, Color(FLOOR.lerp(BULB, 0.35 + 0.6 * bright), alpha))
+	canvas.draw_arc(middle, radius, 0, TAU, 24, Color(BULB.lightened(0.4), alpha), maxf(1.5, wide * 0.035), true)
+	var arm := wide * 0.36
+	for i in mini(layers, 4):
+		var side: Vector2 = [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1)][i]
+		var corner := middle + side * wide / 2.0
+		var plate := PackedVector2Array([corner, corner - Vector2(side.x * arm, 0), corner - side * arm * 0.62, corner - Vector2(0, side.y * arm)])
+		canvas.draw_colored_polygon(plate, Color(STEEL.lightened(0.15), alpha))
+		plate.append(corner)
+		canvas.draw_polyline(plate, Color(1, 1, 1, 0.8 * alpha), 1.5, true)
+
+
 ## Draws one piece round `at`. `kind` is a shape's number, BLOCK, or NO_KIND
 ## for a Prism.
 static func draw_piece(canvas: CanvasItem, at: Vector2, radius: float, kind: int, special: int, time := 0.0, alpha := 1.0) -> void:
+	if kind == PolyglowRules.BULB: # bursting, with its last plate gone
+		draw_bulb(canvas, Rect2(at - Vector2.ONE * radius * 1.4, Vector2.ONE * radius * 2.8), 0, time, alpha)
+		return
 	if kind == PolyglowRules.BARRIER:
 		draw_barrier(canvas, Rect2(at - Vector2.ONE * radius * 1.4, Vector2.ONE * radius * 2.8), 1, alpha)
 		return

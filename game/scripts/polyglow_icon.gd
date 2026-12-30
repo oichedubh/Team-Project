@@ -1,7 +1,7 @@
 class_name PolyglowIcon
 extends Control
 ## A little picture of one Polyglow piece, for the goals, the menu and the
-## notes. `what` is a shape's name, "static", "blocks", "barriers", "row", "nova", "prism" or "lumen".
+## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "row", "nova", "prism" or "lumen".
 
 const BOARD := preload("res://scripts/polyglow_board.gd")
 
@@ -33,6 +33,8 @@ func _draw() -> void:
 			BOARD.draw_piece(self, middle, radius, PolyglowRules.BLOCK, PolyglowRules.Special.NONE)
 		"barriers":
 			BOARD.draw_piece(self, middle, radius, PolyglowRules.BARRIER, PolyglowRules.Special.NONE)
+		"bulbs", "bulb_last":
+			BOARD.draw_bulb(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7), 4 if what == "bulbs" else 1, _time)
 		"row":
 			BOARD.draw_piece(self, middle, radius * 0.9, 4, PolyglowRules.Special.ROW, _time)
 		"nova":

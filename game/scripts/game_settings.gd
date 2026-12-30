@@ -3504,6 +3504,7 @@ const POLYGLOW_ENDLESS_KEY := "polyglow_endless"
 const POLYGLOW_DAILY_KEY := "polyglow_daily"
 const POLYGLOW_LUMENS_KEY := "polyglow_lumens"
 const POLYGLOW_ZAPS_KEY := "polyglow_zaps"
+const POLYGLOW_BULBS_KEY := "polyglow_bulbs_seen"
 const POLYGLOW_HINTS_KEY := "polyglow_hints"
 const POLYGLOW_FAST_KEY := "polyglow_fast"
 

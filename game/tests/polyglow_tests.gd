@@ -255,6 +255,26 @@ func _goal_checks() -> void:
 	rules = shaped(["E3P", "44X"])
 	check(rules.at(Vector2i(0, 0)).kind == 4 and rules.at(Vector2i(0, 0)).special == NOVA and rules.at(Vector2i(2, 0)).special == PRISM and rules.at(Vector2i(2, 1)).layers == 3, "a level can start with Novas, Prisms and thicker barriers")
 
+	# Bulbs.
+	rules = shaped(["3435", "4i46", "0003", "5656"])
+	rules.goals = {"bulbs": 2}
+	rules.done = {"bulbs": 0}
+	step = rules.resolve_step()
+	check(step["chipped"] == [Vector2i(1, 1)] and rules.done["bulbs"] == 1 and step["blasts"].is_empty(), "a match beside a bulb takes one layer off it")
+	rules = shaped(["3435", "4h46", "0003", "5656"])
+	step = rules.resolve_step()
+	check(step["cleared"].size() == 9 and step["blasts"].size() == 1 and rules.at(Vector2i(3, 0)) != null, "breaking its last layer clears the 3 by 3 round it")
+	rules = shaped(["34355", "4h4i6", "000h6", "56565"])
+	check(rules.resolve_step()["blasts"].size() == 2 and rules.at(Vector2i(3, 1)).layers == 1, "a bursting bulb hits the bulbs beside it, and can set them off")
+	rules = shaped(["34", "j5", "66"])
+	rules.grid[2][0] = null
+	rules.drop()
+	check(rules.at(Vector2i(0, 1)).kind == PolyglowRules.BULB and rules.at(Vector2i(0, 2)) != null, "bulbs stay put, and pieces slide in underneath")
+	rules = shaped(["343", "434"], {1: ["nova", 1]})
+	rules.grid[0][1] = null
+	rules.drop()
+	check(rules.at(Vector2i(1, 0)).special == NOVA, "a dispenser can drop Novas")
+
 	# The Zap booster.
 	rules = with([])
 	check(rules.zap(Vector2i(2, 2)) and rules.moves_left == 10, "a Zap costs no move")
@@ -284,16 +304,19 @@ func _goal_checks() -> void:
 func _level_checks() -> void:
 	var wanted := [[8, 8, 28, {"pentagon": 40}], [8, 8, 25, {"barriers": 25}], [7, 8, 25, {"barriers": 50}], [9, 8, 25, {"barriers": 65, "square": 50}], [7, 7, 15, {"static": 21}],
 			[9, 9, 25, {"static": 58}], [9, 9, 25, {"static": 22}], [8, 9, 30, {"barriers": 40, "pentagon": 40}], [9, 5, 25, {"static": 23}], [9, 8, 27, {"barriers": 88}]]
+	wanted.append([8, 8, 24, {"circle": 12, "septagon": 12}]) # level 11, until there's a picture of it
+	wanted.append_array([[7, 9, 25, {"static": 63}], [9, 9, 30, {"static": 62, "barriers": 42, "bulbs": 63}], [9, 8, 25, {"barriers": 38, "circle": 45}], [7, 9, 25, {"static": 71}], [9, 9, 25, {"static": 90, "bulbs": 33}]])
+	var shapes := [4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 7, 5, 4, 5, 5, 5]
 	for i in wanted.size():
 		var first := PolyglowRules.new()
 		first.start(levels.LEVELS[i])
-		check([first.columns, first.rows, first.moves_left, first.goals] == wanted[i] and first.kinds.size() == (5 if i == 7 else 4), "level %d has the size, moves and goals of Ciaran's picture" % (i + 1))
+		check([first.columns, first.rows, first.moves_left, first.goals] == wanted[i] and first.kinds.size() == shapes[i], "level %d has the right size, moves, goals and shapes" % (i + 1))
 	var good := true
 	for level: Dictionary in levels.LEVELS:
 		var layout: Array = level.get("layout", [])
 		good = good and (layout.is_empty() or (layout.size() <= 9 and layout[0].length() <= 9 and layout.all(func(row: String) -> bool: return row.length() == layout[0].length())))
 		for key: String in level["goals"]:
-			if key not in ["static", "blocks", "barriers"]:
+			if key not in ["static", "blocks", "barriers", "bulbs"]:
 				good = good and PolyglowRules.kinds_of(level).has(PolyglowRules.KINDS.find(key))
 		var static_map: Array = level.get("static", [])
 		good = good and (static_map.is_empty() or (static_map.size() == layout.size() and static_map.all(func(row: String) -> bool: return row.length() == layout[0].length())))
@@ -537,6 +560,13 @@ func _screen_checks() -> void:
 	game.play_endless()
 	check(not game.zap_button.visible, "Zaps are only for the Campaign")
 
+	game.play_level(11)
+	check(game.bulb_box.visible and not game.pause_box.visible, "the first level with bulbs shows how they work")
+	game.bulb_box.get_node("%CarryOn").pressed.emit()
+	check(game.state == game.State.PLAYING, "then the level starts")
+	game.play_level(12)
+	check(game.state == game.State.PLAYING and game.goal_labels.size() == 3, "only once")
+
 	# The screen fits any window, and every board fits the screen.
 	var window := root.size
 	for shape: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1080, 2340), Vector2i(720, 960), Vector2i(1920, 1080)]:
@@ -544,7 +574,7 @@ func _screen_checks() -> void:
 		for i in 3:
 			await process_frame
 		var fits: bool = game.is_tall() == (shape.y > shape.x)
-		for i in 10:
+		for i in 16:
 			game.play_level(i)
 			var space := Rect2(0, game.top_bar.position.y + game.top_bar.size.y, game.size.x, game.bottom_bar.position.y - game.top_bar.size.y - game.top_bar.position.y)
 			fits = fits and space.encloses(Rect2(game.board.position, game.board.size)) and Rect2(Vector2.ZERO, game.size).encloses(Rect2(game.bottom_bar.position, game.bottom_bar.size)) \

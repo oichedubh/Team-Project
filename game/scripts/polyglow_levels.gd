@@ -10,7 +10,7 @@ extends RefCounted
 ##   kinds   the shapes in play: a list of names, or how many to take from
 ##           the start of PolyglowRules.KINDS (4 is easy, 7 hard)
 ##   goals   what to clear: a shape from PolyglowRules.KINDS and how many.
-##           "static", "blocks" and "barriers" mean all of them; the number
+##           "static", "blocks", "barriers" and "bulbs" mean all of them; the number
 ##           is counted from the layout.
 ##   stars   the score for three stars; two thirds of it is two stars
 ##   layout  (optional) rows of the same length, up to 9 across and 9 down:
@@ -18,11 +18,13 @@ extends RefCounted
 ##             s  static             S  thick static (two layers)
 ##             b  steel block, falls
 ##             w  barrier, stays put W, X, Z  with two, three or five layers
+##             h, i, j, k  a bulb with one, two, three or four layers
 ##             A to G  a Nova of that shape from KINDS     P  a Prism
 ##             _  starts empty       (space)  not part of the board
 ##   static  (optional) rows of digits, the layers of static on each square,
 ##           when the layout is already using that square for something
-##   dispensers  (optional) column -> ["beam" or "prism", n]: one in every n
+##   beams   (optional) square -> "row" or "column", to start as a Beam
+##   dispensers  (optional) column -> ["beam", "nova" or "prism", n]: one in every n
 ##           pieces that come in at the top of that column is special
 
 const FOUR := ["lens", "square", "pentagon", "septagon"]
@@ -54,6 +56,20 @@ const LEVELS := [
 	{"name": "Bedrock", "moves": 27, "stars": 13500, "kinds": RED_FOUR, "goals": {"barriers": 0}, "layout": [
 		"404   404", "0404P4040", "wwwwwwwww", "wEwEwEwEw", "WWWWWWWWW", "WWWWWWWWW", "WAXAXAXAW", "WXXXXXXXW"]},
 	{"name": "First Light", "moves": 24, "stars": 2500, "kinds": 7, "goals": {"circle": 12, "septagon": 12}},
+	{"name": "Light Bulbs", "moves": 25, "stars": 7400, "kinds": FIVE, "goals": {"static": 0}, "layout": [
+		"1h161h1", "61i1i16", "h61h16h", "4i616i4", "34i0i43", "i34i43i", "6j343j6", "16j3j61", "i16j61i"], "static": [
+		"1111111", "1111111", "1111111", "1111111", "1111111", "1111111", "1111111", "1111111", "1111111"]},
+	{"name": "Keystone", "moves": 30, "stars": 20500, "kinds": RED_FOUR, "goals": {"static": 0, "barriers": 0, "bulbs": 0}, "layout": [
+		"wh34343hw", "jw43434wj", "kwh434hwk", "Wjw343wjW", "Wkwh3hwkW", " Wjw4wjW ", " WkwhwkW ", "  WjWjW  ", "  WkWkW  "], "static": [
+		"111111111", "111111111", "111111111", "111111111", "011111110", "011111110", "011111110", "001111100", "000000000"]},
+	{"name": "Heartbeat", "moves": 25, "stars": 8500, "kinds": FIVE, "goals": {"barriers": 0, "circle": 45}, "dispensers": {2: ["nova", 4], 4: ["nova", 4], 6: ["nova", 4]}, "layout": [
+		" 634 436 ", "644141446", "3BWWBWWB3", "1WW0W0WW1", " WAW0WAW ", "  W0W0W  ", "   W0W   ", "    W    "]},
+	{"name": "Deep Static", "moves": 25, "stars": 16000, "kinds": FIVE, "goals": {"static": 0}, "dispensers": {1: ["beam", 4], 5: ["beam", 4]}, "beams": {Vector2i(1, 0): "column", Vector2i(5, 0): "column"}, "layout": [
+		"6460646", "4343434", "0w030w0", "0w060w0", "hwWWWwh", "WWWWWWW", "whwWwhw", "wwwWwww", "BwwWwwB"], "static": [
+		"0000000", "1111111", "1122211", "1122211", "1111111", "1212121", "1212121", "1212121", "1111111"]},
+	{"name": "Chandelier", "moves": 25, "stars": 7300, "kinds": FIVE, "goals": {"static": 0, "bulbs": 0}, "layout": [
+		"   303   ", "  63600  ", " 3466310 ", " 411h341 ", "i6i616i3i", "364h4h643", "j0j364j6j", " 13h4h14 ", " 6k030k1 "], "static": [
+		"000000000", "000020000", "000222000", "022222220", "121222121", "222121222", "121222121", "022121220", "021222120"]},
 	{"name": "Indigo Shift", "moves": 22, "stars": 2900, "kinds": 6, "goals": {"hexagon": 18, "circle": 18}},
 	{"name": "Corner Noise", "moves": 26, "stars": 5400, "kinds": 5, "goals": {"static": 0}, "layout": [
 		"sss..sss", "ss....ss", "s......s", "........", "........", "s......s", "ss....ss", "sss..sss"]},

@@ -39,9 +39,11 @@ Specials set each other off. Swapping two together always works: two Beams clear
 - **Steel blocks**: they fall but can't be swapped. A match beside them, or a blast, breaks them.
 - **Barriers**: panels that stay where they are. A match beside them, or a blast, takes off a layer. They have one to five layers, each number in its own colour (pale, pink, violet, orange, red; three or more also show dots), and a barrier goal counts layers. Static can hide under a barrier, which then has a teal rim. Pieces slide in diagonally to fill the squares underneath.
 
+- **Bulbs**: glowing bulbs held in place by one to four corner plates. They stay put, like barriers. A match beside one, or a blast, knocks off a plate. When the last plate goes the bulb bursts and hits the 3 by 3 round it, which can set off more bulbs. A bulb goal counts plates. A card shows how they work the first time a level has them (level 12).
+
 ### Dispensers
 
-A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2 and 7, every 4th) or a Prism (level 4, every 6th).
+A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2, 7 and 15, every 4th), a Nova (level 14, every 4th) or a Prism (level 4, every 6th).
 
 ## The screen
 
@@ -61,7 +63,7 @@ It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There
 
 ## The menu
 
-- **Campaign**: 29 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 10 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play. Level 11 is the first with all seven.
+- **Campaign**: 34 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 10 and 12 to 16 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play. Level 11 is our own, with all seven shapes, until there's a clear picture of that one.
 - **Endless**: play for a high score. It starts with 20 moves. Bursting pieces fills a bar, and a full bar is a new stage with 10 more moves. Each stage needs 6 more pieces than the last (50 for the first). The hexagon joins at stage 4 and the septagon at stage 8, and from stage 3 steel blocks sometimes fall in. The best score and stage are kept, even if you leave part way.
 - **Daily challenge**: one puzzle a day, made from the date by the computer's own clock. It's the same board every time you try it that day. It counts how many days in a row you've finished one.
 - **Options**: hints on or off, normal or fast speed, and the shared sound, screen and buttons settings.

@@ -150,7 +150,9 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 	var worth: float = 0.1 * step["cleared"].size() + 2.0 * step["made"].size() + 0.05 * swap[0].y
 	for key: String in copy.done:
 		worth += copy.done[key] - rules.done[key]
-	if copy.goals.has("static") and not copy.goals.has("barriers"):
-		# Barriers are in the way of the static, so breaking them helps too.
-		worth += 0.7 * (rules.count_left("barriers") - copy.count_left("barriers"))
+	if copy.goals.has("static"):
+		# Barriers and bulbs are in the way of the static, so breaking them helps too.
+		for key in ["barriers", "bulbs"]:
+			if not copy.goals.has(key):
+				worth += 0.7 * (rules.count_left(key) - copy.count_left(key))
 	return worth

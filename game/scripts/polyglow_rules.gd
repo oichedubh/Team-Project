@@ -2,7 +2,7 @@ class_name PolyglowRules
 extends RefCounted
 ## The rules of Polyglow (game 6, docs/POLYGLOW_DESIGN.md) with no drawing
 ## or timing: the board of shapes, swapping, matching, the special pieces,
-## static, blocks, barriers, goals and moves. polyglow_game.gd runs it one
+## static, blocks, barriers, bulbs, goals and moves. polyglow_game.gd runs it one
 ## step at a time so the board can animate each one:
 ##
 ##   swap(a, b)          spend a move (or refuse)
@@ -17,6 +17,7 @@ enum Special { NONE, ROW, COLUMN, NOVA, PRISM }
 const KINDS := ["circle", "lens", "triangle", "square", "pentagon", "hexagon", "septagon"]
 const BLOCK := 100 # a piece's kind when it's a steel block, which falls
 const BARRIER := 101 # and when it's a barrier, which stays put
+const BULB := 102 # stays put too, and goes off when its last layer breaks
 const NO_KIND := -1 # a Prism has no kind of its own
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
@@ -26,7 +27,7 @@ const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vect
 class Piece extends RefCounted:
 	var kind := 0
 	var special := Special.NONE
-	var layers := 1 # hits a barrier takes
+	var layers := 1 # hits a barrier or a bulb takes
 
 	func _init(piece_kind: int, piece_special := Special.NONE) -> void:
 		kind = piece_kind
@@ -38,6 +39,10 @@ class Piece extends RefCounted:
 
 	func is_barrier() -> bool:
 		return kind == BARRIER
+
+	## Barriers and bulbs don't fall.
+	func stays_put() -> bool:
+		return kind == BARRIER or kind == BULB
 
 
 var columns := GameSettings.POLYGLOW_SIZE
@@ -58,7 +63,7 @@ var moves_made := 0
 var endless := false
 var stage := 1
 var charge := 0
-var goals := {} # "circle", "static", "blocks" or "barriers" -> how many are wanted
+var goals := {} # "circle", "static", "blocks", "barriers" or "bulbs" -> how many are wanted
 var done := {} # the same keys -> how many so far
 var rng := RandomNumberGenerator.new()
 
@@ -84,13 +89,16 @@ func start(level: Dictionary) -> void:
 	_dropped.clear()
 	dispensers = level.get("dispensers", {})
 	_set_out(level.get("layout", []), level.get("static", []))
+	var beams: Dictionary = level.get("beams", {})
+	for p: Vector2i in beams:
+		at(p).special = Special.ROW if beams[p] == "row" else Special.COLUMN
 	var given := {} # shapes the layout chose, which aren't dealt again
 	for p in _area(Vector2i.ZERO, columns, rows):
 		if at(p) and at(p).kind != NO_KIND:
 			given[p] = true
 	goals = level["goals"].duplicate()
 	# "Clear all of these" goals count the layout themselves.
-	for key in ["static", "blocks", "barriers"]:
+	for key in ["static", "blocks", "barriers", "bulbs"]:
 		if goals.has(key):
 			goals[key] = count_left(key)
 	done.clear()
@@ -124,6 +132,9 @@ func _set_out(layout: Array, static_map: Array) -> void:
 				"w", "W", "X", "Z":
 					piece.kind = BARRIER
 					piece.layers = {"w": 1, "W": 2, "X": 3, "Z": 5}[mark]
+				"h", "i", "j", "k":
+					piece.kind = BULB
+					piece.layers = "hijk".find(mark) + 1
 				"P":
 					piece.special = Special.PRISM
 				_:
@@ -144,13 +155,13 @@ static func kinds_of(level: Dictionary) -> Array:
 	return level["kinds"].map(func(shape: String) -> int: return KINDS.find(shape))
 
 
-## Layers of static or barrier, or blocks, still on the board.
+## Layers of static, barrier or bulb, or blocks, still on the board.
 func count_left(what: String) -> int:
 	var total := 0
 	for p in _area(Vector2i.ZERO, columns, rows):
 		if what == "static":
 			total += static_layers[p.y][p.x]
-		elif at(p) and at(p).kind == (BARRIER if what == "barriers" else BLOCK):
+		elif at(p) and at(p).kind == {"barriers": BARRIER, "bulbs": BULB, "blocks": BLOCK}[what]:
 			total += at(p).layers
 	return total
 
@@ -281,7 +292,7 @@ func _run(from: Vector2i, way: Vector2i, kind: int) -> int:
 ##   "cleared"  [[square, piece], ...] pieces that go
 ##   "made"     [[square, piece], ...] special pieces left behind
 ##   "blasts"   [[square, special], ...] special pieces that went off
-##   "chipped"  squares whose barrier lost a layer but still stands
+##   "chipped"  squares whose barrier or bulb lost a layer but still stands
 ##   "static"   squares that lost a layer of static
 ##   "points"   how much was scored
 func resolve_step() -> Dictionary:
@@ -314,16 +325,19 @@ func resolve_step() -> Dictionary:
 			if at(p + side) and at(p + side).is_block():
 				hit[p + side] = true
 
-	# Special pieces that are hit go off, which can hit more of them.
+	# Special pieces that are hit go off, and so do bulbs on their last layer, which can hit more of them.
 	var queue := hit.keys()
 	while not queue.is_empty():
 		var p: Vector2i = queue.pop_back()
 		var piece := at(p)
-		if piece == null or piece.special == Special.NONE or fired.has(p):
+		if piece == null or fired.has(p):
+			continue
+		var effect: Special = Special.NOVA if piece.kind == BULB and piece.layers <= 1 else piece.special
+		if effect == Special.NONE:
 			continue
 		fired[p] = true
-		blasts.append([p, piece.special])
-		for q in _blast_squares(p, piece.special):
+		blasts.append([p, effect])
+		for q in _blast_squares(p, effect):
 			if not hit.has(q):
 				hit[q] = true
 				queue.append(q)
@@ -334,8 +348,8 @@ func resolve_step() -> Dictionary:
 		if piece == null:
 			continue
 		piece.layers -= 1
-		if piece.is_barrier():
-			_count("barriers")
+		if piece.stays_put():
+			_count("barriers" if piece.is_barrier() else "bulbs")
 			if piece.layers > 0:
 				result["chipped"].append(p)
 				continue
@@ -516,7 +530,7 @@ func _set_off_combo(hit: Dictionary, blasts: Array, fired: Dictionary) -> void:
 # --- Falling, dealing and shuffling ---
 
 ## Drops pieces into the gaps and brings new ones in at the top of each
-## column. Barriers stay put, and pieces slide in diagonally underneath them.
+## column. Barriers and bulbs stay put, and pieces slide in diagonally underneath them.
 ## Returns {Piece: the places it goes through, from start to end} for
 ## everything that moves. New pieces start above the board.
 func drop() -> Dictionary:
@@ -541,7 +555,7 @@ func _fall(x: int, paths: Dictionary, entered: Dictionary) -> void:
 		var piece: Piece = grid[y][x]
 		if piece == null:
 			gaps.append(y)
-		elif piece.is_barrier():
+		elif piece.stays_put():
 			gaps.clear()
 		elif not gaps.is_empty():
 			_move(piece, Vector2i(x, y), Vector2i(x, gaps.pop_front()), paths)
@@ -562,7 +576,7 @@ func _slide_under(paths: Dictionary) -> Array:
 		var side := 1 if (p.x + p.y) % 2 == 0 else -1
 		for x: int in [p.x + side, p.x - side]:
 			var from := Vector2i(x, p.y - 1)
-			if at(from) and not at(from).is_barrier():
+			if at(from) and not at(from).stays_put():
 				_move(at(from), from, p, paths)
 				return [x, p.x]
 	return []
@@ -587,6 +601,8 @@ func _new_piece(x: int) -> Piece:
 		if (_dropped[x] - 1) % int(dispensers[x][1]) == 0:
 			if dispensers[x][0] == "prism":
 				piece = Piece.new(NO_KIND, Special.PRISM)
+			elif dispensers[x][0] == "nova":
+				piece.special = Special.NOVA
 			else:
 				piece.special = [Special.ROW, Special.COLUMN][rng.randi() % 2]
 	return piece
