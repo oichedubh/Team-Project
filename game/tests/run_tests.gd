@@ -688,7 +688,8 @@ func _run() -> void:
 	check(not boxes[2].disabled and boxes[2].tooltip_text == "Play Brick Smash", "box 3 is Brick Smash and can be clicked")
 	check(not boxes[3].disabled and boxes[3].tooltip_text == "Play Runestack", "box 4 is Runestack and can be clicked")
 	check(not boxes[4].disabled and boxes[4].tooltip_text == "Play The Tower", "box 5 is The Tower and can be clicked")
-	check(boxes.slice(5).all(func(b: Button) -> bool: return b.disabled), "boxes 6 to 9 are locked")
+	check(not boxes[5].disabled and boxes[5].tooltip_text == "Play Polyglow", "box 6 is Polyglow and can be clicked")
+	check(boxes.slice(6).all(func(b: Button) -> bool: return b.disabled), "boxes 7 to 9 are locked")
 	check(not game.in_game, "on the start menu the game isn't being played (no play time or autosaves)")
 	var play_time_before: float = game._play_time
 	await wait_seconds(1)

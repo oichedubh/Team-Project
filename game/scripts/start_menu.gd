@@ -1,7 +1,8 @@
 extends Control
 ## The start menu: a 3 by 3 grid of game boxes. Box 1 opens Gatewarden, box 2
 ## opens Snake, box 3 opens Brick Smash, box 4 opens Runestack,
-## box 5 opens The Tower, and the others are locked ("Coming soon").
+## box 5 opens The Tower, box 6 opens Polyglow, and the others are locked
+## ("Coming soon").
 ## The boxes are made in code from GameSettings.START_MENU_GAMES, so a new game
 ## only needs a line there.
 

@@ -171,3 +171,22 @@ Made by `python3 tools/sound/make_tower_sounds.py` (all synthesised, no samples)
 - `sounds/music_tower_loop.ogg`: The Tower's music, an original calm space tune in D minor (warm chords, pulsing bass, sparse bells, 100 BPM, 16 bars, about 38 s, loops).
 
 The Tower also reuses Gatewarden's `upgrade_ding` (buttons and upgrades), `boss_war_horn` (an Overlord arrives), `smoke_poof` (the tower falls), `stone_ward_shimmer` (Second wind) and `away_fanfare` (new best wave, a card found, research done).
+
+## Game 6: Polyglow
+
+Made by `python3 tools/art/make_polyglow_art.py`:
+
+- `ui/polyglow_box.png` (608 × 360): Polyglow's picture on box 6 of the start menu, the seven neon shapes with a beam going off.
+
+The board, shapes, special pieces and effects are drawn in code by `game/scripts/polyglow_board.gd`, in the same colours. The boxes, buttons, font and little icons are The Tower's (`tower_ui.gd`, `tower_neon.gd`, `tower_icon.gd`).
+
+Made by `python3 tools/sound/make_polyglow_sounds.py` (all synthesised, no samples):
+
+- `sounds/polyglow_swap.wav`: a quick soft slide when two pieces swap.
+- `sounds/polyglow_nope.wav`: two dull low notes when a swap matches nothing.
+- `sounds/polyglow_pop_1.wav` to `polyglow_pop_5.wav`: a glassy chord when pieces burst, a step higher for each match in a chain.
+- `sounds/polyglow_blast.wav`: a sweep and thump when a Beam or Nova goes off.
+- `sounds/polyglow_prism.wav`: a shimmering run when a Prism goes off.
+- `sounds/music_polyglow_loop.ogg`: Polyglow's music, an original bright synth tune in E minor (rolling arpeggio, warm chords, bells, light drums, 112 BPM, 16 bars, about 34 s, loops).
+
+Polyglow also reuses `upgrade_ding` (a new Endless stage), `away_fanfare` (level cleared, new best) and `hit_thwack` (out of moves).

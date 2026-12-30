@@ -31,6 +31,7 @@ const MUSIC_TRACKS := {
 	"menu": {"stream": preload("res://assets/sounds/music_menu_loop.ogg"), "volume_db": -14.0},
 	"runestack": {"stream": preload("res://assets/sounds/music_runestack_loop.ogg"), "volume_db": -12.0},
 	"tower": {"stream": preload("res://assets/sounds/music_tower_loop.ogg"), "volume_db": -12.0},
+	"polyglow": {"stream": preload("res://assets/sounds/music_polyglow_loop.ogg"), "volume_db": -12.0},
 }
 const MUSIC_FADE_TIME := 1.2 # seconds to crossfade from one track to the next
 const SILENT_DB := -60.0
