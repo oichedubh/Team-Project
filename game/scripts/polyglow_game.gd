@@ -71,6 +71,7 @@ var level := {}
 var stars_won := 0
 
 var menu: Control
+var backdrop: PolyglowBackdrop
 var board: Control
 var screen: Control # the playing screen
 var top_bar: Panel
@@ -143,6 +144,8 @@ func apply_options() -> void:
 			AudioServer.set_bus_mute(bus, true)
 	board.calm = not Prefs.get_value(GameSettings.POLYGLOW_FLASH_KEY, true)
 	board.plain = Prefs.get_value(GameSettings.POLYGLOW_PLAIN_KEY, false)
+	backdrop.still = board.calm
+	backdrop.plain = board.plain
 
 
 # A short buzz on a phone, or the controller in use.
@@ -243,10 +246,10 @@ func _start(chosen: Dictionary) -> void:
 	var hard: int = level.get("hard", 0)
 	if hard > 0:
 		level_label.text = "%d · %s" % [level_index + 1, ["Hard", "Very hard"][hard - 1]]
-	var tint: Color = HARD_COLOURS[hard - 1] if hard > 0 else TowerUI.EDGE
+	var tint: Color = HARD_COLOURS[hard - 1] if hard > 0 else TowerUI.TEAL
 	level_label.add_theme_color_override("font_color", tint.lightened(0.3) if hard > 0 else TowerUI.LILAC.lightened(0.3))
 	level_label.add_theme_font_size_override("font_size", 21 if hard == 0 else 17)
-	top_bar.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.HEADER.lerp(tint, 0.18) if hard > 0 else TowerUI.HEADER, tint))
+	top_bar.add_theme_stylebox_override("panel", bar_look(tint, 0.18 if hard > 0 else 0.0))
 	pause_box.get_node("%Text").text = level["name"] + ("   ·   " + menu.nice_date(day) if mode == "daily" else "")
 	pause_box.get_node("%Text").visible = mode != "endless"
 	_build_goals()
@@ -742,7 +745,7 @@ func _refresh() -> void:
 		bar.stars = maxi(stars_won, floori(bar.share * 3.0 + 0.001))
 
 
-# Each goal is a picture with how many are left over its corner.
+# Each goal is a picture with how many are left beside it, or a tick.
 func _build_goals() -> void:
 	for child in goals_box.get_children():
 		goals_box.remove_child(child)
@@ -751,26 +754,30 @@ func _build_goals() -> void:
 	bar.show_stars = mode != "endless"
 	charge_label.visible = mode == "endless"
 	goals_box.visible = mode != "endless"
-	var width := 54.0 if rules.goals.size() < 5 else 44.0
 	for key: String in rules.goals:
-		var icon := PolyglowIcon.new(key, width)
-		icon.name = key.to_pascal_case()
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var count := make_label("", 23, Color.WHITE)
-		count.add_theme_constant_override("outline_size", 9)
-		count.add_theme_color_override("font_outline_color", TowerUI.NIGHT)
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		count.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		count.offset_bottom = 3
-		count.offset_right = 7
-		icon.add_child(count)
-		var tick := TowerIcon.new("tick", TowerUI.TEAL, 28)
+		var goal := HBoxContainer.new()
+		goal.name = key.to_pascal_case()
+		goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		goal.add_child(PolyglowIcon.new(key))
+		goal.get_child(0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var count := make_label("", 30, Color.WHITE)
+		goal.add_child(count)
+		var tick := TowerIcon.new("tick", TowerUI.TEAL, 32)
 		tick.name = "Done"
-		tick.position = Vector2(width - 26, width - 26)
-		icon.add_child(tick)
+		goal.add_child(tick)
 		goal_labels[key] = count
-		goals_box.add_child(icon)
+		goals_box.add_child(goal)
+
+
+# Makes the goals as big as there's room for.
+func _size_goals(width: float) -> void:
+	var room := (width - 12.0) / maxi(1, goals_box.get_child_count())
+	goals_box.add_theme_constant_override("separation", 22 if room > 130.0 else 2)
+	for goal in goals_box.get_children():
+		goal.add_theme_constant_override("separation", 6 if room > 130.0 else 1)
+		goal.get_child(0).custom_minimum_size = Vector2.ONE * clampf(room * 0.42, 24.0, 50.0)
+		goal.get_child(1).add_theme_font_size_override("font_size", int(clampf(room * 0.27, 16.0, 30.0)))
+		goal.get_child(2).custom_minimum_size = Vector2.ONE * clampf(room * 0.3, 18.0, 32.0)
 
 
 # --- Building the screen ---
@@ -778,11 +785,8 @@ func _build_goals() -> void:
 func _build_screen() -> void:
 	theme = TowerUI.theme()
 	add_to_group("pad_screen")
-	var background := ColorRect.new()
-	background.color = TowerUI.NIGHT.darkened(0.35)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	backdrop = PolyglowBackdrop.new()
+	add_child(backdrop)
 
 	screen = Control.new()
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -876,10 +880,17 @@ func _make_card(heading: String, entries: Array) -> Control:
 	return card
 
 
+## See-through dark glass with a glowing edge, for the bars.
+func bar_look(edge := TowerUI.TEAL, tinted := 0.0) -> StyleBoxFlat:
+	var look := TowerUI.box(Color(Color(0.05, 0.045, 0.15).lerp(edge, tinted), 0.82), edge, 0, Color(edge, 0.35))
+	look.shadow_size = 10
+	return look
+
+
 func _build_top() -> void:
 	top_bar = Panel.new()
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_bar.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.HEADER, TowerUI.EDGE))
+	top_bar.add_theme_stylebox_override("panel", bar_look())
 	screen.add_child(top_bar)
 	level_label = make_label("", 21, TowerUI.LILAC.lightened(0.3))
 	moves_label = make_label("", 54, Color.WHITE)
@@ -892,7 +903,9 @@ func _build_top() -> void:
 
 	goals_panel = PanelContainer.new()
 	goals_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	goals_panel.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.BODY, TowerUI.EDGE, 4))
+	var frame := TowerUI.box(Color("1c1a4a"), TowerUI.LILAC, 4, Color(TowerUI.PURPLE, 0.35))
+	frame.set_corner_radius_all(12)
+	goals_panel.add_theme_stylebox_override("panel", frame)
 	top_bar.add_child(goals_panel)
 	goals_box = HBoxContainer.new()
 	goals_box.add_theme_constant_override("separation", 14)
@@ -916,7 +929,10 @@ func _build_top() -> void:
 func _build_bottom() -> void:
 	bottom_bar = Panel.new()
 	bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom_bar.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.HEADER, TowerUI.EDGE))
+	var look := bar_look()
+	look.set_corner_radius_all(18)
+	look.set_border_width_all(2)
+	bottom_bar.add_theme_stylebox_override("panel", look)
 	screen.add_child(bottom_bar)
 	settings_button = make_button("", _pause, TowerUI.PINK)
 	settings_button.name = "Settings"
@@ -1003,8 +1019,9 @@ func _arrange() -> void:
 	bar.position = Vector2(middle - goals_width / 2.0, 18 if tall else 10)
 	bar.size = Vector2(goals_width, 28)
 	var goals_top := 56.0 if tall else 42.0
+	_size_goals(goals_width)
 	goals_panel.position = Vector2(middle - goals_width / 2.0, goals_top)
-	goals_panel.size = Vector2(goals_width, top_bar.size.y - goals_top)
+	goals_panel.size = Vector2(goals_width, top_bar.size.y - goals_top - 10.0)
 	var across := 84.0 if tall else 66.0
 	emblem.position = Vector2(right + (side - across) / 2.0, 22 if tall else 12)
 	emblem.size = Vector2.ONE * across
@@ -1111,7 +1128,7 @@ func _make_popup(heading: String, text: String, buttons: Array) -> Control:
 	var card := PanelContainer.new()
 	var style := TowerUI.box(TowerUI.POPUP, TowerUI.EDGE, 26, Color(TowerUI.GLOW, 0.6))
 	style.set_border_width_all(3)
-	style.set_corner_radius_all(10)
+	style.set_corner_radius_all(16)
 	card.add_theme_stylebox_override("panel", style)
 	card.custom_minimum_size = Vector2(460, 0)
 	middle.add_child(card)

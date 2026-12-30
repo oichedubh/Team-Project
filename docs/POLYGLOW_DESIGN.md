@@ -4,7 +4,9 @@ Box 6 on the start menu. A match-3 puzzle: swap two neighbouring neon shapes so 
 
 ## The pieces
 
-Ciaran chose the seven shapes and colours. They're plain outlines with nothing in the middle.
+Ciaran chose the seven shapes and colours. They're plain shapes with nothing in the middle, filled with their own colour, with a bright neon outline and a soft glow.
+
+The look, since 30 December 2026: the pieces are the brightest things on the board. Barriers, bulbs, glass, locks and the other machines are darker and calmer, so they never compete with the pieces. Behind everything is a night sky with faint shapes drifting past (`game/scripts/polyglow_backdrop.gd`), and the bars are see-through dark glass. Bursts and blasts are drawn as light that adds up; when many go off at once each one is dimmer, so the screen never goes white. With Flashing effects off, blasts are softer and the sky stands still.
 
 | Shape | Colour |
 |---|---|
