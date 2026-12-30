@@ -355,6 +355,7 @@ func _blast(rules: TowerRules, at: Vector2, charge: float, events: Array[TowerRu
 			caught.append(enemy)
 			var hits: int = enemy.get("mine_hits", 0)
 			enemy["mine_hits"] = hits + 1
+			rules._note("spark_hit")
 			_hit(rules, enemy, strike * (1.0 + growth * (charge + rules.lab_amount("spark_jump") * hits)), events, "spark_mine")
 			if int(rules.labs.get("spark_stun", 0)) > 0:
 				enemy["held"] = maxf(enemy.get("held", 0.0), GameSettings.TOWER_MINE_HOLD * (0.5 if rules._group(enemy) == "fleet" else 1.0))
@@ -390,6 +391,7 @@ func _seeker_hit(rules: TowerRules, seeker: Dictionary, events: Array[TowerRules
 		if is_same(enemy, target) or reach > 0.0 and enemy["pos"].distance_to(seeker["pos"]) <= reach + enemy["size"]:
 			_hit(rules, enemy, seeker["damage"] * (1.0 + amplify * enemy.get("seekers", 0)), events, "seekers")
 	target["seekers"] = target.get("seekers", 0) + 1
+	rules._note_best("seeker_hits", target["seekers"])
 
 
 ## Cover fire: Seekers' plus.
@@ -455,6 +457,7 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 		for enemy in _swept(rules, before, rings[i]):
 			enemy["marked"] = true
 			enemy["marks"] = enemy.get("marks", 0) + 1
+			rules._note("reaper_hit")
 			if has_plus(rules, "reaper"): # Gathering wave
 				state["pool"] += plus(rules, "reaper") * damage(rules, "reaper")
 		if rings[i] > FIELD_EDGE * rules.arena():
@@ -470,6 +473,7 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 		var times: float = 1.0 + rules.lab_amount("reaper_amplify") * enemy.get("marks", 0)
 		var spent_by := times * light(rules, enemy) # bonuses make the pool last longer
 		enemy["marked"] = true
+		rules._note("reaper_hit")
 		_hit(rules, enemy, minf(state["pool"] * times, full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events, "reaper")
 		state["pool"] = maxf(0.0, state["pool"] - (full - maxf(0.0, enemy["health"])) / spent_by)
 		if enemy["health"] > 0.0: # it took everything
@@ -685,6 +689,9 @@ func in_well(rules: TowerRules, enemy: Dictionary) -> bool:
 
 ## Research: a well takes a share of the health of everything in it.
 func _step_wells(rules: TowerRules, delta: float, events: Array[TowerRules.Event]) -> void:
+	if floori(rules.run_time * 2.0) != floori((rules.run_time - delta) * 2.0): # for events, twice a second
+		for well in wells(rules):
+			rules._note_best("well", rules.enemies.filter(func(enemy: Dictionary) -> bool: return enemy["pos"].distance_to(well) <= well_reach(rules)).size())
 	var share := rules.lab_amount("well_damage")
 	if share <= 0.0 or wells(rules).is_empty():
 		return

@@ -60,7 +60,7 @@ func refresh() -> void:
 	_show_claim(gems_button, ready)
 	gems_note.text = "%d gems ready. New ones come at 00:00." % GameSettings.TOWER_DAILY_GEMS if ready else "More in %s, at 00:00" % GameSettings.tower_time_text(progress.next_gems_in())
 	medals_label.text = GameSettings.tower_number(progress.medals)
-	trades_note.text = "Each trade makes the next of its kind dearer.\nPrices start again in %s." % GameSettings.tower_time_text(progress.trades_end_in())
+	trades_note.text = "Each trade makes the next of its kind dearer.\nPrices start again with the next event, in %s." % GameSettings.tower_time_text(progress.event_ends_in())
 	for key: String in trade_buttons:
 		var id := key.get_slice("/", 0)
 		var price := progress.trade_price(id)
@@ -97,7 +97,7 @@ func _build() -> void:
 	gems_note = daily["about"]
 	gems_button = _button(_claim_gems, "DailyGems", game.GEM)
 	daily["row"].add_child(gems_button)
-	_build_medal_shop(column)
+	_build_event_shop(column)
 	for id: String in GameSettings.TOWER_STORE:
 		var pack: Dictionary = GameSettings.TOWER_STORE[id]
 		var coin_pack: bool = pack.has("coins")
@@ -125,9 +125,9 @@ func _build() -> void:
 		packs[id] = {"button": button, "count": made["count"]}
 
 
-## Medals from the weekly boxes, traded for other things.
-func _build_medal_shop(column: VBoxContainer) -> void:
-	var shop := _card(column, "Medal shop", MEDAL, " ", MEDAL)
+## Medals from events and the weekly boxes, traded for other things.
+func _build_event_shop(column: VBoxContainer) -> void:
+	var shop := _card(column, "Event shop", MEDAL, " ", MEDAL)
 	trades_note = shop["about"]
 	var held := _prize("medal", MEDAL, "0")
 	medals_label = held.get_child(1)

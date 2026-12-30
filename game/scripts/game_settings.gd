@@ -278,7 +278,7 @@ const TOWER_MILESTONES := [
 	{"wave": 40, "free": {"coins": 150}, "bonus": {"coins": 300}},
 	{"wave": 50, "free": {"gems": 15}, "bonus": {"gems": 15}},
 	{"wave": 60, "free": {"coins": 300}, "bonus": {"gems": 20}},
-	{"wave": 70, "free": {"coins": 400}, "bonus": {"coins": 600}},
+	{"wave": 70, "free": {"coins": 400, "also": "Opens events"}, "bonus": {"coins": 600}},
 	{"wave": 80, "free": {"coins": 1500}, "bonus": {"coins": 8000}},
 	{"wave": 90, "free": {"gems": 20}, "bonus": {"gems": 20}},
 	{"wave": TOWER_TIER_WAVE, "free": {"opens": "tier"}, "bonus": {"gems": 50}},
@@ -1363,11 +1363,71 @@ const TOWER_BLOCK_NEXT := [400, 1800.0] # waves and seconds between the others
 const TOWER_GIFT_GEMS := 6 # for a gem gift...
 const TOWER_GIFT_TIME := 600.0 # ...after this many seconds of play...
 const TOWER_GIFT_LIMIT := 60 # ...this many times a day
-# Medals come from the weekly boxes. Each trade in the Medal shop gets dearer,
-# until the prices start again every other Monday.
+# Events: two weeks of missions, from every other Monday at 00:00 on the
+# player's clock. "count" is what the rules report, as for daily missions; with
+# "best" the most at once counts, not the total. "always" ones come first in
+# every event. The goals are from Ciaran's Events page, and the medals are its
+# doubled ones: the paid Event boost is on for everyone.
+const TOWER_EVENT_KEY := "tower_event"
+const TOWER_EVENT_WAVE := 70 # claim this milestone on tier 1 to open them
+const TOWER_EVENT_WEEKS := 2
+const TOWER_EVENT_FIRST := 7 # missions on the first day...
+const TOWER_EVENT_DAILY := 2 # ...and more on each...
+const TOWER_EVENT_DAYS := 7 # ...of the next 7 days
+const TOWER_EVENT_MEDALS := [20, 30, 40] # for each goal
+const TOWER_EVENT_BARE_TIER := 14 # the mission without cards is 2 tiers below your highest, up to this one
+const TOWER_EVENT_MISSIONS := {
+	"login": {"text": "Play on %s days", "count": ["login"], "goals": [7, 10, 13], "icon": "clock", "always": true},
+	"cards": {"text": "Buy %s cards", "count": ["card"], "goals": [20, 40, 80], "icon": "cards", "always": true, "done_when": "cards"},
+	"daily_gems": {"text": "Claim the daily gems in the Store %s times", "count": ["daily_gems"], "goals": [7, 10, 13], "icon": "gem", "always": true},
+	"research": {"text": "Finish %s days of research (rushed counts)", "count": ["research_time"], "goals": [1036800, 2592000, 7776000], "icon": "lab", "always": true, "done_when": "labs", "days": true},
+	"drifters": {"text": "Beat %s Drifters", "count": ["drifter"], "goals": [50000, 200000, 900000], "icon": "sword"},
+	"darts": {"text": "Beat %s Darts", "count": ["dart"], "goals": [6000, 20000, 150000], "icon": "fast"},
+	"spitters": {"text": "Beat %s Spitters", "count": ["spitter"], "goals": [4000, 15000, 100000], "icon": "target"},
+	"overlords": {"text": "Beat %s Overlords", "count": ["boss"], "goals": [150, 500, 2500], "icon": "demon"},
+	"leeches": {"text": "Beat %s Leeches", "count": ["leech"], "goals": [150, 500, 2500], "icon": "demon"},
+	"splitters": {"text": "Beat %s Splitters, or their pieces", "count": ["splitter", "shard"], "goals": [4500, 15000, 75000], "icon": "burst"},
+	"lancers": {"text": "Beat %s Lancers", "count": ["lancer"], "goals": [150, 500, 2500], "icon": "ray"},
+	"reach": {"text": "Reach wave %s on any tier", "count": ["reach"], "goals": [600, 2000, 3500], "icon": "wave", "best": true},
+	"blocks": {"text": "Press %s floating gems", "count": ["block"], "goals": [12, 24, 50], "icon": "gem"},
+	"workshop": {"text": "Buy %s Workshop upgrades", "count": ["workshop"], "goals": [50, 150, 400], "icon": "workshop", "done_when": "workshop"},
+	"bare": {"text": "Reach wave %s with no cards, on tier %d or above", "count": [], "goals": [20, 40, 60], "icon": "tower"},
+	"calm": {"text": "Take no damage for %s waves in a row", "count": ["calm"], "goals": [100, 250, 1200], "icon": "shield", "best": true},
+	"far_bosses": {"text": "Beat %s Overlords outside your range", "count": ["far_boss"], "goals": [3, 8, 15], "icon": "target"},
+	"modules": {"text": "Get %s modules (merging doesn't count)", "count": ["module"], "goals": [40, 80, 160], "icon": "module", "needs_modules": true},
+	"merges": {"text": "Merge %s modules", "count": ["merge"], "goals": [10, 20, 40], "icon": "module", "needs_modules": true, "done_when": "shatter"},
+	"rerolls": {"text": "Earn %s reroll shards", "count": ["rerolls"], "goals": [1000, 7500, 25000], "icon": "star", "needs_modules": true},
+	"crits": {"text": "Land %s critical hits", "count": ["crit"], "goals": [15000, 400000, 30000000], "icon": "burst"},
+	"free": {"text": "Get %s free upgrades", "count": ["free"], "goals": [3000, 6000, 15000], "icon": "up", "needs_unlock": "free"},
+	"interest": {"text": "Get the most interest for %s waves in a row", "count": ["interest"], "goals": [60, 300, 500], "icon": "cash", "best": true, "needs_unlock": "interest"},
+	"mine_hits": {"text": "Hit enemies with Land mines %s times", "count": ["mine_hit"], "goals": [3000, 10000, 40000], "icon": "mine", "needs_unlock": "land_mines"},
+	"mine_kills": {"text": "Beat %s enemies with Land mines", "count": ["land_mine"], "goals": [750, 2500, 10000], "icon": "mine", "needs_unlock": "land_mines"},
+	"orbs": {"text": "Beat %s enemies with orbs", "count": ["orb"], "goals": [1000, 4000, 40000], "icon": "orb", "needs_unlock": "orbs"},
+	"packages": {"text": "Get %s recovery packages", "count": ["package"], "goals": [400, 2000, 6000], "icon": "parcel", "needs_unlock": "recovery"},
+	"stuns": {"text": "Stun %s enemies with Mine stun", "count": ["stun"], "goals": [50000, 200000, 900000], "icon": "burst", "needs_card": ["mine_stun"], "needs_unlock": "land_mines"},
+	"ray": {"text": "Beat %s enemies with Death ray", "count": ["ray"], "goals": [3000, 15000, 75000], "icon": "ray", "needs_card": ["death_ray"]},
+	"nuke": {"text": "Beat %s enemies with Nuke", "count": ["nuke"], "goals": [100, 250, 2000], "icon": "nuke", "needs_card": ["nuke"]},
+	"net": {"text": "Catch Overlords in Energy net %s times", "count": ["net"], "goals": [25, 80, 250], "icon": "net", "needs_card": ["energy_net"]},
+	"shield": {"text": "Let Energy shield block %s hits", "count": ["shield"], "goals": [10, 30, 80], "icon": "bubble", "needs_card": ["energy_shield"]},
+	"demon": {"text": "Beat %s enemies in Demon mode", "count": ["demon"], "goals": [300, 2000, 20000], "icon": "demon", "needs_card": ["demon_mode"]},
+	"skips": {"text": "Skip %s waves, with Wave skip or Intro sprint", "count": ["wave_skip", "sprint_skip"], "goals": [30, 100, 500], "icon": "skip", "needs_card": ["wave_skip", "intro_sprint"]},
+	"same_seekers": {"text": "Hit one enemy with %s Seekers", "count": ["seeker_hits"], "goals": [4, 10, 25], "icon": "seeker", "best": true, "needs_weapon": "seekers"},
+	"seekers": {"text": "Beat %s enemies with Seekers", "count": ["seekers"], "goals": [250, 1000, 15000], "icon": "seeker", "needs_weapon": "seekers"},
+	"lit": {"text": "Beat %s enemies in Searchlights", "count": ["lit"], "goals": [5000, 50000, 500000], "icon": "light", "needs_weapon": "lights"},
+	"rush": {"text": "Beat %s enemies during Gold rush", "count": ["rush"], "goals": [4000, 25000, 250000], "icon": "coin", "needs_weapon": "goldrush"},
+	"spark_kills": {"text": "Beat %s enemies with Spark mines", "count": ["spark_mine"], "goals": [30, 80, 250], "icon": "mine", "needs_weapon": "mines"},
+	"spark_hits": {"text": "Hit enemies with Spark mines %s times", "count": ["spark_hit"], "goals": [75, 250, 1000], "icon": "mine", "needs_weapon": "mines"},
+	"reaper_kills": {"text": "Beat %s enemies with Reaper wave", "count": ["reaper"], "goals": [250, 2500, 25000], "icon": "wave", "needs_weapon": "reaper"},
+	"reaper_hits": {"text": "Hit enemies with Reaper wave %s times", "count": ["reaper_hit"], "goals": [2500, 25000, 250000], "icon": "wave", "needs_weapon": "reaper"},
+	"slowed": {"text": "Beat %s enemies slowed by Time field", "count": ["slowed"], "goals": [2500, 20000, 120000], "icon": "clock", "needs_weapon": "slowfield"},
+	"well": {"text": "Hold %s enemies in one Gravity well", "count": ["well"], "goals": [5, 13, 21], "icon": "well", "best": true, "needs_weapon": "well"},
+	"mire": {"text": "Poison %s enemies with Mire", "count": ["mire"], "goals": [2000, 10000, 60000], "icon": "mire", "needs_weapon": "mire"},
+	"arc": {"text": "Hit enemies with Storm arc %s times", "count": ["arc"], "goals": [3000, 20000, 400000], "icon": "arc", "needs_weapon": "arc"},
+}
+# Medals come from events and weekly boxes. Each trade in the Event shop gets
+# dearer, until the prices start again with the next event.
 const TOWER_MEDALS_KEY := "tower_medals"
 const TOWER_TRADE_PRICES := [40, 65, 90, 130, 175, 230, 380] # medals for the 1st to 7th trade of a kind, and all after
-const TOWER_TRADE_WEEKS := 2
 const TOWER_TRADES := {
 	"gems": {"name": "Gems", "icon": "gem", "amount": 150},
 	"stones": {"name": "Stones", "icon": "stone", "amount": 15},
@@ -1960,7 +2020,6 @@ const TOWER_UNLOCKS := {
 const TOWER_STONES_KEY := "tower_stones"
 const TOWER_UNLOCKS_KEY := "tower_unlocks"
 const TOWER_ULTIMATES_KEY := "tower_ultimates"
-const TOWER_STONE_WAVES := 50 # the Overlord on every 50th wave drops stones: one for each tier
 # Ultimate weapons, from Ciaran's list, with our own names. "values" are for
 # level 0 upwards and "stones" what each next level costs. They were looked up;
 # what's estimated is in docs/TOWER_DESIGN.md.
@@ -2396,6 +2455,17 @@ static func tower_card_text(id: String, level: int) -> String:
 	return "%d%%" % roundi(value * 100.0)
 
 
+## An event mission with one of its three goals.
+static func tower_event_text(id: String, goal: int, tier: int) -> String:
+	var info: Dictionary = TOWER_EVENT_MISSIONS[id]
+	var text: String = info["text"].replace("%s", tower_event_amount(id, info["goals"][clampi(goal, 0, 2)]))
+	return text.replace("%d", str(tier))
+
+
+static func tower_event_amount(id: String, amount: int) -> String:
+	return str(floori(amount / 86400.0)) if TOWER_EVENT_MISSIONS[id].has("days") else tower_short(amount) if amount >= 10000 else str(amount)
+
+
 ## The least and most cells an elite drops on a tier.
 static func tower_elite_cells(tier: int) -> Array:
 	return [1, tier] if tier < 14 else TOWER_CELL_TIERS[mini(tier - 14, TOWER_CELL_TIERS.size() - 1)]
@@ -2479,7 +2549,7 @@ static func _tier_step(steps: Array, tier: int) -> int:
 
 static func tower_reward_text(reward: Dictionary, tier: int) -> String:
 	if reward.has("coins"):
-		return "%s coins" % tower_short(reward["coins"])
+		return "%s coins" % tower_short(reward["coins"]) + (". " + reward["also"] if reward.has("also") else "")
 	if reward.has("gems"):
 		return "%d gems" % reward["gems"]
 	if reward.has("stones"):

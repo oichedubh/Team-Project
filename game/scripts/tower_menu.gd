@@ -18,6 +18,7 @@ var header: Dictionary
 var coins_label: Label
 var milestones_button: Button
 var missions_button: Button
+var event_button: Button
 var bonus_label: Label
 var tier_label: Label
 var tier_down: Button
@@ -184,6 +185,9 @@ func refresh() -> void:
 	gems_button.modulate.a = 1.0 if free else 0.6
 	var ready := progress.milestones_ready().size()
 	milestones_button.text = "MILESTONES" if ready == 0 else "MILESTONES (%d)" % ready
+	var goals := progress.events.ready()
+	event_button.text = "EVENT\nwave %d" % GameSettings.TOWER_EVENT_WAVE if not progress.events.is_open(progress) else "EVENT\n%d done" % goals if goals > 0 else "EVENT\n%s" % GameSettings.tower_time_text(progress.event_ends_in())
+	TowerUI.neon_if_new(event_button, Color("ffb45a") if goals == 0 else TowerUI.LIME)
 	var done := progress.missions_ready()
 	missions_button.text = "MISSIONS\n%d/%d" % [progress.missions.size(), GameSettings.TOWER_MISSION_LIMIT] if done == 0 else "MISSIONS\n%d done" % done
 	if not progress.missions_open():
@@ -313,6 +317,10 @@ func _build() -> void:
 	missions_button.custom_minimum_size = Vector2(92, 50)
 	missions_button.add_theme_font_size_override("font_size", 14)
 	right.add_child(missions_button)
+	event_button = game._small_button("Event", "Two weeks of missions that pay medals", game._show_event, "Event")
+	event_button.custom_minimum_size = Vector2(92, 50)
+	event_button.add_theme_font_size_override("font_size", 14)
+	right.add_child(event_button)
 	settings_button = _picture_button("settings", Color.WHITE, "", "Settings", _open_settings)
 	settings_button.name = "Settings"
 	right.add_child(settings_button)

@@ -15,13 +15,14 @@ extends Control
 ## the upgrades below. The same upgrades are the shop in a run (cash) and the
 ## Workshop (coins). The look is in tower_ui.gd and the rules in tower_rules.gd.
 
-enum State { MENU, CARDS, LAB, MISSIONS, STORE, PERKS, MODULES, VAULT, WORKSHOP, PLAYING, PAUSED, OVER }
+enum State { MENU, CARDS, LAB, MISSIONS, EVENT, STORE, PERKS, MODULES, VAULT, WORKSHOP, PLAYING, PAUSED, OVER }
 
 const BOARD_SCRIPT := preload("res://scripts/tower_board.gd")
 const MENU_SCRIPT := preload("res://scripts/tower_menu.gd")
 const LAB_SCRIPT := preload("res://scripts/tower_lab.gd")
 const STORE_SCRIPT := preload("res://scripts/tower_store.gd")
 const MISSIONS_SCRIPT := preload("res://scripts/tower_missions.gd")
+const EVENT_SCRIPT := preload("res://scripts/tower_event_screen.gd")
 const PERKS_SCRIPT := preload("res://scripts/tower_perk_plan.gd")
 const VAULT_SCRIPT := preload("res://scripts/tower_vault.gd")
 const MODULES_SCRIPT := preload("res://scripts/tower_module_screen.gd")
@@ -61,6 +62,7 @@ var menu: Control # the main menu
 var cards_screen: Control
 var lab_screen: Control
 var missions_screen: Control
+var event_screen: Control
 var store_screen: Control
 var phone: Control # the tall screen in the middle that holds everything
 var phone_back: ColorRect
@@ -340,6 +342,10 @@ func _show_missions() -> void:
 	_leave_field(State.MISSIONS)
 
 
+func _show_event() -> void:
+	_leave_field(State.EVENT)
+
+
 ## Pause > Cards: some cards can be changed during a run.
 func _save_and_show_cards() -> void:
 	_save_run()
@@ -397,6 +403,7 @@ func _set_state(new_state: State) -> void:
 	cards_screen.visible = state == State.CARDS
 	lab_screen.visible = state == State.LAB
 	missions_screen.visible = state == State.MISSIONS
+	event_screen.visible = state == State.EVENT
 	store_screen.visible = state == State.STORE
 	var in_run := state in [State.PLAYING, State.PAUSED, State.OVER]
 	for part in run_parts:
@@ -426,6 +433,8 @@ func _set_state(new_state: State) -> void:
 		lab_screen.open()
 	elif state == State.MISSIONS:
 		missions_screen.open()
+	elif state == State.EVENT:
+		event_screen.open()
 	elif state == State.STORE:
 		store_screen.open()
 	elif state == State.PERKS:
@@ -583,6 +592,7 @@ func _beat_special(kind: String) -> void:
 ## Says what was left behind, after whatever the banner is showing now.
 func _find(left: Dictionary) -> void:
 	var broken := 0
+	progress.count_missions({"module": int(left.has("module")), "rerolls": left.get("rerolls", 0)})
 	if left.has("module"):
 		broken = progress.modules.shatter_new([left["module"]] as Array[Dictionary])
 	if broken > 0:
@@ -607,12 +617,18 @@ func _check_research() -> void:
 ## Brings in new missions, and counts what the run did towards them.
 func _check_missions() -> void:
 	progress.update_missions()
+	if Engine.get_process_frames() % 30 == 0:
+		progress.events.update(progress)
 	progress.count_missions(rules.did)
 	rules.did.clear()
 	if not progress.missions_finished.is_empty():
 		Sound.play("away_fanfare")
 		_show_banner("Mission done: %s" % ", ".join(progress.missions_finished))
 		progress.missions_finished.clear()
+	if not progress.events.news.is_empty():
+		Sound.play("tower_select")
+		_show_banner("Event goal: %s" % progress.events.news.back())
+		progress.events.news.clear()
 
 
 func _show_over_box() -> void:
@@ -1022,7 +1038,7 @@ func _input(event: InputEvent) -> void:
 		if menu.handle_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if state in [State.CARDS, State.LAB, State.MISSIONS, State.STORE, State.PERKS, State.MODULES, State.VAULT]:
+	if state in [State.CARDS, State.LAB, State.MISSIONS, State.EVENT, State.STORE, State.PERKS, State.MODULES, State.VAULT]:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			var here: Control = {State.CARDS: cards_screen, State.LAB: lab_screen, State.MODULES: modules_screen, State.VAULT: vault_screen}.get(state)
@@ -1088,7 +1104,7 @@ func _input(event: InputEvent) -> void:
 func _refresh() -> void:
 	nav_dots["Store"].visible = progress.gems_ready()
 	nav_dots["Modules"].visible = progress.modules.opened and progress.modules.tickets > 0
-	nav_dots["Battle"].visible = state != State.MENU and (progress.missions_ready() > 0 or not progress.milestones_ready().is_empty())
+	nav_dots["Battle"].visible = state != State.MENU and (progress.missions_ready() > 0 or progress.events.ready() > 0 or not progress.milestones_ready().is_empty())
 	for name_on: String in nav_buttons:
 		var icon: TowerIcon = nav_buttons[name_on].get_meta("icon")
 		icon.colour = TowerUI.LILAC if NAV_STATES.get(state, "") == name_on else TowerUI.NAV_ICON
@@ -1100,6 +1116,8 @@ func _refresh() -> void:
 		lab_screen.refresh()
 	elif state == State.MISSIONS:
 		missions_screen.refresh()
+	elif state == State.EVENT:
+		event_screen.refresh()
 	elif state == State.STORE:
 		store_screen.refresh()
 	elif state not in [State.CARDS, State.PERKS, State.MODULES, State.VAULT]: # those change only when something is pressed
@@ -1210,7 +1228,7 @@ func _refresh_slots(empty: bool) -> void:
 	elif tab == "ultimate" and state != State.WORKSHOP:
 		slot_label.text = "Press a weapon to switch it on or off." if not empty else "You don't own any yet. Buy one in the Workshop."
 	elif tab == "ultimate" and empty:
-		slot_label.text = "Overlords drop stones about every %d waves: one for each tier." % GameSettings.TOWER_STONE_WAVES
+		slot_label.text = "Every Overlord drops stones: one for each tier."
 	slot_label.visible = slot_label.text != ""
 
 
@@ -1429,6 +1447,7 @@ func _build_screen() -> void:
 	cards_screen = _add_screen(CARDS_SCRIPT)
 	lab_screen = _add_screen(LAB_SCRIPT)
 	missions_screen = _add_screen(MISSIONS_SCRIPT)
+	event_screen = _add_screen(EVENT_SCRIPT)
 	store_screen = _add_screen(STORE_SCRIPT)
 	perks_screen = _add_screen(PERKS_SCRIPT)
 	modules_screen = _add_screen(MODULES_SCRIPT)
