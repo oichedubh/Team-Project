@@ -1,7 +1,7 @@
 class_name PolyglowIcon
 extends Control
 ## A little picture of one Polyglow piece, for the goals, the menu and the
-## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "row", "nova", "prism", "dart" or "lumen".
+## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "covers", "generators", "sparks", "row", "nova", "prism", "dart" or "lumen".
 
 const BOARD := preload("res://scripts/polyglow_board.gd")
 
@@ -41,6 +41,13 @@ func _draw() -> void:
 			BOARD.draw_clamp(self, square)
 		"lockbox":
 			BOARD.draw_lockbox(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7), 46, _time)
+		"covers":
+			BOARD.draw_piece(self, middle, radius * 0.9, 4, PolyglowRules.Special.NONE)
+			BOARD.draw_glass(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7))
+		"generators":
+			BOARD.draw_generator(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7), _time)
+		"sparks":
+			BOARD.draw_spark(self, middle, radius * 1.15, _time)
 		"comets":
 			BOARD.draw_comet(self, middle, radius, _time)
 		"exit":

@@ -146,6 +146,7 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 			var twin := PolyglowRules.Piece.new(p.kind, p.special)
 			twin.layers = p.layers
 			twin.clamped = p.clamped
+			twin.covered = p.covered
 			twin.primed = p.primed
 			return twin))
 		copy.static_layers.append(rules.static_layers[y].duplicate())
@@ -154,6 +155,7 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 	var worth: float = 0.1 * step["cleared"].size() + 2.0 * step["made"].size() + 0.05 * swap[0].y
 	for key: String in copy.done:
 		worth += copy.done[key] - rules.done[key]
+	worth += 0.8 * (rules.count_left("covers") - copy.count_left("covers"))
 	if copy.goals.has("static"):
 		# Barriers and bulbs are in the way of the static, so breaking them helps too.
 		for key in ["barriers", "bulbs"]:
@@ -172,5 +174,7 @@ func _rows_to_go(rules: PolyglowRules) -> int:
 	for x in rules.columns:
 		for y in rules.rows:
 			if rules.at(Vector2i(x, y)) and rules.at(Vector2i(x, y)).kind == PolyglowRules.COMET:
-				total += rules.foot_of(x) - y
+				while not rules.is_exit(Vector2i(x, y)) and y < rules.rows:
+					y += 1
+					total += 1
 	return total

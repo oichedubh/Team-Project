@@ -11,26 +11,31 @@ extends RefCounted
 ##           the start of PolyglowRules.KINDS (4 is easy, 7 hard)
 ##   goals   what to clear: a shape from PolyglowRules.KINDS and how many.
 ##           "static", "blocks", "barriers", "bulbs" and "comets" mean all of them; the number
-##           is counted from the layout.
+##           is counted from the layout. "sparks" is how many the generators must give.
 ##   stars   the score for three stars; two thirds of it is two stars
-##   layout  (optional) rows of the same length, up to 9 across and 9 down:
+##   layout  (optional) rows of the same length, up to 9 across and 11 down:
 ##             .  any shape          0 to 6  that shape from KINDS
 ##             s  static             S  thick static (two layers)
 ##             b  steel block, falls
 ##             w  barrier, stays put W, X, Y, Z  with two to five layers
 ##             r, R  a barrier with one or two layers and a clamp, which is one more
-##             c  a comet
+##             c  a comet            M  a generator, which gives a spark when hit
 ##             h, i, j, k, l  a bulb with one to five layers
 ##             A to G  a Nova of that shape from KINDS     P  a Prism
 ##             _  starts empty       (space)  not part of the board
 ##   static  (optional) rows of digits, the layers of static on each square,
 ##           when the layout is already using that square for something
+##   covers  (optional) rows of digits: 1 shuts what's on that square in glass.
+##           The layout must say which shape is inside, not "."
 ##   beams   (optional) square -> "row" or "column", to start as a Beam
-##   exits   (optional) true: comets go home from the foot of every column
-##   lockbox (optional) true: a box under the board, which opens when all the
-##           barriers are gone (only for show: the goal is the barriers)
-##   dispensers  (optional) column -> ["beam", "nova" or "prism", n]: one in every n
-##           pieces that come in at the top of that column is special
+##   exits   (optional) true: comets go home from every square that has none of
+##           the board right under it
+##   lockbox (optional) a box three squares across and down, which opens when all
+##           the barriers are gone (only for show: the goal is the barriers).
+##           "below", or the square its top left goes on, over a gap in the layout
+##   dispensers  (optional) column -> [what, n]: one in every n pieces that come
+##           in at the top of that column is special. "row" or "column" drops Beams
+##           that point that way, "beam" either, and "nova" and "prism" those
 
 const FOUR := ["lens", "square", "pentagon", "septagon"]
 const RED_FOUR := ["circle", "square", "pentagon", "septagon"]
@@ -84,14 +89,54 @@ const LEVELS := [
 	{"name": "Lantern", "moves": 27, "stars": 5600, "kinds": FIVE, "goals": {"static": 0, "barriers": 0}, "beams": {Vector2i(4, 1): "row"}, "layout": [
 		"    P    ", "   646   ", "  13131  ", " 6060606 ", "3W3W3W3W3", "W1W1W1W1W", " X4X4X4X ", " 4X4X4X4 ", "  1X4X1  "], "static": [
 		"000000000", "000010000", "000111000", "001111100", "012121210", "021212120", "002121200", "011212110", "001111100"]},
-	{"name": "Lockbox", "moves": 23, "stars": 28100, "kinds": RED_FOUR, "goals": {"barriers": 0}, "lockbox": true, "layout": [
+	{"name": "Lockbox", "moves": 23, "stars": 28100, "kinds": RED_FOUR, "goals": {"barriers": 0}, "lockbox": "below", "layout": [
 		"303030330", "330www033", "003www300", "330www033", "wwwWWWwww", "wwwWWWwww", "WWRRRRRWW", "WWRRRRRWW"]},
 	{"name": "Comet Fall", "moves": 15, "stars": 7500, "kinds": FOUR, "goals": {"comets": 0}, "exits": true, "beams": {Vector2i(4, 1): "column"}, "layout": [
 		"  c4c4c  ", "  61416  ", "  36363  ", "  14341  ", "141161141", "164363461", " 1631361 ", "  46364  ", "   131   "]},
+	{"name": "Triple Drop", "moves": 25, "stars": 17700, "kinds": FOUR, "goals": {"comets": 0}, "exits": true, "dispensers": {3: ["row", 4]}, "layout": [
+		" 63c36 ", "c36j63c", "w63w36w", "i36j63i", "w63w36w", "i36i63i", "w63w36w", "j36i63j", " 63w36 "]},
 	{"name": "First Light", "moves": 24, "stars": 2500, "kinds": 7, "goals": {"circle": 12, "septagon": 12}},
+	{"name": "Red Alert", "moves": 25, "stars": 12200, "kinds": FIVE, "goals": {"bulbs": 0, "barriers": 0, "circle": 40}, "dispensers": {1: ["beam", 4], 7: ["beam", 4]}, "layout": [
+		"  01310  ", "W1130311W", "hW04340Wh", "WhW1h1WhW", "WWWwWwWWW", "hWXXhXXWh", "WhXiXiXhW", " WiXiXiW ", "  XXXXX  "]},
+	{"name": "Staircase", "moves": 25, "stars": 25000, "kinds": FOUR, "goals": {"comets": 0, "barriers": 0}, "exits": true, "dispensers": {0: ["row", 4], 5: ["nova", 4], 8: ["row", 4]}, "layout": [
+		"16c61    ", "61616    ", "1www1    ", "wwwww1c61", "wwwwwwwww", "wwwwwwwww", "    wwwww", "    wwwww", "    wwwww"]},
+	{"name": "Corner Posts", "moves": 25, "stars": 11600, "kinds": FIVE, "goals": {"static": 0}, "dispensers": {1: ["beam", 4], 4: ["prism", 6], 7: ["beam", 4]}, "layout": [
+		"4 03030 4", "  30303  ", "wwwwwwwww", "wwww4wwww", "www4P4www", "6W6w4w1W1", "W6W6w1W1W", "  6WwW1  ", "4 W6w1W 4"], "static": [
+		"201121102", "001121100", "111121111", "111010111", "222111222", "111010111", "111121111", "001121100", "201121102"]},
+	{"name": "Meteor Shower", "moves": 23, "stars": 40000, "kinds": FOUR, "goals": {"comets": 0}, "exits": true, "dispensers": {2: ["beam", 4], 4: ["column", 4], 6: ["beam", 4]}, "layout": [
+		"c6161616c", "c161c161c", "c616c616c", "cWWWcWWWc", "wccWWWccw", " wcWcWcw ", "  wcccw  ", "   wcw   ", "    W    "]},
+	{"name": "Landing Lights", "moves": 30, "stars": 26000, "kinds": FIVE, "goals": {"static": 0, "barriers": 0}, "dispensers": {0: ["beam", 4], 1: ["beam", 4], 2: ["beam", 4], 3: ["beam", 4], 4: ["beam", 4]}, "layout": [
+		"    w1313", "   ww3131", "  wwiii13", " wwwiEi31", "wwZZZiiww", "wwZAZwww ", "jjZZZww  ", "jAjwww   ", "jjjww    "], "static": [
+		"000011111", "000111111", "001122211", "011122211", "112222211", "112221110", "222221100", "222111000", "222110000"]},
+	{"name": "Behind Glass", "moves": 20, "stars": 8600, "kinds": FOUR, "goals": {"static": 0}, "layout": [
+		"  636  ", " 61416 ", "4143414", "6334336", "_______", "3636363", " 14141 ", "  363  "], "covers": [
+		"0000000", "0000000", "0110110", "1111111", "0000000", "1111111", "0111110", "0011100"], "static": [
+		"0000000", "0000000", "0100010", "1111111", "2222222", "1111111", "0111110", "0011100"]},
+	{"name": "Display Case", "moves": 20, "stars": 16900, "kinds": FOUR, "goals": {"barriers": 0, "bulbs": 0}, "dispensers": {0: ["row", 4], 8: ["row", 4]}, "beams": {Vector2i(0, 2): "row", Vector2i(8, 2): "row", Vector2i(0, 4): "row", Vector2i(8, 4): "row"}, "layout": [
+		" 6161643 ", "16Z116l16", "31Z631l34", "33Z114l61", "44Z631l16", "63Z463l63", " 6646464 "], "covers": [
+		"000000000", "001010100", "001010100", "001010100", "001010100", "001010100", "000000000"]},
+	{"name": "Frozen Comets", "moves": 20, "stars": 9900, "kinds": FOUR, "goals": {"comets": 0}, "exits": true, "layout": [
+		" 6466 ", "c6364c", " 3144 ", "c1343c", " c63c ", "c6446c", " c11c ", "c1361c", " c64c "], "covers": [
+		"000000", "100001", "000000", "101101", "010010", "101101", "010010", "101101", "010010"]},
 	{"name": "Indigo Shift", "moves": 22, "stars": 2900, "kinds": 6, "goals": {"hexagon": 18, "circle": 18}},
 	{"name": "Corner Noise", "moves": 26, "stars": 5400, "kinds": 5, "goals": {"static": 0}, "layout": [
 		"sss..sss", "ss....ss", "s......s", "........", "........", "s......s", "ss....ss", "sss..sss"]},
+	{"name": "Wide Fall", "moves": 29, "stars": 30000, "kinds": FIVE, "goals": {"comets": 0, "barriers": 0}, "exits": true, "dispensers": {2: ["column", 4], 3: ["beam", 4], 4: ["beam", 4], 5: ["beam", 4], 6: ["column", 4]}, "layout": [
+		"  c106c  ", "ccw633wcc", " wh340hw ", "cWw434wWc", " WiwwwiW ", "cWWWWWWWc", " WiWiWiW ", "cWXXXXXWc"], "covers": [
+		"001000100", "110000011", "000000000", "100000001", "000000000", "100000001", "000000000", "100000001"]},
+	{"name": "Strongroom", "moves": 23, "stars": 70000, "kinds": RED_FOUR, "goals": {"barriers": 0}, "lockbox": Vector2i(1, 7), "dispensers": {1: ["prism", 6], 5: ["row", 4], 6: ["row", 4]}, "layout": [
+		"   646003", "   460033", "wrw464300", "wrw646403", "wrw646330", "wrwwwwwww", "wrrrrwwww", "w   rwwww", "    rwwww", "    rrrrr", "   wwwwww"], "covers": [
+		"000000000", "000000000", "100000000", "100000000", "100000000", "100000000", "100000000", "100000000", "000000000", "000000000", "000111111"]},
+	{"name": "Generators", "moves": 25, "stars": 6900, "kinds": FOUR, "goals": {"sparks": 50}, "layout": [
+		"64131316", "61464613", "14M16M44", "43343416", "66113163", "34MMMM64"]},
+	{"name": "Power Grid", "moves": 28, "stars": 11300, "kinds": FIVE, "goals": {"static": 0, "sparks": 20}, "dispensers": {0: ["column", 4], 1: ["column", 4], 3: ["row", 4], 5: ["column", 4], 6: ["column", 4]}, "layout": [
+		"6063606", "0641460", "6304036", "M14341M", "M30403M", "MM414MM", "MMM3MMM"], "static": [
+		"2220222", "2200022", "2002002", "2022202", "1002001", "1200021", "1222221"]},
+	{"name": "Undercurrent", "moves": 23, "stars": 11300, "kinds": FOUR, "goals": {"comets": 0, "sparks": 22, "barriers": 0}, "exits": true, "layout": [
+		" c c c ", " M M M ", "3M4M3M6", "6Y1Y3Y6", "3163413", "3466116", "1646463", "MMMMMMM", " WWWWW "]},
+	{"name": "Fuse Box", "moves": 32, "stars": 21100, "kinds": RED_FOUR, "goals": {"static": 0, "bulbs": 0, "barriers": 0}, "dispensers": {0: ["column", 4], 8: ["row", 4]}, "layout": [
+		"004400   ", "440044   ", "iiiiii   ", "WWWWWWi40", " iji Wi40", "XXXXiWi04", "ikiXjWi04", "YYkXiWi40", "YYiX Wi40"], "static": [
+		"111111000", "111111000", "111111000", "111111111", "011101111", "011111111", "111111111", "111111111", "111001111"]},
 	{"name": "Traffic Lights", "moves": 20, "stars": 2900, "kinds": 6, "goals": {"circle": 16, "lens": 16, "square": 16}},
 	{"name": "Foundation", "moves": 27, "stars": 6200, "kinds": 5, "goals": {"blocks": 0, "square": 20}, "layout": [
 		"........", "........", "........", "........", "........", "bb....bb", "bb....bb", "bbbbbbbb"]},

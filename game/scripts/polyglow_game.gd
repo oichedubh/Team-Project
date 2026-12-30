@@ -80,7 +80,7 @@ var slots: Array[Panel] = []
 var zap_button: Button
 var zap_count: Label
 var gift_box: Control
-var cards := {} # "bulbs", "clamps" and "comets" -> the box that says how they work
+var cards := {} # "bulbs", "clamps", "comets", "covers" and "generators" -> the box that says how they work
 var zap_box: Control # what the Zap does, and buying more
 var aim_label: Label
 var note_label: Label
@@ -388,7 +388,7 @@ func _show_end() -> void:
 		var more: Button = lost_box.get_node("%MoreMoves")
 		more.visible = mode == "campaign"
 		more.disabled = PolyglowLevels.lumens() < GameSettings.POLYGLOW_MOVES_PRICE
-		more.text = "%d more moves for %d Lumens" % [GameSettings.POLYGLOW_MORE_MOVES, GameSettings.POLYGLOW_MOVES_PRICE]
+		more.text = "%d more moves and a Prism: %d Lumens" % [GameSettings.POLYGLOW_MORE_MOVES, GameSettings.POLYGLOW_MOVES_PRICE]
 		if mode == "campaign":
 			lost_box.get_node("%Text").text += "\nYou have %d Lumens." % PolyglowLevels.lumens()
 	_set_state(State.OVER)
@@ -410,7 +410,7 @@ func _left_over() -> Array:
 static func goal_word(key: String, count: int) -> String:
 	if key == "static":
 		return "static"
-	if key in ["blocks", "barriers", "bulbs", "comets"]:
+	if key in ["blocks", "barriers", "bulbs", "comets", "sparks"]:
 		return key.trim_suffix("s") if count == 1 else key
 	if count == 1:
 		return key
@@ -479,10 +479,11 @@ func _buy_zap() -> void:
 		_aim(true)
 
 
-# Out of moves: pay to carry on with the same board.
+# Out of moves: pay to carry on with the same board, and a Prism on it.
 func _buy_moves() -> void:
 	if state == State.OVER and shown_box == lost_box and mode == "campaign" and PolyglowLevels.spend(GameSettings.POLYGLOW_MOVES_PRICE):
 		rules.moves_left += GameSettings.POLYGLOW_MORE_MOVES
+		board.show_new(rules.add_prism())
 		shown_box = null
 		_set_phase(Phase.IDLE)
 		_set_state(State.PLAYING)
@@ -725,6 +726,8 @@ func _build_screen() -> void:
 	cards["bulbs"] = _make_card("Bulbs", [["bulbs", "Match beside a bulb to knock off one of its corner plates."], ["bulb_last", "Knock off the last plate and it bursts, hitting all eight squares round it."]])
 	cards["clamps"] = _make_card("The Lockbox", [["clamps", "A clamp is one more layer on a barrier. Match beside it to knock it off."], ["lockbox", "The number is how many layers are left. Clear them all to open the box and free the star."]])
 	cards["comets"] = _make_card("Comets", [["comets", "Clear the shapes under a comet to bring it down. You can swap it, but nothing breaks it."], ["exit", "It flies home when it reaches the arrows at the foot of a column."]])
+	cards["covers"] = _make_card("Behind Glass", [["covers", "Whatever is shut in glass can't be moved. A shape in glass can still be matched where it is."], ["dart", "A match with it or beside it breaks the glass, and so does a special piece. What's inside is then free."]])
+	cards["generators"] = _make_card("Generators", [["generators", "Match beside a generator, or hit it with a special piece, and it gives a spark."], ["sparks", "Each generator can give as many as you need. They switch off once you have them all."]])
 	for box: Control in [pause_box, won_box, lost_box, zap_box, gift_box] + cards.values():
 		add_child(box)
 
@@ -889,7 +892,7 @@ func _arrange() -> void:
 	# The board takes what's left, with room above it for the dispensers.
 	var room := Rect2(0, top_height, size.x, bottom_bar.position.y - top_height).grow_individual(-14, -14, -14, -14)
 	var extra := 0.35 if not rules.dispensers.is_empty() else 0.0
-	var below := 3.0 if rules.lockbox else 0.4 if rules.exits else 0.0 # and under it for a lockbox or exits
+	var below := 3.0 if rules.lockbox and rules.lockbox_at.y >= rules.rows else 0.4 if rules.exits else 0.0 # and under it for a lockbox there or exits
 	board.cell = floorf(minf(GameSettings.POLYGLOW_CELL, minf(room.size.x / rules.columns, room.size.y / (rules.rows + extra + below))))
 	board.size = Vector2(rules.columns, rules.rows) * board.cell
 	board.position = (room.get_center() - board.size / 2.0 + Vector2(0, (extra - below) * board.cell / 2.0)).round()

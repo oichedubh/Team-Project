@@ -18,7 +18,7 @@ Ciaran chose the seven shapes and colours. They're plain outlines with nothing i
 
 ## Rules
 
-- The board is 8 by 8 unless a level has its own shape (up to 9 by 9). Swapping two neighbours costs one move. A swap that would match nothing slips back and costs nothing.
+- The board is 8 by 8 unless a level has its own shape (up to 9 across and 11 down). Swapping two neighbours costs one move. A swap that would match nothing slips back and costs nothing.
 - Matched pieces burst, the ones above fall, and new ones come in at the top. If that makes another match, the chain goes on.
 - Each piece scores 10, times the chain (the second match from one swap scores double, and so on).
 - If no swap would match anything, the board mixes itself up for free.
@@ -45,14 +45,17 @@ Specials set each other off. Swapping two together always works: two Beams clear
 - **Bulbs**: glowing bulbs held in place by one to four corner plates (a fifth layer is a cap over the bulb). They stay put, like barriers. A match beside one, or a blast, knocks off a plate. When the last plate goes the bulb bursts and hits the 3 by 3 round it, which can set off more bulbs. A bulb goal counts plates. A card shows how they work the first time a level has them (level 11).
 
 - **Clamps**: a gold band on a barrier, worth one more layer. It comes off first (level 20).
-- **The lockbox**: a box under the board on level 20, with a star behind bars and the number of barrier layers left. It opens when they're all gone. It's only for show: the goal is the barriers.
-- **Comets**: bring them down to the arrows at the foot of a column by clearing what's under them. They can be swapped as part of a match, but nothing matches or breaks them, and a Prism or Zap does nothing to them. Each is worth 100 points (level 21).
+- **The lockbox**: a box under the board on level 20, with a star behind bars and the number of barrier layers left. It opens when they're all gone. It's only for show: the goal is the barriers. On level 35 it's set into the board.
+- **Comets**: bring them down to the arrows by clearing what's under them. There are arrows wherever the board ends, which can be part way up a column (levels 31 and 34). They can be swapped as part of a match, but nothing matches or breaks them, and a Prism or Zap does nothing to them. Each is worth 100 points (level 21).
 
-Clamps and comets each have a card that shows how they work the first time.
+- **Glass**: an amber pane over a piece, comet, barrier or bulb. What's inside can't be swapped and doesn't fall. A shape in glass can still be matched where it is. A match with it or beside it, or a blast, breaks the glass and leaves what's inside alone (level 29).
+- **Generators**: they stay put and give one spark each time a match beside them or a blast hits them, as often as you like. A spark goal says how many are wanted. Once it's met, they all switch off and go (level 36).
+
+Clamps, comets, glass and generators each have a card that shows how they work the first time.
 
 ### Dispensers
 
-A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2, 7 and 15, every 4th), a Nova (level 14, every 4th) or a Prism (levels 4 and 18, every 6th).
+A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2, 7 and 15, every 4th), a Nova (level 14, every 4th) or a Prism (levels 4 and 18, every 6th). From level 22 some hatches drop Beams that all point one way: their arrows show which. The later levels keep to every 4th for Beams and Novas and every 6th for Prisms.
 
 ## The screen
 
@@ -68,11 +71,11 @@ It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There
 
 - **Zap** (Campaign only): clears any one piece, or takes a layer off a barrier or block, without using a move. A special piece that's zapped goes off. It comes in at level 7 with 3 free, and works on every Campaign level from then on.
 - **Lumens** are the game's coins. They only come from playing, never from real money: 50 as a welcome gift, 2 for each star a level hadn't given before, and 5 for finishing the day's Daily challenge.
-- **Spending:** a Zap costs 10. When a Campaign level runs out of moves, 5 more cost 10. These prices are guesses, to be adjusted after some play.
+- **Spending:** a Zap costs 10. When a Campaign level runs out of moves, 10 buys 5 more and puts a Prism on the board. These prices are guesses, to be adjusted after some play.
 
 ## The menu
 
-- **Campaign**: 40 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 21 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play. Level 22 is the first with all seven.
+- **Campaign**: 55 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 39 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play, except 23, 32 and 33, which are ours until there are pictures of them. Level 24's number was hidden in its picture, so it might be 23. Levels 40 to 55 are our own.
 - **Endless**: play for a high score. It starts with 20 moves. Bursting pieces fills a bar, and a full bar is a new stage with 10 more moves. Each stage needs 6 more pieces than the last (50 for the first). The hexagon joins at stage 4 and the septagon at stage 8, and from stage 3 steel blocks sometimes fall in. The best score and stage are kept, even if you leave part way.
 - **Daily challenge**: one puzzle a day, made from the date by the computer's own clock. It's the same board every time you try it that day. It counts how many days in a row you've finished one.
 - **Options**: hints on or off, normal or fast speed, and the shared sound, screen and buttons settings.

@@ -378,6 +378,61 @@ func _goal_checks() -> void:
 	rules.shuffle()
 	check(rules.at(Vector2i(0, 1)).kind == PolyglowRules.COMET, "and so does mixing up the shapes")
 
+	rules = shaped(["33c", "43 ", "c 4"])
+	rules.exits = true
+	check(rules.resolve_step()["home"].size() == 2, "a comet can go home part way up a column, where the board ends under it")
+
+	# Glass.
+	rules = PolyglowRules.new()
+	rules.rng.seed = 1
+	rules.start({"moves": 10, "kinds": 7, "goals": {}, "layout": ["343", "030", "505", "656"], "covers": ["000", "010", "000", "000"]})
+	check(not rules.can_swap(Vector2i(1, 1), Vector2i(0, 1)) and rules.at(Vector2i(1, 1)).stays_put(), "a piece in glass can't be swapped, and doesn't fall")
+	rules = shaped(["343", "000", "565"])
+	rules.at(Vector2i(1, 1)).covered = true
+	step = rules.resolve_step()
+	check(step["cleared"].size() == 2 and step["opened"] == [Vector2i(1, 1)] and rules.at(Vector2i(1, 1)).kind == 0, "it can be matched where it is, which only breaks the glass")
+	rules = shaped(["343", "000", "565"])
+	for x in 3:
+		rules.at(Vector2i(x, 1)).covered = true
+	check(rules.resolve_step()["opened"].size() == 3 and rules.resolve_step()["cleared"].size() == 3, "three in glass in a line open, then clear")
+	rules = shaped(["3435", "0000", "5656"])
+	for x: int in [1, 2]:
+		rules.at(Vector2i(x, 1)).covered = true
+	step = rules.resolve_step()
+	check(step["made"].size() == 1 and step["made"][0][0].x in [0, 3] and step["opened"].size() == 2, "a special piece isn't made where glass was")
+	rules = shaped(["343", "0E0", "000", "565"])
+	rules.grid[1] = [PolyglowRules.Piece.new(5), PolyglowRules.Piece.new(4, NOVA), PolyglowRules.Piece.new(5)]
+	rules.at(Vector2i(1, 1)).covered = true
+	held = rules.at(Vector2i(1, 1))
+	step = rules.resolve_step()
+	check(step["opened"] == [Vector2i(1, 1)] and step["blasts"].is_empty() and rules.at(Vector2i(1, 1)) == held and not held.covered, "a match beside glass breaks it, and leaves what's inside alone")
+	rules = shaped(["343", "Z43", "565"])
+	rules.at(Vector2i(0, 1)).covered = true
+	rules.zap(Vector2i(0, 1))
+	rules.resolve_step()
+	check(rules.at(Vector2i(0, 1)).layers == 5 and not rules.at(Vector2i(0, 1)).covered, "glass over a barrier takes the first hit")
+	rules = shaped(["343", "4c3", "565"])
+	rules.exits = true
+	rules.at(Vector2i(1, 1)).covered = true
+	check(rules.zap(Vector2i(1, 1)), "glass over a comet can be broken")
+
+	# Generators.
+	rules = shaped(["3435", "4M46", "0003", "5656"])
+	rules.goals = {"sparks": 2}
+	rules.done = {"sparks": 0}
+	step = rules.resolve_step()
+	check(step["sparks"] == [Vector2i(1, 1)] and rules.done["sparks"] == 1 and rules.at(Vector2i(1, 1)).kind == PolyglowRules.GENERATOR, "a match beside a generator gives a spark, and the generator stays")
+	rules.zap(Vector2i(1, 1))
+	step = rules.resolve_step()
+	check(rules.won() and rules.at(Vector2i(1, 1)) == null and step["cleared"].size() == 1, "once every spark is given it switches off and goes")
+	rules = shaped(["343", "434"], {0: ["row", 1], 2: ["column", 1]})
+	for x: int in [0, 2]:
+		rules.grid[0][x] = null
+	rules.drop()
+	check(rules.at(Vector2i(0, 0)).special == ROW and rules.at(Vector2i(2, 0)).special == COLUMN, "a dispenser can drop Beams that all point one way")
+	var spot := rules.add_prism()
+	check(rules.at(spot).special == PRISM, "a bonus Prism takes the place of a plain shape")
+
 	# The Zap booster.
 	rules = with([])
 	check(rules.zap(Vector2i(2, 2)) and rules.moves_left == 10, "a Zap costs no move")
@@ -410,17 +465,22 @@ func _level_checks() -> void:
 	wanted.append([9, 9, 27, {"bulbs": 24, "barriers": 65}])
 	wanted.append_array([[7, 9, 25, {"static": 63}], [9, 9, 30, {"static": 62, "barriers": 42, "bulbs": 63}], [9, 8, 25, {"barriers": 38, "circle": 45}], [7, 9, 25, {"static": 71}], [9, 9, 25, {"static": 90, "bulbs": 33}]])
 	wanted.append_array([[9, 9, 27, {"barriers": 85}], [9, 9, 30, {"static": 76}], [9, 9, 27, {"static": 52, "barriers": 45}], [9, 8, 23, {"barriers": 79}], [9, 9, 15, {"comets": 3}]])
-	var shapes := [4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 5, 4, 5, 5, 5, 4, 5, 5, 4, 4]
+	wanted.append_array([[7, 9, 25, {"comets": 3}], [], [9, 9, 25, {"bulbs": 20, "barriers": 86, "circle": 40}], [9, 9, 25, {"comets": 2, "barriers": 41}], [9, 9, 25, {"static": 81}], [9, 9, 23, {"comets": 22}],
+			[9, 9, 30, {"static": 86, "barriers": 64}], [7, 8, 20, {"static": 38}], [9, 7, 20, {"barriers": 25, "bulbs": 25}], [6, 9, 20, {"comets": 14}], [], [], [9, 8, 29, {"comets": 12, "barriers": 58}],
+			[9, 11, 23, {"barriers": 64}], [8, 6, 25, {"sparks": 50}], [7, 7, 28, {"static": 58, "sparks": 20}], [7, 9, 23, {"comets": 3, "sparks": 22, "barriers": 22}], [9, 9, 32, {"static": 67, "bulbs": 52, "barriers": 59}]])
+	var shapes := [4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 5, 4, 5, 5, 5, 4, 5, 5, 4, 4, 4, 0, 5, 4, 5, 4, 5, 4, 4, 4, 0, 0, 5, 4, 4, 5, 4, 4]
 	for i in wanted.size():
+		if wanted[i].is_empty(): # one of our own, not from a picture
+			continue
 		var first := PolyglowRules.new()
 		first.start(levels.LEVELS[i])
 		check([first.columns, first.rows, first.moves_left, first.goals] == wanted[i] and first.kinds.size() == shapes[i], "level %d has the right size, moves, goals and shapes" % (i + 1))
 	var good := true
 	for level: Dictionary in levels.LEVELS:
 		var layout: Array = level.get("layout", [])
-		good = good and (layout.is_empty() or (layout.size() <= 9 and layout[0].length() <= 9 and layout.all(func(row: String) -> bool: return row.length() == layout[0].length())))
+		good = good and (layout.is_empty() or (layout.size() <= 11 and layout[0].length() <= 9 and layout.all(func(row: String) -> bool: return row.length() == layout[0].length())))
 		for key: String in level["goals"]:
-			if key not in ["static", "blocks", "barriers", "bulbs", "comets"]:
+			if key not in ["static", "blocks", "barriers", "bulbs", "comets", "sparks"]:
 				good = good and PolyglowRules.kinds_of(level).has(PolyglowRules.KINDS.find(key))
 		var static_map: Array = level.get("static", [])
 		good = good and (static_map.is_empty() or (static_map.size() == layout.size() and static_map.all(func(row: String) -> bool: return row.length() == layout[0].length())))
@@ -621,7 +681,7 @@ func _screen_checks() -> void:
 	await until_idle(game)
 	check(game.lost_box.visible and game.lost_box.get_node("%Text").text.contains("25 barriers"), "running out of moves says what was left")
 	game.lost_box.get_node("%MoreMoves").pressed.emit()
-	check(game.state == game.State.PLAYING and rules.moves_left == 5 and levels.lumens() == 42, "10 Lumens buy 5 more moves on the same board")
+	check(game.state == game.State.PLAYING and rules.moves_left == 5 and levels.lumens() == 42 and rules._all_of(PolyglowRules.NO_KIND).size() == 1, "10 Lumens buy 5 more moves on the same board, and a Prism")
 	rules.moves_left = 0
 	game._settled()
 	await until_idle(game)
@@ -678,6 +738,12 @@ func _screen_checks() -> void:
 	check(game.cards["comets"].visible and not game.cards["clamps"].visible, "level 21 shows how comets work")
 	game.pad_back()
 	check(game.state == game.State.PLAYING, "then it starts")
+	game.play_level(28)
+	check(game.cards["covers"].visible, "level 29 shows how glass works")
+	game.pad_back()
+	game.play_level(35)
+	check(game.cards["generators"].visible, "level 36 shows how generators work")
+	game.pad_back()
 
 	# The screen fits any window, and every board fits the screen.
 	var window := root.size
@@ -686,7 +752,7 @@ func _screen_checks() -> void:
 		for i in 3:
 			await process_frame
 		var fits: bool = game.is_tall() == (shape.y > shape.x)
-		for i in 21:
+		for i in 39:
 			game.play_level(i)
 			var space := Rect2(0, game.top_bar.position.y + game.top_bar.size.y, game.size.x, game.bottom_bar.position.y - game.top_bar.size.y - game.top_bar.position.y)
 			fits = fits and space.encloses(Rect2(game.board.position, game.board.size)) and (not rules.lockbox or space.encloses(Rect2(game.board.position + game.board.box_rect().position, game.board.box_rect().size))) and Rect2(Vector2.ZERO, game.size).encloses(Rect2(game.bottom_bar.position, game.bottom_bar.size)) \
