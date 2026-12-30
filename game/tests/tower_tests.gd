@@ -72,6 +72,7 @@ const WEAPON_RESEARCH := {
 	"field_range": "1200/250000 1701/560000 2213/1100000 2754/2800000 3349/7750000 4026/19540000 4817/43580000 5758/87410000 6889/160910000 8251/276620000 9889/449930000 11850/699340000 14183/1050000000 16941/1520000000 20178/2140000000 23949/2950000000 28314/3980000000 33332/5270000000 39066/6880000000 45580/8840000000",
 	"reaper_health": "1199.983/250000 1701.150/560000 2213.183/1100000 2754.550/2800000 3349.317/7750000 4026.083/19540000 4817.267/43580000 5758.733/87410000 6889.500/160910000 8251.483/276620000 10368.917/334620000 10968.183/347440000 11581.967/363460000 12210.883/383110000 12855.583/406870000 13516.650/435210000 14194.650/468640000 14890.167/507670000 15603.700/552830000 16335.817/604680000 17086.983/663770000 17857.717/730690000 18648.517/806040000 19459.817/890410000 20292.100/984430000 21145.817/1090000000 22021.417/1200000000 22919.317/1330000000 23839.950/1470000000 24783.733/1620000000",
 	"reaper_coins": "1200.000/250000 1701.150/560000 2213.183/1100000 2754.550/2800000 3349.317/7750000 4026.083/19540000 4817.267/43580000 5758.733/87410000 6889.500/160910000 8251.483/276620000 9889.317/449930000 11850.150/699340000 14183.617/1050000000 16941.617/1520000000 20178.283/2140000000 23949.850/2950000000 28314.650/3980000000 33332.950/5270000000 39066.917/6880000000 45580.617/8840000000",
+	"reaper_cells": "4666.650/1000000000 5226.650/1500000000 5853.850/2250000000 6556.317/3380000000 7343.083/5060000000 8224.250/7590000000 9211.167/11390000000 10316.500/17090000000 11554.483/25630000000 12941.033/38440000000 14493.950/57670000000 16233.217/86500000000 18181.217/129750000000 20362.967/194620000000 22806.517/291930000000 25543.300/437890000000 28608.500/656840000000 32041.517/985260000000 35886.500/1480000000000 40192.883/2220000000000",
 	"reaper_amplify": "12000.000/100000000000 13440.000/150000000000 15052.800/225000000000 16859.133/337500000000 18882.217/506250000000 21148.100/759380000000 23685.867/1140000000000 26528.167/1710000000000 29711.550/2560000000000 33276.933/3840000000000 37270.167/5770000000000 41742.583/8650000000000 46751.700/12970000000000 52361.900/19460000000000 58645.333/29190000000000 65682.783/43790000000000 73564.717/65680000000000 82392.483/98530000000000 92279.583/147790000000000 103353.133/221680000000000 115755.517/332530000000000 129646.183/498790000000000 145203.717/748180000000000 162628.167/1120000000000000 182143.550/1680000000000000 204000.783/2530000000000000 228480.867/3790000000000000 255898.567/5680000000000000 286606.417/8520000000000000 320999.183/12780000000000000",
 	"arc_shock_chance": "1200.000/250000 1701.000/560000 2213.000/1100000 2754.000/2800000 3349.000/7750000 4026.000/19540000 4817.000/43580000 5758.000/87410000 6889.000/160910000 8251.000/276620000 9889.000/449930000 11850.000/699340000 14183.000/1050000000 16941.000/1520000000 20178.000/2140000000 23949.000/2950000000 28314.000/3980000000 33332.000/5270000000 39066.000/6880000000 45580.000/8840000000 52939.000/11220000000 61212.000/14080000000 70467.000/17480000000 80776.000/21490000000 92210.000/26190000000 104845.000/31660000000 118757.000/37990000000 134021.000/45280000000 150718.000/53620000000 168928.000/63130000000",
 	"arc_weaken": "11999.000/100000000000 13440.000/150000000000 15052.000/225000000000 16859.000/337500000000 18882.000/506250000000 21148.000/759380000000 23685.000/1140000000000 26528.000/1710000000000 29711.000/2560000000000 33276.000/3840000000000 37270.000/5770000000000 41742.000/8650000000000 46751.000/12970000000000 52361.000/19460000000000 58645.000/29190000000000 65682.000/43790000000000 73564.000/65680000000000 82392.000/98530000000000 92279.000/147790000000000 103353.000/221680000000000 115755.000/332530000000000 129646.183/498790000000000 145203.000/748180000000000 162628.000/1120000000000000 182143.000/1680000000000000 204000.000/2530000000000000 228480.000/3790000000000000 255898.000/5680000000000000 286606.417/8520000000000000 320999.000/12780000000000000",
@@ -191,6 +192,7 @@ func _run() -> void:
 	_wave_checks()
 	_fight_checks()
 	_card_checks()
+	_cell_checks()
 	_mastery_checks()
 	_vault_checks()
 	_lab_checks()
@@ -2444,7 +2446,7 @@ func _card_checks() -> void:
 
 	# Slots, padlocks and sets.
 	check(GameSettings.TOWER_CARD_SLOTS.size() == 22 and GameSettings.TOWER_CARD_SLOTS.reduce(func(a: int, b: int) -> int: return a + b) == 58400, "22 slots cost 58,400 gems")
-	check(GameSettings.TOWER_CARDS.size() == 31 and GameSettings.TOWER_CARDS.values().filter(func(card: Dictionary) -> bool: return card.has("locked")).size() == 10, "31 cards, 10 with a padlock")
+	check(GameSettings.TOWER_CARDS.size() == 32 and GameSettings.TOWER_CARDS.values().filter(func(card: Dictionary) -> bool: return card.has("locked")).size() == 10, "32 cards, 10 with a padlock")
 	progress = TowerProgress.new()
 	progress.card_slots = 3
 	for id in ["nuke", "keen_edge", "spyglass"]:
@@ -2485,6 +2487,71 @@ func _card_checks() -> void:
 	check(absf(moved[1] - moved[0] * 0.87) < 0.05, "Cold ring slows enemies in range by 13%% (%.2f, not %.2f)" % [moved[1], moved[0]])
 
 
+# --- Elite cells ---
+
+func _cell_checks() -> void:
+	var none: Array[TowerRules.Event] = []
+	var middle := GameSettings.TOWER_FIELD / 2.0
+	check([1, 5, 13, 14, 15, 19, 24].map(func(on: int) -> Array: return GameSettings.tower_elite_cells(on)) == [[1, 1], [1, 5], [1, 13], [7, 14], [11, 15], [15, 19], [15, 24]], "elites drop the page's cells on each tier")
+	# What 200 elites drop on tier 14, and what other enemies do.
+	var rules := quiet_rules()
+	rules.tier = 14
+	var drops := range(200).map(func(_i: int) -> float: return rules.elite_cells({"kind": "leech"}))
+	check(drops.min() == 7.0 and drops.max() == 14.0, "all of them, from the least to the most")
+	check(["drifter", "boss", "shard"].all(func(kind: String) -> bool: return rules.elite_cells({"kind": kind}) == 0.0), "nothing else drops any, nor a Splitter's pieces")
+	rules = quiet_rules()
+	rules.just_killed.clear()
+	rules._damage_enemy(rules.spawn("lancer", middle + Vector2(200, 0)), 1e12, false, none)
+	check(rules.cells_earned == 1.0 and rules.just_killed[0]["cells"] == 1.0, "one on tier 1 (%s)" % rules.cells_earned)
+	rules._skip_wave(0.0, 0.0, none)
+	check(is_equal_approx(rules.cells_earned, 2.1), "a skipped wave pays 1.1 times this wave's")
+	# Research, then the card, then its mastery.
+	rules = mastered("cells", 9)
+	rules.labs["reaper_cells"] = 20
+	check(is_equal_approx(rules.elite_cells({"kind": "leech"}), 15.0 * 1.32) and is_equal_approx(rules.elite_cells({"kind": "leech", "marked": true}), 17.0 * 1.32), "the card adds 14, marked elites drop 3 times as many before that, and the mastery multiplies it all")
+	rules.cards["intro_sprint"] = 7
+	rules.best_wave = 100
+	check(rules.is_sprinting() and is_equal_approx(rules.elite_cells({"kind": "leech"}), 3.0 * 1.32), "a fifth of that during Intro sprint")
+	var saved := rules.save_run()
+	saved["cells_earned"] = 7.5
+	rules.load_run(saved)
+	check(rules.cells_earned == 7.5, "a saved run keeps them")
+	saved.erase("cells_earned")
+	saved.erase("wave_earned_cells")
+	check(TowerRules.is_good_save(saved), "and one from before cells still loads")
+
+	# Boosts.
+	var now := [1000.0]
+	var progress := TowerProgress.new()
+	progress.clock = func() -> float: return now[0]
+	progress.reach_wave(1, 30)
+	check(not progress.buy_boost(0, 1, 1), "a boost takes cells")
+	progress.cells = 10000
+	check(progress.buy_boost(0, 1, 1) and progress.cells == 9900 and progress.boost_times(0) == 2.0 and progress.boost_left(0) == 3600.0, "100 cells make a lab twice as fast for an hour")
+	check(not progress.buy_boost(1, 1, 1), "only labs you have")
+	check(not progress.buy_boost(0, 2, 1) and progress.cells == 9900, "a different speed waits until it ends")
+	check(is_equal_approx(progress._real_time(0, 3600.0), 1800.0) and is_equal_approx(progress._real_time(0, 10000.0), 3600.0 + 2800.0), "research that outlasts it goes on at the usual speed")
+	progress.coins = 1000000
+	progress.labs["damage"] = 30
+	var work := progress.research_time("damage")
+	check(work > 7200.0 and progress.start_research("damage") and is_equal_approx(progress.time_left("damage"), 3600.0 + work - 7200.0), "it counts for research started after")
+	now[0] += 1800
+	check(is_equal_approx(progress.work_left(0), work - 3600.0), "half an hour does an hour's work")
+	progress.buy_boost(0, 1, 8)
+	check(is_equal_approx(progress.boost_left(0), 1800.0 + 8 * 3600.0) and is_equal_approx(progress.work_left(0), work - 3600.0) and is_equal_approx(progress.time_left("damage"), progress._real_time(0, work - 3600.0)), "more of the same speed adds time, and speeds up what's running")
+	now[0] += work
+	check(progress.boost_times(0) == 1.0 and progress.finish_research() == ["damage"], "then it ends")
+	progress.cells = 1000000
+	progress.lab_slots = 2
+	check(progress.buy_boost(1, 0, 24) and progress.boost_left(0) == 0.0, "each lab has its own")
+	for i in 6:
+		progress.buy_boost(1, 0, 24)
+	check(is_equal_approx(progress.boost_left(1), 7 * 86400.0) and not progress.buy_boost(1, 0, 1), "up to 7 days")
+	check(not progress.research_open("reaper_cells"), "Reaper cells waits")
+	progress.reach_wave(3, 250)
+	check(progress.research_open("reaper_cells"), "for wave 250 on tier 3")
+
+
 # --- Card mastery ---
 
 ## Rules for a card at the top level and mastered, with its research at this level.
@@ -2500,11 +2567,11 @@ func mastered(card: String, level := 0, more := {}) -> TowerRules:
 func _mastery_checks() -> void:
 	var none: Array[TowerRules.Event] = []
 	var middle := GameSettings.TOWER_FIELD / 2.0
-	var table := {"keen_edge": [1.4, 5.0], "quick_hands": [1.03, 1.3], "thick_walls": [1.2, 3.0], "fresh_mortar": [1.4, 5.0], "spyglass": [1.2, 3.0], "deep_pockets": [0.004, 0.04], "treasure_map": [1.03, 1.3], "cold_ring": [0.05, 0.5], "weak_spots": [0.01, 0.1], "enemy_balance": [0.06, 0.6], "extra_defence": [0.007, 0.07], "fortress": [-10.0, -100.0], "free_upgrades": [1.0, 10.0], "extra_orb": [1.04, 1.4], "plasma_cannon": [0.05, 0.5], "critical_coin": [0.1, 1.0], "wave_skip": [0.1, 0.55], "intro_sprint": [1.8, 18.0], "mine_stun": [0.025, 0.25], "package_chance": [0.004, 0.04], "death_ray": [0.05, 0.5], "energy_net": [2.0, 20.0], "super_tower": [-3.0, -30.0], "second_wind": [1.9, 10.0], "demon_mode": [1.5, 6.0], "energy_shield": [0.05, 0.5], "wave_accelerator": [1.1, 2.0], "berserker": [30.0, 300.0], "ultimate_crit": [0.003, 0.033], "nuke": [0.05, 0.5], "area_of_effect": [0.025, 0.25]}
+	var table := {"keen_edge": [1.4, 5.0], "quick_hands": [1.03, 1.3], "thick_walls": [1.2, 3.0], "fresh_mortar": [1.4, 5.0], "spyglass": [1.2, 3.0], "deep_pockets": [0.004, 0.04], "treasure_map": [1.03, 1.3], "cells": [1.05, 1.32], "cold_ring": [0.05, 0.5], "weak_spots": [0.01, 0.1], "enemy_balance": [0.06, 0.6], "extra_defence": [0.007, 0.07], "fortress": [-10.0, -100.0], "free_upgrades": [1.0, 10.0], "extra_orb": [1.04, 1.4], "plasma_cannon": [0.05, 0.5], "critical_coin": [0.1, 1.0], "wave_skip": [0.1, 0.55], "intro_sprint": [1.8, 18.0], "mine_stun": [0.025, 0.25], "package_chance": [0.004, 0.04], "death_ray": [0.05, 0.5], "energy_net": [2.0, 20.0], "super_tower": [-3.0, -30.0], "second_wind": [1.9, 10.0], "demon_mode": [1.5, 6.0], "energy_shield": [0.05, 0.5], "wave_accelerator": [1.1, 2.0], "berserker": [30.0, 300.0], "ultimate_crit": [0.003, 0.033], "nuke": [0.05, 0.5], "area_of_effect": [0.025, 0.25]}
 	var right := 0
 	for id: String in table:
 		right += int(is_equal_approx(GameSettings.tower_lab_amount("m_" + id, 0), table[id][0]) and is_equal_approx(GameSettings.tower_lab_amount("m_" + id, 9), table[id][1]) and GameSettings.TOWER_LABS["m_" + id]["max"] == 9)
-	check(right == 31 and GameSettings.TOWER_MASTERY.size() == 31 and GameSettings.TOWER_MASTERY.values().reduce(func(a: int, b: int) -> int: return a + b) == 27500, "31 masteries match the page's first and last values, for 27,500 stones (%d)" % right)
+	check(right == 32 and GameSettings.TOWER_MASTERY.size() == 32 and GameSettings.TOWER_MASTERY.values().reduce(func(a: int, b: int) -> int: return a + b) == 28500, "32 masteries match the page's first and last values, for 28,500 stones (%d)" % right)
 	var coins := range(9).map(func(i: int) -> int: return roundi(GameSettings.tower_lab_cost("m_nuke", i, 0) / 1e14))
 	var hours := range(9).map(func(i: int) -> int: return roundi(GameSettings.tower_lab_time("m_nuke", i, 0) / 3600.0))
 	check(coins == [11, 13, 20, 34, 56, 77, 91, 98, 100] and hours == [500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500], "their research has the page's prices and times (%s, %s hours)" % [coins, hours])
@@ -2519,6 +2586,7 @@ func _mastery_checks() -> void:
 	progress.claimed[15] = 100
 	progress.copies["nuke"] = 3
 	progress.copies["berserker"] = 3
+	progress.copies["cells"] = 3
 	check(not progress.mastery_open(), "and 30 finished cards")
 	progress.copies["berserker"] = 80
 	check(progress.mastery_open() and not progress.master("nuke") and progress.stones == 1000, "a card below the top level can't be mastered")
@@ -4171,6 +4239,16 @@ func _screen_checks() -> void:
 	check(lab.list_box.visible and lab.buttons["damage"].is_visible_in_tree(), "pressing an empty lab lists the research")
 	await press(KEY_ESCAPE)
 	check(not lab.list_box.visible and game.state == game.State.LAB, "Esc closes the list first")
+	game.progress.cells = 115
+	lab.labs[0]["boost"].pressed.emit()
+	lab.boost_buttons[0].pressed.emit()
+	check(lab.boost_box.visible and game.progress.cells == 100 and game.progress.boost_times(0) == 1.5, "Boost sells a faster lab for cells")
+	lab.boost_buttons[3].pressed.emit()
+	check(game.progress.cells == 100 and lab.boost_note.text.begins_with("This lab already"), "and says why another speed has to wait")
+	await press(KEY_ESCAPE)
+	check(not lab.boost_box.visible and game.state == game.State.LAB, "Esc closes that too")
+	game.progress.cells = 0
+	game.progress.boosts[0] = {"times": 1.0, "until": 0.0}
 	lab.labs[0]["start"].pressed.emit()
 	lab.buttons["damage"].pressed.emit()
 	check(tip.visible and tip.title.text == "Damage Lv.1" and tip.change.text == "×1.00 » ×1.02" and tip.price.text == "30" and tip.time.text == "0:15" and game.progress.research.is_empty(), "pressing some says what it does, its price and its time (%s, %s, %s)" % [tip.title.text, tip.change.text, tip.time.text])

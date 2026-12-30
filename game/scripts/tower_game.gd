@@ -34,6 +34,7 @@ const CASH_SIGN := Color("5fa85f") # the $ at the top of a run...
 const CASH_FULL := Color("39ff14") # ...and when interest pays the most it can
 const GEM := Color("f08cf0")
 const STONE := Color("3fe05a")
+const CELL := Color("7df0c8")
 const SOFT := Color(0.8, 0.8, 0.94)
 const GREY := Color(0.58, 0.58, 0.72)
 const TAB_COLOURS := {"attack": TowerUI.BLUE, "defence": TowerUI.PINK, "utility": Color("ffd21f"), "ultimate": TowerUI.LIME}
@@ -89,6 +90,7 @@ var cash_sign: TowerIcon # bright green when interest pays the most it can
 var coins_label: Label
 var gems_label: Label
 var stones_label: Label
+var cells_label: Label
 var unlock_button: Button
 var health_bar: ProgressBar
 var health_label: Label
@@ -133,6 +135,7 @@ var over_note: Label
 
 var lab_in_run := false # the Lab was opened from a run, which waits
 
+var _banked_cells := 0 # the same for cells
 var _banked := 0 # coins from this run already added to `coins`
 var _blocks := 0 # floating gems pressed this run...
 var _block_wave := 0 # ...and the wave of the last
@@ -192,6 +195,10 @@ func _bank_coins() -> void:
 	if earned > _banked:
 		progress.coins += earned - _banked
 		_banked = earned
+	var cells := floori(rules.cells_earned)
+	if cells > _banked_cells:
+		progress.cells += cells - _banked_cells
+		_banked_cells = cells
 	if progress.reach_wave(rules.tier, rules.wave):
 		_new_best = true
 
@@ -202,6 +209,7 @@ func _save_run() -> void:
 	_save_timer = GameSettings.TOWER_AUTOSAVE
 	progress.saved_run = rules.save_run()
 	progress.saved_run["banked"] = _banked
+	progress.saved_run["banked_cells"] = _banked_cells
 	progress.saved_run["new_best"] = _new_best
 	progress.saved_run["pace"] = speed()
 	progress.saved_run["blocks"] = [_blocks, _block_wave]
@@ -247,6 +255,7 @@ func _continue_run() -> void:
 	rules.gear = progress.modules.effects()
 	rules.load_run(progress.saved_run)
 	_banked = int(progress.saved_run.get("banked", 0))
+	_banked_cells = int(progress.saved_run.get("banked_cells", 0))
 	_new_best = bool(progress.saved_run.get("new_best", false))
 	var blocks: Variant = progress.saved_run.get("blocks")
 	if blocks is Array and blocks.size() == 2:
@@ -360,6 +369,7 @@ func _empty_field() -> void:
 	rules.gear = progress.modules.effects()
 	rules.new_run()
 	_banked = 0
+	_banked_cells = 0
 	_blocks = 0
 	_block_wave = 0
 	board.clear_effects()
@@ -608,6 +618,8 @@ func _check_missions() -> void:
 func _show_over_box() -> void:
 	_end_timer = 0.0
 	over_text.text = "You reached wave %d on tier %d\n%s enemies beaten\n+%s coins to spend in the Workshop" % [rules.wave, rules.tier, GameSettings.tower_number(rules.kills), GameSettings.tower_number(_banked)]
+	if _banked_cells > 0:
+		over_text.text += "\n+%s cells for Lab boosts" % GameSettings.tower_number(_banked_cells)
 	over_note.text = "New best wave!" if _new_best else "Best: wave %d" % progress.best(rules.tier)
 	if progress.labs["round_stats"] > 0:
 		over_text.text += "\n\nTime %s   ·   %s coins a minute\nDamage dealt %s   ·   Damage taken %s\nCash earned $%s" % [GameSettings.tower_time_text(rules.run_time),
@@ -762,9 +774,9 @@ func ask(title: String, text: String, yes: String, action: Callable) -> void:
 
 
 ## Does it at once, unless it's a big purchase and Settings says to ask.
-## `money` is gems or stones.
+## `money` is gems, stones or cells.
 func spend(money: String, price: int, action: Callable) -> void:
-	var held: int = progress.gems if money == "gems" else progress.stones
+	var held: int = progress.get(money)
 	if price < GameSettings.TOWER_ASK_FROM[money] or price > held or str(Prefs.get_value(GameSettings.TOWER_ASK_KEY, true)) != "true":
 		action.call() # which says so if there isn't enough
 		return
@@ -1143,6 +1155,9 @@ func _refresh_run() -> void:
 	gems_label.text = GameSettings.tower_number(progress.gems)
 	stones_label.text = GameSettings.tower_number(progress.stones)
 	stones_label.get_parent().visible = progress.stones > 0
+	var cells := progress.cells + floori(rules.cells_earned) - _banked_cells
+	cells_label.text = GameSettings.tower_number(cells)
+	cells_label.get_parent().visible = cells > 0
 	var full := rules.value("health")
 	health_bar.max_value = full
 	health_bar.value = rules.health
@@ -1507,7 +1522,7 @@ func _build_run() -> void:
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	phone.add_child(money)
 	var made := {}
-	for entry in [["cash_sign", CASH_SIGN], ["coin", GOLD], ["gem", GEM], ["stone", STONE]]:
+	for entry in [["cash_sign", CASH_SIGN], ["coin", GOLD], ["gem", GEM], ["stone", STONE], ["cell", CELL]]:
 		var row := _icon_label(entry[0], entry[1], 24, 23)
 		money.add_child(row)
 		made[entry[0]] = row.get_child(1)
@@ -1516,6 +1531,7 @@ func _build_run() -> void:
 	coins_label = made["coin"]
 	gems_label = made["gem"]
 	stones_label = made["stone"]
+	cells_label = made["cell"]
 
 	perk_button = _small_button("", "Choose perks, and see the ones you have (P)", _open_perks, "Perks")
 	perk_button.position = Vector2(172, 12)

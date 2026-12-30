@@ -48,6 +48,8 @@ var gem_day := -1 # the last day the free gems were claimed
 var gift := {"ready": 0, "time": 0.0, "day": -1, "today": 0} # gem gifts waiting, seconds towards the next, and how many came today
 var block_time := 0.0 # when a floating gem was last pressed
 var medals := 0
+var cells := 0
+var boosts: Array[Dictionary] = [] # for each lab: times (how fast), until (clock time)
 var trades := {} # trade -> how many since the prices last started again...
 var trade_turn := -1 # ...which was at the start of this fortnight
 var welcomed := false # whether the Workshop has given its first coins
@@ -86,6 +88,8 @@ func _init(from_store: Node = null) -> void:
 	modules.labs = labs
 	modules.vault = vault_choice
 	rescues.assign(GameSettings.TOWER_RESCUES.keys())
+	for lab in GameSettings.TOWER_LAB_SLOTS.size():
+		boosts.append({"times": 1.0, "until": 0.0})
 	for i in GameSettings.TOWER_LOADOUTS:
 		loadouts.append({})
 	for i in GameSettings.TOWER_PRESETS:
@@ -122,6 +126,7 @@ func save() -> void:
 		GameSettings.TOWER_MISSIONS_KEY: {"held": missions, "slot": mission_slot, "week": week, "done": week_done, "runs": mission_runs},
 		GameSettings.TOWER_STORE_KEY: {"packs": packs, "gem_day": gem_day},
 		GameSettings.TOWER_GEMS_EXTRA_KEY: gift.merged({"block": block_time}),
+		GameSettings.TOWER_CELLS_KEY: {"cells": cells, "boosts": boosts},
 		GameSettings.TOWER_MEDALS_KEY: {"medals": medals, "trades": trades, "turn": trade_turn},
 		GameSettings.TOWER_WELCOME_KEY: welcomed,
 		GameSettings.TOWER_RUN_KEY: saved_run,
@@ -188,6 +193,14 @@ func _load() -> void:
 		if chosen is Dictionary and chosen.has(id) and GameSettings.TOWER_LABS[id].has("adjust"):
 			choose_level(id, int(chosen[id]))
 	lab_slots = clampi(int(lab.get("slots", 1)), 1, GameSettings.TOWER_LAB_SLOTS.size())
+	var jar := _dictionary(GameSettings.TOWER_CELLS_KEY)
+	cells = maxi(0, int(jar.get("cells", 0)))
+	if jar.get("boosts") is Array:
+		for i in mini(jar["boosts"].size(), boosts.size()):
+			var boost: Variant = jar["boosts"][i]
+			if boost is Dictionary:
+				# In case the computer's clock went back.
+				boosts[i] = {"times": clampf(float(boost.get("times", 1.0)), 1.0, 8.0), "until": minf(float(boost.get("until", 0.0)), clock.call() + GameSettings.TOWER_BOOST_MOST * 3600.0)}
 	for job: Dictionary in lab.get("research", []):
 		if labs.has(job.get("id")) and research.size() < lab_slots:
 			var time := float(job.get("time", 0.0))
@@ -1155,7 +1168,11 @@ func start_research(id: String, lab := -1, from := -1.0) -> bool:
 		return false
 	_spend(research_cost(id))
 	var time := research_time(id)
-	research.append({"id": id, "lab": lab if lab >= 0 and lab < lab_slots and job_in(lab).is_empty() else _free_lab(), "time": time, "finish": (from if from >= 0.0 else clock.call()) + time})
+	if lab < 0 or lab >= lab_slots or not job_in(lab).is_empty():
+		lab = _free_lab()
+	if from < 0.0:
+		from = clock.call()
+	research.append({"id": id, "lab": lab, "time": time, "finish": from + _real_time(lab, time, from)})
 	count_missions({"research": 1})
 	save()
 	return true
@@ -1182,6 +1199,63 @@ func finish_research() -> Array[String]:
 		save()
 	_carry_on(clock.call()) # ones that were waiting for coins
 	return done
+
+
+# --- Lab boosts, for cells ---
+
+## Seconds left of a lab's boost.
+func boost_left(lab: int) -> float:
+	return maxf(0.0, boosts[lab]["until"] - clock.call())
+
+
+## How many times as fast a lab works now.
+func boost_times(lab: int) -> float:
+	return boosts[lab]["times"] if boost_left(lab) > 0.0 else 1.0
+
+
+## Seconds that a lab needs for this much research, with what's left of its
+## boost at the clock time `from`.
+func _real_time(lab: int, work: float, from: float = clock.call()) -> float:
+	var left := maxf(0.0, boosts[lab]["until"] - from)
+	var times: float = boosts[lab]["times"] if left > 0.0 else 1.0
+	return work / times if work <= left * times else left + work - left * times
+
+
+## Seconds of research left in a lab, as it would take without a boost.
+func work_left(lab: int) -> float:
+	var job := job_in(lab)
+	if job.is_empty():
+		return 0.0
+	var seconds := time_left(job["id"])
+	var boosted := minf(seconds, boost_left(lab))
+	return boosted * boost_times(lab) + seconds - boosted
+
+
+## Why a boost can't be bought, or "". The same speed again adds more time; a
+## different one has to wait, so that nothing you paid for is lost.
+func boost_problem(lab: int, which: int, hours: int) -> String:
+	var price: int = GameSettings.TOWER_BOOSTS[which][1] * hours
+	if boost_left(lab) > 0.0:
+		if not is_equal_approx(boost_times(lab), GameSettings.TOWER_BOOSTS[which][0]):
+			return "This lab already has a boost. You can add time to it, or change its speed when it ends."
+		if boost_left(lab) + hours * 3600.0 > GameSettings.TOWER_BOOST_MOST * 3600.0:
+			return "A boost can add up to %d days." % (GameSettings.TOWER_BOOST_MOST / 24)
+	if cells < price:
+		return "You need %s more cells." % GameSettings.tower_number(price - cells)
+	return ""
+
+
+func buy_boost(lab: int, which: int, hours: int) -> bool:
+	if lab < 0 or lab >= lab_slots or not lab_open() or boost_problem(lab, which, hours) != "":
+		return false
+	cells -= GameSettings.TOWER_BOOSTS[which][1] * hours
+	var work := work_left(lab)
+	boosts[lab] = {"times": GameSettings.TOWER_BOOSTS[which][0], "until": clock.call() + boost_left(lab) + hours * 3600.0}
+	for job in research:
+		if job["lab"] == lab and job["finish"] > clock.call():
+			job["finish"] = clock.call() + _real_time(lab, work)
+	save()
+	return true
 
 
 ## Gems for the next lab, or -1 when you have them all.

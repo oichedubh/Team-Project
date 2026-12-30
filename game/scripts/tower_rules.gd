@@ -52,6 +52,7 @@ var cash_total := 0.0
 var damage_dealt := 0.0
 var wave_earned_cash := 0.0 # this wave, for Wave skip
 var wave_earned_coins := 0.0
+var wave_earned_cells := 0.0
 var masteries: Array[String] = [] # mastered cards, shared with TowerProgress
 var kept_out: Array[String] = [] # upgrades that are never free, with Hands off
 var vault := {} # choices made in the Vault, by upgrade, shared with TowerProgress
@@ -87,6 +88,7 @@ var wave_time := 0.0 # seconds into this wave
 var health := 0.0
 var cash := 0.0
 var coins_earned := 0.0 # this run; the whole coins are banked by tower_game.gd
+var cells_earned := 0.0 # this run; banked like the coins
 var kills := 0
 var over := false
 
@@ -141,6 +143,7 @@ func new_run() -> void:
 	super_clock = GameSettings.TOWER_SUPER_TIME # Super tower rests first
 	cash = GameSettings.TOWER_START_CASH + GameSettings.TOWER_LABS["start_cash"]["step"] * int(labs.get("start_cash", 0))
 	coins_earned = 0.0
+	cells_earned = 0.0
 	kills = 0
 	over = false
 	_shot_timer = 0.0
@@ -865,7 +868,7 @@ func _second_wind() -> void:
 
 const _SAVED := ["wave", "wave_time", "health", "cash", "coins_earned", "kills", "second_wind_used", "_spawn_gap", "_spawn_timer", "_shot_timer"]
 const _SAVED_LATER := ["wall_left", "wall_wait", "wall_guard", "orb_angle", "extra_angle", "extra_shift", "shock_clock", "shock_shown", "guard_time", "demon_time", "demon_used", "nuke_used", "super_clock",
-	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins",
+	"ray_time", "ray_wait", "ray_angle", "shield_wait", "hurt_total", "run_time", "cash_total", "damage_dealt", "wave_earned_cash", "wave_earned_coins", "cells_earned", "wave_earned_cells",
 	"hungry_total", "regen_until", "grudge_until", "fallout_until", "fury_time", "drain_time", "bulwark_wave", "skipped_attack", "skipped_health", "rapid_time", "trophy_time", "breath_time", "small_orb_wait", "free_last_wave", "skip_attack_part", "skip_health_part"] # older saves don't have these
 
 
@@ -973,6 +976,7 @@ func _begin_wave(number: int) -> void:
 	wave_time = 0.0
 	wave_earned_cash = 0.0
 	wave_earned_coins = 0.0
+	wave_earned_cells = 0.0
 	_spawn_timer = 0.0
 	_to_spawn.clear()
 	for i in GameSettings.tower_wave_enemies(number):
@@ -1105,6 +1109,7 @@ func _skip_wave(last_cash: float, last_coins: float, events: Array[Event]) -> vo
 	cash += last_cash
 	cash_total += last_cash
 	coins_earned += last_coins
+	cells_earned += wave_earned_cells * GameSettings.TOWER_SKIP_PAY
 	_free_upgrades(events)
 	events.append(Event.WAVE_SKIPPED)
 	weapons.wave_skipped(self)
@@ -1547,12 +1552,30 @@ func _damage_enemy(enemy: Dictionary, amount: float, critical: bool, events: Arr
 	coins *= (1.0 + special("lucky_dip") / 100.0 * free_last_wave)
 	if wave - int(enemy.get("wave", wave)) >= GameSettings.TOWER_LATE_WAVES:
 		coins *= GameSettings.TOWER_LATE_COINS
+	var cells := elite_cells(enemy)
+	cells_earned += cells
+	wave_earned_cells += cells
 	earn(earned, coins)
 	weapons.count_rush(self, enemy, earned, coins)
-	just_killed.append({"pos": enemy["pos"], "kind": enemy["kind"], "cash": earned, "coins": coins, "stones": enemy.get("stones", 0)})
+	just_killed.append({"pos": enemy["pos"], "kind": enemy["kind"], "cash": earned, "coins": coins, "cells": cells, "stones": enemy.get("stones", 0)})
 	events.append(Event.KILLED)
 	_drop_mine(enemy["pos"])
 	return amount
+
+
+## The cells an enemy drops: only from elites, and not from the pieces a
+## Splitter breaks into.
+func elite_cells(enemy: Dictionary) -> float:
+	if GameSettings.TOWER_ENEMIES[enemy["kind"]]["group"] != "elite" or enemy["kind"] == "shard":
+		return 0.0
+	var range_of := GameSettings.tower_elite_cells(tier)
+	var cells := float(_rng.randi_range(range_of[0], range_of[1]))
+	if enemy.has("marked"): # by Reaper wave
+		cells *= 1.0 + lab_amount("reaper_cells")
+	cells += card_value("cells")
+	if has_mastery("cells"):
+		cells *= mastery("cells")
+	return cells * (GameSettings.TOWER_CELL_SPRINT if is_sprinting() else 1.0)
 
 
 func earn(more_cash: float, more_coins: float) -> void:
