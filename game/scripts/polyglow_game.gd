@@ -103,6 +103,7 @@ var _idle_time := 0.0
 var _held := "" # the direction being held, for repeats
 var _repeat_timer := 0.0
 var _stick := ""
+var _with_pad := false # the last press was on a controller
 var _settings: SettingsPanel
 var _paints := PolyglowRules.Special.ROW # which way the Brush's Beam will point
 var _offered := "" # the booster that booster_box is about
@@ -118,16 +119,40 @@ func _ready() -> void:
 	_fit_window()
 	get_window().size_changed.connect(_fit_window)
 	_build_screen()
+	apply_options()
 	resized.connect(_arrange)
 	show_menu()
 
 
 func _exit_tree() -> void:
 	Pad.enabled = true
+	for id: String in ["music", "effects"]: # the other games have their own sound
+		Prefs.apply_volume(id)
 	var window := get_window()
 	window.size_changed.disconnect(_fit_window)
 	window.content_scale_size = GameSettings.WINDOW_SIZE
 	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+
+
+## Puts Polyglow's own Options to work.
+func apply_options() -> void:
+	for entry: Array in [["music", GameSettings.POLYGLOW_MUSIC_KEY], ["effects", GameSettings.POLYGLOW_SOUNDS_KEY]]:
+		Prefs.apply_volume(entry[0])
+		var bus := AudioServer.get_bus_index(Prefs.VOLUMES[entry[0]]["bus"])
+		if bus >= 0 and not Prefs.get_value(entry[1], true):
+			AudioServer.set_bus_mute(bus, true)
+	board.calm = not Prefs.get_value(GameSettings.POLYGLOW_FLASH_KEY, true)
+	board.plain = Prefs.get_value(GameSettings.POLYGLOW_PLAIN_KEY, false)
+
+
+# A short buzz on a phone, or the controller in use.
+func _buzz(seconds: float) -> void:
+	if not Prefs.get_value(GameSettings.POLYGLOW_VIBRATE_KEY, true):
+		return
+	Input.vibrate_handheld(int(seconds * 1000))
+	if _with_pad:
+		for device in Input.get_connected_joypads():
+			Input.start_joy_vibration(device, 0.4, 0.2, seconds)
 
 
 # The other games are always 1280 by 720. This one fills the window, and
@@ -351,6 +376,7 @@ func _burst() -> void:
 	if not step["blasts"].is_empty():
 		var prism: bool = step["blasts"].any(func(blast: Array) -> bool: return blast[1] == PolyglowRules.Special.PRISM)
 		Sound.play(SOUND_PRISM if prism else SOUND_BLAST)
+		_buzz(0.09 if prism else 0.04)
 	_set_phase(Phase.CLEAR, GameSettings.POLYGLOW_CLEAR_TIME)
 	_refresh()
 
@@ -600,6 +626,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_pause()
 		return
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
+		_with_pad = false
+	elif event is InputEventJoypadButton:
+		_with_pad = true
 	var intent := ""
 	if event is InputEventKey and not event.echo:
 		intent = KEYS.get(event.physical_keycode, "")
@@ -1002,7 +1032,7 @@ func _add_guide(after: Control) -> void:
 	for entry in [["row", "4 in a line: a Beam clears a row or column"], ["nova", "An L or T: a Nova clears all round it, twice"], ["prism", "5 in a line: a Prism clears one colour"], ["dart", "A 2 by 2 square: a Dart flies to what you need"]]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		row.add_child(PolyglowIcon.new(entry[0], 48))
+		row.add_child(PolyglowIcon.new(entry[0], 40))
 		row.add_child(make_label(entry[1], 17, SOFT))
 		guide.add_child(row)
 	guide.add_child(make_label("Mouse or touch: drag a piece\nKeys: arrows, Space, then a way\n     H: hint, Z: Zap, N: Nudge, B: Brush\nController: d-pad, A, then a way\n     X: hint, Y: Zap, LB: Nudge, RB: Brush", 16, SOFT))
@@ -1019,6 +1049,7 @@ func open_settings_on(parent: Node, then: Callable) -> SettingsPanel:
 	dim.position = -panel.position / panel.scale
 	dim.size = size / panel.scale
 	panel.closed.connect(then)
+	panel.closed.connect(apply_options)
 	return panel
 
 

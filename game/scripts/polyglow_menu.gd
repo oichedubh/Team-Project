@@ -261,14 +261,25 @@ func _light_card(index: int, now: Dictionary, today: String, width: float) -> Pa
 
 func _build_options() -> void:
 	_heading("OPTIONS")
-	var column := _column(16)
+	var column := GridContainer.new()
+	column.columns = 1 if game.is_tall() else 2
+	column.add_theme_constant_override("h_separation", 20)
+	column.add_theme_constant_override("v_separation", 16)
+	var middle := _column(16)
+	middle.add_child(column)
 	var hints := _option("Hints", GameSettings.POLYGLOW_HINTS_KEY, true, ["Off", "On"])
 	hints.tooltip_text = "Wiggle a swap when you haven't played for a while"
 	column.add_child(hints)
 	column.add_child(_option("Speed", GameSettings.POLYGLOW_FAST_KEY, false, ["Normal", "Fast"]))
+	for entry: Array in [["Music", GameSettings.POLYGLOW_MUSIC_KEY, true, "Only in Polyglow. How loud it is is in the settings below"], ["Sound effects", GameSettings.POLYGLOW_SOUNDS_KEY, true, "Only in Polyglow. How loud they are is in the settings below"],
+			["Vibration", GameSettings.POLYGLOW_VIBRATE_KEY, true, "A phone or controller buzzes when a special piece goes off"], ["Flashing effects", GameSettings.POLYGLOW_FLASH_KEY, true, "Off makes blasts softer and stops the flickering"],
+			["Plain grey board", GameSettings.POLYGLOW_PLAIN_KEY, false, "A grey board behind the pieces, which keep their colours"]]:
+		var option := _option(entry[0], entry[1], entry[2], ["Off", "On"])
+		option.tooltip_text = entry[3]
+		column.add_child(option)
 	var settings: Button = game.make_button("Sound, screen and buttons", _open_settings, TowerUI.BLUE, 60.0)
 	settings.name = "Settings"
-	column.add_child(settings)
+	middle.add_child(settings)
 	_back_button()
 	_focus(hints)
 
@@ -276,11 +287,14 @@ func _build_options() -> void:
 # A button that turns something on and off: "Hints:  On".
 func _option(words: String, key: String, usual: bool, names: Array) -> Button:
 	var button: Button = game.make_button("", func() -> void: pass, TowerUI.PURPLE, 60.0)
-	button.name = words
+	button.name = words.to_pascal_case()
+	button.custom_minimum_size.x = 400
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var show_now := func() -> void:
 		button.text = "%s:  %s" % [words, names[int(Prefs.get_value(key, usual))]]
 	button.pressed.connect(func() -> void:
 		Prefs.set_value(key, not Prefs.get_value(key, usual))
+		game.apply_options()
 		show_now.call())
 	show_now.call()
 	return button

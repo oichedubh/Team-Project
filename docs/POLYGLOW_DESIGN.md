@@ -98,7 +98,7 @@ Everything played counts, in any mode; a finished Daily challenge is a level too
 - **Campaign**: 82 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 67 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play, except 23, 32, 33, 45 and 65, which are ours until there are pictures of them. Level 24's number was hidden in its picture, so it might be 23, and level 40's was too. The rest are our own.
 - **Endless**: play for a high score. It starts with 20 moves. Bursting pieces fills a bar, and a full bar is a new stage with 10 more moves. Each stage needs 6 more pieces than the last (50 for the first). The hexagon joins at stage 4 and the septagon at stage 8, and from stage 3 steel blocks sometimes fall in. The best score and stage are kept, even if you leave part way.
 - **Daily challenge**: one puzzle a day, made from the date by the computer's own clock. It's the same board every time you try it that day. It counts how many days in a row you've finished one.
-- **Options**: hints on or off, normal or fast speed, and the shared sound, screen and buttons settings.
+- **Options**: hints, speed (normal or fast), music, sound effects, vibration, flashing effects and a plain grey board, and the shared sound, screen and buttons settings.
 - **Quit**: back to the nine games.
 
 ## Controls

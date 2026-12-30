@@ -3514,6 +3514,11 @@ const POLYGLOW_CARD_KEYS := {"locks": "polyglow_locks_seen", "portals": "polyglo
 	"covers": "polyglow_covers_seen", "generators": "polyglow_generators_seen"}
 const POLYGLOW_HINTS_KEY := "polyglow_hints"
 const POLYGLOW_FAST_KEY := "polyglow_fast"
+const POLYGLOW_MUSIC_KEY := "polyglow_music" # these four are on unless they're turned off
+const POLYGLOW_SOUNDS_KEY := "polyglow_sounds"
+const POLYGLOW_VIBRATE_KEY := "polyglow_vibrate"
+const POLYGLOW_FLASH_KEY := "polyglow_flash"
+const POLYGLOW_PLAIN_KEY := "polyglow_plain" # a plain grey board
 
 
 ## Endless: pieces to clear to finish this stage.

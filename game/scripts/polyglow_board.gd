@@ -17,6 +17,8 @@ signal touched
 const FLOOR := TowerUI.NIGHT
 const SQUARE := Color("0f0d22")
 const SQUARE_LINE := Color("272150")
+const PLAIN := Color("44464d") # the squares with the plain grey board on, and the lines round them
+const PLAIN_LINE := Color("5c5e66")
 const STEEL := Color("8b93a8")
 ## By how many layers are left, from one to five.
 const BARRIER_COLOURS: Array[Color] = [Color("c9d4ff"), Color("ff5fb0"), Color("b06bff"), Color("ff8a4a"), Color("ff3a4c")]
@@ -50,6 +52,8 @@ var hint: Array = [] # two squares to wiggle
 var playing := false # presses do something
 var aiming := false # the next piece pressed is what a booster goes on
 var dimmed := false
+var calm := false # softer blasts and no flicker
+var plain := false # a grey board
 
 var _slides := {} # Piece -> {path (in squares), age, time, falling, back}
 var _dying: Array[Dictionary] = [] # pieces shrinking away: at, piece, age
@@ -282,7 +286,8 @@ func _draw() -> void:
 				squares.append(Vector2i(x, y))
 	# The frame follows the board's shape: each layer is drawn for every
 	# square, a little smaller than the one before.
-	for layer: Array in [[10.0, FLOOR.lerp(TowerUI.GLOW, 0.2)], [8.0, FLOOR.lerp(TowerUI.GLOW, 0.45)], [6.0, TowerUI.EDGE], [4.0, FLOOR]]:
+	var glow := PLAIN if plain else TowerUI.GLOW
+	for layer: Array in [[10.0, FLOOR.lerp(glow, 0.2)], [8.0, FLOOR.lerp(glow, 0.45)], [6.0, PLAIN_LINE if plain else TowerUI.EDGE], [4.0, FLOOR]]:
 		for square in squares:
 			draw_rect(_rect_of(square).grow(layer[0]), layer[1])
 		if rules.lockbox:
@@ -392,9 +397,9 @@ func _draw_drop(middle: Vector2, drops: String, share: float) -> void:
 
 func _draw_square(square: Vector2i) -> void:
 	var rect := _rect_of(square)
-	draw_rect(rect.grow(-1.0), SQUARE)
-	draw_rect(rect.grow(-1.0), SQUARE_LINE, false, 1.0)
-	draw_static(self, rect, rules.static_layers[square.y][square.x], _time + square.x * 0.7 + square.y * 1.3)
+	draw_rect(rect.grow(-1.0), PLAIN if plain else SQUARE)
+	draw_rect(rect.grow(-1.0), PLAIN_LINE if plain else SQUARE_LINE, false, 1.0)
+	draw_static(self, rect, rules.static_layers[square.y][square.x], 0.0 if calm else _time + square.x * 0.7 + square.y * 1.3)
 
 
 func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
@@ -419,7 +424,7 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 	if _born.has(piece):
 		radius *= 1.0 + 0.5 * sin(PI * clampf(_born[piece] / 0.3, 0.0, 1.0))
 	if piece.primed: # about to go off again
-		radius *= 1.12 + 0.14 * sin(_time * 30.0)
+		radius *= 1.12 + (0.0 if calm else 0.14) * sin(_time * 30.0)
 	if square == picked and playing:
 		radius *= 1.08
 	if hint.has(square):
@@ -452,7 +457,7 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 
 func _draw_blasts() -> void:
 	for blast in _blasts:
-		var left: float = 1.0 - blast["age"] / BLAST_TIME
+		var left: float = (1.0 - blast["age"] / BLAST_TIME) * (0.3 if calm else 1.0)
 		var at: Vector2 = blast["at"]
 		match blast["kind"]:
 			PolyglowRules.Special.ROW:
@@ -460,12 +465,12 @@ func _draw_blasts() -> void:
 			PolyglowRules.Special.COLUMN:
 				_draw_beam(Vector2(at.x, 0), Vector2(at.x, size.y), left, SPARK)
 			PolyglowRules.Special.NOVA:
-				var reach := cell * (0.6 + 1.2 * (1.0 - left))
+				var reach: float = cell * (0.6 + 1.2 * blast["age"] / BLAST_TIME)
 				draw_circle(at, reach, Color(TowerUI.GLOW, 0.25 * left))
 				draw_arc(at, reach, 0, TAU, 40, Color(SPARK, left), 5.0 * left + 1.0, true)
 			PolyglowRules.Special.DART:
 				var way: Vector2 = blast["to"][0] - at
-				var along := minf(1.0, (1.0 - left) * 1.5)
+				var along: float = minf(1.0, blast["age"] / BLAST_TIME * 1.5)
 				var tip := at + way * along
 				draw_line(at + way * maxf(0.0, along - 0.5), tip, Color(TowerUI.GLOW, 0.5 * left), 14.0, true)
 				draw_line(at + way * maxf(0.0, along - 0.35), tip, Color(SPARK, left), 4.0, true)

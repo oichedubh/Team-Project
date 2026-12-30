@@ -957,6 +957,12 @@ func _menu_checks() -> void:
 	check(hints.text == "Hints:  On", "hints are on to start with")
 	hints.pressed.emit()
 	check(hints.text == "Hints:  Off" and prefs.get_value(GameSettings.POLYGLOW_HINTS_KEY, true) == false, "and can be turned off")
+	var music := AudioServer.get_bus_index("Music")
+	menu.find_child("Music", true, false).pressed.emit()
+	check(AudioServer.is_bus_mute(music) and not AudioServer.is_bus_mute(AudioServer.get_bus_index("Effects")), "the music can be turned off by itself")
+	menu.find_child("FlashingEffects", true, false).pressed.emit()
+	menu.find_child("PlainGreyBoard", true, false).pressed.emit()
+	check(game.board.calm and game.board.plain, "flashing can be turned off, and the board made plain")
 	menu.find_child("Settings", true, false).pressed.emit()
 	await process_frame
 	check(is_instance_valid(menu._settings), "Options opens the sound and screen settings")
@@ -967,6 +973,7 @@ func _menu_checks() -> void:
 	check(menu.page == "main", "B goes back too")
 	game.queue_free()
 	await process_frame
+	check(not AudioServer.is_bus_mute(music), "leaving Polyglow brings the other games' music back")
 
 
 # --- Box 6 on the start menu ---
