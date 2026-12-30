@@ -328,6 +328,49 @@ static func add_boosters(what: String, count: int) -> void:
 	Prefs.set_value(GameSettings.POLYGLOW_BOOSTERS[what]["key"], maxi(0, boosters(what)) + count)
 
 
+## Gives an event's prize: {"lumens": 25, "zap": 1, "pins": 6 (a pack of six)}.
+## A booster that hasn't come in yet is paid in Lumens instead. Returns what
+## was given, in the same form.
+static func give(prize: Dictionary) -> Dictionary:
+	var given := as_given(prize)
+	for what: String in given:
+		if what == "lumens":
+			earn(given[what])
+		elif what == "pins":
+			PolyglowPins.add_pack(given[what])
+		else:
+			add_boosters(what, given[what])
+	return given
+
+
+## What a prize comes to for this player, without giving it.
+static func as_given(prize: Dictionary) -> Dictionary:
+	var given := {}
+	for what: String in prize:
+		if what in GameSettings.POLYGLOW_BOOSTERS and boosters(what) < 0:
+			given["lumens"] = given.get("lumens", 0) + prize[what] * GameSettings.POLYGLOW_BOOSTERS[what]["price"]
+		else:
+			given[what] = given.get(what, 0) + prize[what]
+	return given
+
+
+## "25 Lumens, 1 Zap and a pack of 6 pins"
+static func prize_words(given: Dictionary) -> String:
+	var words := []
+	for what: String in ["lumens", "zap", "nudge", "paint", "pins"]:
+		var count: int = given.get(what, 0)
+		if count == 0:
+			continue
+		var one: String = {"lumens": "Lumen", "zap": "Zap", "nudge": "Nudge", "paint": "Brush"}.get(what, "")
+		if what == "pins":
+			words.append("a pack of %d pins" % count)
+		else:
+			words.append("%d %s" % [count, one if count == 1 else one + ("es" if one == "Brush" else "s")])
+	if words.size() < 2:
+		return "".join(words)
+	return "%s and %s" % [", ".join(words.slice(0, -1)), words[-1]]
+
+
 # --- Endless ---
 
 ## The board Endless starts on: no goals, just a charge to keep filling.

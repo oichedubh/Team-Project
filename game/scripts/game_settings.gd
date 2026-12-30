@@ -3509,6 +3509,9 @@ const POLYGLOW_ENDLESS_KEY := "polyglow_endless"
 const POLYGLOW_DAILY_KEY := "polyglow_daily"
 const POLYGLOW_LUMENS_KEY := "polyglow_lumens"
 const POLYGLOW_LIGHTS_KEY := "polyglow_lights" # the Daily Lights cards (scripts/polyglow_lights.gd)
+const POLYGLOW_RACE_KEY := "polyglow_race" # the Circuit Race (scripts/polyglow_race.gd)
+const POLYGLOW_DIAL_KEY := "polyglow_dial" # the Daily Dial (scripts/polyglow_dial.gd)
+const POLYGLOW_PINS_KEY := "polyglow_pins" # the pins (scripts/polyglow_pins.gd)
 # The "How they work" cards that have been shown.
 const POLYGLOW_CARD_KEYS := {"locks": "polyglow_locks_seen", "portals": "polyglow_portals_seen", "vortexes": "polyglow_vortexes_seen", "bulbs": "polyglow_bulbs_seen", "clamps": "polyglow_clamps_seen", "comets": "polyglow_comets_seen",
 	"covers": "polyglow_covers_seen", "generators": "polyglow_generators_seen"}

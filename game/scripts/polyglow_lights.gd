@@ -2,9 +2,9 @@ class_name PolyglowLights
 extends RefCounted
 ## Daily Lights: three cards with six lamps each. Every card has a task each
 ## day, and finishing it lights one lamp, at most one a day. A card with all
-## its lamps lit gives a chest of Lumens and Zaps. An unfinished card starts
+## its lamps lit gives a chest of Lumens, Zaps and pins. An unfinished card starts
 ## again after two weeks. What's here only counts and pays; the page is in
-## polyglow_menu.gd, and polyglow_game.gd reports what the player does. It's
+## polyglow_events.gd, and polyglow_game.gd reports what the player does. It's
 ## kept in settings.cfg through Prefs. Dates are like "2026-12-30".
 
 const LAMPS := 6
@@ -13,9 +13,9 @@ const DAYS := 14 # to fill a card
 ## [what to do, how many]. What can be "wins", "made" (special pieces),
 ## "pieces" (cleared), "prisms" (made) or "daily".
 const CARDS := [
-	{"name": "Starter", "lumens": 15, "zaps": 1, "tasks": [["wins", 1], ["made", 8], ["pieces", 200]]},
-	{"name": "Bright", "lumens": 30, "zaps": 2, "tasks": [["made", 25], ["pieces", 600], ["wins", 3]]},
-	{"name": "Brilliant", "lumens": 60, "zaps": 3, "tasks": [["wins", 6], ["daily", 1], ["prisms", 4]]},
+	{"name": "Starter", "lumens": 15, "zaps": 1, "pins": 2, "tasks": [["wins", 1], ["made", 8], ["pieces", 200]]},
+	{"name": "Bright", "lumens": 30, "zaps": 2, "pins": 3, "tasks": [["made", 25], ["pieces", 600], ["wins", 3]]},
+	{"name": "Brilliant", "lumens": 60, "zaps": 3, "pins": 5, "tasks": [["wins", 6], ["daily", 1], ["prisms", 4]]},
 ]
 const WORDS := {
 	"wins": ["Clear a level", "Clear %d levels"],
@@ -88,7 +88,7 @@ static func add(counts: Dictionary, date: String) -> Array:
 
 
 ## What a card's chest holds: [Lumens, Zaps]. Before the Zap has come in
-## (level 7), its worth in Lumens instead.
+## (level 7), its worth in Lumens instead. There's a pack of pins too.
 static func prize(card: int) -> Array:
 	var chest: Dictionary = CARDS[card]
 	if PolyglowLevels.boosters("zap") < 0:
@@ -108,6 +108,7 @@ static func open_chest(card: int, date: String) -> bool:
 	PolyglowLevels.earn(paid[0])
 	if paid[1] > 0:
 		PolyglowLevels.add_boosters("zap", paid[1])
+	PolyglowPins.add_pack(CARDS[card]["pins"])
 	return true
 
 

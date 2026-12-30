@@ -81,21 +81,47 @@ It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There
 - **Lumens** are the game's coins. They only come from playing, never from real money: 50 as a welcome gift, 2 for each star a level hadn't given before, and 5 for finishing the day's Daily challenge.
 - **Spending:** a Zap or a Nudge costs 10 and a Brush 15. When a Campaign level runs out of moves, 10 buys 5 more and puts a Prism on the board. These prices are guesses, to be adjusted after some play.
 
-## Daily Lights
+## Events
 
-Our version of the daily stamps in Ciaran's pictures. The button is in the corner of Polyglow's menu, and turns gold when a chest is ready. There are three cards with six lamps each. Every card has one task a day, picked by the date, and finishing it lights one lamp. A card can light one lamp a day.
+A button in the corner of Polyglow's menu opens a page with a card for each event. The button turns gold when something is ready to collect. Our own versions of the events in Ciaran's pictures, with no real money. All the numbers below are guesses unless they say they're from a picture.
+
+### Circuit Race
+
+`game/scripts/polyglow_race.gd`. Be first of five to clear 15 Campaign levels (15 and five are from the pictures). Any level counts, new or old, once in each race. The four rivals are the computer's: each gets a finishing time when the race starts, from 4 to 48 hours, and they move on while the game is closed. The race ends when you finish or when three rivals have.
+
+| Place | Prize |
+|---|---|
+| 1st | 25 Lumens (from the picture), 1 of each booster and 6 pins |
+| 2nd | 12 Lumens, 1 Zap and 4 pins |
+| 3rd | 6 Lumens and 2 pins |
+
+Winning within 2 hours of the start is a quick finish, for 5 more Lumens. Three wins in a row open one Champions Race: rivals are twice as fast, first place gives twice the Lumens, and a quick finish gives 7. Anything but first, or a finished Champions Race, sets the trophies back to none.
+
+### Daily Dial
+
+`game/scripts/polyglow_dial.gd`. One random booster a day, out of those that have come in. Each day turns the dial a step, from 1 to 7 (Max). At Max there's a 34% chance each day of the jackpot (40 Lumens, 1 of each booster and 6 pins), which sets the dial back. A missed day loses nothing.
+
+### Pins
+
+`game/scripts/polyglow_pins.gd`. 27 pins in three sets of nine: Shapes, Sparks and Machines. Packs of 2 to 6 come from the other events. Each pin in a pack is common (72%), rare (23%) or brilliant (5%), and a pack of 4 or more has at least one rare or better. One you have already is worth 1 Lumen. A full set gives a booster. All 27 give 60 Lumens (from the picture), 1 of each booster and the crown.
+
+A booster that hasn't come in yet is paid in Lumens instead, at its price.
+
+### Daily Lights
+
+Our version of the daily stamps in Ciaran's pictures. It's on the Events page. There are three cards with six lamps each. Every card has one task a day, picked by the date, and finishing it lights one lamp. A card can light one lamp a day.
 
 | Card | Tasks, one a day in turn | Chest |
 |---|---|---|
-| Starter | Clear 1 level, make 8 special pieces, clear 200 pieces | 15 Lumens and 1 Zap |
-| Bright | Make 25 special pieces, clear 600 pieces, clear 3 levels | 30 Lumens and 2 Zaps |
-| Brilliant | Clear 6 levels, finish the Daily challenge, make 4 Prisms | 60 Lumens and 3 Zaps |
+| Starter | Clear 1 level, make 8 special pieces, clear 200 pieces | 15 Lumens, 1 Zap and 2 pins |
+| Bright | Make 25 special pieces, clear 600 pieces, clear 3 levels | 30 Lumens, 2 Zaps and 3 pins |
+| Brilliant | Clear 6 levels, finish the Daily challenge, make 4 Prisms | 60 Lumens, 3 Zaps and 5 pins |
 
 Everything played counts, in any mode; a finished Daily challenge is a level too. A card that isn't full after 14 days starts again. A full one waits until its chest is opened, then starts again. Before level 7 brings in the Zap, a chest gives 10 Lumens for each Zap instead. There's no real money. The tasks and chests are guesses, in `game/scripts/polyglow_lights.gd`.
 
 ## The menu
 
-- **Campaign**: 82 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 67 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play, except 23, 32, 33, 45 and 65, which are ours until there are pictures of them. Level 24's number was hidden in its picture, so it might be 23, and level 40's was too. The rest are our own.
+- **Campaign**: 81 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 67 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play, except 23, 32, 33, 45 and 65, which are ours until there are pictures of them. Level 24's number was hidden in its picture, so it might be 23, and level 40's was too. The rest are our own.
 - **Endless**: play for a high score. It starts with 20 moves. Bursting pieces fills a bar, and a full bar is a new stage with 10 more moves. Each stage needs 6 more pieces than the last (50 for the first). The hexagon joins at stage 4 and the septagon at stage 8, and from stage 3 steel blocks sometimes fall in. The best score and stage are kept, even if you leave part way.
 - **Daily challenge**: one puzzle a day, made from the date by the computer's own clock. It's the same board every time you try it that day. It counts how many days in a row you've finished one.
 - **Options**: hints, speed (normal or fast), music, sound effects, vibration, flashing effects and a plain grey board, and the shared sound, screen and buttons settings.

@@ -42,6 +42,7 @@ func _run() -> void:
 	_level_checks()
 	_daily_checks()
 	_light_checks()
+	_event_checks()
 	await _screen_checks()
 	await _menu_checks()
 	await _start_menu_checks()
@@ -642,6 +643,132 @@ func _light_checks() -> void:
 	prefs.set_value(GameSettings.POLYGLOW_LIGHTS_KEY, {})
 
 
+func _event_checks() -> void:
+	# The race.
+	var race: GDScript = load("res://scripts/polyglow_race.gd")
+	var pins: GDScript = load("res://scripts/polyglow_pins.gd")
+	var dial: GDScript = load("res://scripts/polyglow_dial.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for booster in ["zap", "nudge", "paint"]:
+		levels.add_boosters(booster, 1)
+	var before: int = levels.lumens()
+	var pins_waiting: int = pins.packs()
+	check(not race.running() and not race.step(0, 1000.0), "nothing counts before a race starts")
+	race.join(1000.0, rng)
+	var kinds: Array = race.state()["rivals"].map(func(rival: Dictionary) -> String: return rival["kind"])
+	check(kinds.size() == 4 and kinds.all(func(kind: String) -> bool: return kinds.count(kind) == 1 and kind != "circle"), "a race has four different rivals")
+	check(race.step(3, 1100.0) and not race.step(3, 1200.0) and race.state()["cleared"].size() == 1 and race.place(1200.0) == 1, "each level counts once in a race")
+	var steady := true
+	for rival: Dictionary in race.state()["rivals"]:
+		var steps := range(0, 60).map(func(hour: int) -> int: return race.rival_steps(rival, race.state(), 1000.0 + hour * 3600.0))
+		steady = steady and steps[0] == 0 and steps[-1] == 15 and range(1, 60).all(func(i: int) -> bool: return steps[i] >= steps[i - 1])
+	check(steady, "rivals only go forwards, and all get there in the end")
+	check(race.place(1000.0 + 13 * 3600.0) > 1 and race.quick_left(1000.0 + 3 * 3600.0) == 0.0, "and pass you if you stop")
+	check(race.is_over(1000.0 + 50 * 3600.0) and race.prize(1000.0 + 50 * 3600.0).is_empty() and not race.step(4, 1000.0 + 50 * 3600.0), "three rivals home ends the race with no prize")
+	race.collect(1000.0 + 50 * 3600.0)
+	check(not race.running() and levels.lumens() == before, "and it pays nothing")
+	for win in 4:
+		race.join(5000.0, rng)
+		if win == 3:
+			check(race.state()["champions"] and race.state()["rivals"].all(func(rival: Dictionary) -> bool: return rival["time"] <= 24 * 3600.0), "three wins in a row open a Champions Race with faster rivals")
+		for level in 15:
+			race.step(level, 5000.0 + (level + 1) * (60.0 if win == 0 else 600.0))
+		check(race.is_over(9e9) and race.place(9e9) == 1, "win %d: first home stays first, however late you look" % (win + 1))
+		var got: Dictionary = race.collect(9e9)
+		check(got["lumens"] == [30, 25, 25, 50][win] and got["zap"] == 1 and got["pins"] == 6, "and gives the right prize")
+	check(race.state()["wins"] == 0 and levels.lumens() == before + 130 and pins.packs() == pins_waiting + 4, "after the Champions Race the trophies start again")
+	race.join(5000.0, rng)
+	for level in 15:
+		race.step(level, 5000.0 + (3600.0 * 10 if level == 14 else 1.0))
+	check(race.place(9e9) in [2, 3] and race.prize(9e9)["lumens"] in [12, 6], "second and third get smaller chests")
+	race.collect(9e9)
+
+	# The dial.
+	var jackpots := 0
+	var most := 0
+	var right := true
+	for d in 200:
+		var date := Time.get_date_string_from_unix_time(1798675200 + d * 86400)
+		var was: int = dial.step()
+		var got: Dictionary = dial.turn(date, rng)
+		right = right and not got.is_empty() and dial.turn(date, rng).is_empty()
+		if got["jackpot"]:
+			jackpots += 1
+			right = right and was >= 6 and dial.step() == 0 and got["prize"]["pins"] == 6
+		else:
+			right = right and dial.step() == mini(7, was + 1) and got["prize"].size() == 1 and got["prize"].values() == [1]
+		most = maxi(most, dial.step())
+	check(right and most == 7 and jackpots > 10, "the dial gives one booster a day, and a jackpot only at Max")
+
+	# Pins.
+	var names := {}
+	for number in pins.total():
+		names[pins.pin(number)[0]] = true
+	check(pins.total() == 27 and names.size() == 27, "there are 27 different pins")
+	prefs.set_value(GameSettings.POLYGLOW_PINS_KEY, {})
+	check(pins.open_pack(rng).is_empty(), "no pack, no pins")
+	pins.add_pack(2)
+	pins.add_pack(6)
+	var first: Dictionary = pins.open_pack(rng)
+	var second: Dictionary = pins.open_pack(rng)
+	check(first["pins"].size() == 2 and second["pins"].size() == 6 and second["pins"].any(func(entry: Array) -> bool: return pins.pin(entry[0])[2] > 0), "packs give their number of pins, and a big one has a rare")
+	before = levels.lumens()
+	var zaps: int = levels.boosters("zap")
+	var repeats := 0
+	var full := 0
+	var opened := 0
+	while not pins.state()["award"] and opened < 500:
+		pins.add_pack(5)
+		var got: Dictionary = pins.open_pack(rng)
+		repeats += got["lumens"]
+		full += got["sets"].size()
+		opened += 1
+	check(full == 3 and pins.state()["owned"].size() == 27 and levels.lumens() == before + repeats + 60 and levels.boosters("zap") == zaps + 2, "each full set gives a booster, and all 27 give the big prize (%d packs of 5)" % opened)
+	check(levels.prize_words({"lumens": 1, "paint": 2, "pins": 6}) == "1 Lumen, 2 Brushes and a pack of 6 pins", "prizes read well")
+	for booster in ["zap", "nudge", "paint"]:
+		prefs.set_value(GameSettings.POLYGLOW_BOOSTERS[booster]["key"], -1)
+	check(levels.as_given({"lumens": 5, "zap": 1, "paint": 1}) == {"lumens": 30}, "boosters that haven't come in yet are paid in Lumens")
+	for key in [GameSettings.POLYGLOW_RACE_KEY, GameSettings.POLYGLOW_DIAL_KEY, GameSettings.POLYGLOW_PINS_KEY]:
+		prefs.set_value(key, {})
+	prefs.set_value(GameSettings.POLYGLOW_LUMENS_KEY, -1)
+
+
+## The event pages, with real buttons.
+func _event_page_checks(game: Control) -> void:
+	var menu: Control = game.menu
+	menu.pad_back()
+	check(menu.page == "events", "Back from an event goes to the list")
+	for entry: Array in [["CircuitRace", "race"], ["DailyDial", "dial"], ["Pins", "pins"]]:
+		menu.find_child(entry[0], true, false).find_child("Go", true, false).pressed.emit()
+		check(menu.page == entry[1], "Events opens the %s page" % entry[1])
+		menu.pad_back()
+	menu.open("race")
+	menu.find_child("Start", true, false).pressed.emit()
+	check(menu.find_child("Tracks", true, false).racers.size() == 5, "starting a race shows five racers")
+	game.play_level(0)
+	game.rules.done = game.rules.goals.duplicate()
+	game._settled()
+	await until_idle(game)
+	check(game.won_box.get_node("%Text").text.contains("Race: 1 of 15, 1st place"), "clearing a level says how the race stands")
+	var race: Dictionary = load("res://scripts/polyglow_race.gd").state()
+	race["cleared"] = range(15)
+	race["finished"] = race["start"] + 60.0
+	prefs.set_value(GameSettings.POLYGLOW_RACE_KEY, race)
+	game.show_menu("race")
+	menu.find_child("Collect", true, false).pressed.emit()
+	check(menu.find_child("Start", true, false) != null, "collecting the prize makes room for the next race")
+	menu.open("dial")
+	menu.find_child("Collect", true, false).pressed.emit()
+	check(menu.find_child("Collect", true, false) == null and menu.find_child("Says", true, false).text.contains("You got"), "the dial gives one treat and waits for tomorrow")
+	menu.open("pins")
+	menu.find_child("OpenPack", true, false).pressed.emit()
+	check(menu.find_child("Pack", true, false) != null and menu.find_child("Got", true, false).get_child_count() > 0, "opening a pack shows its pins")
+	menu.find_child("Pack", true, false).get_node("%CarryOn").pressed.emit()
+	check(menu.find_child("Pack", true, false) == null and menu.page == "pins", "and Carry on goes back to the collection")
+	menu.open("main")
+
+
 # --- The real screen ---
 
 func press(key: Key) -> void:
@@ -937,7 +1064,7 @@ func _menu_checks() -> void:
 	await process_frame
 	var menu: Control = game.menu
 	var names := menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return String(b.name))
-	check(names == ["Campaign", "Endless", "DailyChallenge", "Options", "Quit", "DailyLights"], "the menu has Campaign, Endless, Daily challenge, Options and Quit, with Daily Lights in the corner")
+	check(names == ["Campaign", "Endless", "DailyChallenge", "Options", "Quit", "Events"], "the menu has Campaign, Endless, Daily challenge, Options and Quit, with Events in the corner")
 	menu.find_child("Campaign", true, false).pressed.emit()
 	var buttons: Array = menu.find_child("Levels", true, false).get_children()
 	check(buttons.size() == levels.LEVELS.size() and not buttons[1].disabled and buttons[2].disabled, "Campaign lists the levels, locked past the next one")
@@ -945,13 +1072,14 @@ func _menu_checks() -> void:
 	check(menu.page == "main", "Esc goes back to the menu")
 	var today: String = levels.today()
 	prefs.set_value(GameSettings.POLYGLOW_LIGHTS_KEY, {"day": today, "counts": {}, "cards": [{"start": today, "lit": 6, "last": today}]})
-	menu.find_child("DailyLights", true, false).pressed.emit()
+	menu.find_child("Events", true, false).pressed.emit()
+	menu.find_child("DailyLights", true, false).find_child("Go", true, false).pressed.emit()
 	var cards: Array = menu.find_child("Cards", true, false).get_children()
 	check(cards.size() == 3 and cards[0].find_child("OpenChest", true, false) != null, "Daily Lights shows three cards, and a full one can be opened")
 	var had: int = levels.lumens()
 	cards[0].find_child("OpenChest", true, false).pressed.emit()
 	check(levels.lumens() == had + 15 and menu.find_child("OpenChest", true, false) == null, "opening it pays out and starts a new card")
-	menu.pad_back()
+	await _event_page_checks(game)
 	menu.find_child("Options", true, false).pressed.emit()
 	var hints: Button = menu.find_child("Hints", true, false)
 	check(hints.text == "Hints:  On", "hints are on to start with")

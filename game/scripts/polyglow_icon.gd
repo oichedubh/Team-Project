@@ -1,7 +1,8 @@
 class_name PolyglowIcon
 extends Control
 ## A little picture of one Polyglow piece, for the goals, the menu and the
-## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "covers", "generators", "locks", "vortexes", "portals", "nudge", "paint", "sparks", "lamp_on", "lamp_off", "row", "nova", "prism", "dart" or "lumen".
+## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "covers", "generators", "locks", "vortexes", "portals", "nudge", "paint", "sparks", "lamp_on", "lamp_off", "row", "nova", "column", "prism", "dart",
+## "shapes" (all seven), "trophy", "trophy_off", "champion", "award" or "lumen".
 
 const BOARD := preload("res://scripts/polyglow_board.gd")
 
@@ -91,6 +92,31 @@ func _draw() -> void:
 			BOARD._draw_exit(self, middle + Vector2(0, radius * 0.5), radius * 2.2)
 		"row":
 			BOARD.draw_piece(self, middle, radius * 0.9, 4, PolyglowRules.Special.ROW, _time)
+		"column":
+			BOARD.draw_piece(self, middle, radius * 0.9, 1, PolyglowRules.Special.COLUMN, _time)
+		"shapes":
+			for i in 7:
+				BOARD.draw_piece(self, middle + Vector2.from_angle(TAU * i / 7 - PI / 2) * radius * 0.86, radius * 0.34, i, PolyglowRules.Special.NONE)
+			draw_circle(middle, radius * 0.2, Color.WHITE)
+		"trophy", "trophy_off", "champion":
+			var colour: Color = TowerUI.NAV_ICON if what == "trophy_off" else TowerUI.PINK if what == "champion" else BOARD.CLAMP
+			var cup := PackedVector2Array()
+			for at: Vector2 in [Vector2(-0.65, -1), Vector2(0.65, -1), Vector2(0.55, -0.25), Vector2(0.15, 0.2), Vector2(0.15, 0.65), Vector2(0.5, 0.95), Vector2(-0.5, 0.95), Vector2(-0.15, 0.65), Vector2(-0.15, 0.2), Vector2(-0.55, -0.25)]:
+				cup.append(middle + at * radius)
+			for side: float in [-1.0, 1.0]:
+				draw_arc(middle + Vector2(side * 0.68, -0.6) * radius, radius * 0.34, 0, TAU, 20, colour, radius * 0.13, true)
+			draw_colored_polygon(cup, TowerUI.NIGHT.lerp(colour, 0.45))
+			cup.append(cup[0])
+			draw_polyline(cup, colour, maxf(2.0, radius * 0.12), true)
+		"award": # a crown of the seven colours
+			var crown := PackedVector2Array()
+			for at: Vector2 in [Vector2(-1, 0.75), Vector2(-1, -0.45), Vector2(-0.5, 0.1), Vector2(0, -0.8), Vector2(0.5, 0.1), Vector2(1, -0.45), Vector2(1, 0.75)]:
+				crown.append(middle + at * radius)
+			draw_colored_polygon(crown, TowerUI.NIGHT.lerp(BOARD.CLAMP, 0.4))
+			crown.append(crown[0])
+			draw_polyline(crown, BOARD.CLAMP, maxf(2.0, radius * 0.12), true)
+			for i in 7:
+				draw_circle(middle + Vector2((i - 3) * 0.27, 0.45) * radius, radius * 0.1, BOARD.COLOURS[i])
 		"nova":
 			BOARD.draw_piece(self, middle, radius * 0.9, 0, PolyglowRules.Special.NOVA, _time)
 		"dart":

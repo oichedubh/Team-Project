@@ -443,6 +443,8 @@ func _show_end() -> void:
 		var lit := _light_lamps()
 		if lit != "":
 			lines += "\n" + lit
+		if mode == "campaign" and PolyglowRace.step(level_index, Time.get_unix_time_from_system()):
+			lines += "\n" + _race_words()
 		won_box.get_node("%Text").text = lines
 		var row: HBoxContainer = won_box.get_node("%Stars")
 		for i in 3:
@@ -470,6 +472,14 @@ func _show_end() -> void:
 	_refresh()
 	var first := "%PlayAgain" if shown_box == lost_box else "%NextLevel" if won_box.get_node("%NextLevel").visible else "%MainMenu"
 	shown_box.get_node(first).grab_focus.call_deferred()
+
+
+func _race_words() -> String:
+	var time := Time.get_unix_time_from_system()
+	var place: String = menu.EVENTS.PLACES[PolyglowRace.place(time) - 1]
+	if PolyglowRace.is_over(time):
+		return "Race finished: %s! See Events for your prize." % place
+	return "Race: %d of %d, %s place" % [PolyglowRace.state()["cleared"].size(), PolyglowRace.STEPS, place]
 
 
 func _left_over() -> Array:
