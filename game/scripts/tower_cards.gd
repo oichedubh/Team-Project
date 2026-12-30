@@ -193,7 +193,7 @@ func _toggle(id: String) -> void:
 	elif progress.is_locked(id):
 		message.text = "%s can't change during a run." % GameSettings.TOWER_CARDS[id]["name"]
 	elif progress.toggle_card(id):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 	elif progress.copies[id] == 0:
 		message.text = "You haven't found this card yet."
 	else:

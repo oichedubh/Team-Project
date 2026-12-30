@@ -46,7 +46,7 @@ func _claim(id: String) -> void:
 ## `kind` is for shards.
 func _trade(id: String, kind := "") -> void:
 	if game.progress.trade(id, kind):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		var prize: String = "gems" if id == "gems" else "stones" if id == "stones" else GameSettings.TOWER_MODULE_KINDS[kind]["name"].to_lower() + " shards"
 		game._show_banner("+%d %s" % [GameSettings.TOWER_TRADES[id]["amount"], prize])
 	refresh()

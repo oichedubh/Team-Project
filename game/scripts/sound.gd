@@ -20,7 +20,9 @@ const EFFECTS := {
 	"tower_shot": preload("res://assets/sounds/tower_shot.wav"),
 	"tower_pop": preload("res://assets/sounds/tower_pop.wav"),
 	"tower_hurt": preload("res://assets/sounds/tower_hurt.wav"),
+	"tower_select": preload("res://assets/sounds/upgrade_ding.wav"), # pressing things in The Tower
 }
+const QUIETER := {"tower_select": -12.0} # effects to turn down, in decibels
 ## Music tracks, by name, for play_music(). Each is set to loop in its
 ## Import settings. "volume_db" evens out how loud they sound, and keeps
 ## music quieter than effects so they stand out.
@@ -68,6 +70,7 @@ func play(effect: Variant, vary_pitch := false) -> void:
 	var player := _players[_next_player]
 	_next_player = (_next_player + 1) % _players.size()
 	player.stream = stream
+	player.volume_db = QUIETER.get(effect, 0.0) if effect is String else 0.0
 	player.pitch_scale = randf_range(0.9, 1.1) if vary_pitch else 1.0
 	player.play()
 

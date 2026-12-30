@@ -101,6 +101,8 @@ var tab_heading: Label
 var tab_buttons := {}
 var upgrade_buttons: Array[Button] = []
 var hide_button: Button
+var auto_button: Button # Auto buy, for the open tab
+var lab_button: Button # on the field
 var barrage_button: Button
 var orb_row: HBoxContainer # moves the Extra orb card's orbs, once researched
 var orb_label: Label
@@ -129,6 +131,8 @@ var pause_box: Control
 var over_box: Control
 var over_text: Label
 var over_note: Label
+
+var lab_in_run := false # the Lab was opened from a run, which waits
 
 var _banked := 0 # coins from this run already added to `coins`
 var _blocks := 0 # floating gems pressed this run...
@@ -177,7 +181,7 @@ func _go_tall(on: bool) -> void:
 ## Leaving in the middle of a run saves it, and its coins.
 func _exit_tree() -> void:
 	_go_tall(false)
-	if progress and state in [State.PLAYING, State.PAUSED]:
+	if progress and (state in [State.PLAYING, State.PAUSED] or lab_in_run):
 		_save_run()
 
 
@@ -295,6 +299,19 @@ func _show_lab() -> void:
 	_leave_field(State.LAB)
 
 
+## The Lab over a run. The run stays on the field and waits.
+func _open_lab_in_run() -> void:
+	if state != State.PLAYING or not progress.lab_open():
+		return
+	_save_run() # which banks its coins, to spend there
+	lab_in_run = true
+	_set_state(State.LAB)
+
+
+func _back_to_run() -> void:
+	_set_state(State.PLAYING)
+
+
 func _show_store() -> void:
 	_leave_field(State.STORE)
 
@@ -331,6 +348,7 @@ func _leave_field(new_state: State) -> void:
 	_end_timer = 0.0
 	_clear_banner()
 	_banner_after = ""
+	lab_in_run = false
 	_empty_field()
 	_set_state(new_state)
 
@@ -354,6 +372,7 @@ func _to_all_games() -> void:
 
 func _set_state(new_state: State) -> void:
 	state = new_state
+	lab_in_run = lab_in_run and state == State.LAB
 	pause_box.visible = state == State.PAUSED
 	over_box.visible = state == State.OVER and _end_timer <= 0.0
 	new_run_box.visible = false
@@ -378,7 +397,7 @@ func _set_state(new_state: State) -> void:
 	workshop_card.visible = state == State.WORKSHOP
 	workshop_header["bar"].visible = state == State.WORKSHOP
 	phone_back.color = TowerUI.NIGHT if in_run else TowerUI.BODY
-	nav.visible = NAV_STATES.has(state)
+	nav.visible = NAV_STATES.has(state) and not lab_in_run
 	for name_on: String in nav_buttons:
 		var here: bool = NAV_STATES.get(state, "") == name_on
 		TowerUI.dress(nav_buttons[name_on], TowerUI.flat(TowerUI.HEADER if here else TowerUI.NAV), TowerUI.flat(TowerUI.HEADER.darkened(0.0 if here else 0.45)), TowerUI.flat(TowerUI.HEADER))
@@ -425,6 +444,8 @@ func _process(delta: float) -> void:
 	var game_delta := delta * speed()
 	if state == State.PLAYING:
 		var events := rules.step(game_delta)
+		if not progress.auto_buy.is_empty():
+			rules.auto_buy(progress.auto_buy)
 		board.add_effects()
 		_react(events)
 		progress.play_time(delta)
@@ -466,14 +487,14 @@ func _react(events: Array[TowerRules.Event]) -> void:
 		_show_banner("Wave %d" % rules.wave)
 		_say_what_opened()
 	if events.has(TowerRules.Event.FREE_UPGRADE):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		var names := rules.last_free_upgrades.map(func(id: String) -> String: return GameSettings.TOWER_UPGRADES[id]["name"])
 		_show_banner("Wave %d   ·   Free %s!" % [rules.wave, " and ".join(names) if names.size() < 4 else "upgrades: %d" % names.size()])
 	if events.has(TowerRules.Event.PACKAGE):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		_show_banner("Wave %d   ·   A recovery package repaired the tower" % rules.wave)
 	if events.has(TowerRules.Event.WAVE_SKIPPED):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		_show_banner("Wave %d skipped! You're paid for it anyway" % (rules.wave - 1))
 	if events.has(TowerRules.Event.RAY):
 		Sound.play("stone_ward_shimmer")
@@ -570,7 +591,7 @@ func _check_research() -> void:
 		return
 	Sound.play("away_fanfare")
 	_show_banner("Research done: %s" % ", ".join(done.map(func(id: String) -> String: return GameSettings.TOWER_LABS[id]["name"])))
-	if state in [State.MENU, State.CARDS, State.LAB, State.WORKSHOP]:
+	if state in [State.MENU, State.CARDS, State.LAB, State.WORKSHOP] and not lab_in_run:
 		_empty_field()
 
 
@@ -664,6 +685,20 @@ func _toggle_hide_maxed() -> void:
 	_refresh()
 
 
+## Auto buy: whether the open tab's upgrades buy themselves with cash, cheapest
+## first. Each tab has its own, and it's remembered.
+func _toggle_auto_buy() -> void:
+	if state != State.PLAYING or tab == "ultimate":
+		return
+	if progress.auto_buy.has(tab):
+		progress.auto_buy.erase(tab)
+	else:
+		progress.auto_buy.append(tab)
+	progress.save()
+	Sound.play("tower_select")
+	_refresh()
+
+
 func hide_text() -> String:
 	return "Show maxed" if progress.hide_maxed else "Hide maxed"
 
@@ -694,7 +729,7 @@ func _buy(index: int) -> void:
 	else:
 		worked = progress.buy_upgrade(id)
 	if worked:
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		if state == State.WORKSHOP:
 			_empty_field()
 	_refresh()
@@ -708,7 +743,7 @@ func _buy_part(id: String, part: String) -> void:
 
 func _buy_part_now(id: String, part: String) -> void:
 	if progress.buy_part(id, part):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		_empty_field()
 	_refresh()
 
@@ -773,7 +808,7 @@ func _press_block() -> int:
 func _say_gems(got: int) -> void:
 	if got == 0:
 		return
-	Sound.play("upgrade_ding")
+	Sound.play("tower_select")
 	_show_banner("+%d gems" % got)
 	_save_run() # so they can't be had twice
 	_focus_upgrades.call_deferred()
@@ -793,8 +828,6 @@ func _toggle_weapon(id: String) -> void:
 	var weapon_name: String = GameSettings.TOWER_ULTIMATES[id]["name"]
 	if rules.weapons.toggle(rules, id):
 		_show_banner("%s switched %s" % [weapon_name, "off" if rules.weapons.state["off"].has(id) else "on"])
-	else:
-		_show_banner("No switches left this run")
 
 
 ## Demon mode and Nuke, once a run each.
@@ -980,7 +1013,11 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			var here: Control = {State.CARDS: cards_screen, State.LAB: lab_screen, State.MODULES: modules_screen, State.VAULT: vault_screen}.get(state)
-			if here == null or not here.close_box():
+			if here != null and here.close_box():
+				return
+			if lab_in_run:
+				_back_to_run()
+			else:
 				_show_menu()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
@@ -1025,6 +1062,10 @@ func _input(event: InputEvent) -> void:
 			_open_info()
 		elif event.physical_keycode == KEY_H:
 			_toggle_hide_maxed()
+		elif event.physical_keycode == KEY_B:
+			_toggle_auto_buy()
+		elif event.physical_keycode == KEY_L:
+			_open_lab_in_run()
 	elif event.is_action_pressed("cheer"): # X on a controller: next speed, then back to ×1
 		speed_index = (speed_index + 1) % speeds().size()
 
@@ -1067,6 +1108,8 @@ func _refresh_shop() -> void:
 	_refresh_slots(items.is_empty())
 	hide_button.get_meta("icon").show_kind("box_on" if progress.hide_maxed else "box_off")
 	hide_button.visible = tab != "ultimate" or in_workshop
+	auto_button.visible = tab != "ultimate" and not in_workshop
+	auto_button.get_meta("icon").show_kind("box_on" if progress.auto_buy.has(tab) else "box_off")
 	var cells := tab == "ultimate" and in_workshop
 	if cells:
 		_refresh_weapon_rows()
@@ -1116,6 +1159,7 @@ func _refresh_run() -> void:
 	for card: String in card_buttons:
 		card_buttons[card].visible = state in [State.PLAYING, State.PAUSED] and rules.can_use(card)
 	barrage_button.visible = state in [State.PLAYING, State.PAUSED] and rules.weapons.can_barrage(rules)
+	lab_button.visible = state in [State.PLAYING, State.PAUSED] and progress.lab_open()
 	_refresh_gems()
 	orb_row.visible = state in [State.PLAYING, State.PAUSED] and rules.has_adjuster()
 	if orb_row.visible:
@@ -1143,7 +1187,7 @@ func _refresh_slots(empty: bool) -> void:
 	if empty and progress.hide_maxed and (tab != "ultimate" or not progress.ultimates.is_empty()):
 		slot_label.text = "Everything here is at its top level."
 	elif tab == "ultimate" and state != State.WORKSHOP:
-		slot_label.text = "Press a weapon to switch it on or off. %d switches left." % (GameSettings.TOWER_WEAPON_TOGGLES - rules.weapons.state["toggles"]) if not empty else "You don't own any yet. Buy one in the Workshop."
+		slot_label.text = "Press a weapon to switch it on or off." if not empty else "You don't own any yet. Buy one in the Workshop."
 	elif tab == "ultimate" and empty:
 		slot_label.text = "Overlords drop stones about every %d waves: one for each tier." % GameSettings.TOWER_STONE_WAVES
 	slot_label.visible = slot_label.text != ""
@@ -1154,7 +1198,9 @@ func _refresh_upgrade(button: Button, id: String, in_workshop: bool) -> void:
 	var price := progress.upgrade_cost(id) if in_workshop else rules.cost(id)
 	var maxed := rules.is_maxed(id)
 	var affordable := not maxed and (progress.coins >= price if in_workshop else rules.can_buy(id))
-	var next := "" if maxed else "\nNext level: %s" % GameSettings.tower_format(rules.value_at(id, rules.level(id) + 1), info["format"])
+	var next := "\nLevel %d/%d" % [rules.level(id), info["max"]]
+	if not maxed:
+		next += "\nNext level: %s" % GameSettings.tower_format(rules.value_at(id, rules.level(id) + 1), info["format"])
 	_fill_button(button, info["name"], _value_text(id),
 		"Max" if maxed else GameSettings.tower_number(price) if in_workshop else "$ " + GameSettings.tower_number(price),
 		"coin" if in_workshop and not maxed else "", affordable,
@@ -1184,7 +1230,7 @@ func _refresh_part(button: Button, id: String, part: String) -> void:
 	var maxed := level >= top
 	button.visible = not (maxed and progress.hide_maxed) and (part != "plus" or progress.plus_open())
 	var price := 0 if maxed else GameSettings.tower_ultimate_cost(id, part, level)
-	var tip := "%s\nLevel %d of %d" % [info["tip"], level, top]
+	var tip := "%s\nLevel %d/%d" % [info["tip"], level, top]
 	if not maxed:
 		tip += "\nNext level: %s" % GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level + 1), info["format"])
 	_fill_button(button, info["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level), info["format"]),
@@ -1264,7 +1310,7 @@ func _about_item(index: int) -> void:
 	var level := rules.level(id)
 	var what := {"title": info["name"], "text": info["tip"],
 		"change": _value_text(id) if rules.is_maxed(id) else "%s » %s" % [_value_text(id), GameSettings.tower_format(rules.value_at(id, level + 1), info["format"])],
-		"facts": [["Current level", str(level)], ["Top level", str(info["max"])]]}
+		"facts": [["Level", "%d/%d" % [level, info["max"]]]]}
 	if state == State.WORKSHOP and progress.room_kept_out() > 0: # Hands off
 		what["facts"].append(["Kept out of free upgrades", "%s (%d of %d used)" % ["Yes" if progress.kept_out.has(id) else "No", progress.kept_out.size(), progress.room_kept_out()]])
 		what["button"] = "Let it be free" if progress.kept_out.has(id) else "Keep it out"
@@ -1281,7 +1327,7 @@ func _about_weapon(id: String, back_to: Control) -> void:
 	var facts := []
 	for i in info["parts"].size():
 		var part: String = info["parts"].keys()[i]
-		facts.append([info["parts"][part]["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, levels[i]), info["parts"][part]["format"])])
+		facts.append(["%s (%d/%d)" % [info["parts"][part]["name"], levels[i], GameSettings.tower_ultimate_max(id, part)], GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, levels[i]), info["parts"][part]["format"])])
 	if info.has("plus") and progress.ultimates.has(id):
 		facts.append([info["plus"]["name"], GameSettings.tower_format(GameSettings.tower_ultimate_value(id, "plus", progress.part_level(id, "plus")), info["plus"]["format"]) if progress.plus_open() else "Own every weapon first"])
 	tip_box.open({"small": "ULTIMATE WEAPON", "title": info["name"], "text": info["tip"], "facts": facts}, back_to)
@@ -1295,7 +1341,7 @@ func _about_part(id: String, part: String) -> void:
 	if level < top:
 		change += " » " + GameSettings.tower_format(GameSettings.tower_ultimate_value(id, part, level + 1), info["format"])
 	tip_box.open({"small": GameSettings.TOWER_ULTIMATES[id]["name"].to_upper(), "title": info["name"], "text": info["tip"], "change": change,
-		"facts": [["Current level", str(level)], ["Top level", str(top)]]}, weapon_rows[id]["cells"][part])
+		"facts": [["Level", "%d/%d" % [level, top]]]}, weapon_rows[id]["cells"][part])
 
 
 ## An unseen button over a name, which opens the box about it. Y or T does the
@@ -1424,7 +1470,7 @@ func _place_board() -> void:
 ## What the keys do here, shown beside the phone when there's room.
 func _keys_text() -> String:
 	if state in [State.PLAYING, State.PAUSED, State.OVER]:
-		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nJ   Seeker barrage\nK   collect gems\n[ / ]   move Extra orbs\nH   hide maxed\nEsc or Start   pause"
+		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nJ   Seeker barrage\nK   collect gems\n[ / ]   move Extra orbs\nH   hide maxed\nB   auto buy\nL   Lab\nEsc or Start   pause"
 	if state == State.WORKSHOP:
 		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
 	return "Q / E or LB / RB   change tier\nEsc or B   all games" if state == State.MENU else "Esc or B   back"
@@ -1475,6 +1521,13 @@ func _build_run() -> void:
 	TowerUI.neon(pause, Color(0.8, 0.8, 0.9), 0.8)
 	TowerUI.put_on(pause, TowerIcon.new("menu", Color.WHITE, 28))
 	phone.add_child(pause)
+
+	lab_button = _small_button("", "Lab (L)\nThe run waits while you're there.", _open_lab_in_run, "LabInRun")
+	lab_button.position = Vector2(TowerUI.WIDTH - 112, 12)
+	lab_button.size = Vector2(44, 44)
+	TowerUI.neon(lab_button, LAB_COLOUR, 0.8)
+	TowerUI.put_on(lab_button, TowerIcon.new("lab", LAB_COLOUR, 28))
+	phone.add_child(lab_button)
 
 	var uses := HBoxContainer.new()
 	uses.position.x = TowerUI.MARGIN
@@ -1603,7 +1656,7 @@ func _build_run() -> void:
 	wave_bar.size = Vector2(TILE_WIDTH - 20, 10)
 	wave_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wave.add_child(wave_bar)
-	run_parts.append_array([field, money, perk_button, boss_bar, pause, uses, block_button, speeds_row, tower, wave])
+	run_parts.append_array([field, money, perk_button, boss_bar, pause, lab_button, uses, block_button, speeds_row, tower, wave])
 
 
 func _build_weapon_box() -> void:
@@ -1691,6 +1744,9 @@ func _build_panel() -> void:
 	tab_heading = _label("", 22, Color.WHITE)
 	tab_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(tab_heading)
+	auto_button = _tick_button("Auto buy", "Buys the cheapest upgrade on this tab whenever there's cash for it (B)", _toggle_auto_buy, "AutoBuy")
+	auto_button.custom_minimum_size.x = 118
+	row.add_child(auto_button)
 	hide_button = _tick_button("Hide maxed", "Leaves out upgrades and research at their top level (H)", _toggle_hide_maxed, "HideMaxed")
 	row.add_child(hide_button)
 
@@ -1890,7 +1946,7 @@ func _build_nav() -> void:
 	var opens := {"Battle": _show_menu, "Workshop": _show_workshop, "Cards": _show_cards, "Modules": _show_modules, "Lab": _show_lab, "Store": _show_store}
 	for entry in NAV:
 		var button := _bare_button(func() -> void:
-			Sound.play("upgrade_ding")
+			Sound.play("tower_select")
 			opens[entry[0]].call(), entry[0])
 		button.tooltip_text = "%s%s" % [entry[0], ": free gems!" if entry[0] == "Store" else ""]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2046,7 +2102,7 @@ func _small_button(text: String, tip: String, action: Callable, node_name: Strin
 	button.add_theme_font_size_override("font_size", 20)
 	TowerUI.neon(button, TowerUI.BLUE)
 	button.pressed.connect(func() -> void:
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		action.call())
 	return button
 

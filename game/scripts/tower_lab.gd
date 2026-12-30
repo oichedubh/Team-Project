@@ -16,6 +16,7 @@ var headings := {} # group -> its heading
 var more_label: Label
 var hide_button: Button
 var list_button: Button
+var back_button: Button # when it was opened from a run
 var list_box: Control # Select research
 
 
@@ -109,8 +110,22 @@ func _problem(id: String, progress: TowerProgress) -> String:
 func _research(id: String) -> void:
 	var progress: TowerProgress = game.progress
 	if progress.start_research(id):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		close_box()
+	refresh()
+
+
+## Research again: the next level of what this lab did last.
+func _again(lab: int) -> void:
+	var progress: TowerProgress = game.progress
+	var id := progress.again_in(lab)
+	if id == "":
+		return
+	if progress.start_research(id, lab):
+		Sound.play("tower_select")
+		labs[lab]["rush"].grab_focus.call_deferred()
+	else:
+		game._show_banner(_problem(id, progress))
 	refresh()
 
 
@@ -140,7 +155,8 @@ func _unlock_now() -> void:
 func refresh() -> void:
 	var progress: TowerProgress = game.progress
 	game.fill_header(header)
-	message.text = "Research carries on with the game closed."
+	back_button.visible = game.lab_in_run
+	message.text = "Your run is waiting. New research works in it as soon as it's done." if game.lab_in_run else "Research carries on with the game closed."
 	if not progress.lab_open():
 		message.text = "Reach wave %d on tier 1 to open the Lab." % GameSettings.TOWER_LAB_WAVE
 	elif progress.research.size() == progress.lab_slots:
@@ -180,6 +196,11 @@ func _refresh_lab(lab: int, progress: TowerProgress) -> void:
 		parts["unlock"].get_node("%Name").text = "Unlock lab %d" % (lab + 1)
 		parts["unlock"].get_node("%Price").text = GameSettings.tower_number(price)
 		parts["unlock"].modulate.a = 1.0 if progress.gems >= price and progress.lab_open() else 0.55
+	var again := progress.again_in(lab) if parts["start"].visible else ""
+	parts["again"].visible = again != ""
+	if again != "":
+		parts["again"].text = "Again: %s%s\n%s coins   ·   %s" % [GameSettings.TOWER_LABS[again]["name"], " Lv.%d" % (progress.labs[again] + 1), GameSettings.tower_number(progress.research_cost(again)), GameSettings.tower_time_text(progress.research_time(again))]
+		parts["again"].modulate.a = 1.0 if progress.can_research(again) else 0.5
 	if not running:
 		return
 	var id: String = job["id"]
@@ -205,7 +226,7 @@ func _refresh_research(id: String, progress: TowerProgress) -> void:
 	button.get_node("%Time").text = "Done" if maxed else GameSettings.tower_time_text(progress.research_time(id))
 	button.get_node("%Price").text = GameSettings.tower_number(progress.research_cost(id)) if not maxed else ""
 	button.get_node("%Icon").visible = not maxed
-	button.tooltip_text = "%s\nLevel %d of %d" % [info["tip"], level, info["max"]]
+	button.tooltip_text = "%s\nLevel %d/%d" % [info["tip"], level, info["max"]]
 	button.get_node("%Words").modulate.a = 0.25 if running else 1.0
 	button.get_node("%Busy").visible = running
 	# Red when it costs more than you have, as well as while no lab is free.
@@ -234,6 +255,8 @@ func _build() -> void:
 		var made := _lab_card(i)
 		labs.append(made)
 		column.add_child(made["card"])
+	back_button = game.make_footer(self, game._back_to_run)
+	back_button.text = "Back to battle"
 	_build_list()
 
 
@@ -304,6 +327,12 @@ func _lab_card(lab: int) -> Dictionary:
 	TowerUI.dress(start, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.08)), TowerUI.flat(Color(1, 1, 1, 0.16)))
 	column.add_child(start)
 	made["start"] = start
+	var again: Button = game._small_button("", "Research the next level of what this lab did last", _again.bind(lab), "Again%d" % (lab + 1))
+	again.custom_minimum_size = Vector2(0, 54)
+	again.add_theme_font_size_override("font_size", 16)
+	TowerUI.neon(again, TowerUI.LIME, 0.8)
+	column.add_child(again)
+	made["again"] = again
 	var unlock: Button = game._bare_button(_unlock, "Unlock%d" % (lab + 1))
 	unlock.tooltip_text = "Run one more piece of research at a time"
 	unlock.custom_minimum_size = Vector2(0, 140)
