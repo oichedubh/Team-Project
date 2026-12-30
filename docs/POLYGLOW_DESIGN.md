@@ -18,7 +18,7 @@ Ciaran chose the seven shapes and colours. They're plain outlines with nothing i
 
 ## Rules
 
-- The board is 8 by 8. Swapping two neighbours costs one move. A swap that would match nothing slips back and costs nothing.
+- The board is 8 by 8 unless a level has its own shape (up to 9 by 9). Swapping two neighbours costs one move. A swap that would match nothing slips back and costs nothing.
 - Matched pieces burst, the ones above fall, and new ones come in at the top. If that makes another match, the chain goes on.
 - Each piece scores 10, times the chain (the second match from one swap scores double, and so on).
 - If no swap would match anything, the board mixes itself up for free.
@@ -37,10 +37,25 @@ Specials set each other off. Swapping two together always works: two Beams clear
 
 - **Static**: flickering lines behind a piece. A match on top clears it. Thick static takes two.
 - **Steel blocks**: they fall but can't be swapped. A match beside them, or a blast, breaks them.
+- **Barriers**: panels that stay where they are. A match beside them, or a blast, takes off a layer. Thin ones (pale) have one layer and thick ones (pink) two, and a barrier goal counts layers. Pieces slide in diagonally to fill the squares underneath.
+
+### Dispensers
+
+A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (level 2, every 4th) or a Prism (level 4, every 6th).
+
+## The screen
+
+Laid out like the five phone pictures Ciaran sent (30 December 2026), drawn in our own neon style:
+
+- **Top**: the level and moves left; the star bar with the goals under it, each with how many are left; and a turning Prism with the score. In Endless the bar is the charge, with the stage and best score under it.
+- **Middle**: the board, with a frame that follows its shape.
+- **Bottom**: the settings button (it pauses, and shows help) and five round places for boosters. All five are locked: what they'll do isn't decided yet.
+
+It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There's no limit on lives, and no first-try crown.
 
 ## The menu
 
-- **Campaign**: 24 levels. Each asks for some shapes, all the static, all the blocks, or a mix, in a limited number of moves. Clearing one opens the next. 1 star for clearing it, 2 with 15% of the moves left, 3 with 35% left. Each move left also scores 100. Level 1 has all seven shapes; later ones have 5 to 7.
+- **Campaign**: 24 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 5 use the board shapes, goals and moves in Ciaran's pictures, with four shapes in play. Level 6 is the first with all seven.
 - **Endless**: play for a high score. It starts with 20 moves. Bursting pieces fills a bar, and a full bar is a new stage with 10 more moves. Each stage needs 6 more pieces than the last (50 for the first). The hexagon joins at stage 4 and the septagon at stage 8, and from stage 3 steel blocks sometimes fall in. The best score and stage are kept, even if you leave part way.
 - **Daily challenge**: one puzzle a day, made from the date by the computer's own clock. It's the same board every time you try it that day. It counts how many days in a row you've finished one.
 - **Options**: hints on or off, normal or fast speed, and the shared sound, screen and buttons settings.
@@ -52,8 +67,8 @@ Specials set each other off. Swapping two together always works: two Beams clear
 |---|---|---|---|
 | Swap | Drag a piece, or press it and then its neighbour | Arrows or WASD to move, Space or Enter to pick, then a direction | D-pad or left stick, A, then a direction |
 | Let go | Press it again | Space again | B |
-| Hint | Hint button | H | X |
-| Pause | Pause button | Esc | Start |
+| Hint | Wait 8 seconds | H | X |
+| Pause | Settings button | Esc | Start |
 
 After 8 seconds without a press, a possible swap wiggles (unless hints are off).
 

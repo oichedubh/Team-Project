@@ -3470,12 +3470,11 @@ static func sell_price(item: Dictionary) -> int:
 
 # --- Game 6: Polyglow (docs/POLYGLOW_DESIGN.md). Swap two neon shapes to
 # line up three or more. The levels are in scripts/polyglow_levels.gd.
-const POLYGLOW_SIZE := 8 # the board is this many squares each way
-const POLYGLOW_CELL := 74 # pixels per square on a 1280 x 720 window
+const POLYGLOW_SIZE := 8 # squares each way, unless a level has its own shape
+const POLYGLOW_CELL := 74 # pixels per square at most; smaller if the board needs it
 const POLYGLOW_POINTS := 10 # per piece cleared, times the chain
 const POLYGLOW_MOVE_POINTS := 100 # for each move left over when a level is finished
-const POLYGLOW_TWO_STARS := 0.15 # share of the moves left over for 2 stars...
-const POLYGLOW_THREE_STARS := 0.35 # ...and for 3
+const POLYGLOW_STAR_POINTS := 130 # for each move the Daily challenge has: the score for 3 stars
 const POLYGLOW_SWAP_TIME := 0.16 # seconds for two pieces to change places
 const POLYGLOW_CLEAR_TIME := 0.24 # seconds for matched pieces to burst
 const POLYGLOW_FALL_TIME := 0.15 # seconds to fall one row; four rows take twice as long

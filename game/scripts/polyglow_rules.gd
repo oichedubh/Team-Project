@@ -2,7 +2,7 @@ class_name PolyglowRules
 extends RefCounted
 ## The rules of Polyglow (game 6, docs/POLYGLOW_DESIGN.md) with no drawing
 ## or timing: the board of shapes, swapping, matching, the special pieces,
-## static, blocks, goals and moves. polyglow_game.gd runs it one
+## static, blocks, barriers, goals and moves. polyglow_game.gd runs it one
 ## step at a time so the board can animate each one:
 ##
 ##   swap(a, b)          spend a move (or refuse)
@@ -15,7 +15,8 @@ enum Special { NONE, ROW, COLUMN, NOVA, PRISM }
 
 ## The shapes, by kind number.
 const KINDS := ["circle", "lens", "triangle", "square", "pentagon", "hexagon", "septagon"]
-const BLOCK := 100 # a piece's kind when it's a steel block
+const BLOCK := 100 # a piece's kind when it's a steel block, which falls
+const BARRIER := 101 # and when it's a barrier, which stays put
 const NO_KIND := -1 # a Prism has no kind of its own
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
@@ -25,19 +26,29 @@ const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vect
 class Piece extends RefCounted:
 	var kind := 0
 	var special := Special.NONE
+	var layers := 1 # hits a barrier takes
 
 	func _init(piece_kind: int, piece_special := Special.NONE) -> void:
 		kind = piece_kind
 		special = piece_special
 
+	## In the way: can't be swapped or matched, and breaks when hit.
 	func is_block() -> bool:
-		return kind == BLOCK
+		return kind >= BLOCK
+
+	func is_barrier() -> bool:
+		return kind == BARRIER
 
 
-var size := GameSettings.POLYGLOW_SIZE
-var grid: Array = [] # grid[row][column] is a Piece, or null while things are falling
+var columns := GameSettings.POLYGLOW_SIZE
+var rows := GameSettings.POLYGLOW_SIZE
+var holes := {} # places in the grid that aren't part of the board, used as a set
+var dispensers := {} # column -> [what it drops, one in how many]
+# grid[row][column] is a Piece. It's null in a hole, while things are falling,
+# and where barriers keep everything out.
+var grid: Array = []
 var static_layers: Array = [] # static_layers[row][column]: layers of static behind the piece
-var kinds := 5 # how many shapes are in play
+var kinds: Array = [] # the numbers of the shapes in play
 var moves_left := 0
 var score := 0
 var chain := 0 # matches in a row from one swap: 1, 2, 3...
@@ -47,17 +58,18 @@ var moves_made := 0
 var endless := false
 var stage := 1
 var charge := 0
-var goals := {} # "mint", "static" or "blocks" -> how many are wanted
+var goals := {} # "circle", "static", "blocks" or "barriers" -> how many are wanted
 var done := {} # the same keys -> how many so far
 var rng := RandomNumberGenerator.new()
 
 var _swapped: Array[Vector2i] = [] # the two squares just swapped, until the first step
 var _combo := false # the swap joined a Prism or two specials
+var _dropped := {} # column -> pieces its dispenser has let in
 
 
 ## Sets out a level from PolyglowLevels.LEVELS.
 func start(level: Dictionary) -> void:
-	kinds = level["kinds"]
+	kinds = kinds_of(level)
 	moves_left = level["moves"]
 	score = 0
 	chain = 0
@@ -67,38 +79,73 @@ func start(level: Dictionary) -> void:
 	charge = 0
 	_swapped.clear()
 	_combo = false
-	grid.clear()
-	static_layers.clear()
-	var layout: Array = level.get("layout", [])
-	for y in size:
-		var row := []
-		var static_row := []
-		for x in size:
-			var mark: String = layout[y][x] if not layout.is_empty() else "."
-			static_row.append({"s": 1, "S": 2}.get(mark, 0))
-			row.append(Piece.new(BLOCK) if mark == "b" else Piece.new(0))
-		grid.append(row)
-		static_layers.append(static_row)
+	_dropped.clear()
+	dispensers = level.get("dispensers", {})
+	_set_out(level.get("layout", []))
+	var given := {} # shapes the layout chose, which aren't dealt again
+	for p in _area(Vector2i.ZERO, columns, rows):
+		if at(p).kind != NO_KIND:
+			given[p] = true
 	goals = level["goals"].duplicate()
-	# "Clear all the static" and "break every block" count the layout themselves.
-	for key in ["static", "blocks"]:
+	# "Clear all of these" goals count the layout themselves.
+	for key in ["static", "blocks", "barriers"]:
 		if goals.has(key):
 			goals[key] = count_left(key)
 	done.clear()
 	for key in goals:
 		done[key] = 0
-	_deal()
+	_deal(given)
 
 
-## Static layers or blocks still on the board.
+# Fills the grid from a layout (the marks are listed in polyglow_levels.gd).
+func _set_out(layout: Array) -> void:
+	columns = layout[0].length() if not layout.is_empty() else GameSettings.POLYGLOW_SIZE
+	rows = layout.size() if not layout.is_empty() else GameSettings.POLYGLOW_SIZE
+	grid.clear()
+	static_layers.clear()
+	holes.clear()
+	for y in rows:
+		var row := []
+		var static_row := []
+		for x in columns:
+			var mark: String = layout[y][x] if not layout.is_empty() else "."
+			static_row.append({"s": 1, "S": 2}.get(mark, 0))
+			var piece := Piece.new(NO_KIND)
+			match mark:
+				" ":
+					holes[Vector2i(x, y)] = true
+					piece = null
+				"b":
+					piece.kind = BLOCK
+				"w", "W":
+					piece.kind = BARRIER
+					piece.layers = 1 if mark == "w" else 2
+				"N":
+					piece = Piece.new(KINDS.find("lens"), Special.NOVA)
+				_:
+					if mark.is_valid_int():
+						piece.kind = int(mark)
+			row.append(piece)
+		grid.append(row)
+		static_layers.append(static_row)
+
+
+## The numbers of a level's shapes: "kinds" is a list of names, or how many
+## to take from the start of KINDS.
+static func kinds_of(level: Dictionary) -> Array:
+	if level["kinds"] is int:
+		return range(level["kinds"])
+	return level["kinds"].map(func(shape: String) -> int: return KINDS.find(shape))
+
+
+## Layers of static or barrier, or blocks, still on the board.
 func count_left(what: String) -> int:
 	var total := 0
-	for y in size:
-		for x in size:
-			if what == "static":
-				total += static_layers[y][x]
-			elif grid[y][x] and grid[y][x].is_block():
-				total += 1
+	for p in _area(Vector2i.ZERO, columns, rows):
+		if what == "static":
+			total += static_layers[p.y][p.x]
+		elif at(p) and at(p).kind == (BARRIER if what == "barriers" else BLOCK):
+			total += at(p).layers
 	return total
 
 
@@ -106,8 +153,17 @@ func at(p: Vector2i) -> Piece:
 	return grid[p.y][p.x] if inside(p) else null
 
 
+## Is this one of the board's squares?
 func inside(p: Vector2i) -> bool:
-	return p.x >= 0 and p.y >= 0 and p.x < size and p.y < size
+	return p.x >= 0 and p.y >= 0 and p.x < columns and p.y < rows and not holes.has(p)
+
+
+## The highest square of a column.
+func top_of(x: int) -> int:
+	for y in rows:
+		if not holes.has(Vector2i(x, y)):
+			return y
+	return rows
 
 
 func won() -> bool:
@@ -125,7 +181,7 @@ func take_charge() -> int:
 		return 0
 	charge -= GameSettings.polyglow_charge(stage)
 	stage += 1
-	kinds = GameSettings.polyglow_endless_kinds(stage)
+	kinds = range(GameSettings.polyglow_endless_kinds(stage))
 	moves_left += GameSettings.POLYGLOW_STAGE_MOVES
 	return GameSettings.POLYGLOW_STAGE_MOVES
 
@@ -165,12 +221,10 @@ func swap(a: Vector2i, b: Vector2i) -> bool:
 ## Every swap that would do something, as [a, b] pairs.
 func possible_swaps() -> Array:
 	var found := []
-	for y in size:
-		for x in size:
-			var p := Vector2i(x, y)
-			for side: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
-				if can_swap(p, p + side):
-					found.append([p, p + side])
+	for p in _area(Vector2i.ZERO, columns, rows):
+		for side: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			if can_swap(p, p + side):
+				found.append([p, p + side])
 	return found
 
 
@@ -211,7 +265,8 @@ func _run(from: Vector2i, way: Vector2i, kind: int) -> int:
 ##   "cleared"  [[square, piece], ...] pieces that go
 ##   "made"     [[square, piece], ...] special pieces left behind
 ##   "blasts"   [[square, special], ...] special pieces that went off
-##   "static"     squares that lost a layer of static
+##   "chipped"  squares whose barrier lost a layer but still stands
+##   "static"   squares that lost a layer of static
 ##   "points"   how much was scored
 func resolve_step() -> Dictionary:
 	var hit := {} # squares to clear, used as a set
@@ -254,16 +309,22 @@ func resolve_step() -> Dictionary:
 				hit[q] = true
 				queue.append(q)
 
-	var result := {"cleared": [], "made": [], "blasts": blasts, "static": []}
+	var result := {"cleared": [], "made": [], "blasts": blasts, "chipped": [], "static": []}
 	for p: Vector2i in hit:
 		var piece := at(p)
 		if piece == null:
 			continue
+		piece.layers -= 1
+		if piece.is_barrier():
+			_count("barriers")
+			if piece.layers > 0:
+				result["chipped"].append(p)
+				continue
 		result["cleared"].append([p, piece])
 		grid[p.y][p.x] = null
-		if piece.is_block():
+		if piece.kind == BLOCK:
 			_count("blocks")
-		elif piece.kind != NO_KIND:
+		elif piece.kind >= 0 and not piece.is_block():
 			_count(KINDS[piece.kind])
 		if static_layers[p.y][p.x] > 0:
 			static_layers[p.y][p.x] -= 1
@@ -272,7 +333,7 @@ func resolve_step() -> Dictionary:
 	for p: Vector2i in makes:
 		grid[p.y][p.x] = makes[p]
 		result["made"].append([p, makes[p]])
-	result["points"] = result["cleared"].size() * GameSettings.POLYGLOW_POINTS * chain
+	result["points"] = (result["cleared"].size() + result["chipped"].size()) * GameSettings.POLYGLOW_POINTS * chain
 	score += result["points"]
 	charge += result["cleared"].size()
 	return result
@@ -289,20 +350,18 @@ func _count(key: String) -> void:
 func _groups() -> Array:
 	var lines := []
 	for axis: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
-		for y in size:
-			for x in size:
-				var p := Vector2i(x, y)
-				var piece := at(p)
-				if piece == null or piece.is_block() or piece.kind == NO_KIND:
-					continue
-				if at(p - axis) != null and at(p - axis).kind == piece.kind:
-					continue # not the start of the line
-				var length := 1 + _run(p, axis, piece.kind)
-				if length >= 3:
-					var squares: Array[Vector2i] = []
-					for i in length:
-						squares.append(p + axis * i)
-					lines.append({"kind": piece.kind, "squares": squares, "axis": axis})
+		for p in _area(Vector2i.ZERO, columns, rows):
+			var piece := at(p)
+			if piece == null or piece.is_block() or piece.kind == NO_KIND:
+				continue
+			if at(p - axis) != null and at(p - axis).kind == piece.kind:
+				continue # not the start of the line
+			var length := 1 + _run(p, axis, piece.kind)
+			if length >= 3:
+				var squares: Array[Vector2i] = []
+				for i in length:
+					squares.append(p + axis * i)
+				lines.append({"kind": piece.kind, "squares": squares, "axis": axis})
 	var groups := []
 	while not lines.is_empty():
 		var group := [lines.pop_back()]
@@ -357,9 +416,9 @@ func _describe(lines: Array) -> Dictionary:
 func _blast_squares(p: Vector2i, special: Special) -> Array[Vector2i]:
 	match special:
 		Special.ROW:
-			return _area(p, size, 0)
+			return _area(p, columns, 0)
 		Special.COLUMN:
-			return _area(p, 0, size)
+			return _area(p, 0, rows)
 		Special.NOVA:
 			return _area(p, 1, 1)
 		Special.PRISM:
@@ -367,18 +426,19 @@ func _blast_squares(p: Vector2i, special: Special) -> Array[Vector2i]:
 	return []
 
 
-# Every square within `across` columns and `down` rows of p.
+# Every square of the board within `across` columns and `down` rows of p.
 func _area(p: Vector2i, across: int, down: int) -> Array[Vector2i]:
 	var squares: Array[Vector2i] = []
-	for y in range(maxi(0, p.y - down), mini(size, p.y + down + 1)):
-		for x in range(maxi(0, p.x - across), mini(size, p.x + across + 1)):
-			squares.append(Vector2i(x, y))
+	for y in range(maxi(0, p.y - down), mini(rows, p.y + down + 1)):
+		for x in range(maxi(0, p.x - across), mini(columns, p.x + across + 1)):
+			if not holes.has(Vector2i(x, y)):
+				squares.append(Vector2i(x, y))
 	return squares
 
 
 func _all_of(kind: int) -> Array[Vector2i]:
 	var squares: Array[Vector2i] = []
-	for p in _area(Vector2i.ZERO, size, size):
+	for p in _area(Vector2i.ZERO, columns, rows):
 		if at(p) and at(p).kind == kind:
 			squares.append(p)
 	return squares
@@ -386,8 +446,8 @@ func _all_of(kind: int) -> Array[Vector2i]:
 
 # The shape there's most of (what a Prism takes if a blast hits it).
 func _commonest() -> int:
-	var best := 0
-	for kind in kinds:
+	var best: int = kinds[0]
+	for kind: int in kinds:
 		if _all_of(kind).size() > _all_of(best).size():
 			best = kind
 	return best
@@ -404,7 +464,7 @@ func _set_off_combo(hit: Dictionary, blasts: Array, fired: Dictionary) -> void:
 	fired[a] = true
 	fired[b] = true
 	if first == Special.PRISM and second == Special.PRISM:
-		squares.append_array(_area(a, size, size)) # the whole board
+		squares.append_array(_area(a, columns, rows)) # the whole board
 		blasts.append([a, Special.PRISM])
 	elif first == Special.PRISM or second == Special.PRISM:
 		var prism := a if first == Special.PRISM else b
@@ -426,8 +486,8 @@ func _set_off_combo(hit: Dictionary, blasts: Array, fired: Dictionary) -> void:
 	else:
 		# Two Beams: a cross. A Beam and a Nova: a cross three wide.
 		var wide := 1 if first == Special.NOVA or second == Special.NOVA else 0
-		squares.append_array(_area(a, size, wide))
-		squares.append_array(_area(a, wide, size))
+		squares.append_array(_area(a, columns, wide))
+		squares.append_array(_area(a, wide, rows))
 		blasts.append([a, Special.ROW])
 		blasts.append([a, Special.COLUMN])
 	for p in squares:
@@ -436,26 +496,81 @@ func _set_off_combo(hit: Dictionary, blasts: Array, fired: Dictionary) -> void:
 
 # --- Falling, dealing and shuffling ---
 
-## Drops pieces into the gaps and brings new ones in at the top. Returns the
-## new pieces as {Piece: rows above the board it starts from}.
+## Drops pieces into the gaps and brings new ones in at the top of each
+## column. Barriers stay put, and pieces slide in diagonally underneath them.
+## Returns {Piece: the places it goes through, from start to end} for
+## everything that moves. New pieces start above the board.
 func drop() -> Dictionary:
-	var arrivals := {}
-	for x in size:
-		var to := size - 1
-		for y in range(size - 1, -1, -1):
-			if grid[y][x] != null:
-				var piece: Piece = grid[y][x]
-				grid[y][x] = null
-				grid[to][x] = piece
-				to -= 1
-		var gaps := to + 1
-		for y in gaps:
-			var piece := Piece.new(rng.randi_range(0, kinds - 1))
-			if endless and rng.randf() < GameSettings.polyglow_block_chance(stage):
-				piece.kind = BLOCK
-			grid[y][x] = piece
-			arrivals[piece] = gaps
-	return arrivals
+	var paths := {}
+	var entered := {} # column -> how many have come in at its top
+	for x in columns:
+		_fall(x, paths, entered)
+	var moved := _slide_under(paths)
+	while not moved.is_empty():
+		for x: int in moved:
+			_fall(x, paths, entered)
+		moved = _slide_under(paths)
+	return paths
+
+
+# Everything in a column falls straight down as far as it can.
+func _fall(x: int, paths: Dictionary, entered: Dictionary) -> void:
+	var gaps: Array[int] = [] # empty rows with a clear way down, lowest first
+	for y in range(rows - 1, -1, -1):
+		if holes.has(Vector2i(x, y)):
+			continue
+		var piece: Piece = grid[y][x]
+		if piece == null:
+			gaps.append(y)
+		elif piece.is_barrier():
+			gaps.clear()
+		elif not gaps.is_empty():
+			_move(piece, Vector2i(x, y), Vector2i(x, gaps.pop_front()), paths)
+			gaps.append(y)
+	for y in gaps:
+		var piece := _new_piece(x)
+		entered[x] = entered.get(x, 0) + 1
+		paths[piece] = [Vector2(x, top_of(x) - entered[x]), Vector2(x, y)]
+		grid[y][x] = piece
+
+
+# Moves one piece diagonally into a square that nothing can fall straight
+# into. Returns the two columns that changed, or nothing.
+func _slide_under(paths: Dictionary) -> Array:
+	for p in _area(Vector2i.ZERO, columns, rows):
+		if at(p) != null:
+			continue
+		var side := 1 if (p.x + p.y) % 2 == 0 else -1
+		for x: int in [p.x + side, p.x - side]:
+			var from := Vector2i(x, p.y - 1)
+			if at(from) and not at(from).is_barrier():
+				_move(at(from), from, p, paths)
+				return [x, p.x]
+	return []
+
+
+func _move(piece: Piece, from: Vector2i, to: Vector2i, paths: Dictionary) -> void:
+	grid[from.y][from.x] = null
+	grid[to.y][to.x] = piece
+	if not paths.has(piece):
+		paths[piece] = [Vector2(from)]
+	paths[piece].append(Vector2(to))
+
+
+# What comes in at the top of a column: any shape, or now and then something
+# special from its dispenser, or a steel block in Endless.
+func _new_piece(x: int) -> Piece:
+	var piece := Piece.new(kinds[rng.randi() % kinds.size()])
+	if endless and rng.randf() < GameSettings.polyglow_block_chance(stage):
+		piece.kind = BLOCK
+	if dispensers.has(x):
+		_dropped[x] = _dropped.get(x, 0) + 1
+		if (_dropped[x] - 1) % int(dispensers[x][1]) == 0:
+			if dispensers[x][0] == "prism":
+				piece = Piece.new(NO_KIND, Special.PRISM)
+			else:
+				piece.special = [Special.ROW, Special.COLUMN][rng.randi() % 2]
+	return piece
 
 
 ## Mixes up the shapes when no swap would match anything. Special
@@ -465,25 +580,25 @@ func shuffle() -> void:
 
 
 # Gives every plain shape a new kind, with no lines already made and at
-# least one swap that works.
-func _deal() -> void:
+# least one swap that works. The squares in `keep` stay as they are.
+func _deal(keep := {}) -> void:
 	var plain: Array[Vector2i] = []
-	for p in _area(Vector2i.ZERO, size, size):
-		if not at(p).is_block() and at(p).special == Special.NONE:
+	for p in _area(Vector2i.ZERO, columns, rows):
+		if at(p) and not at(p).is_block() and at(p).special == Special.NONE and not keep.has(p):
 			plain.append(p)
 	for attempt in 200:
 		for p in plain:
 			at(p).kind = NO_KIND
 		for p in plain:
-			var start_kind := rng.randi_range(0, kinds - 1)
-			for i in kinds:
-				at(p).kind = (start_kind + i) % kinds
+			var first := rng.randi() % kinds.size()
+			for i in kinds.size():
+				at(p).kind = kinds[(first + i) % kinds.size()]
 				if not _makes_line(p):
 					break
 		if _groups().is_empty() and not possible_swaps().is_empty():
 			return
-	# Hardly ever: a board so full of blocks that nothing fits. A Prism
-	# can be swapped with any shape beside it.
+	# Hardly ever: a board so full that nothing fits. A Prism can be
+	# swapped with any shape beside it.
 	for p in plain:
 		for side in SIDES:
 			if at(p + side) and not at(p + side).is_block():

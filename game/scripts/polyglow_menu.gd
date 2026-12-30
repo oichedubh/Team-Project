@@ -3,11 +3,10 @@ extends Control
 ## Options and Quit (back to the nine games). Built in code in The Tower's
 ## style. polyglow_game.gd shows it and does what's chosen.
 
-const LEVEL_COLUMNS := 6
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 var game: Control # polyglow_game.gd
-var page := "main" # or "levels" or "options"
+var page := "" # "main", "levels" or "options"
 
 var _first: Control # what gets focus first on this page
 var _settings: SettingsPanel
@@ -16,6 +15,9 @@ var _settings: SettingsPanel
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_to_group("pad_screen")
+	resized.connect(func() -> void:
+		if visible and page != "":
+			open(page))
 
 
 ## Shows a page, built afresh so its stars and bests are up to date.
@@ -60,18 +62,15 @@ static func nice_date(date: String) -> String:
 # --- The main page ---
 
 func _build_main() -> void:
+	var column := _column(14)
 	var shapes := HBoxContainer.new()
-	shapes.position = Vector2(340, 34)
-	shapes.size = Vector2(600, 84)
 	shapes.alignment = BoxContainer.ALIGNMENT_CENTER
 	for kind: String in PolyglowRules.KINDS:
-		shapes.add_child(PolyglowIcon.new(kind, 80))
-	add_child(shapes)
+		shapes.add_child(PolyglowIcon.new(kind, 64))
+	column.add_child(shapes)
 	var title: Label = game.make_label("POLYGLOW", 72, TowerUI.LILAC)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.position = Vector2(340, 116)
-	title.size = Vector2(600, 90)
-	add_child(title)
+	column.add_child(title)
 
 	var stars: int = PolyglowLevels.saved_stars().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
 	var today := PolyglowLevels.today()
@@ -80,11 +79,6 @@ func _build_main() -> void:
 	if streak > 0:
 		daily += "   ·   %d in a row" % streak
 	var best: Dictionary = PolyglowLevels.best_endless()
-	var column := VBoxContainer.new()
-	column.position = Vector2(400, 222)
-	column.custom_minimum_size = Vector2(480, 0)
-	column.add_theme_constant_override("separation", 14)
-	add_child(column)
 	for entry in [
 			["Campaign", "%d levels   ·   %d of %d stars" % [PolyglowLevels.LEVELS.size(), stars, PolyglowLevels.LEVELS.size() * 3], open.bind("levels"), TowerUI.PURPLE],
 			["Endless", "Best %d, stage %d" % [best["score"], best["stage"]] if best["score"] > 0 else "Play for a high score", game.play_endless, TowerUI.BLUE],
@@ -103,7 +97,7 @@ func _build_main() -> void:
 		button.name = String(entry[0]).to_pascal_case()
 		column.add_child(button)
 	column.get_node("Quit").tooltip_text = "Back to the nine games"
-	_focus(column.get_child(0))
+	_focus(column.get_node("Campaign"))
 
 
 # --- The Campaign's levels ---
@@ -112,10 +106,12 @@ func _build_levels() -> void:
 	_heading("CAMPAIGN")
 	var stars := PolyglowLevels.saved_stars()
 	var open_levels := PolyglowLevels.unlocked()
+	var columns := 4 if game.is_tall() else 6
+	var width := (minf(size.x, 1102.0) - 28.0 - 14.0 * (columns - 1)) / columns
 	var grid := GridContainer.new()
 	grid.name = "Levels"
-	grid.columns = LEVEL_COLUMNS
-	grid.position = Vector2(103, 112)
+	grid.columns = columns
+	grid.position = Vector2((size.x - width * columns - 14.0 * (columns - 1)) / 2.0, 112)
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	add_child(grid)
@@ -124,14 +120,14 @@ func _build_levels() -> void:
 		var colour := TowerUI.TEAL if stars[i] > 0 else TowerUI.PURPLE
 		var button: Button = game.make_button("", game.play_level.bind(i), colour, 112.0)
 		button.name = "Level%d" % (i + 1)
-		button.custom_minimum_size.x = 167
+		button.custom_minimum_size.x = width
 		var stack := VBoxContainer.new()
 		stack.add_theme_constant_override("separation", 0)
 		var number: Label = game.make_label(str(i + 1), 30, Color.WHITE)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stack.add_child(number)
 		if unlocked:
-			var name_label: Label = game.make_label(PolyglowLevels.LEVELS[i]["name"], 16, game.SOFT)
+			var name_label: Label = game.make_label(PolyglowLevels.LEVELS[i]["name"], 16 if columns == 6 else 14, game.SOFT)
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			stack.add_child(name_label)
 			var row := HBoxContainer.new()
@@ -155,11 +151,7 @@ func _build_levels() -> void:
 
 func _build_options() -> void:
 	_heading("OPTIONS")
-	var column := VBoxContainer.new()
-	column.position = Vector2(400, 190)
-	column.custom_minimum_size = Vector2(480, 0)
-	column.add_theme_constant_override("separation", 16)
-	add_child(column)
+	var column := _column(16)
 	var hints := _option("Hints", GameSettings.POLYGLOW_HINTS_KEY, true, ["Off", "On"])
 	hints.tooltip_text = "Wiggle a swap when you haven't played for a while"
 	column.add_child(hints)
@@ -185,27 +177,39 @@ func _option(words: String, key: String, usual: bool, names: Array) -> Button:
 
 
 func _open_settings() -> void:
-	_settings = SettingsPanel.open_on(self)
-	_settings.closed.connect(func() -> void: find_child("Settings", true, false).grab_focus.call_deferred())
+	_settings = game.open_settings_on(self, func() -> void: find_child("Settings", true, false).grab_focus.call_deferred())
 
 
 # --- Shared parts ---
 
+# A column of buttons in the middle of the screen.
+func _column(gap: int) -> VBoxContainer:
+	var middle := CenterContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(middle)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(480, 0)
+	column.add_theme_constant_override("separation", gap)
+	middle.add_child(column)
+	return column
+
+
 func _heading(text: String) -> void:
 	var bar := ColorRect.new()
 	bar.color = TowerUI.HEADER
-	bar.size = Vector2(GameSettings.WINDOW_SIZE.x, 84)
+	bar.size = Vector2(size.x, 84)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
 	var label: Label = game.make_label(text, 34, Color.WHITE)
-	label.position = Vector2(103, 0)
-	label.size = Vector2(700, 84)
+	label.position = Vector2(maxf(20.0, (size.x - 1074.0) / 2.0), 0)
+	label.size = Vector2(300, 84)
 	add_child(label)
 
 
 func _back_button() -> void:
 	var button: Button = game.make_button("Back", open.bind("main"), TowerUI.BLUE)
-	button.position = Vector2(1027, 17)
+	button.position = Vector2(size.x - 150.0 - maxf(20.0, (size.x - 1074.0) / 2.0), 17)
 	button.size = Vector2(150, 50)
 	add_child(button)
 

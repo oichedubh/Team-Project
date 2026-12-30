@@ -37,6 +37,7 @@ func _run() -> void:
 		var level: Dictionary = levels[i]
 		var won := [0, 0, 0, 0]
 		var needed := []
+		var totals := []
 		for game in GAMES:
 			# Play with plenty of moves, so we see how many it takes.
 			var roomy := level.duplicate()
@@ -49,12 +50,16 @@ func _run() -> void:
 			var used: int = 150 - rules.moves_left
 			needed.append(used)
 			if used <= level["moves"]:
-				for star in range(1, levels_script.stars(level, level["moves"] - used) + 1):
+				var total: int = rules.score + (level["moves"] - used) * GameSettings.POLYGLOW_MOVE_POINTS
+				totals.append(total)
+				for star in range(1, levels_script.stars(level, total) + 1):
 					won[star] += 1
 		needed.sort()
-		print("%2d %-22s %5d %4d%% %7d%% %7d%%   %d (quick %d, slow %d)" % [i + 1, level["name"], level["moves"],
+		totals.sort()
+		print("%2d %-22s %5d %4d%% %7d%% %7d%%   %d (quick %d, slow %d)   score %s" % [i + 1, level["name"], level["moves"],
 			won[1] * 100 / GAMES, won[2] * 100 / GAMES, won[3] * 100 / GAMES,
-			needed[GAMES / 2], needed[GAMES / 10], needed[GAMES * 9 / 10]])
+			needed[GAMES / 2], needed[GAMES / 10], needed[GAMES * 9 / 10],
+			"%d, best fifth %d" % [totals[totals.size() / 2], totals[totals.size() * 4 / 5]] if not totals.is_empty() else "-"])
 	if part.size() == 2 and part[0] != "0":
 		quit()
 		return
@@ -103,8 +108,16 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 	copy.moves_left = 1
 	copy.goals = rules.goals
 	copy.done = rules.done.duplicate()
-	for y in rules.size:
-		copy.grid.append(rules.grid[y].map(func(p: PolyglowRules.Piece) -> PolyglowRules.Piece: return PolyglowRules.Piece.new(p.kind, p.special)))
+	copy.columns = rules.columns
+	copy.rows = rules.rows
+	copy.holes = rules.holes
+	for y in rules.rows:
+		copy.grid.append(rules.grid[y].map(func(p: PolyglowRules.Piece) -> PolyglowRules.Piece:
+			if p == null:
+				return null
+			var twin := PolyglowRules.Piece.new(p.kind, p.special)
+			twin.layers = p.layers
+			return twin))
 		copy.static_layers.append(rules.static_layers[y].duplicate())
 	copy.swap(swap[0], swap[1])
 	var step := copy.resolve_step()

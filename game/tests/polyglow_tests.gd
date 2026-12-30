@@ -60,12 +60,20 @@ func with(rows: Array, goals := {}) -> PolyglowRules:
 
 
 func fill(rules: PolyglowRules, rows: Array) -> void:
-	for y in rules.size:
-		for x in rules.size:
+	for y in rules.rows:
+		for x in rules.columns:
 			# Shapes 3 to 6 in a pattern where like ones are never close enough.
 			rules.grid[y][x] = PolyglowRules.Piece.new(3 + (x + 2 * y) % 4)
 			if y < rows.size() and x < rows[y].length() and rows[y][x] != ".":
 				rules.grid[y][x].kind = PolyglowRules.BLOCK if rows[y][x] == "b" else int(rows[y][x])
+
+
+## A little board set out from its own layout. The pieces in it aren't dealt.
+func shaped(layout: Array, dispensers := {}) -> PolyglowRules:
+	var rules := PolyglowRules.new()
+	rules.rng.seed = 1
+	rules.start({"moves": 10, "kinds": 7, "goals": {}, "layout": layout, "dispensers": dispensers})
+	return rules
 
 
 func settle(rules: PolyglowRules) -> void:
@@ -90,8 +98,8 @@ func _match_checks() -> void:
 	check(step["cleared"].size() == 3 and step["made"].is_empty(), "three in a line clear and leave nothing special")
 	check(rules.score == 3 * GameSettings.POLYGLOW_POINTS, "three pieces score 30")
 	check(rules.grid[0][0] == null and rules.grid[0][1] == null and rules.grid[0][2] == null, "their squares are empty")
-	var arrivals := rules.drop()
-	check(arrivals.size() == 3 and rules.grid.all(func(row: Array) -> bool: return not row.has(null)), "new pieces fill the gaps")
+	var paths := rules.drop()
+	check(paths.size() == 3 and rules.grid.all(func(row: Array) -> bool: return not row.has(null)), "new pieces fill the gaps")
 
 	rules = with(["1..", "0..", "0..", "0.."])
 	var top: PolyglowRules.Piece = rules.grid[0][0]
@@ -205,6 +213,43 @@ func _goal_checks() -> void:
 	rules.done = rules.goals.duplicate()
 	check(rules.won() and not rules.lost(), "finishing on the last move still wins")
 
+	# Shaped boards, barriers and dispensers.
+	rules = shaped(["  0", "   ", "000", "100"])
+	check(rules.columns == 3 and rules.rows == 4 and not rules.inside(Vector2i(0, 0)) and rules.at(Vector2i(0, 0)) == null and rules.top_of(0) == 2, "a level can have its own shape")
+	rules = shaped(["345", "W00", "w65"])
+	rules.grid[1][0] = PolyglowRules.Piece.new(0)
+	rules.grid[2][0].layers = 2
+	rules.goals = {"barriers": 2}
+	rules.done = {"barriers": 0}
+	step = rules.resolve_step()
+	check(step["chipped"] == [Vector2i(0, 2)] and rules.at(Vector2i(0, 2)).layers == 1 and rules.done["barriers"] == 1, "a match takes one layer off a thick barrier beside it")
+	rules = shaped(["345", "w00", "456"])
+	rules.goals = {"barriers": 1}
+	rules.done = {"barriers": 0}
+	rules.grid[0][1].kind = 0
+	rules.grid[2][1].kind = 0
+	step = rules.resolve_step()
+	check(rules.at(Vector2i(0, 1)) == null and rules.won(), "and breaks a thin one")
+	check(not shaped(["w3", "44"]).can_swap(Vector2i(0, 0), Vector2i(1, 0)), "a barrier can't be swapped")
+	rules = shaped(["34", "w5", "66"])
+	var barrier := rules.at(Vector2i(0, 1))
+	var above := rules.at(Vector2i(1, 1))
+	rules.grid[2][0] = null
+	var slid := rules.drop()
+	check(rules.at(Vector2i(0, 1)) == barrier and rules.at(Vector2i(0, 2)) == above and slid[above] == [Vector2(1, 1), Vector2(0, 2)], "barriers stay put, and pieces slide in underneath them")
+	check(rules.grid.all(func(row: Array) -> bool: return not row.has(null)), "so the squares under a barrier fill up")
+	rules = shaped(["34", "ww", "66"])
+	rules.grid[2][0] = null
+	rules.drop()
+	check(rules.at(Vector2i(0, 2)) == null and rules.possible_swaps() is Array, "a square nothing can reach stays empty")
+	rules.shuffle()
+	rules = shaped(["343", "434"], {0: ["prism", 2], 2: ["beam", 1]})
+	for x: int in [0, 2]:
+		for y in 2:
+			rules.grid[y][x] = null
+	rules.drop()
+	check(rules.at(Vector2i(0, 1)).special == PRISM and rules.at(Vector2i(0, 0)).special == NONE and rules.at(Vector2i(2, 0)).special in [ROW, COLUMN], "dispensers drop a special piece every so many")
+
 	# Endless: a full charge is a new stage with more moves.
 	rules = PolyglowRules.new()
 	rules.start(levels.endless())
@@ -219,15 +264,18 @@ func _goal_checks() -> void:
 # --- Levels, stars and saving ---
 
 func _level_checks() -> void:
-	check(levels.LEVELS[0]["kinds"] == 7, "level 1 has all seven shapes")
+	var wanted := [[8, 8, 28, {"pentagon": 40}], [8, 8, 25, {"barriers": 25}], [7, 8, 25, {"barriers": 50}], [9, 8, 25, {"barriers": 65, "square": 50}], [7, 7, 15, {"static": 21}]]
+	for i in wanted.size():
+		var first := PolyglowRules.new()
+		first.start(levels.LEVELS[i])
+		check([first.columns, first.rows, first.moves_left, first.goals] == wanted[i] and first.kinds.size() == 4, "level %d has the size, moves and goals of Ciaran's picture" % (i + 1))
 	var good := true
 	for level: Dictionary in levels.LEVELS:
 		var layout: Array = level.get("layout", [])
-		good = good and (layout.is_empty() or (layout.size() == 8 and layout.all(func(row: String) -> bool: return row.length() == 8)))
+		good = good and (layout.is_empty() or (layout.size() <= 9 and layout[0].length() <= 9 and layout.all(func(row: String) -> bool: return row.length() == layout[0].length())))
 		for key: String in level["goals"]:
-			if key not in ["static", "blocks"]:
-				var kind := PolyglowRules.KINDS.find(key)
-				good = good and kind >= 0 and kind < level["kinds"]
+			if key not in ["static", "blocks", "barriers"]:
+				good = good and PolyglowRules.kinds_of(level).has(PolyglowRules.KINDS.find(key))
 		var rules := PolyglowRules.new()
 		rules.start(level)
 		good = good and rules._groups().is_empty() and not rules.possible_swaps().is_empty() and rules.goals.values().all(func(count: int) -> bool: return count > 0)
@@ -235,7 +283,7 @@ func _level_checks() -> void:
 			print("      problem with ", level["name"])
 			break
 	check(good, "all %d levels can be set out, and ask only for shapes that are in play" % levels.LEVELS.size())
-	check(levels.stars({"moves": 20}, 0) == 1 and levels.stars({"moves": 20}, 3) == 2 and levels.stars({"moves": 20}, 7) == 3, "stars go by how many moves are left")
+	check(levels.stars({"moves": 20, "stars": 3000}, 10) == 1 and levels.stars({"moves": 20, "stars": 3000}, 2000) == 2 and levels.stars({"moves": 20, "stars": 3000}, 3000) == 3, "stars go by the score")
 	check(levels.unlocked() == 1, "only level 1 is open at first")
 	levels.save_stars(0, 2)
 	levels.save_stars(0, 1)
@@ -321,7 +369,8 @@ func _screen_checks() -> void:
 	check(game.state == game.State.MENU and game.menu.visible and pad.enabled, "the game opens on its own menu")
 	check(root.get_node("Sound")._music_track == "polyglow", "Polyglow plays its own music")
 	game.play_level(0)
-	check(game.state == game.State.PLAYING and not pad.enabled and game.goal_labels.size() == 2, "a level starts, with its goals beside the board")
+	check(game.state == game.State.PLAYING and not pad.enabled and game.goal_labels.size() == 1 and game.level_label.text == "Level 1", "a level starts, with its goal above the board")
+	check(game.slots.size() == 5 and game.bar.show_stars, "there are five booster places along the bottom, and a star bar on top")
 
 	# Keys: show the cursor, move it, pick a piece and swap it.
 	var rules: PolyglowRules = game.rules
@@ -334,7 +383,7 @@ func _screen_checks() -> void:
 	await press(KEY_SPACE)
 	check(game.board.picked == Vector2i(2, 1), "Space picks up the piece")
 	await press(KEY_UP)
-	check(rules.moves_left == 23 and game.phase == game.Phase.SWAP, "then a direction swaps it that way")
+	check(rules.moves_left == 27 and game.phase == game.Phase.SWAP, "then a direction swaps it that way")
 	check(game.board.cursor == Vector2i(2, 1), "without moving the cursor")
 	await until_idle(game)
 	check(rules.score >= 40 and game.score_label.text == str(rules.score), "the match clears and the score goes up")
@@ -385,6 +434,14 @@ func _screen_checks() -> void:
 	check(game.phase == game.Phase.SHUFFLE and game.note_label.visible and not rules.possible_swaps().is_empty(), "with no moves to make, the board is mixed up")
 	await until_idle(game)
 
+	game.settings_button.pressed.emit()
+	check(game.state == game.State.PAUSED, "the settings button pauses")
+	game.pause_box.get_node("%Settings").pressed.emit()
+	await process_frame
+	await press(KEY_ESCAPE)
+	await process_frame
+	check(not is_instance_valid(game._settings) and game.state == game.State.PAUSED, "Settings opens from there, and Esc closes only that")
+	game._resume()
 	await press(KEY_ESCAPE)
 	check(game.state == game.State.PAUSED and game.pause_box.visible and pad.enabled, "Esc pauses")
 	await press(KEY_ESCAPE)
@@ -393,24 +450,48 @@ func _screen_checks() -> void:
 	# Winning.
 	rules.done = rules.goals.duplicate()
 	rules.moves_left = 10
-	rules.score = 100
+	rules.score = 8000
 	game._settled()
 	await until_idle(game)
 	check(game.state == game.State.OVER and game.won_box.visible and game.stars_won == 3, "meeting the goals shows the cleared box with stars")
-	check(rules.score == 100 + 10 * GameSettings.POLYGLOW_MOVE_POINTS, "moves left over are worth 100 each")
+	check(rules.score == 8000 + 10 * GameSettings.POLYGLOW_MOVE_POINTS, "moves left over are worth 100 each")
 	check(levels.saved_stars()[0] == 3, "the stars are saved")
 	game.won_box.get_node("%NextLevel").pressed.emit()
 	check(game.level_index == 1 and game.state == game.State.PLAYING and rules.score == 0, "Next level starts level 2")
 	rules.moves_left = 0
 	game._settled()
 	await until_idle(game)
-	check(game.lost_box.visible and game.lost_box.get_node("%Text").text.contains("16 squares"), "running out of moves says what was left")
+	check(game.lost_box.visible and game.lost_box.get_node("%Text").text.contains("25 barriers"), "running out of moves says what was left")
 	game.pad_back()
 	check(game.state == game.State.MENU and game.menu.page == "levels", "B goes back to the levels")
 
+	# The screen fits any window, and every board fits the screen.
+	var window := root.size
+	for shape: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1080, 2340), Vector2i(720, 960), Vector2i(1920, 1080)]:
+		root.size = shape
+		for i in 3:
+			await process_frame
+		var fits: bool = game.is_tall() == (shape.y > shape.x)
+		for i in 6:
+			game.play_level(i)
+			var space := Rect2(0, game.top_bar.position.y + game.top_bar.size.y, game.size.x, game.bottom_bar.position.y - game.top_bar.size.y - game.top_bar.position.y)
+			fits = fits and space.encloses(Rect2(game.board.position, game.board.size)) and Rect2(Vector2.ZERO, game.size).encloses(Rect2(game.bottom_bar.position, game.bottom_bar.size)) \
+				and game.goals_panel.size.x <= game.size.x - 250.0
+		check(fits, "every part fits a %d by %d window" % [shape.x, shape.y])
+	root.size = window
+	await process_frame
+
+	# The cursor jumps gaps in the board and stays on it.
+	game.play_level(1)
+	game.board.show_cursor = true
+	game.board.cursor = Vector2i(0, 4)
+	game._move_cursor(Vector2i.UP)
+	check(game.board.cursor == Vector2i(0, 4), "the cursor stays on the board")
+	game.pad_back()
+
 	# Endless.
 	game.play_endless()
-	check(game.charge_bar.visible and game.best_label.visible and game.goal_labels.is_empty(), "Endless shows its charge and best score")
+	check(game.charge_label.visible and not game.bar.show_stars and game.goal_labels.is_empty(), "Endless shows its charge and best score")
 	rules.score = 9000
 	game._pause()
 	game.pause_box.get_node("%MainMenu").pressed.emit()
@@ -430,6 +511,7 @@ func _screen_checks() -> void:
 	check(levels.daily_done(levels.today()) and not game.won_box.get_node("%NextLevel").visible, "finishing it marks today as done")
 	game.queue_free()
 	await process_frame
+	check(root.content_scale_size == GameSettings.WINDOW_SIZE and root.content_scale_aspect == Window.CONTENT_SCALE_ASPECT_KEEP, "leaving puts the window's shape back for the other games")
 	check(pad.enabled, "leaving the game leaves the controller menu frame on")
 
 

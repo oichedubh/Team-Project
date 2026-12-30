@@ -6,6 +6,10 @@ extends Control
 ## its own main menu (polyglow_menu.gd): Campaign, Endless, Daily challenge,
 ## Options and Quit. Esc (or Start on a controller) pauses.
 ##
+## The screen has the level, moves, star bar and goals along the top, the
+## board in the middle and the settings button along the bottom. It fits
+## itself to a wide window or a tall one, like a phone's.
+##
 ## This script builds the playing screen and runs a turn step by step: swap,
 ## burst, fall, and again until nothing matches. The rules are in
 ## polyglow_rules.gd, the drawing in polyglow_board.gd, and the levels and
@@ -28,7 +32,10 @@ const SOUND_POPS: Array[AudioStream] = [
 ]
 const SOFT := Color(0.72, 0.74, 0.88)
 const GOLD := Color("ffd65c")
-const SIDE_WIDTH := 288.0
+const TALL_SCREEN := Vector2i(540, 960) # what a window taller than it's wide shows, at least
+const TOP_HEIGHT := {false: 112.0, true: 156.0} # by whether the screen is tall
+const BOTTOM_HEIGHT := {false: 66.0, true: 92.0}
+const SLOTS := 5 # places along the bottom for boosters, all locked for now
 const END_PAUSE := 0.8 # seconds to see the board before the end box
 const STICK_DEADZONE := 0.5
 
@@ -56,17 +63,19 @@ var stars_won := 0
 var menu: Control
 var board: Control
 var screen: Control # the playing screen
-var mode_label: Label
-var name_label: Label
+var top_bar: Panel
+var bottom_bar: Panel
+var level_label: Label
 var moves_label: Label
-var goals_title: Label
-var goals_box: VBoxContainer
+var bar: PolyglowBar # the stars, or Endless's charge
+var goals_panel: PanelContainer
+var goals_box: HBoxContainer
 var goal_labels := {} # goal -> its Label
-var charge_bar: ProgressBar
-var charge_label: Label
+var charge_label: Label # Endless only, in place of the goals
+var emblem: Panel
 var score_label: Label
-var best_title: Label
-var best_label: Label
+var settings_button: Button
+var slots: Array[Panel] = []
 var note_label: Label
 var pause_box: Control
 var won_box: Control
@@ -78,17 +87,38 @@ var _idle_time := 0.0
 var _held := "" # the direction being held, for repeats
 var _repeat_timer := 0.0
 var _stick := ""
+var _settings: SettingsPanel
 
 
 func _ready() -> void:
 	Game.in_game = false
 	Sound.play_music("polyglow")
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fit_window()
+	get_window().size_changed.connect(_fit_window)
 	_build_screen()
+	resized.connect(_arrange)
 	show_menu()
 
 
 func _exit_tree() -> void:
 	Pad.enabled = true
+	var window := get_window()
+	window.size_changed.disconnect(_fit_window)
+	window.content_scale_size = GameSettings.WINDOW_SIZE
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+
+
+# The other games are always 1280 by 720. This one fills the window, and
+# shows a tall screen when the window is taller than it's wide.
+func _fit_window() -> void:
+	var window := get_window()
+	window.content_scale_size = TALL_SCREEN if window.size.y > window.size.x else GameSettings.WINDOW_SIZE
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+
+
+func is_tall() -> bool:
+	return size.y > size.x
 
 
 # --- Starting and stopping ---
@@ -144,11 +174,11 @@ func _start(chosen: Dictionary) -> void:
 	shown_box = null
 	note_label.hide()
 	board.reset()
-	board.cursor = Vector2i(3, 3)
-	mode_label.text = {"campaign": "CAMPAIGN", "endless": "ENDLESS", "daily": "DAILY CHALLENGE"}[mode]
-	name_label.text = {"campaign": "%d. %s" % [level_index + 1, level["name"]], "endless": "", "daily": menu.nice_date(day) if mode == "daily" else ""}[mode]
-	name_label.visible = name_label.text != ""
+	level_label.text = {"campaign": "Level %d" % (level_index + 1), "endless": "Endless", "daily": "Daily"}[mode]
+	pause_box.get_node("%Text").text = level["name"] + ("   ·   " + menu.nice_date(day) if mode == "daily" else "")
+	pause_box.get_node("%Text").visible = mode != "endless"
 	_build_goals()
+	_arrange()
 	_set_state(State.PLAYING)
 	_refresh()
 
@@ -220,9 +250,7 @@ func _process(delta: float) -> void:
 		Phase.SWAP, Phase.FALL:
 			_burst()
 		Phase.CLEAR:
-			var before: Dictionary = board.places()
-			var arrivals := rules.drop()
-			_set_phase(Phase.FALL, board.slide_falls(before, arrivals))
+			_set_phase(Phase.FALL, board.slide_falls(rules.drop()))
 		Phase.SHUFFLE:
 			note_label.hide()
 			_set_phase(Phase.IDLE)
@@ -269,7 +297,7 @@ func _settled() -> void:
 	var gained := rules.take_charge()
 	if gained > 0:
 		Sound.play("upgrade_ding")
-		board.add_float(Vector2.ONE * board.cell * rules.size / 2.0, "Stage %d   +%d moves" % [rules.stage, gained], 40)
+		board.add_float(board.size / 2.0, "Stage %d   +%d moves" % [rules.stage, gained], 40)
 		_refresh()
 	if rules.won() or rules.lost():
 		_set_phase(Phase.ENDING, END_PAUSE)
@@ -286,8 +314,8 @@ func _settled() -> void:
 func _show_end() -> void:
 	phase = Phase.IDLE
 	if rules.won():
-		stars_won = PolyglowLevels.stars(level, rules.moves_left)
 		rules.score += rules.moves_left * GameSettings.POLYGLOW_MOVE_POINTS
+		stars_won = PolyglowLevels.stars(level, rules.score)
 		shown_box = won_box
 		var last := mode != "campaign" or level_index + 1 >= PolyglowLevels.LEVELS.size()
 		won_box.get_node("%NextLevel").visible = not last
@@ -336,8 +364,8 @@ func _left_over() -> Array:
 static func goal_word(key: String, count: int) -> String:
 	if key == "static":
 		return "static"
-	if key == "blocks":
-		return "block" if count == 1 else "blocks"
+	if key in ["blocks", "barriers"]:
+		return key.trim_suffix("s") if count == 1 else key
 	if count == 1:
 		return key
 	return "lenses" if key == "lens" else key + "s"
@@ -363,6 +391,8 @@ func _clear_hint() -> void:
 # --- Input: keys and controller (the mouse and touch are in the board) ---
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_settings):
+		return
 	if state == State.PAUSED and event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_resume()
@@ -440,10 +470,14 @@ func _move_cursor(way: Vector2i) -> void:
 			if rules.inside(from + way):
 				_on_swap_asked(from, from + way)
 		return
-	board.cursor = (board.cursor + way).clamp(Vector2i.ZERO, Vector2i.ONE * (rules.size - 1))
+	# Over any gap to the next square that way, if there is one.
+	for step in range(1, maxi(rules.columns, rules.rows)):
+		if rules.inside(board.cursor + way * step):
+			board.cursor += way * step
+			return
 
 
-# --- The numbers beside the board ---
+# --- The numbers along the top ---
 
 func _refresh() -> void:
 	moves_label.text = str(rules.moves_left)
@@ -451,41 +485,47 @@ func _refresh() -> void:
 	score_label.text = str(rules.score)
 	for key: String in goal_labels:
 		var left: int = rules.goals[key] - rules.done[key]
-		goal_labels[key].text = str(left) if left > 0 else "Done"
-		goal_labels[key].add_theme_color_override("font_color", Color.WHITE if left > 0 else TowerUI.TEAL)
+		goal_labels[key].text = str(left)
+		goal_labels[key].visible = left > 0
+		goal_labels[key].get_parent().get_node("Done").visible = left <= 0
 	if mode == "endless":
 		var need := GameSettings.polyglow_charge(rules.stage)
-		charge_bar.max_value = need
-		charge_bar.value = rules.charge
-		charge_label.text = "Stage %d   %d / %d" % [rules.stage, mini(rules.charge, need), need]
-		best_label.text = str(maxi(PolyglowLevels.best_endless()["score"], rules.score))
+		bar.share = float(rules.charge) / need
+		charge_label.text = "Stage %d   ·   %d / %d\nBest %d" % [rules.stage, mini(rules.charge, need), need, maxi(PolyglowLevels.best_endless()["score"], rules.score)]
+	else:
+		bar.share = float(rules.score) / PolyglowLevels.star_score(level)
+		bar.stars = maxi(stars_won, floori(bar.share * 3.0 + 0.001))
 
 
+# Each goal is a picture with how many are left over its corner.
 func _build_goals() -> void:
 	for child in goals_box.get_children():
 		goals_box.remove_child(child)
 		child.queue_free()
 	goal_labels.clear()
-	var endless := mode == "endless"
-	goals_title.text = "Charge" if endless else "Clear"
-	charge_bar.visible = endless
-	charge_label.visible = endless
-	best_title.visible = endless
-	best_label.visible = endless
-	if endless:
-		var tip := make_label("Fill the bar for a new stage and %d more moves." % GameSettings.POLYGLOW_STAGE_MOVES, 17, SOFT)
-		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		goals_box.add_child(tip)
+	bar.show_stars = mode != "endless"
+	charge_label.visible = mode == "endless"
+	goals_box.visible = mode != "endless"
+	var width := 54.0 if rules.goals.size() < 5 else 44.0
 	for key: String in rules.goals:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		row.add_child(PolyglowIcon.new(key, 50))
-		var word := make_label(goal_word(key, 2).capitalize(), 19, SOFT)
-		word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(word)
-		goal_labels[key] = make_label("", 28, Color.WHITE)
-		row.add_child(goal_labels[key])
-		goals_box.add_child(row)
+		var icon := PolyglowIcon.new(key, width)
+		icon.name = key.to_pascal_case()
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var count := make_label("", 23, Color.WHITE)
+		count.add_theme_constant_override("outline_size", 9)
+		count.add_theme_color_override("font_outline_color", TowerUI.NIGHT)
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		count.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		count.offset_bottom = 3
+		count.offset_right = 7
+		icon.add_child(count)
+		var tick := TowerIcon.new("tick", TowerUI.TEAL, 28)
+		tick.name = "Done"
+		tick.position = Vector2(width - 26, width - 26)
+		icon.add_child(tick)
+		goal_labels[key] = count
+		goals_box.add_child(icon)
 
 
 # --- Building the screen ---
@@ -503,71 +543,18 @@ func _build_screen() -> void:
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(screen)
-	var across := float(GameSettings.POLYGLOW_SIZE * GameSettings.POLYGLOW_CELL)
-	var window := Vector2(GameSettings.WINDOW_SIZE)
 	board = BOARD_SCRIPT.new()
 	board.name = "Board"
 	board.rules = rules
-	board.position = (window - Vector2.ONE * across) / 2.0
-	board.size = Vector2.ONE * across
 	board.swap_asked.connect(_on_swap_asked)
 	board.touched.connect(_clear_hint)
 	screen.add_child(board)
-
-	var top := board.position.y - 6.0
-	var side_gap := (board.position.x - SIDE_WIDTH) / 2.0
-	var left := _side(Vector2(side_gap, top))
-	mode_label = make_label("", 19, TowerUI.LILAC)
-	name_label = make_label("", 25, Color.WHITE)
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	left.add_child(_card(TowerUI.HEADER, [mode_label, name_label]))
-	moves_label = make_label("", 62, Color.WHITE)
-	moves_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var moves_title := make_label("Moves left", 19, SOFT)
-	moves_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_child(_card(TowerUI.TILE, [moves_title, moves_label]))
-	goals_title = make_label("", 21, TowerUI.LILAC)
-	goals_box = VBoxContainer.new()
-	charge_bar = ProgressBar.new()
-	charge_bar.show_percentage = false
-	charge_bar.custom_minimum_size = Vector2(0, 26)
-	charge_bar.add_theme_stylebox_override("background", TowerUI.box(TowerUI.DARK_TILE, TowerUI.EDGE, 2))
-	charge_bar.add_theme_stylebox_override("fill", TowerUI.flat(TowerUI.TEAL))
-	charge_label = make_label("", 19, Color.WHITE)
-	left.add_child(_card(TowerUI.TILE, [goals_title, charge_label, charge_bar, goals_box]))
-
-	var right := _side(Vector2(window.x - side_gap - SIDE_WIDTH, top))
-	score_label = make_label("0", 34, Color.WHITE)
-	best_title = make_label("Best", 19, SOFT)
-	best_label = make_label("0", 26, GOLD)
-	right.add_child(_card(TowerUI.TILE, [make_label("Score", 19, SOFT), score_label, best_title, best_label]))
-	var guide := [make_label("Specials", 21, TowerUI.LILAC)]
-	for entry in [["row", "4 in a line: a Beam clears a whole line"], ["nova", "An L or T: a Nova clears all round it"], ["prism", "5 in a line: a Prism clears one colour"]]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		row.add_child(PolyglowIcon.new(entry[0], 52))
-		var words := make_label(entry[1], 16, SOFT)
-		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(words)
-		guide.append(row)
-	right.add_child(_card(TowerUI.TILE, guide))
-	right.add_child(_card(TowerUI.TILE, [make_label("Controls", 21, TowerUI.LILAC),
-		make_label("Mouse or touch: drag a piece\nKeys: arrows, Space, then a way\nController: d-pad, A, then a way\nH or X: hint", 16, SOFT)]))
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 12)
-	for button: Button in [make_button("Hint", func() -> void:
-			if phase == Phase.IDLE:
-				_show_hint(), TowerUI.LIME), make_button("Pause", _pause, TowerUI.BLUE)]:
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.focus_mode = Control.FOCUS_NONE # keys go to the board
-		buttons.add_child(button)
-	right.add_child(buttons)
+	_build_top()
+	_build_bottom()
 
 	note_label = make_label("No moves: mixing them up", 30, Color.WHITE)
 	note_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note_label.add_theme_stylebox_override("normal", TowerUI.box(Color(TowerUI.NIGHT, 0.92), TowerUI.EDGE, 16))
-	note_label.position = Vector2(window.x / 2.0 - 220, window.y / 2.0 - 36)
 	note_label.size = Vector2(440, 72)
 	note_label.hide()
 	screen.add_child(note_label)
@@ -578,7 +565,8 @@ func _build_screen() -> void:
 
 	var leave := func() -> void: show_menu()
 	var levels := func() -> void: show_menu("levels")
-	pause_box = _make_popup("Paused", "", [["Resume", _resume], ["Restart", _restart], ["Main menu", leave]])
+	pause_box = _make_popup("Paused", "", [["Resume", _resume], ["Restart", _restart], ["Settings", _open_settings], ["Main menu", leave]])
+	_add_guide(pause_box.get_node("%Text"))
 	won_box = _make_popup("", "", [["Next level", func() -> void: play_level(level_index + 1)], ["Play again", _restart], ["Levels", levels], ["Main menu", leave]])
 	var stars := HBoxContainer.new()
 	stars.name = "Stars"
@@ -595,26 +583,155 @@ func _build_screen() -> void:
 		add_child(box)
 
 
-func _side(at: Vector2) -> VBoxContainer:
-	var column := VBoxContainer.new()
-	column.position = at
-	column.custom_minimum_size = Vector2(SIDE_WIDTH, 0)
-	column.add_theme_constant_override("separation", 14)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(column)
-	return column
+func _build_top() -> void:
+	top_bar = Panel.new()
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.HEADER, TowerUI.EDGE))
+	screen.add_child(top_bar)
+	level_label = make_label("", 21, TowerUI.LILAC.lightened(0.3))
+	moves_label = make_label("", 54, Color.WHITE)
+	moves_label.add_theme_constant_override("outline_size", 12)
+	moves_label.add_theme_color_override("font_outline_color", TowerUI.NIGHT)
+	score_label = make_label("0", 21, Color.WHITE)
+	for label: Label in [level_label, moves_label, score_label]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		top_bar.add_child(label)
+
+	goals_panel = PanelContainer.new()
+	goals_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	goals_panel.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.BODY, TowerUI.EDGE, 4))
+	top_bar.add_child(goals_panel)
+	goals_box = HBoxContainer.new()
+	goals_box.add_theme_constant_override("separation", 14)
+	goals_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	goals_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	goals_panel.add_child(goals_box)
+	charge_label = make_label("", 19, Color.WHITE)
+	charge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	goals_panel.add_child(charge_label)
+	bar = PolyglowBar.new()
+	top_bar.add_child(bar)
+
+	emblem = _round_panel(TowerUI.BODY, TowerUI.EDGE)
+	var prism := PolyglowIcon.new("prism", 0)
+	prism.moving = true
+	prism.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	emblem.add_child(prism)
+	top_bar.add_child(emblem)
 
 
-func _card(fill: Color, rows: Array) -> PanelContainer:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", TowerUI.box(fill, TowerUI.EDGE, 12))
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	card.add_child(column)
-	for row: Control in rows:
-		column.add_child(row)
-	return card
+func _build_bottom() -> void:
+	bottom_bar = Panel.new()
+	bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_bar.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.HEADER, TowerUI.EDGE))
+	screen.add_child(bottom_bar)
+	settings_button = make_button("", _pause, TowerUI.PINK)
+	settings_button.name = "Settings"
+	settings_button.tooltip_text = "Pause, help and settings"
+	settings_button.focus_mode = Control.FOCUS_NONE # keys go to the board
+	TowerUI.put_on(settings_button, TowerIcon.new("settings", Color.WHITE, 34))
+	bottom_bar.add_child(settings_button)
+	var divider := ColorRect.new()
+	divider.name = "Divider"
+	divider.color = Color(TowerUI.EDGE, 0.5)
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_bar.add_child(divider)
+	for i in SLOTS:
+		var slot := _round_panel(TowerUI.BODY, TowerUI.CELL_EDGE)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		slot.tooltip_text = "Locked"
+		TowerUI.put_on(slot, TowerIcon.new("lock", TowerUI.LILAC, 28))
+		slots.append(slot)
+		bottom_bar.add_child(slot)
+
+
+func _round_panel(fill: Color, edge: Color) -> Panel:
+	var panel := Panel.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := TowerUI.box(fill, edge, 0)
+	style.set_corner_radius_all(100)
+	panel.add_theme_stylebox_override("panel", style)
+	return panel
+
+
+# Puts everything in its place for this level's board and this window.
+func _arrange() -> void:
+	var tall := is_tall()
+	var top_height: float = TOP_HEIGHT[tall]
+	var bottom_height: float = BOTTOM_HEIGHT[tall]
+	top_bar.position = Vector2(-4, -4)
+	top_bar.size = Vector2(size.x + 8, top_height + 4)
+	var middle := top_bar.size.x / 2.0
+	var goals_width := minf(size.x - 256.0, 440.0)
+	var side := 116.0 if tall else 150.0 # the parts at each end
+	var left := (middle - goals_width / 2.0) - side - (0.0 if tall else 30.0)
+	var right := (middle + goals_width / 2.0) + (0.0 if tall else 30.0)
+	level_label.position = Vector2(left, 18 if tall else 10)
+	level_label.size = Vector2(side, 28)
+	moves_label.position = Vector2(left, 52 if tall else 36)
+	moves_label.size = Vector2(side, 74)
+	bar.position = Vector2(middle - goals_width / 2.0, 18 if tall else 10)
+	bar.size = Vector2(goals_width, 28)
+	var goals_top := 56.0 if tall else 42.0
+	goals_panel.position = Vector2(middle - goals_width / 2.0, goals_top)
+	goals_panel.size = Vector2(goals_width, top_bar.size.y - goals_top)
+	var across := 84.0 if tall else 66.0
+	emblem.position = Vector2(right + (side - across) / 2.0, 22 if tall else 12)
+	emblem.size = Vector2.ONE * across
+	score_label.position = Vector2(right, emblem.position.y + across + 2)
+	score_label.size = Vector2(side, 28)
+
+	bottom_bar.size = Vector2(minf(size.x - 28.0, 560.0), bottom_height)
+	bottom_bar.position = Vector2((size.x - bottom_bar.size.x) / 2.0, size.y - bottom_height - (24.0 if tall else 8.0))
+	var round := bottom_height - 18.0
+	var step := bottom_bar.size.x / (SLOTS + 1)
+	settings_button.size = Vector2.ONE * round
+	settings_button.position = Vector2((step - round) / 2.0, 9)
+	var divider: ColorRect = bottom_bar.get_node("Divider")
+	divider.position = Vector2(step, 8)
+	divider.size = Vector2(2, bottom_height - 16)
+	for i in SLOTS:
+		slots[i].size = Vector2.ONE * minf(round, step - 8.0)
+		slots[i].position = Vector2(step * (i + 1.5) - slots[i].size.x / 2.0 + 1, (bottom_height - slots[i].size.y) / 2.0)
+
+	# The board takes what's left, with room above it for the dispensers.
+	var room := Rect2(0, top_height, size.x, bottom_bar.position.y - top_height).grow_individual(-14, -14, -14, -14)
+	var extra := 0.35 if not rules.dispensers.is_empty() else 0.0
+	board.cell = floorf(minf(GameSettings.POLYGLOW_CELL, minf(room.size.x / rules.columns, room.size.y / (rules.rows + extra))))
+	board.size = Vector2(rules.columns, rules.rows) * board.cell
+	board.position = (room.get_center() - board.size / 2.0 + Vector2(0, extra * board.cell / 2.0)).round()
+	note_label.position = board.position + (board.size - note_label.size) / 2.0
+
+
+# How the special pieces work, and the controls, in the pause box.
+func _add_guide(after: Control) -> void:
+	var guide := VBoxContainer.new()
+	guide.add_theme_constant_override("separation", 4)
+	for entry in [["row", "4 in a line: a Beam clears a whole line"], ["nova", "An L or T: a Nova clears all round it"], ["prism", "5 in a line: a Prism clears one colour"]]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.add_child(PolyglowIcon.new(entry[0], 48))
+		row.add_child(make_label(entry[1], 17, SOFT))
+		guide.add_child(row)
+	guide.add_child(make_label("Mouse or touch: drag a piece\nKeys: arrows, Space, then a way.  H: hint\nController: d-pad, A, then a way.  X: hint", 16, SOFT))
+	after.add_sibling(guide)
+
+
+## The shared sound and screen settings, made to fit a tall screen too.
+func open_settings_on(parent: Node, then: Callable) -> SettingsPanel:
+	var panel := SettingsPanel.open_on(parent)
+	# It's made for 1280 by 720, with its card in the middle 700.
+	panel.scale = Vector2.ONE * minf(1.0, minf(size.x / 720.0, size.y / GameSettings.WINDOW_SIZE.y))
+	panel.position = (size - Vector2(GameSettings.WINDOW_SIZE) * panel.scale) / 2.0
+	var dim: Control = panel.get_child(0)
+	dim.position = -panel.position / panel.scale
+	dim.size = size / panel.scale
+	panel.closed.connect(then)
+	return panel
+
+
+func _open_settings() -> void:
+	_settings = open_settings_on(self, func() -> void: pause_box.get_node("%Settings").grab_focus.call_deferred())
 
 
 func make_label(text: String, font_size: int, colour: Color) -> Label:
@@ -673,7 +790,6 @@ func _make_popup(heading: String, text: String, buttons: Array) -> Control:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var body := make_label(text, 20, SOFT)
 	body.name = "Text"
-	body.visible = text != "" or buttons[0][0] != "Resume"
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(400, 0)

@@ -7,62 +7,76 @@ extends RefCounted
 ## To add a level, add a line to LEVELS:
 ##   name    what it's called
 ##   moves   swaps you get (tests/polyglow_balance.gd helps to set these)
-##   kinds   how many of the shapes are in play (5 is easy, 7 hard)
+##   kinds   the shapes in play: a list of names, or how many to take from
+##           the start of PolyglowRules.KINDS (4 is easy, 7 hard)
 ##   goals   what to clear: a shape from PolyglowRules.KINDS and how many.
-##           "static" and "blocks" mean all of them; the number is counted
-##           from the layout.
-##   layout  (optional) 8 rows of 8: . plain, s static, S thick static
-##           (two layers), b steel block
+##           "static", "blocks" and "barriers" mean all of them; the number
+##           is counted from the layout.
+##   stars   the score for three stars; two thirds of it is two stars
+##   layout  (optional) rows of the same length, up to 9 across and 9 down:
+##             .  any shape          0 to 6  that shape from KINDS
+##             s  static             S  thick static (two layers)
+##             b  steel block, falls
+##             w  barrier, stays put W  thick barrier (two layers)
+##             N  an orange Nova     (space)  not part of the board
+##   dispensers  (optional) column -> ["beam" or "prism", n]: one in every n
+##           pieces that come in at the top of that column is special
+
+const FOUR := ["lens", "square", "pentagon", "septagon"]
 
 const LEVELS := [
-	{"name": "First Light", "moves": 24, "kinds": 7, "goals": {"circle": 12, "septagon": 12}},
-	{"name": "Twin Signals", "moves": 14, "kinds": 5, "goals": {"square": 16, "triangle": 16}},
-	{"name": "Interference", "moves": 13, "kinds": 5, "goals": {"static": 0}, "layout": [
-		"........", "........", "..ssss..", "..ssss..", "..ssss..", "..ssss..", "........", "........"]},
-	{"name": "Blue and Orange", "moves": 17, "kinds": 5, "goals": {"pentagon": 20, "lens": 20}},
-	{"name": "Scrap Metal", "moves": 13, "kinds": 5, "goals": {"blocks": 0}, "layout": [
-		"........", "........", "........", "..b..b..", "..b..b..", "........", ".b.bb.b.", "........"]},
-	{"name": "Crossed Wires", "moves": 30, "kinds": 5, "goals": {"triangle": 24, "static": 0}, "layout": [
-		"s......s", ".s....s.", "..s..s..", "...ss...", "...ss...", "..s..s..", ".s....s.", "s......s"]},
-	{"name": "Indigo Shift", "moves": 22, "kinds": 6, "goals": {"hexagon": 18, "circle": 18}},
-	{"name": "Corner Noise", "moves": 26, "kinds": 5, "goals": {"static": 0}, "layout": [
+	{"name": "Blue Signal", "moves": 28, "stars": 7500, "kinds": FOUR, "goals": {"pentagon": 40}},
+	{"name": "Breakthrough", "moves": 25, "stars": 8800, "kinds": FOUR, "goals": {"barriers": 0}, "dispensers": {1: ["beam", 4], 7: ["beam", 4]}, "layout": [
+		"     ...", "     ...", " .......", " ..wwwww", "...wwwww", " ..wwwww", " ..wwwww", " ..wwwww"]},
+	{"name": "Spire", "moves": 25, "stars": 6000, "kinds": FOUR, "goals": {"barriers": 0}, "layout": [
+		"  w4w  ", "  434  ", " WW4WW ", " WW4WW ", "NW4w6WN", "WW6W4WW", "wWWwWWw", " wWNWw "]},
+	{"name": "Powerhouse", "moves": 25, "stars": 11000, "kinds": FOUR, "goals": {"barriers": 0, "square": 50}, "dispensers": {4: ["prism", 6]}, "layout": [
+		" w44344w ", " www4www ", " w3w3w3w ", "wwwwwwwww", "3w3w3w3w3", "3WWWWWWW3", "WWWW3WWWW", "3W3WWW3W3"]},
+	{"name": "Porthole", "moves": 15, "stars": 4500, "kinds": FOUR, "goals": {"static": 0}, "layout": [
+		"  343  ", " 4sss4 ", "3sssss3", "4sssss4", "3sssss3", " 4sss4 ", "  343  "]},
+	{"name": "First Light", "moves": 24, "stars": 2500, "kinds": 7, "goals": {"circle": 12, "septagon": 12}},
+	{"name": "Indigo Shift", "moves": 22, "stars": 2900, "kinds": 6, "goals": {"hexagon": 18, "circle": 18}},
+	{"name": "Corner Noise", "moves": 26, "stars": 5400, "kinds": 5, "goals": {"static": 0}, "layout": [
 		"sss..sss", "ss....ss", "s......s", "........", "........", "s......s", "ss....ss", "sss..sss"]},
-	{"name": "Traffic Lights", "moves": 20, "kinds": 6, "goals": {"circle": 16, "lens": 16, "square": 16}},
-	{"name": "Foundation", "moves": 27, "kinds": 5, "goals": {"blocks": 0, "square": 20}, "layout": [
+	{"name": "Traffic Lights", "moves": 20, "stars": 2900, "kinds": 6, "goals": {"circle": 16, "lens": 16, "square": 16}},
+	{"name": "Foundation", "moves": 27, "stars": 6200, "kinds": 5, "goals": {"blocks": 0, "square": 20}, "layout": [
 		"........", "........", "........", "........", "........", "bb....bb", "bb....bb", "bbbbbbbb"]},
-	{"name": "Dense Static", "moves": 24, "kinds": 5, "goals": {"static": 0}, "layout": [
+	{"name": "Dense Static", "moves": 24, "stars": 4700, "kinds": 5, "goals": {"static": 0}, "layout": [
 		"........", "...SS...", "...SS...", ".SS..SS.", ".SS..SS.", "...SS...", "...SS...", "........"]},
-	{"name": "Blue Rush", "moves": 25, "kinds": 6, "goals": {"pentagon": 26}},
-	{"name": "Seventh Side", "moves": 25, "kinds": 7, "goals": {"septagon": 18}},
-	{"name": "Checkerboard", "moves": 24, "kinds": 5, "goals": {"static": 0, "circle": 25}, "layout": [
+	{"name": "Blue Rush", "moves": 25, "stars": 3000, "kinds": 6, "goals": {"pentagon": 26}},
+	{"name": "Seventh Side", "moves": 25, "stars": 2400, "kinds": 7, "goals": {"septagon": 18}},
+	{"name": "Checkerboard", "moves": 24, "stars": 6000, "kinds": 5, "goals": {"static": 0, "circle": 25}, "layout": [
 		"s.s.s.s.", ".s.s.s.s", "s.s.s.s.", ".s.s.s.s", "s.s.s.s.", ".s.s.s.s", "s.s.s.s.", ".s.s.s.s"]},
-	{"name": "Four Winds", "moves": 20, "kinds": 6, "goals": {"lens": 15, "square": 15, "pentagon": 15, "hexagon": 15}},
-	{"name": "Pillars", "moves": 30, "kinds": 6, "goals": {"blocks": 0}, "layout": [
+	{"name": "Four Winds", "moves": 20, "stars": 2900, "kinds": 6, "goals": {"lens": 15, "square": 15, "pentagon": 15, "hexagon": 15}},
+	{"name": "Pillars", "moves": 30, "stars": 3500, "kinds": 6, "goals": {"blocks": 0}, "layout": [
 		"........", "b......b", "b......b", "b..bb..b", "b..bb..b", "b......b", "b......b", "........"]},
-	{"name": "Clean Sweep", "moves": 25, "kinds": 5, "goals": {"static": 0, "blocks": 0}, "layout": [
+	{"name": "Clean Sweep", "moves": 25, "stars": 5000, "kinds": 5, "goals": {"static": 0, "blocks": 0}, "layout": [
 		"ssssssss", "ssssssss", "........", "........", "..bbbb..", "........", "........", "bb....bb"]},
-	{"name": "Heat Haze", "moves": 32, "kinds": 7, "goals": {"circle": 18, "lens": 18, "triangle": 18}},
-	{"name": "Lighthouse", "moves": 28, "kinds": 6, "goals": {"static": 0}, "layout": [
+	{"name": "Heat Haze", "moves": 32, "stars": 2800, "kinds": 7, "goals": {"circle": 18, "lens": 18, "triangle": 18}},
+	{"name": "Lighthouse", "moves": 28, "stars": 3300, "kinds": 6, "goals": {"static": 0}, "layout": [
 		"........", ".ssssss.", ".s....s.", ".s.SS.s.", ".s.SS.s.", ".s....s.", ".ssssss.", "........"]},
-	{"name": "Studs", "moves": 29, "kinds": 6, "goals": {"triangle": 20, "hexagon": 20, "blocks": 0}, "layout": [
+	{"name": "Studs", "moves": 29, "stars": 3500, "kinds": 6, "goals": {"triangle": 20, "hexagon": 20, "blocks": 0}, "layout": [
 		"........", "........", "........", "b.b..b.b", "........", "........", "b.b..b.b", "........"]},
-	{"name": "Double Locked", "moves": 29, "kinds": 6, "goals": {"blocks": 0, "square": 20}, "layout": [
+	{"name": "Double Locked", "moves": 29, "stars": 4100, "kinds": 6, "goals": {"blocks": 0, "square": 20}, "layout": [
 		"........", "........", "........", "bbbbbbbb", "........", "........", "bbbbbbbb", "........"]},
-	{"name": "Halo", "moves": 46, "kinds": 7, "goals": {"septagon": 16, "static": 0}, "layout": [
+	{"name": "Halo", "moves": 46, "stars": 4500, "kinds": 7, "goals": {"septagon": 16, "static": 0}, "layout": [
 		"..ssss..", ".s....s.", "s......s", "s......s", "s......s", "s......s", ".s....s.", "..ssss.."]},
-	{"name": "Undergrowth", "moves": 43, "kinds": 6, "goals": {"static": 0, "blocks": 0}, "layout": [
+	{"name": "Undergrowth", "moves": 43, "stars": 6300, "kinds": 6, "goals": {"static": 0, "blocks": 0}, "layout": [
 		"........", ".SS..SS.", ".SS..SS.", "........", "...bb...", "s..bb..s", "ss....ss", "ssssssss"]},
-	{"name": "Full Spectrum", "moves": 29, "kinds": 7, "goals": {"circle": 12, "triangle": 12, "pentagon": 12, "septagon": 12, "static": 0}, "layout": [
+	{"name": "Full Spectrum", "moves": 29, "stars": 2500, "kinds": 7, "goals": {"circle": 12, "triangle": 12, "pentagon": 12, "septagon": 12, "static": 0}, "layout": [
 		"........", "..ssss..", "..sSSs..", "..sSSs..", "..ssss..", "........", "........", "........"]},
 ]
 
 
-## Stars for finishing a level with this many moves to spare: 1 to 3.
-static func stars(level: Dictionary, moves_left: int) -> int:
-	var share: float = float(moves_left) / level["moves"]
-	if share >= GameSettings.POLYGLOW_THREE_STARS:
-		return 3
-	return 2 if share >= GameSettings.POLYGLOW_TWO_STARS else 1
+## Stars for finishing a level with this score: 1 to 3.
+static func stars(level: Dictionary, score: int) -> int:
+	var share := float(score) / star_score(level)
+	return 3 if share >= 1.0 else 2 if share >= 2.0 / 3.0 else 1
+
+
+## The score that fills the star bar.
+static func star_score(level: Dictionary) -> int:
+	return level.get("stars", level["moves"] * GameSettings.POLYGLOW_STAR_POINTS)
 
 
 ## The stars won on each level so far (0 for not finished).

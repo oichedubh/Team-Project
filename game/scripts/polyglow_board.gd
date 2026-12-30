@@ -16,6 +16,7 @@ const FLOOR := TowerUI.NIGHT
 const SQUARE := Color("0f0d22")
 const SQUARE_LINE := Color("272150")
 const STEEL := Color("8b93a8")
+const BARRIER_COLOURS: Array[Color] = [Color("c9d4ff"), Color("ff5fb0")] # one layer, two layers
 const SPARK := Color.WHITE
 ## Red, orange, yellow, green, blue, indigo, violet, in the order of
 ## PolyglowRules.KINDS.
@@ -38,7 +39,7 @@ var hint: Array = [] # two squares to wiggle
 var playing := false # presses do something
 var dimmed := false
 
-var _slides := {} # Piece -> {from (in squares), age, time, falling, back}
+var _slides := {} # Piece -> {path (in squares), age, time, falling, back}
 var _dying: Array[Dictionary] = [] # pieces shrinking away: at, piece, age
 var _born := {} # Piece -> age, for special pieces appearing
 var _bits: Array[Dictionary] = []
@@ -103,6 +104,7 @@ func reset() -> void:
 		list.clear()
 	picked = Vector2i(-1, -1)
 	_press = Vector2i(-1, -1)
+	cursor = Vector2i(rules.columns, rules.rows) / 2 - Vector2i.ONE
 	dimmed = false
 	queue_redraw()
 
@@ -113,32 +115,34 @@ func slide_swap(a: Vector2i, b: Vector2i, refused: bool) -> void:
 	for pair: Array in [[a, b], [b, a]]:
 		var piece := rules.at(pair[0])
 		if piece:
-			_slides[piece] = {"from": Vector2(pair[1]), "age": 0.0, "time": GameSettings.POLYGLOW_SWAP_TIME, "falling": false, "back": refused}
+			_slides[piece] = {"path": [Vector2(pair[1]), Vector2(pair[0])], "age": 0.0, "time": GameSettings.POLYGLOW_SWAP_TIME, "falling": false, "back": refused}
 
 
-## Where every piece is now, to give to slide_falls() after a drop.
-func places() -> Dictionary:
-	var found := {}
-	for y in rules.size:
-		for x in rules.size:
-			if rules.grid[y][x]:
-				found[rules.grid[y][x]] = Vector2(x, y)
-	return found
-
-
-## Pieces fall from where they were. Returns how long the longest takes.
-func slide_falls(before: Dictionary, arrivals: Dictionary) -> float:
+## Pieces fall along the paths that PolyglowRules.drop() gave. Returns how
+## long the longest takes.
+func slide_falls(paths: Dictionary) -> float:
 	var longest := 0.0
-	for y in rules.size:
-		for x in rules.size:
-			var piece: PolyglowRules.Piece = rules.grid[y][x]
-			var from: Vector2 = before.get(piece, Vector2(x, y - arrivals.get(piece, 0)))
-			if from.y != y:
-				# Twice as long for four times as far, as falling things do.
-				var time := GameSettings.POLYGLOW_FALL_TIME * sqrt(y - from.y)
-				_slides[piece] = {"from": from, "age": 0.0, "time": time, "falling": true, "back": false}
-				longest = maxf(longest, time)
+	for piece: PolyglowRules.Piece in paths:
+		# Twice as long for four times as far, as falling things do.
+		var time := GameSettings.POLYGLOW_FALL_TIME * sqrt(_length(paths[piece]))
+		_slides[piece] = {"path": paths[piece], "age": 0.0, "time": time, "falling": true, "back": false}
+		longest = maxf(longest, time)
 	return longest
+
+
+# Rows fallen along a path.
+static func _length(path: Array) -> float:
+	return path[-1].y - path[0].y
+
+
+# The place on a path after falling this many rows.
+static func _along(path: Array, fallen: float) -> Vector2:
+	for i in path.size() - 1:
+		var step: float = path[i + 1].y - path[i].y
+		if fallen <= step:
+			return path[i].lerp(path[i + 1], fallen / step)
+		fallen -= step
+	return path[-1]
 
 
 ## Bursts, beams and points for a result from PolyglowRules.resolve_step().
@@ -149,9 +153,10 @@ func show_step(step: Dictionary) -> void:
 		var at := centre(entry[0])
 		middle += at
 		_dying.append({"at": at, "piece": piece, "age": 0.0})
-		for i in 6:
-			if _bits.size() < PIECE_LIMIT:
-				_bits.append({"pos": at, "velocity": Vector2.from_angle(TAU * i / 6 + randf()) * randf_range(60, 190), "colour": colour_of(piece), "age": 0.0})
+		_spark(at, colour_of(piece))
+	for square: Vector2i in step["chipped"]:
+		middle += centre(square)
+		_spark(centre(square), BARRIER_COLOURS[1])
 	for entry: Array in step["made"]:
 		_born[entry[1]] = 0.0
 	for entry: Array in step["blasts"]:
@@ -160,8 +165,14 @@ func show_step(step: Dictionary) -> void:
 			for gone: Array in step["cleared"]:
 				to.append(centre(gone[0]))
 		_blasts.append({"at": centre(entry[0]), "kind": entry[1], "to": to, "age": 0.0})
-	middle /= maxi(1, step["cleared"].size())
+	middle /= maxi(1, step["cleared"].size() + step["chipped"].size())
 	add_float(middle, "+%d" % step["points"] + ("  ×%d" % rules.chain if rules.chain > 1 else ""), 22 + 4 * mini(rules.chain, 5))
+
+
+func _spark(at: Vector2, colour: Color) -> void:
+	for i in 6:
+		if _bits.size() < PIECE_LIMIT:
+			_bits.append({"pos": at, "velocity": Vector2.from_angle(TAU * i / 6 + randf()) * randf_range(60, 190), "colour": colour, "age": 0.0})
 
 
 func add_float(at: Vector2, text: String, font_size: int) -> void:
@@ -198,18 +209,25 @@ func animate(delta: float) -> void:
 func _draw() -> void:
 	if rules == null or rules.grid.is_empty():
 		return
-	var whole := Rect2(Vector2.ZERO, Vector2.ONE * cell * rules.size)
-	draw_style_box(TowerUI.box(FLOOR, TowerUI.EDGE, 0, Color(TowerUI.GLOW, 0.5)), whole.grow(6))
-	for y in rules.size:
-		for x in rules.size:
-			_draw_square(Vector2i(x, y))
+	var squares: Array[Vector2i] = []
+	for y in rules.rows:
+		for x in rules.columns:
+			if rules.inside(Vector2i(x, y)):
+				squares.append(Vector2i(x, y))
+	# The frame follows the board's shape: each layer is drawn for every
+	# square, a little smaller than the one before.
+	for layer: Array in [[10.0, FLOOR.lerp(TowerUI.GLOW, 0.2)], [8.0, FLOOR.lerp(TowerUI.GLOW, 0.45)], [6.0, TowerUI.EDGE], [4.0, FLOOR]]:
+		for square in squares:
+			draw_rect(_rect_of(square).grow(layer[0]), layer[1])
+	for square in squares:
+		_draw_square(square)
 
 	# Nothing falling in shows above the board.
-	for y in rules.size:
-		for x in rules.size:
-			var piece: PolyglowRules.Piece = rules.grid[y][x]
-			if piece:
-				_draw_placed(piece, Vector2i(x, y))
+	for square in squares:
+		if rules.at(square):
+			_draw_placed(rules.at(square), square)
+	for x: int in rules.dispensers:
+		_draw_dispenser(x, rules.dispensers[x][0])
 	for dying in _dying:
 		var share: float = dying["age"] / GameSettings.POLYGLOW_CLEAR_TIME
 		draw_piece(self, dying["at"], cell * 0.36 * (1.0 + 0.35 * share), dying["piece"].kind, dying["piece"].special, _time, 1.0 - share)
@@ -223,20 +241,41 @@ func _draw() -> void:
 		if show_cursor:
 			_draw_corners(cursor, Color.WHITE, 2.0)
 	if dimmed:
-		draw_rect(whole, Color(FLOOR, 0.6))
+		for square in squares:
+			draw_rect(_rect_of(square), Color(FLOOR, 0.6))
 	var font := get_theme_default_font()
 	for float_text in _floats:
 		var share: float = float_text["age"] / FLOAT_TIME
 		var width := font.get_string_size(float_text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, float_text["size"]).x
 		var at: Vector2 = float_text["pos"] + Vector2(-width / 2.0, -34.0 * share)
-		at.x = clampf(at.x, 4.0, whole.size.x - width - 4.0)
+		at.x = clampf(at.x, 4.0, maxf(4.0, size.x - width - 4.0))
 		var alpha := clampf(2.0 - 2.0 * share, 0.0, 1.0)
 		draw_string_outline(font, at, float_text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, float_text["size"], 8, Color(FLOOR, alpha))
 		draw_string(font, at, float_text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, float_text["size"], Color(1, 1, 1, alpha))
 
 
+func _rect_of(square: Vector2i) -> Rect2:
+	return Rect2(Vector2(square) * cell, Vector2.ONE * cell)
+
+
+# A little hatch over a column's top edge, showing what it drops.
+func _draw_dispenser(x: int, drops: String) -> void:
+	var middle := Vector2((x + 0.5) * cell, rules.top_of(x) * cell - cell * 0.2)
+	var wide := Vector2(0.86, 0.52) * cell
+	draw_style_box(TowerUI.box(TowerUI.TILE, TowerUI.EDGE, 0, Color(TowerUI.GLOW, 0.6)), Rect2(middle - wide / 2.0, wide))
+	if drops == "prism":
+		draw_piece(self, middle, cell * 0.17, PolyglowRules.NO_KIND, PolyglowRules.Special.PRISM, _time)
+	else: # an arrow each way: a Beam
+		for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			var reach := cell * (0.3 if way.y == 0 else 0.17)
+			var tip := middle + way * reach
+			var arm := cell * 0.07
+			draw_line(middle, tip, SPARK, 2.5, true)
+			draw_polyline(PackedVector2Array([tip - (way + way.orthogonal()) * arm, tip, tip - (way - way.orthogonal()) * arm]), SPARK, 2.5, true)
+
+
 func _draw_square(square: Vector2i) -> void:
-	var rect := Rect2(Vector2(square) * cell, Vector2.ONE * cell)
+	var rect := _rect_of(square)
 	draw_rect(rect.grow(-1.0), SQUARE)
 	draw_rect(rect.grow(-1.0), SQUARE_LINE, false, 1.0)
 	draw_static(self, rect, rules.static_layers[square.y][square.x], _time + square.x * 0.7 + square.y * 1.3)
@@ -248,11 +287,14 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 		var slide: Dictionary = _slides[piece]
 		var share: float = slide["age"] / slide["time"]
 		if slide["back"]: # out halfway and back
-			at = at.lerp(slide["from"], 0.4 * sin(PI * clampf(share / 2.0, 0.0, 1.0)))
+			at = at.lerp(slide["path"][0], 0.4 * sin(PI * clampf(share / 2.0, 0.0, 1.0)))
 		else:
 			share = clampf(share, 0.0, 1.0)
-			at = slide["from"].lerp(at, share * share if slide["falling"] else smoothstep(0.0, 1.0, share))
-	var alpha := clampf(1.0 + at.y * 1.8, 0.0, 1.0) # fades in at the top edge
+			if slide["falling"]:
+				at = _along(slide["path"], share * share * _length(slide["path"]))
+			else:
+				at = slide["path"][0].lerp(at, smoothstep(0.0, 1.0, share))
+	var alpha := clampf(1.0 + (at.y - rules.top_of(square.x)) * 1.8, 0.0, 1.0) # fades in at the top edge
 	if alpha <= 0.0:
 		return
 	var radius := cell * 0.36
@@ -263,19 +305,21 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 	if hint.has(square):
 		var other: Vector2i = hint[1] if hint[0] == square else hint[0]
 		at += Vector2(other - square) * 0.1 * maxf(0.0, sin(_time * 7.0))
-	draw_piece(self, (at + Vector2(0.5, 0.5)) * cell, radius, piece.kind, piece.special, _time, alpha)
+	if piece.is_barrier():
+		draw_barrier(self, _rect_of(square), piece.layers)
+	else:
+		draw_piece(self, (at + Vector2(0.5, 0.5)) * cell, radius, piece.kind, piece.special, _time, alpha)
 
 
 func _draw_blasts() -> void:
-	var whole := cell * rules.size
 	for blast in _blasts:
 		var left: float = 1.0 - blast["age"] / BLAST_TIME
 		var at: Vector2 = blast["at"]
 		match blast["kind"]:
 			PolyglowRules.Special.ROW:
-				_draw_beam(Vector2(0, at.y), Vector2(whole, at.y), left, SPARK)
+				_draw_beam(Vector2(0, at.y), Vector2(size.x, at.y), left, SPARK)
 			PolyglowRules.Special.COLUMN:
-				_draw_beam(Vector2(at.x, 0), Vector2(at.x, whole), left, SPARK)
+				_draw_beam(Vector2(at.x, 0), Vector2(at.x, size.y), left, SPARK)
 			PolyglowRules.Special.NOVA:
 				var reach := cell * (0.6 + 1.2 * (1.0 - left))
 				draw_circle(at, reach, Color(TowerUI.GLOW, 0.25 * left))
@@ -301,7 +345,7 @@ func _draw_corners(square: Vector2i, colour: Color, out: float) -> void:
 
 
 static func colour_of(piece: PolyglowRules.Piece) -> Color:
-	return STEEL if piece.is_block() else Color.WHITE if piece.kind == PolyglowRules.NO_KIND else COLOURS[piece.kind]
+	return BARRIER_COLOURS[0] if piece.is_barrier() else STEEL if piece.is_block() else Color.WHITE if piece.kind == PolyglowRules.NO_KIND else COLOURS[piece.kind]
 
 
 ## Static behind a piece: flickering scan lines, brighter and boxed in twice
@@ -321,9 +365,29 @@ static func draw_static(canvas: CanvasItem, rect: Rect2, layers: int, time: floa
 		canvas.draw_rect(inside.grow(-5.0), Color(TowerUI.EDGE, 0.8), false, 2.0)
 
 
+## A barrier fills its square: a glowing panel with slanting bars. The thick
+## kind is pink, with a second frame inside.
+static func draw_barrier(canvas: CanvasItem, rect: Rect2, layers: int, alpha := 1.0) -> void:
+	var colour := BARRIER_COLOURS[clampi(layers, 1, 2) - 1]
+	var panel := rect.grow(-rect.size.x * 0.05)
+	var wide := panel.size.x
+	canvas.draw_rect(panel, Color(FLOOR.lerp(colour, 0.3), alpha))
+	for i in 3:
+		var along := wide * (0.25 + 0.25 * i)
+		canvas.draw_line(panel.position + Vector2(maxf(0.0, along * 2.0 - wide), minf(wide, along * 2.0)), panel.position + Vector2(minf(wide, along * 2.0), maxf(0.0, along * 2.0 - wide)), Color(colour, 0.4 * alpha), wide * 0.09, true)
+	canvas.draw_rect(panel, Color(colour, 0.3 * alpha), false, wide * 0.12)
+	canvas.draw_rect(panel, Color(colour, alpha), false, maxf(1.5, wide * 0.04))
+	if layers > 1:
+		canvas.draw_rect(panel.grow(-wide * 0.2), Color(FLOOR.lerp(colour, 0.55), alpha))
+		canvas.draw_rect(panel.grow(-wide * 0.2), Color(Color.WHITE.lerp(colour, 0.3), alpha), false, maxf(1.5, wide * 0.04))
+
+
 ## Draws one piece round `at`. `kind` is a shape's number, BLOCK, or NO_KIND
 ## for a Prism.
 static func draw_piece(canvas: CanvasItem, at: Vector2, radius: float, kind: int, special: int, time := 0.0, alpha := 1.0) -> void:
+	if kind == PolyglowRules.BARRIER:
+		draw_barrier(canvas, Rect2(at - Vector2.ONE * radius * 1.4, Vector2.ONE * radius * 2.8), 1, alpha)
+		return
 	if kind == PolyglowRules.BLOCK:
 		_draw_block(canvas, at, radius, alpha)
 		return
