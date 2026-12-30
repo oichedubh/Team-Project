@@ -59,6 +59,7 @@ var masteries: Array[String] = [] # mastered cards, shared with TowerProgress
 var kept_out: Array[String] = [] # upgrades that are never free, with Hands off
 var vault := {} # choices made in the Vault, by upgrade, shared with TowerProgress
 var power := {} # and levels of its Power tab
+var relics := {} # what relics add up to, by stat, shared with TowerRelics
 var rescues: Array[String] = [] # what saves the tower, in order; empty means the usual order
 var hungry_total := 0.0 # for Berserker, from enemies beaten
 var regen_until := 0 # the waves that New lungs, Old grudge and Fallout last until
@@ -204,6 +205,9 @@ func value_at(id: String, at_level: int) -> float:
 		amount = amount * (1.0 + more) if GameSettings.TOWER_POWER[id]["how"] == "times" else amount + more
 	if not enhance.is_empty() and GameSettings.TOWER_ENHANCED.has(id):
 		amount *= enhanced(GameSettings.TOWER_ENHANCED[id])
+	if relics.has(id):
+		var extra := TowerRelics.share(relics, id)
+		amount = amount + extra if GameSettings.TOWER_RELIC_STATS[id].get("how", "") == "plus" else amount * (1.0 + extra)
 	if id == "health":
 		amount *= 1.0 + weapons.health_bonus(self)
 	elif id == "defence":
@@ -306,7 +310,7 @@ func kill_coin_rate() -> float:
 
 
 func _base_coin_rate() -> float:
-	var rate := float(GameSettings.TOWER_TIERS[tier - 1]["coins"]) * float(gear["times"].get("coins", 1.0)) * enhanced("coins")
+	var rate := float(GameSettings.TOWER_TIERS[tier - 1]["coins"]) * float(gear["times"].get("coins", 1.0)) * enhanced("coins") * (1.0 + TowerRelics.share(relics, "coins"))
 	for id: String in packs:
 		rate *= pow(GameSettings.TOWER_STORE[id].get("coins", 1.0), packs[id])
 	return rate
@@ -1177,13 +1181,13 @@ func _survived_wave(events: Array[Event]) -> void:
 ## attack or health at the same level for a wave. Happens after each wave, and
 ## for each one skipped.
 func _skip_levels() -> void:
-	if is_open("skip_attack") or gear["plus"].has("skip_attack"):
+	if is_open("skip_attack") or gear["plus"].has("skip_attack") or relics.has("skip_attack"):
 		skip_attack_part += value("skip_attack")
 		var whole := floori(skip_attack_part + 0.000001)
 		skipped_attack += whole
 		_note("level_skip", whole)
 		skip_attack_part -= whole
-	if is_open("skip_health") or gear["plus"].has("skip_health"):
+	if is_open("skip_health") or gear["plus"].has("skip_health") or relics.has("skip_health"):
 		skip_health_part += value("skip_health")
 		var whole := floori(skip_health_part + 0.000001)
 		skipped_health += whole

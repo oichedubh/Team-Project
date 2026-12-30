@@ -68,6 +68,7 @@ func claim(progress: TowerProgress, id: String) -> int:
 	progress.medals += paid
 	earned += paid
 	if paid > 0:
+		progress.relics.earn(progress)
 		progress.save()
 	return paid
 

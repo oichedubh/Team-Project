@@ -76,7 +76,7 @@ func _look(id: String) -> void:
 	var progress: TowerProgress = game.progress
 	var info: Dictionary = GameSettings.TOWER_LABS[id]
 	var level: int = progress.labs[id]
-	var what := {"small": "RESEARCH", "title": info["name"], "text": info["tip"], "facts": [["Level", "%d / %d" % [level, info["max"]]]]}
+	var what := {"small": "RESEARCH", "title": info["name"], "text": info["tip"], "facts": [["Level", "%d/%d" % [level, info["max"]]]]}
 	if level >= info["max"]:
 		what["change"] = GameSettings.tower_lab_text(id, level)
 		what["note"] = "This is at its top level."
