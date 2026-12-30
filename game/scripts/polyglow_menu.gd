@@ -1,0 +1,217 @@
+extends Control
+## Polyglow's own menu: Campaign (the level list), Endless, Daily challenge,
+## Options and Quit (back to the nine games). Built in code in The Tower's
+## style. polyglow_game.gd shows it and does what's chosen.
+
+const LEVEL_COLUMNS := 6
+const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+var game: Control # polyglow_game.gd
+var page := "main" # or "levels" or "options"
+
+var _first: Control # what gets focus first on this page
+var _settings: SettingsPanel
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_to_group("pad_screen")
+
+
+## Shows a page, built afresh so its stars and bests are up to date.
+func open(which := "main") -> void:
+	page = which
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	var back := ColorRect.new()
+	back.color = TowerUI.BODY
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(back)
+	match which:
+		"levels": _build_levels()
+		"options": _build_options()
+		_: _build_main()
+
+
+## Controller B.
+func pad_back() -> void:
+	if page != "main":
+		open("main")
+
+
+func pad_first_focus() -> Control:
+	return _first if is_instance_valid(_first) else null
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and not is_instance_valid(_settings) and page != "main" and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		get_viewport().set_input_as_handled()
+		open("main")
+
+
+## "2026-12-30" -> "30 December".
+static func nice_date(date: String) -> String:
+	var parts := date.split("-")
+	return "%d %s" % [int(parts[2]), MONTHS[int(parts[1]) - 1]] if parts.size() == 3 else date
+
+
+# --- The main page ---
+
+func _build_main() -> void:
+	var shapes := HBoxContainer.new()
+	shapes.position = Vector2(340, 34)
+	shapes.size = Vector2(600, 84)
+	shapes.alignment = BoxContainer.ALIGNMENT_CENTER
+	for kind: String in PolyglowRules.KINDS:
+		shapes.add_child(PolyglowIcon.new(kind, 80))
+	add_child(shapes)
+	var title: Label = game.make_label("POLYGLOW", 72, TowerUI.LILAC)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.position = Vector2(340, 116)
+	title.size = Vector2(600, 90)
+	add_child(title)
+
+	var stars: int = PolyglowLevels.saved_stars().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
+	var today := PolyglowLevels.today()
+	var streak := PolyglowLevels.streak(today)
+	var daily := "%s: %s" % [nice_date(today), "done, play again?" if PolyglowLevels.daily_done(today) else "ready to play"]
+	if streak > 0:
+		daily += "   ·   %d in a row" % streak
+	var best: Dictionary = PolyglowLevels.best_endless()
+	var column := VBoxContainer.new()
+	column.position = Vector2(400, 222)
+	column.custom_minimum_size = Vector2(480, 0)
+	column.add_theme_constant_override("separation", 14)
+	add_child(column)
+	for entry in [
+			["Campaign", "%d levels   ·   %d of %d stars" % [PolyglowLevels.LEVELS.size(), stars, PolyglowLevels.LEVELS.size() * 3], open.bind("levels"), TowerUI.PURPLE],
+			["Endless", "Best %d, stage %d" % [best["score"], best["stage"]] if best["score"] > 0 else "Play for a high score", game.play_endless, TowerUI.BLUE],
+			["Daily challenge", daily, game.play_daily, game.GOLD],
+			["Options", "", open.bind("options"), TowerUI.LIME],
+			["Quit", "", game._to_all_games, TowerUI.PINK]]:
+		var button: Button = game.make_button(entry[0] if entry[1] == "" else "", entry[2], entry[3], 56.0 if entry[1] == "" else 82.0)
+		if entry[1] != "":
+			var stack := VBoxContainer.new()
+			stack.add_theme_constant_override("separation", 0)
+			for line in [[entry[0], 26, Color.WHITE], [entry[1], 17, entry[3].lerp(Color.WHITE, 0.5)]]:
+				var label: Label = game.make_label(line[0], line[1], line[2])
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				stack.add_child(label)
+			TowerUI.put_on(button, stack)
+		button.name = String(entry[0]).to_pascal_case()
+		column.add_child(button)
+	column.get_node("Quit").tooltip_text = "Back to the nine games"
+	_focus(column.get_child(0))
+
+
+# --- The Campaign's levels ---
+
+func _build_levels() -> void:
+	_heading("CAMPAIGN")
+	var stars := PolyglowLevels.saved_stars()
+	var open_levels := PolyglowLevels.unlocked()
+	var grid := GridContainer.new()
+	grid.name = "Levels"
+	grid.columns = LEVEL_COLUMNS
+	grid.position = Vector2(103, 112)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	add_child(grid)
+	for i in PolyglowLevels.LEVELS.size():
+		var unlocked := i < open_levels
+		var colour := TowerUI.TEAL if stars[i] > 0 else TowerUI.PURPLE
+		var button: Button = game.make_button("", game.play_level.bind(i), colour, 112.0)
+		button.name = "Level%d" % (i + 1)
+		button.custom_minimum_size.x = 167
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 0)
+		var number: Label = game.make_label(str(i + 1), 30, Color.WHITE)
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stack.add_child(number)
+		if unlocked:
+			var name_label: Label = game.make_label(PolyglowLevels.LEVELS[i]["name"], 16, game.SOFT)
+			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			stack.add_child(name_label)
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			for star in 3:
+				row.add_child(TowerIcon.new("star", game.GOLD if star < stars[i] else TowerUI.NAV_ICON, 24))
+			stack.add_child(row)
+		else:
+			button.disabled = true
+			button.add_theme_stylebox_override("disabled", TowerUI.box(TowerUI.DARK_TILE, TowerUI.DARK_EDGE, 8, Color.TRANSPARENT))
+			number.modulate.a = 0.4
+			stack.add_child(TowerIcon.new("lock", Color(1, 1, 1, 0.4), 34))
+			button.tooltip_text = "Clear level %d to open this one" % i
+		TowerUI.put_on(button, stack)
+		grid.add_child(button)
+	_back_button()
+	_focus(grid.get_child(open_levels - 1))
+
+
+# --- Options ---
+
+func _build_options() -> void:
+	_heading("OPTIONS")
+	var column := VBoxContainer.new()
+	column.position = Vector2(400, 190)
+	column.custom_minimum_size = Vector2(480, 0)
+	column.add_theme_constant_override("separation", 16)
+	add_child(column)
+	var hints := _option("Hints", GameSettings.POLYGLOW_HINTS_KEY, true, ["Off", "On"])
+	hints.tooltip_text = "Wiggle a swap when you haven't played for a while"
+	column.add_child(hints)
+	column.add_child(_option("Speed", GameSettings.POLYGLOW_FAST_KEY, false, ["Normal", "Fast"]))
+	var settings: Button = game.make_button("Sound, screen and buttons", _open_settings, TowerUI.BLUE, 60.0)
+	settings.name = "Settings"
+	column.add_child(settings)
+	_back_button()
+	_focus(hints)
+
+
+# A button that turns something on and off: "Hints:  On".
+func _option(words: String, key: String, usual: bool, names: Array) -> Button:
+	var button: Button = game.make_button("", func() -> void: pass, TowerUI.PURPLE, 60.0)
+	button.name = words
+	var show_now := func() -> void:
+		button.text = "%s:  %s" % [words, names[int(Prefs.get_value(key, usual))]]
+	button.pressed.connect(func() -> void:
+		Prefs.set_value(key, not Prefs.get_value(key, usual))
+		show_now.call())
+	show_now.call()
+	return button
+
+
+func _open_settings() -> void:
+	_settings = SettingsPanel.open_on(self)
+	_settings.closed.connect(func() -> void: find_child("Settings", true, false).grab_focus.call_deferred())
+
+
+# --- Shared parts ---
+
+func _heading(text: String) -> void:
+	var bar := ColorRect.new()
+	bar.color = TowerUI.HEADER
+	bar.size = Vector2(GameSettings.WINDOW_SIZE.x, 84)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+	var label: Label = game.make_label(text, 34, Color.WHITE)
+	label.position = Vector2(103, 0)
+	label.size = Vector2(700, 84)
+	add_child(label)
+
+
+func _back_button() -> void:
+	var button: Button = game.make_button("Back", open.bind("main"), TowerUI.BLUE)
+	button.position = Vector2(1027, 17)
+	button.size = Vector2(150, 50)
+	add_child(button)
+
+
+func _focus(button: Control) -> void:
+	_first = button
+	(func() -> void:
+		if is_instance_valid(button) and button.is_visible_in_tree():
+			button.grab_focus()).call_deferred()

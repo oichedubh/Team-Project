@@ -1,0 +1,476 @@
+extends SceneTree
+## Checks for game 6, Polyglow: the rules, the levels and saved results, then
+## the real screen with keys and the mouse, its menu, and its box on the start
+## menu. Run from the repository root with:
+##   godot --headless --path game --fixed-fps 60 -s res://tests/polyglow_tests.gd
+## Prints PASS/FAIL lines and exits with code 1 on any failure.
+
+const NONE := PolyglowRules.Special.NONE
+const ROW := PolyglowRules.Special.ROW
+const COLUMN := PolyglowRules.Special.COLUMN
+const NOVA := PolyglowRules.Special.NOVA
+const PRISM := PolyglowRules.Special.PRISM
+
+var failures := 0
+var levels: GDScript # loaded when it runs, because it needs the Prefs autoload
+var prefs: Node
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(condition: bool, what: String) -> void:
+	if condition:
+		print("PASS  ", what)
+	else:
+		failures += 1
+		print("FAIL  ", what)
+
+
+func _run() -> void:
+	prefs = root.get_node("Prefs")
+	prefs.path = "user://test_settings.cfg"
+	DirAccess.remove_absolute(prefs.path)
+	prefs.load_settings()
+	levels = load("res://scripts/polyglow_levels.gd")
+
+	_match_checks()
+	_special_checks()
+	_goal_checks()
+	_level_checks()
+	_daily_checks()
+	await _screen_checks()
+	await _menu_checks()
+	await _start_menu_checks()
+
+	DirAccess.remove_absolute(prefs.path)
+	print("\n", "ALL PASSED: " if failures == 0 else "SOME FAILED: ", failures, " failed")
+	quit(1 if failures > 0 else 0)
+
+
+## A board with no lines and no swaps that match, except for what `rows`
+## puts in its top left: a digit is a shape, "b" a block, "." left alone.
+func with(rows: Array, goals := {}) -> PolyglowRules:
+	var rules := PolyglowRules.new()
+	rules.rng.seed = 1
+	rules.start({"moves": 10, "kinds": 7, "goals": goals})
+	fill(rules, rows)
+	return rules
+
+
+func fill(rules: PolyglowRules, rows: Array) -> void:
+	for y in rules.size:
+		for x in rules.size:
+			# Shapes 3 to 6 in a pattern where like ones are never close enough.
+			rules.grid[y][x] = PolyglowRules.Piece.new(3 + (x + 2 * y) % 4)
+			if y < rows.size() and x < rows[y].length() and rows[y][x] != ".":
+				rules.grid[y][x].kind = PolyglowRules.BLOCK if rows[y][x] == "b" else int(rows[y][x])
+
+
+func settle(rules: PolyglowRules) -> void:
+	while not rules.resolve_step().is_empty():
+		rules.drop()
+
+
+# --- Swapping and matching ---
+
+func _match_checks() -> void:
+	var rules := with([])
+	check(rules.possible_swaps().is_empty() and rules.resolve_step().is_empty(), "a board with nothing to match has no lines and no swaps")
+	rules.shuffle()
+	check(not rules.possible_swaps().is_empty() and rules._groups().is_empty(), "mixing up gives a board with a swap to make and no lines ready made")
+
+	rules = with(["0010", "...0"])
+	check(not rules.can_swap(Vector2i(0, 0), Vector2i(1, 0)), "swapping two alike does nothing, so it's refused")
+	check(not rules.can_swap(Vector2i(0, 0), Vector2i(2, 0)), "pieces that aren't neighbours can't swap")
+	check(not rules.swap(Vector2i(4, 4), Vector2i(5, 4)) and rules.moves_left == 10, "a swap that matches nothing costs no move")
+	check(rules.swap(Vector2i(3, 0), Vector2i(2, 0)) and rules.moves_left == 9, "a swap that makes three in a line costs one move")
+	var step := rules.resolve_step()
+	check(step["cleared"].size() == 3 and step["made"].is_empty(), "three in a line clear and leave nothing special")
+	check(rules.score == 3 * GameSettings.POLYGLOW_POINTS, "three pieces score 30")
+	check(rules.grid[0][0] == null and rules.grid[0][1] == null and rules.grid[0][2] == null, "their squares are empty")
+	var arrivals := rules.drop()
+	check(arrivals.size() == 3 and rules.grid.all(func(row: Array) -> bool: return not row.has(null)), "new pieces fill the gaps")
+
+	rules = with(["1..", "0..", "0..", "0.."])
+	var top: PolyglowRules.Piece = rules.grid[0][0]
+	rules.resolve_step()
+	rules.drop()
+	check(rules.grid[3][0] == top, "pieces above fall into the gap")
+
+	rules = with(["b0", "00", ".."])
+	check(not rules.can_swap(Vector2i(0, 0), Vector2i(1, 0)), "a steel block can't be swapped")
+
+	# The second match from one swap scores double.
+	rules = with(["000"])
+	rules.resolve_step()
+	rules.score = 0
+	fill(rules, ["111"])
+	rules.resolve_step()
+	check(rules.chain == 2 and rules.score == 60, "the second match in a chain scores double")
+
+
+# --- Special pieces ---
+
+func _special_checks() -> void:
+	var rules := with(["0010", "..0."])
+	rules.swap(Vector2i(2, 1), Vector2i(2, 0))
+	var step := rules.resolve_step()
+	check(rules.at(Vector2i(2, 0)).special == ROW and rules.at(Vector2i(2, 0)).kind == 0, "four across makes a Beam that fires across, where you moved to")
+	check(step["made"].size() == 1, "one special piece is made")
+	rules = with(["0", "0", "0", "0"])
+	rules.resolve_step()
+	check(rules.at(Vector2i(0, 2)).special == COLUMN, "four down makes a Beam that fires down")
+	rules = with(["000", "0..", "0.."])
+	rules.resolve_step()
+	check(rules.at(Vector2i(0, 0)).special == NOVA, "an L makes a Nova at its corner")
+	rules = with(["000", ".0.", ".0."])
+	rules.resolve_step()
+	check(rules.at(Vector2i(1, 0)).special == NOVA, "a T makes a Nova")
+	rules = with(["00000"])
+	rules.resolve_step()
+	check(rules.at(Vector2i(2, 0)).special == PRISM, "five in a line makes a Prism")
+
+	rules = with(["000"])
+	rules.grid[0][1].special = ROW
+	check(rules.resolve_step()["cleared"].size() == 8, "a Beam in a match clears its whole row")
+	rules = with(["000"])
+	rules.grid[0][1].special = COLUMN
+	check(rules.resolve_step()["cleared"].size() == 10, "a Beam pointing down clears its column as well as the match")
+	rules = with(["...", "000"])
+	rules.grid[1][1].special = NOVA
+	check(rules.resolve_step()["cleared"].size() == 9, "a Nova clears the 3 by 3 round it")
+	rules = with(["000"])
+	rules.grid[0][1].special = ROW
+	rules.grid[0][7].special = COLUMN
+	check(rules.resolve_step()["cleared"].size() == 15, "a Beam sets off another Beam that it hits")
+
+	rules = with([".1", "..", "1."])
+	rules.grid[0][0] = PolyglowRules.Piece.new(PolyglowRules.NO_KIND, PRISM)
+	check(rules.swap(Vector2i(0, 0), Vector2i(1, 0)), "a Prism can swap with any shape")
+	step = rules.resolve_step()
+	check(step["cleared"].size() == 3 and rules.at(Vector2i(0, 2)) == null, "a Prism clears every piece of the shape it's swapped with")
+	rules = with([])
+	for x in 2:
+		rules.grid[0][x] = PolyglowRules.Piece.new(PolyglowRules.NO_KIND, PRISM)
+	rules.swap(Vector2i(0, 0), Vector2i(1, 0))
+	check(rules.resolve_step()["cleared"].size() == 64, "two Prisms clear the whole board")
+	rules = with([])
+	rules.grid[3][3].special = ROW
+	rules.grid[3][4].special = ROW
+	rules.swap(Vector2i(3, 3), Vector2i(4, 3))
+	check(rules.resolve_step()["cleared"].size() == 15, "two Beams swapped together clear a cross")
+	rules = with([])
+	rules.grid[3][3].special = NOVA
+	rules.grid[3][4].special = NOVA
+	rules.swap(Vector2i(3, 3), Vector2i(4, 3))
+	check(rules.resolve_step()["cleared"].size() == 25, "two Novas swapped together clear 5 by 5")
+	rules = with([])
+	rules.grid[3][3].special = ROW
+	rules.grid[3][4].special = NOVA
+	rules.swap(Vector2i(3, 3), Vector2i(4, 3))
+	check(rules.resolve_step()["cleared"].size() == 39, "a Beam and a Nova clear a cross three wide")
+	rules = with(["01", "..", "1."])
+	rules.grid[0][0] = PolyglowRules.Piece.new(PolyglowRules.NO_KIND, PRISM)
+	rules.grid[0][1].special = ROW
+	rules.swap(Vector2i(0, 0), Vector2i(1, 0))
+	step = rules.resolve_step()
+	check(step["cleared"].size() >= 15 and step["blasts"].size() == 3, "a Prism with a Beam turns that whole shape into Beams and fires them")
+
+
+# --- Goals, static, blocks and moves ---
+
+func _goal_checks() -> void:
+	var rules := with(["000"], {"circle": 5})
+	rules.resolve_step()
+	check(rules.done["circle"] == 3 and not rules.won(), "cleared circles count towards a circle goal")
+	fill(rules, ["000"])
+	rules.resolve_step()
+	check(rules.done["circle"] == 5 and rules.won(), "the goal is met, and never counts past what's wanted")
+
+	rules = PolyglowRules.new()
+	var layout := ["ssS.....", "........", "........", "........", "........", "........", "........", "b......."]
+	rules.start({"moves": 1, "kinds": 7, "goals": {"static": 0, "blocks": 0}, "layout": layout})
+	check(rules.goals == {"static": 4, "blocks": 1}, "static and block goals are counted from the layout, thick static twice")
+	fill(rules, ["000"])
+	var step := rules.resolve_step()
+	check(step["static"].size() == 3 and rules.static_layers[0] == [0, 0, 1, 0, 0, 0, 0, 0], "a match takes one layer of static from behind it")
+	fill(rules, ["b000", ".b"])
+	rules.resolve_step()
+	check(rules.at(Vector2i(0, 0)) == null and rules.at(Vector2i(1, 1)) == null and rules.done["blocks"] == 1, "a match breaks the blocks beside it")
+	rules.moves_left = 0
+	rules.done["static"] = 0
+	check(rules.lost() and not rules.won(), "no moves left with goals to do is a loss")
+	rules.done = rules.goals.duplicate()
+	check(rules.won() and not rules.lost(), "finishing on the last move still wins")
+
+	# Endless: a full charge is a new stage with more moves.
+	rules = PolyglowRules.new()
+	rules.start(levels.endless())
+	check(not rules.won() and rules.moves_left == GameSettings.POLYGLOW_ENDLESS_MOVES, "Endless has no goal to finish")
+	check(rules.take_charge() == 0, "nothing happens until the charge is full")
+	rules.charge = GameSettings.polyglow_charge(1) + 4
+	check(rules.take_charge() == GameSettings.POLYGLOW_STAGE_MOVES and rules.stage == 2 and rules.charge == 4, "a full charge gives moves and keeps what's left over")
+	check(GameSettings.polyglow_endless_kinds(1) == 5 and GameSettings.polyglow_endless_kinds(4) == 6 and GameSettings.polyglow_endless_kinds(8) == 7, "Endless brings in the hexagon at stage 4 and the septagon at stage 8")
+	check(GameSettings.polyglow_block_chance(2) == 0.0 and GameSettings.polyglow_block_chance(50) < 0.1, "blocks fall in from stage 3, but never many")
+
+
+# --- Levels, stars and saving ---
+
+func _level_checks() -> void:
+	check(levels.LEVELS[0]["kinds"] == 7, "level 1 has all seven shapes")
+	var good := true
+	for level: Dictionary in levels.LEVELS:
+		var layout: Array = level.get("layout", [])
+		good = good and (layout.is_empty() or (layout.size() == 8 and layout.all(func(row: String) -> bool: return row.length() == 8)))
+		for key: String in level["goals"]:
+			if key not in ["static", "blocks"]:
+				var kind := PolyglowRules.KINDS.find(key)
+				good = good and kind >= 0 and kind < level["kinds"]
+		var rules := PolyglowRules.new()
+		rules.start(level)
+		good = good and rules._groups().is_empty() and not rules.possible_swaps().is_empty() and rules.goals.values().all(func(count: int) -> bool: return count > 0)
+		if not good:
+			print("      problem with ", level["name"])
+			break
+	check(good, "all %d levels can be set out, and ask only for shapes that are in play" % levels.LEVELS.size())
+	check(levels.stars({"moves": 20}, 0) == 1 and levels.stars({"moves": 20}, 3) == 2 and levels.stars({"moves": 20}, 7) == 3, "stars go by how many moves are left")
+	check(levels.unlocked() == 1, "only level 1 is open at first")
+	levels.save_stars(0, 2)
+	levels.save_stars(0, 1)
+	check(levels.unlocked() == 2 and levels.saved_stars()[0] == 2, "clearing it opens level 2, and a worse go doesn't lose stars")
+	check(levels.save_endless(500, 3) and not levels.save_endless(400, 4), "Endless knows a new best score")
+	check(levels.best_endless() == {"score": 500, "stage": 4}, "and keeps the best score and stage")
+
+
+func _daily_checks() -> void:
+	var one: Dictionary = levels.daily("2026-12-30")
+	check(one == levels.daily("2026-12-30"), "a date always gives the same Daily challenge")
+	check(one["seed"] != levels.daily("2026-12-31")["seed"], "the next day's is different")
+	var boards := []
+	for go in 2:
+		var rules := PolyglowRules.new()
+		rules.rng.seed = one["seed"]
+		rules.start(one)
+		rules.swap.callv(rules.possible_swaps()[0])
+		settle(rules)
+		boards.append(rules.grid.map(func(row: Array) -> Array: return row.map(func(p: PolyglowRules.Piece) -> int: return p.kind)))
+	check(boards[0] == boards[1], "and the same shapes fall in each time you try it")
+	var good := true
+	for d in 366:
+		var level: Dictionary = levels.daily(Time.get_date_string_from_unix_time(1798675200 + d * 86400))
+		var rules := PolyglowRules.new()
+		rules.start(level)
+		good = good and level["moves"] >= 12 and level["moves"] <= 90 and not rules.goals.is_empty() \
+			and rules.goals.values().all(func(count: int) -> bool: return count > 0) and not rules.possible_swaps().is_empty()
+	check(good, "a whole year of Daily challenges can be set out, with something to clear")
+	levels.save_daily("2026-12-30", 900, 2)
+	levels.save_daily("2026-12-30", 700, 3)
+	check(levels.daily_record() == {"last": "2026-12-30", "streak": 1, "score": 900, "stars": 3}, "a second go the same day keeps the best and isn't another day")
+	levels.save_daily("2026-12-31", 100, 1)
+	levels.save_daily("2027-01-01", 100, 1)
+	check(levels.streak("2027-01-01") == 3 and levels.streak("2027-01-02") == 3, "days in a row count up, over the new year too")
+	check(levels.streak("2027-01-03") == 0, "a missed day starts again")
+
+
+# --- The real screen ---
+
+func press(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await process_frame
+
+
+func pad_press(button: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await process_frame
+
+
+func mouse(game: Control, pressed: bool, square: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = square * game.board.cell
+	game.board._gui_input(event)
+
+
+func until_idle(game: Control) -> void:
+	for i in 1200:
+		await process_frame
+		if game.phase == game.Phase.IDLE:
+			return
+	check(false, "the board settles in good time")
+
+
+func _screen_checks() -> void:
+	var pad: Node = root.get_node("Pad")
+	var game: Control = load("res://scenes/polyglow.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	check(game.state == game.State.MENU and game.menu.visible and pad.enabled, "the game opens on its own menu")
+	check(root.get_node("Sound")._music_track == "polyglow", "Polyglow plays its own music")
+	game.play_level(0)
+	check(game.state == game.State.PLAYING and not pad.enabled and game.goal_labels.size() == 2, "a level starts, with its goals beside the board")
+
+	# Keys: show the cursor, move it, pick a piece and swap it.
+	var rules: PolyglowRules = game.rules
+	fill(rules, ["0010", "..0."])
+	await press(KEY_RIGHT)
+	check(game.board.show_cursor and game.board.cursor == Vector2i(3, 3), "the first arrow press shows the cursor")
+	for key: Key in [KEY_UP, KEY_UP, KEY_A]:
+		await press(key)
+	check(game.board.cursor == Vector2i(2, 1), "arrows and WASD move the cursor")
+	await press(KEY_SPACE)
+	check(game.board.picked == Vector2i(2, 1), "Space picks up the piece")
+	await press(KEY_UP)
+	check(rules.moves_left == 23 and game.phase == game.Phase.SWAP, "then a direction swaps it that way")
+	check(game.board.cursor == Vector2i(2, 1), "without moving the cursor")
+	await until_idle(game)
+	check(rules.score >= 40 and game.score_label.text == str(rules.score), "the match clears and the score goes up")
+
+	# A swap that matches nothing slips back.
+	fill(rules, ["0010", "..0."])
+	var moves := rules.moves_left
+	game._on_swap_asked(Vector2i(4, 4), Vector2i(5, 4))
+	check(rules.moves_left == moves and game.phase == game.Phase.IDLE, "a swap that matches nothing costs no move")
+
+	# Mouse or touch: drag, then press one and press its neighbour.
+	mouse(game, true, Vector2(2.5, 1.5))
+	var drag := InputEventMouseMotion.new()
+	drag.position = Vector2(2.5, 0.9) * game.board.cell
+	game.board._gui_input(drag)
+	check(rules.moves_left == moves - 1, "dragging a piece swaps it")
+	mouse(game, false, Vector2(2.5, 0.9))
+	await until_idle(game)
+	fill(rules, ["0010", "..0."])
+	for square: Vector2 in [Vector2(2.5, 1.5), Vector2(2.5, 0.5)]:
+		mouse(game, true, square)
+		mouse(game, false, square)
+	check(rules.moves_left == moves - 2, "pressing two neighbours in turn swaps them")
+	await until_idle(game)
+
+	# Controller.
+	fill(rules, ["0010", "..0."])
+	game.board.show_cursor = true
+	game.board.cursor = Vector2i(2, 2)
+	await pad_press(JOY_BUTTON_DPAD_UP)
+	await pad_press(JOY_BUTTON_A)
+	check(game.board.picked == Vector2i(2, 1), "the d-pad moves the cursor and A picks")
+	await pad_press(JOY_BUTTON_B)
+	check(game.board.picked == Vector2i(-1, -1), "B lets go")
+	await pad_press(JOY_BUTTON_X)
+	check(game.board.hint.size() == 2, "X shows a hint")
+	await pad_press(JOY_BUTTON_A)
+	await pad_press(JOY_BUTTON_DPAD_UP)
+	check(rules.moves_left == moves - 3 and game.board.hint.is_empty(), "A then a direction swaps, and hides the hint")
+	await until_idle(game)
+
+	# No swaps left: the board is mixed up.
+	fill(rules, ["0010", "..0."])
+	rules.done["circle"] = 0
+	game._settled()
+	fill(rules, [])
+	game._settled()
+	check(game.phase == game.Phase.SHUFFLE and game.note_label.visible and not rules.possible_swaps().is_empty(), "with no moves to make, the board is mixed up")
+	await until_idle(game)
+
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.PAUSED and game.pause_box.visible and pad.enabled, "Esc pauses")
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.PLAYING, "Esc again carries on")
+
+	# Winning.
+	rules.done = rules.goals.duplicate()
+	rules.moves_left = 10
+	rules.score = 100
+	game._settled()
+	await until_idle(game)
+	check(game.state == game.State.OVER and game.won_box.visible and game.stars_won == 3, "meeting the goals shows the cleared box with stars")
+	check(rules.score == 100 + 10 * GameSettings.POLYGLOW_MOVE_POINTS, "moves left over are worth 100 each")
+	check(levels.saved_stars()[0] == 3, "the stars are saved")
+	game.won_box.get_node("%NextLevel").pressed.emit()
+	check(game.level_index == 1 and game.state == game.State.PLAYING and rules.score == 0, "Next level starts level 2")
+	rules.moves_left = 0
+	game._settled()
+	await until_idle(game)
+	check(game.lost_box.visible and game.lost_box.get_node("%Text").text.contains("16 squares"), "running out of moves says what was left")
+	game.pad_back()
+	check(game.state == game.State.MENU and game.menu.page == "levels", "B goes back to the levels")
+
+	# Endless.
+	game.play_endless()
+	check(game.charge_bar.visible and game.best_label.visible and game.goal_labels.is_empty(), "Endless shows its charge and best score")
+	rules.score = 9000
+	game._pause()
+	game.pause_box.get_node("%MainMenu").pressed.emit()
+	check(levels.best_endless()["score"] == 9000, "leaving an Endless run part way still saves its score")
+	game.play_endless()
+	rules.moves_left = 0
+	game._settled()
+	await until_idle(game)
+	check(game.lost_box.visible and not game.lost_box.get_node("%Levels").visible, "an Endless run ends when the moves run out")
+
+	# The Daily challenge.
+	game.play_daily()
+	check(game.day == levels.today() and rules.moves_left == levels.daily(levels.today())["moves"], "the Daily challenge is today's")
+	rules.done = rules.goals.duplicate()
+	game._settled()
+	await until_idle(game)
+	check(levels.daily_done(levels.today()) and not game.won_box.get_node("%NextLevel").visible, "finishing it marks today as done")
+	game.queue_free()
+	await process_frame
+	check(pad.enabled, "leaving the game leaves the controller menu frame on")
+
+
+func _menu_checks() -> void:
+	var game: Control = load("res://scenes/polyglow.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	var menu: Control = game.menu
+	var names := menu.find_children("*", "Button", true, false).map(func(b: Button) -> String: return String(b.name))
+	check(names == ["Campaign", "Endless", "DailyChallenge", "Options", "Quit"], "the menu has Campaign, Endless, Daily challenge, Options and Quit")
+	menu.find_child("Campaign", true, false).pressed.emit()
+	var buttons: Array = menu.find_child("Levels", true, false).get_children()
+	check(buttons.size() == levels.LEVELS.size() and not buttons[1].disabled and buttons[2].disabled, "Campaign lists the levels, locked past the next one")
+	await press(KEY_ESCAPE)
+	check(menu.page == "main", "Esc goes back to the menu")
+	menu.find_child("Options", true, false).pressed.emit()
+	var hints: Button = menu.find_child("Hints", true, false)
+	check(hints.text == "Hints:  On", "hints are on to start with")
+	hints.pressed.emit()
+	check(hints.text == "Hints:  Off" and prefs.get_value(GameSettings.POLYGLOW_HINTS_KEY, true) == false, "and can be turned off")
+	menu.find_child("Settings", true, false).pressed.emit()
+	await process_frame
+	check(is_instance_valid(menu._settings), "Options opens the sound and screen settings")
+	await press(KEY_ESCAPE)
+	await process_frame
+	check(not is_instance_valid(menu._settings) and menu.page == "options", "Esc closes only those")
+	menu.pad_back()
+	check(menu.page == "main", "B goes back too")
+	game.queue_free()
+	await process_frame
+
+
+# --- Box 6 on the start menu ---
+
+func _start_menu_checks() -> void:
+	var menu: Control = load("res://scenes/start_menu.tscn").instantiate()
+	root.add_child(menu)
+	await process_frame
+	var grid: GridContainer = menu.get_node("Grid")
+	var box_6: Button = grid.get_child(5)
+	check(not box_6.disabled and box_6.tooltip_text == "Play Polyglow", "box 6 on the start menu is Polyglow, and unlocked")
+	check(range(6, 9).all(func(i: int) -> bool: return grid.get_child(i).disabled), "boxes 7 to 9 are still locked")
+	menu.queue_free()
+	await process_frame

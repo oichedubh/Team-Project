@@ -21,6 +21,7 @@ const START_MENU_GAMES := [
 	{"name": "Brick Smash", "scene": "res://scenes/bricks.tscn", "picture": "res://assets/images/ui/bricks_box.png"},
 	{"name": "Runestack", "box": 4, "scene": "res://scenes/runestack.tscn", "picture": "res://assets/images/ui/runestack_box.png"},
 	{"name": "The Tower", "box": 5, "scene": "res://scenes/tower.tscn", "picture": "res://assets/images/ui/tower_box.png"},
+	{"name": "Polyglow", "box": 6, "scene": "res://scenes/polyglow.tscn", "picture": "res://assets/images/ui/polyglow_box.png"},
 ]
 const START_MENU_SCENE := "res://scenes/start_menu.tscn"
 # This game's own title screen (Continue / New game, Load game, Settings) and
@@ -3465,3 +3466,61 @@ static func attribute_text(id: String, value: float) -> String:
 ## An item sells for what a monster from its wave drops, × GEAR_SELL_MULTIPLIER × (rarity + 1).
 static func sell_price(item: Dictionary) -> int:
 	return roundi(enemy_coins(item["wave"]) * GEAR_SELL_MULTIPLIER * (item["rarity"] + 1))
+
+
+# --- Game 6: Polyglow (docs/POLYGLOW_DESIGN.md). Swap two neon shapes to
+# line up three or more. The levels are in scripts/polyglow_levels.gd.
+const POLYGLOW_SIZE := 8 # the board is this many squares each way
+const POLYGLOW_CELL := 74 # pixels per square on a 1280 x 720 window
+const POLYGLOW_POINTS := 10 # per piece cleared, times the chain
+const POLYGLOW_MOVE_POINTS := 100 # for each move left over when a level is finished
+const POLYGLOW_TWO_STARS := 0.15 # share of the moves left over for 2 stars...
+const POLYGLOW_THREE_STARS := 0.35 # ...and for 3
+const POLYGLOW_SWAP_TIME := 0.16 # seconds for two pieces to change places
+const POLYGLOW_CLEAR_TIME := 0.24 # seconds for matched pieces to burst
+const POLYGLOW_FALL_TIME := 0.15 # seconds to fall one row; four rows take twice as long
+const POLYGLOW_SHUFFLE_TIME := 1.1 # seconds the "No moves" note shows
+const POLYGLOW_HINT_AFTER := 8.0 # seconds without a press before a swap wiggles
+const POLYGLOW_REPEAT_DELAY := 0.3 # seconds a direction is held before the cursor repeats...
+const POLYGLOW_REPEAT := 0.11 # ...then a square every this many seconds
+const POLYGLOW_FAST := 1.6 # how much quicker everything moves on Fast
+# Endless: a full charge is a new stage and more moves. Each stage needs more.
+const POLYGLOW_ENDLESS_MOVES := 20
+const POLYGLOW_STAGE_MOVES := 10
+const POLYGLOW_CHARGE_START := 50 # pieces to clear for stage 2...
+const POLYGLOW_CHARGE_STEP := 6 # ...and this many more for each stage after
+# Where things are kept in settings.cfg.
+const POLYGLOW_STARS_KEY := "polyglow_stars"
+const POLYGLOW_ENDLESS_KEY := "polyglow_endless"
+const POLYGLOW_DAILY_KEY := "polyglow_daily"
+const POLYGLOW_HINTS_KEY := "polyglow_hints"
+const POLYGLOW_FAST_KEY := "polyglow_fast"
+
+
+## Endless: pieces to clear to finish this stage.
+static func polyglow_charge(stage: int) -> int:
+	return POLYGLOW_CHARGE_START + POLYGLOW_CHARGE_STEP * (stage - 1)
+
+
+## Endless: shapes in play at this stage. The hexagon joins at stage 4
+## and the septagon at stage 8.
+static func polyglow_endless_kinds(stage: int) -> int:
+	return 5 if stage < 4 else 6 if stage < 8 else 7
+
+
+## Endless: the chance that a piece falling in is a steel block. None before
+## stage 3, then a little more each stage.
+static func polyglow_block_chance(stage: int) -> float:
+	return clampf((stage - 2) * 0.01, 0.0, 0.08)
+
+
+## Moves for a Daily challenge with this much to do: about a fifth more than
+## tests/polyglow_balance.gd usually needs. Extra shapes make it all slower.
+static func polyglow_daily_moves(kinds: int, layers: int, blocks: int, gather: int) -> int:
+	var extra := kinds - 5
+	var need := gather * (0.19 + 0.18 * extra)
+	if layers > 0:
+		need += 10.4 + layers * (0.27 + 0.24 * extra)
+	if blocks > 0:
+		need += 4.4 + blocks * (0.17 + 0.33 * extra)
+	return maxi(12, roundi(need * 1.2))

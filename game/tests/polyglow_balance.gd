@@ -1,0 +1,114 @@
+extends SceneTree
+## Not a pass/fail test: plays every Polyglow level many times with a simple
+## robot player and prints how often it wins, to help set the moves in
+## scripts/polyglow_levels.gd. The robot looks one swap ahead and takes the
+## one that helps the goals most, but now and then (like a person) misses it.
+## Run from the repository root with:
+##   godot --headless --path game -s res://tests/polyglow_balance.gd
+## It takes a few minutes. Add "-- 0 4", "-- 1 4", "-- 2 4" and "-- 3 4" to run
+## it as four parts side by side.
+
+const GAMES := 20
+const MISSES := 0.35 # how often it just plays any swap
+
+
+# Loaded when it runs, because it needs the Prefs autoload.
+var levels_script: GDScript
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	levels_script = load("res://scripts/polyglow_levels.gd")
+	var part := OS.get_cmdline_user_args()
+	print("campaign                   moves  won  2+ stars  3 stars  usual moves needed")
+	var levels := []
+	for level: Dictionary in levels_script.LEVELS:
+		levels.append(level)
+	for day in 16:
+		var daily: Dictionary = levels_script.daily("2027-01-%02d" % (day + 1))
+		daily["name"] = " ".join(daily["goals"].keys())
+		levels.append(daily)
+	for i in levels.size():
+		if part.size() == 2 and i % int(part[1]) != int(part[0]):
+			continue
+		var level: Dictionary = levels[i]
+		var won := [0, 0, 0, 0]
+		var needed := []
+		for game in GAMES:
+			# Play with plenty of moves, so we see how many it takes.
+			var roomy := level.duplicate()
+			roomy["moves"] = 150
+			var rules := PolyglowRules.new()
+			rules.rng.seed = game * 1000 + i
+			rules.start(roomy)
+			while not rules.won() and rules.moves_left > 0:
+				_play_one(rules)
+			var used: int = 150 - rules.moves_left
+			needed.append(used)
+			if used <= level["moves"]:
+				for star in range(1, levels_script.stars(level, level["moves"] - used) + 1):
+					won[star] += 1
+		needed.sort()
+		print("%2d %-22s %5d %4d%% %7d%% %7d%%   %d (quick %d, slow %d)" % [i + 1, level["name"], level["moves"],
+			won[1] * 100 / GAMES, won[2] * 100 / GAMES, won[3] * 100 / GAMES,
+			needed[GAMES / 2], needed[GAMES / 10], needed[GAMES * 9 / 10]])
+	if part.size() == 2 and part[0] != "0":
+		quit()
+		return
+	var scores := []
+	var stages := []
+	var used := []
+	for game in GAMES:
+		var rules := PolyglowRules.new()
+		rules.rng.seed = game
+		rules.start(levels_script.endless())
+		while rules.moves_left > 0:
+			_play_one(rules)
+			rules.take_charge()
+		scores.append(rules.score)
+		stages.append(rules.stage)
+		used.append(rules.moves_made)
+	for list: Array in [scores, stages, used]:
+		list.sort()
+	for run in [["quick", GAMES / 10], ["usual", GAMES / 2], ["long", GAMES * 9 / 10]]:
+		print("endless, %s run: score %d, stage %d, %d moves" % [run[0], scores[run[1]], stages[run[1]], used[run[1]]])
+	quit()
+
+
+func _play_one(rules: PolyglowRules) -> void:
+	var swaps := rules.possible_swaps()
+	if swaps.is_empty():
+		rules.shuffle()
+		return
+	var pick: Array = swaps[rules.rng.randi() % swaps.size()]
+	if rules.rng.randf() > MISSES:
+		var best := -1.0
+		for swap: Array in swaps:
+			var worth := _worth(rules, swap)
+			if worth > best:
+				best = worth
+				pick = swap
+	rules.swap(pick[0], pick[1])
+	while not rules.resolve_step().is_empty():
+		rules.drop()
+
+
+# How much a swap helps straight away, not counting what falls in.
+func _worth(rules: PolyglowRules, swap: Array) -> float:
+	var copy := PolyglowRules.new()
+	copy.kinds = rules.kinds
+	copy.moves_left = 1
+	copy.goals = rules.goals
+	copy.done = rules.done.duplicate()
+	for y in rules.size:
+		copy.grid.append(rules.grid[y].map(func(p: PolyglowRules.Piece) -> PolyglowRules.Piece: return PolyglowRules.Piece.new(p.kind, p.special)))
+		copy.static_layers.append(rules.static_layers[y].duplicate())
+	copy.swap(swap[0], swap[1])
+	var step := copy.resolve_step()
+	var worth: float = 0.1 * step["cleared"].size() + 2.0 * step["made"].size() + 0.05 * swap[0].y
+	for key: String in copy.done:
+		worth += copy.done[key] - rules.done[key]
+	return worth

@@ -5062,6 +5062,6 @@ func _start_menu_checks() -> void:
 	var grid: GridContainer = menu.get_node("Grid")
 	var box: Button = grid.get_child(4)
 	check(not box.disabled and box.tooltip_text == "Play The Tower", "box 5 on the start menu is The Tower, and unlocked")
-	check(range(5, 9).all(func(i: int) -> bool: return grid.get_child(i).disabled), "boxes 6 to 9 are still locked")
+	check(range(6, 9).all(func(i: int) -> bool: return grid.get_child(i).disabled), "boxes 7 to 9 are still locked")
 	menu.queue_free()
 	await process_frame
