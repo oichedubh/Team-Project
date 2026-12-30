@@ -304,9 +304,9 @@ func _goal_checks() -> void:
 func _level_checks() -> void:
 	var wanted := [[8, 8, 28, {"pentagon": 40}], [8, 8, 25, {"barriers": 25}], [7, 8, 25, {"barriers": 50}], [9, 8, 25, {"barriers": 65, "square": 50}], [7, 7, 15, {"static": 21}],
 			[9, 9, 25, {"static": 58}], [9, 9, 25, {"static": 22}], [8, 9, 30, {"barriers": 40, "pentagon": 40}], [9, 5, 25, {"static": 23}], [9, 8, 27, {"barriers": 88}]]
-	wanted.append([8, 8, 24, {"circle": 12, "septagon": 12}]) # level 11, until there's a picture of it
+	wanted.append([9, 9, 27, {"bulbs": 24, "barriers": 65}])
 	wanted.append_array([[7, 9, 25, {"static": 63}], [9, 9, 30, {"static": 62, "barriers": 42, "bulbs": 63}], [9, 8, 25, {"barriers": 38, "circle": 45}], [7, 9, 25, {"static": 71}], [9, 9, 25, {"static": 90, "bulbs": 33}]])
-	var shapes := [4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 7, 5, 4, 5, 5, 5]
+	var shapes := [4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 5, 4, 5, 5, 5]
 	for i in wanted.size():
 		var first := PolyglowRules.new()
 		first.start(levels.LEVELS[i])
@@ -560,12 +560,12 @@ func _screen_checks() -> void:
 	game.play_endless()
 	check(not game.zap_button.visible, "Zaps are only for the Campaign")
 
-	game.play_level(11)
+	game.play_level(10)
 	check(game.bulb_box.visible and not game.pause_box.visible, "the first level with bulbs shows how they work")
 	game.bulb_box.get_node("%CarryOn").pressed.emit()
 	check(game.state == game.State.PLAYING, "then the level starts")
-	game.play_level(12)
-	check(game.state == game.State.PLAYING and game.goal_labels.size() == 3, "only once")
+	game.play_level(11)
+	check(game.state == game.State.PLAYING and game.goal_labels.size() == 1, "only once")
 
 	# The screen fits any window, and every board fits the screen.
 	var window := root.size

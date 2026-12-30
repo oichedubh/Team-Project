@@ -55,7 +55,8 @@ const LEVELS := [
 		"000000000", "000101000", "011111110", "011111110", "011111110"]},
 	{"name": "Bedrock", "moves": 27, "stars": 13500, "kinds": RED_FOUR, "goals": {"barriers": 0}, "layout": [
 		"404   404", "0404P4040", "wwwwwwwww", "wEwEwEwEw", "WWWWWWWWW", "WWWWWWWWW", "WAXAXAXAW", "WXXXXXXXW"]},
-	{"name": "First Light", "moves": 24, "stars": 2500, "kinds": 7, "goals": {"circle": 12, "septagon": 12}},
+	{"name": "Pedestal", "moves": 27, "stars": 19500, "kinds": RED_FOUR, "goals": {"bulbs": 0, "barriers": 0}, "layout": [
+		"  36363  ", "  63636  ", "  wwhww  ", "  wwwww  ", " whwhwhw ", "WWWWWWWWW", "iWiWiWiWi", "WWWWWWWWW", "iWiWiWiWi"]},
 	{"name": "Light Bulbs", "moves": 25, "stars": 7400, "kinds": FIVE, "goals": {"static": 0}, "layout": [
 		"1h161h1", "61i1i16", "h61h16h", "4i616i4", "34i0i43", "i34i43i", "6j343j6", "16j3j61", "i16j61i"], "static": [
 		"1111111", "1111111", "1111111", "1111111", "1111111", "1111111", "1111111", "1111111", "1111111"]},
@@ -70,6 +71,7 @@ const LEVELS := [
 	{"name": "Chandelier", "moves": 25, "stars": 7300, "kinds": FIVE, "goals": {"static": 0, "bulbs": 0}, "layout": [
 		"   303   ", "  63600  ", " 3466310 ", " 411h341 ", "i6i616i3i", "364h4h643", "j0j364j6j", " 13h4h14 ", " 6k030k1 "], "static": [
 		"000000000", "000020000", "000222000", "022222220", "121222121", "222121222", "121222121", "022121220", "021222120"]},
+	{"name": "First Light", "moves": 24, "stars": 2500, "kinds": 7, "goals": {"circle": 12, "septagon": 12}},
 	{"name": "Indigo Shift", "moves": 22, "stars": 2900, "kinds": 6, "goals": {"hexagon": 18, "circle": 18}},
 	{"name": "Corner Noise", "moves": 26, "stars": 5400, "kinds": 5, "goals": {"static": 0}, "layout": [
 		"sss..sss", "ss....ss", "s......s", "........", "........", "s......s", "ss....ss", "sss..sss"]},
