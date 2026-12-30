@@ -8,7 +8,7 @@ const FUSED: Array[String] = ["reaper", "goldrush", "well"]
 const FIELD_EDGE := 520.0 # pixels from the tower: past the corners of the play area
 
 ## Everything a saved run needs. waits: seconds until each weapon fires again;
-## times: seconds it's still working; off: switched off; toggles: switches used.
+## times: seconds it's still working; off: switched off.
 var state := {}
 ## Seekers in the air: pos, target, damage, time (left). Like bolts, they aren't saved.
 var seekers: Array[Dictionary] = []
@@ -25,7 +25,7 @@ func _init() -> void:
 
 
 func reset() -> void:
-	state = {"waits": {}, "times": {}, "off": [], "toggles": 0, "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
+	state = {"waits": {}, "times": {}, "off": [], "mines": [], "pool": 0.0, "ring": -1.0, "marks": 0, "mark_wait": 0.0,
 		"mark_rings": [], "well": Vector2.ZERO, "well_two": Vector2.INF, "well_three": Vector2.INF, "well_tick": 0.0, "light_wait": 0.0, "aegis_wave": 0, "tick": 0.0, "charges": 0, "turn": 0.0, "cover": 0.0, "barrage": 0, "grown": 0, "stored": 0, "mine_turn": 0.0,
 		"mires": 0, "rush": 0, "rush_kills": 0, "rush_cash": 0.0, "rush_coins": 0.0}
 	seekers.clear()
@@ -179,9 +179,8 @@ func wait_left(id: String) -> float:
 
 ## Switches a weapon on or off. Switching on starts its wait again.
 func toggle(rules: TowerRules, id: String) -> bool:
-	if not owns(rules, id) or state["toggles"] >= GameSettings.TOWER_WEAPON_TOGGLES:
+	if not owns(rules, id):
 		return false
-	state["toggles"] += 1
 	if state["off"].has(id):
 		state["off"].erase(id)
 	else:

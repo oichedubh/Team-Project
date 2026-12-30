@@ -47,7 +47,7 @@ func _press(id: String) -> void:
 	var problem: String = game.progress.plan_perk(list, id)
 	if problem == "":
 		message.text = LISTS[list][1]
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 	else:
 		message.text = problem
 	refresh()

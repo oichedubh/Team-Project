@@ -396,6 +396,8 @@ const TOWER_PERKS := {
 const TOWER_LOANS := {"arc": [7, 2, 7], "seekers": [7, 6, 5], "reaper": [7, 1, 9], "slowfield": [17, 4, 6], "mines": [3, 2, 7], "goldrush": [5, 15, 7], "mire": [7, 4, 7], "well": [10, 5, 7], "lights": [14, 15, 0]}
 const TOWER_PERKS_KEY := "tower_perks"
 const TOWER_HIDE_MAXED_KEY := "tower_hide_maxed"
+const TOWER_AUTO_BUY_KEY := "tower_auto_buy"
+const TOWER_AUTO_BUY_MOST := 20 # upgrades that Auto buy gets in one frame
 
 # Modules: found by drawing with tickets or gems, and from Overlords. Each of
 # the 4 kinds has a slot, and it's the slot that has levels. From the rules
@@ -1950,7 +1952,6 @@ const TOWER_STONE_WAVES := 50 # the Overlord on every 50th wave drops stones: on
 # what's estimated is in docs/TOWER_DESIGN.md.
 const TOWER_WEAPON_PRICES := [5, 50, 150, 300, 800, 1250, 1750, 2400, 3000, 3650] # stones, by how many you have
 const TOWER_WEAPON_CHOICES := 3 # offered at a time
-const TOWER_WEAPON_TOGGLES := 40 # times they can be turned on or off in a run
 # "plus" is one more thing to raise, open once you own every weapon.
 const TOWER_PLUS_STONES := [300, 375, 475, 600, 725, 925, 1150, 1450, 1800, 2200, 2650]
 const TOWER_ULTIMATES := {

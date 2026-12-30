@@ -67,7 +67,7 @@ func _claim(index: int) -> void:
 func _swap(index: int) -> void:
 	var held: Array[Dictionary] = game.progress.missions
 	if index < held.size() and game.progress.swap_mission(held[index]["id"]):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 	refresh()
 
 

@@ -47,6 +47,7 @@ func _ready() -> void:
 ##   adjust   a function that takes -1, 0 or 1, for a - and + row; it changes
 ##            something and returns the words to show between them
 ##   note     why it can't be done now
+##   just_read   starts on the cross, not the green button
 ##   button, action   what the green button says and does (it's faint with a note)
 func open(what: Dictionary, back_to: Control = null) -> void:
 	_back_to = back_to
@@ -76,7 +77,7 @@ func open(what: Dictionary, back_to: Control = null) -> void:
 	action_button.modulate.a = 1.0 if note.text == "" else 0.45
 	show()
 	box.show()
-	(cross if not choices.visible else action_button if note.text == "" else cancel_button).grab_focus.call_deferred()
+	(cross if not choices.visible or what.has("just_read") else action_button if note.text == "" else cancel_button).grab_focus.call_deferred()
 
 
 func close() -> void:

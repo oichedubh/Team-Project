@@ -16,6 +16,7 @@ var headings := {} # group -> its heading
 var more_label: Label
 var hide_button: Button
 var list_button: Button
+var back_button: Button # when it was opened from a run
 var list_box: Control # Select research
 
 
@@ -109,9 +110,17 @@ func _problem(id: String, progress: TowerProgress) -> String:
 func _research(id: String) -> void:
 	var progress: TowerProgress = game.progress
 	if progress.start_research(id):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		close_box()
 	refresh()
+
+
+func _switch_auto(lab: int) -> void:
+	game.progress.switch_lab_auto(lab)
+	Sound.play("tower_select")
+	refresh()
+	if not labs[lab]["waiting"].visible and labs[lab]["start"].is_visible_in_tree():
+		labs[lab]["start"].grab_focus()
 
 
 func _rush(lab: int) -> void:
@@ -140,7 +149,8 @@ func _unlock_now() -> void:
 func refresh() -> void:
 	var progress: TowerProgress = game.progress
 	game.fill_header(header)
-	message.text = "Research carries on with the game closed."
+	back_button.visible = game.lab_in_run
+	message.text = "Your run is waiting. New research works in it as soon as it's done." if game.lab_in_run else "Research carries on with the game closed."
 	if not progress.lab_open():
 		message.text = "Reach wave %d on tier 1 to open the Lab." % GameSettings.TOWER_LAB_WAVE
 	elif progress.research.size() == progress.lab_slots:
@@ -180,6 +190,14 @@ func _refresh_lab(lab: int, progress: TowerProgress) -> void:
 		parts["unlock"].get_node("%Name").text = "Unlock lab %d" % (lab + 1)
 		parts["unlock"].get_node("%Price").text = GameSettings.tower_number(price)
 		parts["unlock"].modulate.a = 1.0 if progress.gems >= price and progress.lab_open() else 0.55
+	var auto := progress.lab_auto.has(lab)
+	parts["waiting"].visible = auto and not running
+	if parts["waiting"].visible:
+		var next: String = progress.lab_auto[lab]
+		var short := progress.research_cost(next) - progress.coins
+		parts["waiting"].text = "Auto: %s Lv.%d %s\nPress to stop" % [GameSettings.TOWER_LABS[next]["name"], progress.labs[next] + 1, "needs %s more coins" % GameSettings.tower_number(short) if short > 0 else "is waiting"]
+	TowerUI.neon_if_new(parts["auto"], TowerUI.LIME if auto else TowerUI.BLUE, 1.0 if auto else 0.5)
+	parts["auto"].text = "Auto\non" if auto else "Auto\noff"
 	if not running:
 		return
 	var id: String = job["id"]
@@ -205,7 +223,7 @@ func _refresh_research(id: String, progress: TowerProgress) -> void:
 	button.get_node("%Time").text = "Done" if maxed else GameSettings.tower_time_text(progress.research_time(id))
 	button.get_node("%Price").text = GameSettings.tower_number(progress.research_cost(id)) if not maxed else ""
 	button.get_node("%Icon").visible = not maxed
-	button.tooltip_text = "%s\nLevel %d of %d" % [info["tip"], level, info["max"]]
+	button.tooltip_text = "%s\nLevel %d/%d" % [info["tip"], level, info["max"]]
 	button.get_node("%Words").modulate.a = 0.25 if running else 1.0
 	button.get_node("%Busy").visible = running
 	# Red when it costs more than you have, as well as while no lab is free.
@@ -234,6 +252,8 @@ func _build() -> void:
 		var made := _lab_card(i)
 		labs.append(made)
 		column.add_child(made["card"])
+	back_button = game.make_footer(self, game._back_to_run)
+	back_button.text = "Back to battle"
 	_build_list()
 
 
@@ -288,6 +308,11 @@ func _lab_card(lab: int) -> Dictionary:
 	stack.add_child(price["panel"])
 	rush.add_child(stack)
 	game._own(rush, [price["label"]])
+	var auto: Button = game._small_button("", "Goes straight on to the next level each time, when you have the coins", _switch_auto.bind(lab), "Auto%d" % (lab + 1))
+	auto.custom_minimum_size = Vector2(70, 62)
+	auto.add_theme_font_size_override("font_size", 16)
+	row.add_child(auto)
+	made["auto"] = auto
 	row.add_child(rush)
 	made["rush"] = rush
 	var progress_bar: ProgressBar = game._bar(TowerUI.TEAL, 34)
@@ -304,6 +329,12 @@ func _lab_card(lab: int) -> Dictionary:
 	TowerUI.dress(start, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.08)), TowerUI.flat(Color(1, 1, 1, 0.16)))
 	column.add_child(start)
 	made["start"] = start
+	var waiting: Button = game._small_button("", "Stop waiting to research the next level", _switch_auto.bind(lab), "Waiting%d" % (lab + 1))
+	waiting.custom_minimum_size = Vector2(0, 54)
+	waiting.add_theme_font_size_override("font_size", 16)
+	TowerUI.neon(waiting, TowerUI.LIME, 0.8)
+	column.add_child(waiting)
+	made["waiting"] = waiting
 	var unlock: Button = game._bare_button(_unlock, "Unlock%d" % (lab + 1))
 	unlock.tooltip_text = "Run one more piece of research at a time"
 	unlock.custom_minimum_size = Vector2(0, 140)

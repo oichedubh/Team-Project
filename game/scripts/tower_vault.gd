@@ -64,7 +64,7 @@ func _open_section(id: String) -> void:
 
 func _buy() -> void:
 	if game.progress.buy_vault(picked):
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		game._empty_field()
 		refresh()
 		_look(picked)
@@ -92,7 +92,7 @@ func _look(id: String, on := -1) -> void:
 		box.get_node("%Text").text = _power_info(id)["tip"] + (how if GameSettings.TOWER_POWER.has(id) else "")
 	else:
 		box.get_node("%Text").text = GameSettings.TOWER_VAULT[id]["tip"]
-	box_facts.text = "Level %d of %d" % [level, top] if top > 1 else "Bought" if level > 0 else ""
+	box_facts.text = "Level %d/%d" % [level, top] if top > 1 else "Bought" if level > 0 else ""
 	if is_power:
 		box_facts.text += "\n" + (GameSettings.tower_power_text(id, level) if level == top else "%s » %s" % [GameSettings.tower_power_text(id, level), GameSettings.tower_power_text(id, level + 1)])
 	box_facts.visible = box_facts.text != ""
@@ -136,7 +136,7 @@ func _add_choices(id: String, on: int) -> void:
 			var use := _choice("Use", func() -> void:
 				var problem := progress.use_loadout(i)
 				if problem == "":
-					Sound.play("upgrade_ding")
+					Sound.play("tower_select")
 					game._empty_field()
 				_look(id, i)
 				box_note.text = problem if problem != "" else "Loadout %d is on." % (i + 1)

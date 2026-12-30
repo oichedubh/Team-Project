@@ -414,7 +414,7 @@ These are the same on all seven of Ciaran's screenshots, from wave 50 to 525. Hi
 
 Bought with stones, on the Workshop's Ultimate tab. The first costs 5, then 50, 150, 300, 800, 1,250, 1,750, 2,400, 3,000 and 3,650. You pick from 3 at random. You can close the choice without buying, and the same 3 stay until you buy one.
 
-All the weapons you own work by themselves, at once. Each waits for its cooldown before its first use, then fires and starts waiting again straight away. In a run, the Ultimate tab switches them on and off, up to 40 times. Switching one on starts its wait again.
+All the weapons you own work by themselves, at once. Each waits for its cooldown before its first use, then fires and starts waiting again straight away. In a run, the Ultimate tab switches them on and off, as often as you like. Switching one on starts its wait again.
 
 Each has 3 parts to upgrade with stones:
 
@@ -932,6 +932,8 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 | Draw, equip, merge and reroll modules | click on the Modules screen | d-pad or stick, then A |
 | Wave information | the wave box, or I | d-pad or stick, then A |
 | What something does (upgrade, ultimate weapon, perk, module) | its name, the i on a perk or module slot, or T | Y |
+| Auto buy an upgrade (in a run; remembered) | the Auto box on it, or B on the marked one | Y, then the Auto buy button |
+| Lab during a run | the flask at the top, or L | d-pad or stick, then A |
 | Pause / carry on | Esc, or the menu button | Start (B also works) |
 
 ## Screens
@@ -940,6 +942,9 @@ The whole game is drawn as a tall phone-shaped screen, 540 wide and at least 960
 
 - **Main menu** (the game opens here): see above. Esc goes to All games.
 - **Milestones**: a line up the middle with the waves on it, and a reward each side.
+- **Auto buy** (in a run): every upgrade has its own Auto box. Ticked ones are bought whenever there's cash for them, on every tab, the cheapest first.
+- **Lab in a run**: opens over the run, which waits. The run's coins are banked first, so you can spend them. New research works in the run as soon as it finishes.
+- **Auto** beside Rush in a lab: it goes straight on to the next level each time one finishes, even while the game is closed. Without enough coins it waits, and starts once you have them. It stops at the top level.
 - **Workshop**: spend coins and stones, then Start run. Each ultimate weapon you own is one card with its three upgrades. With a saved run it shows Continue run and New run, and New run asks before ending the saved one. Esc goes back.
 - **Lab**: one box for each lab. Pressing an empty one, or All research, opens Select research. Research is red when you can't afford it.
 - **Cards**: pressing a card shows what it does at each level, with Equip. The i button lists the chance of each card in the next draw.

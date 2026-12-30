@@ -213,7 +213,7 @@ func _level(far: bool) -> void:
 		return
 	var levels: int = game.progress.level_slot_far(slot) if far else int(game.progress.level_slot(slot))
 	if levels > 0:
-		Sound.play("upgrade_ding")
+		Sound.play("tower_select")
 		message.text = "%s slot is now level %d." % [GameSettings.TOWER_MODULE_KINDS[kind]["name"], modules.levels[slot]]
 	else:
 		message.text = "You need more shards or coins for that."

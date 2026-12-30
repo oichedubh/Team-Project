@@ -1219,9 +1219,24 @@ func _weapon_checks() -> void:
 
 	rules = weapon_rules("aegis")
 	check(rules.weapons.toggle(rules, "aegis") and not rules.weapons.is_on(rules, "aegis") and rules.weapons.shielded(rules, 100.0) == 100.0, "a weapon can be switched off")
-	for i in 39:
+	for i in 100:
 		rules.weapons.toggle(rules, "aegis")
-	check(not rules.weapons.toggle(rules, "aegis") and rules.weapons.is_on(rules, "aegis"), "up to 40 switches a run")
+	check(rules.weapons.toggle(rules, "aegis") and rules.weapons.is_on(rules, "aegis"), "as often as you like")
+
+	# Auto buy.
+	rules = quiet_rules()
+	rules.unlocks.assign(GameSettings.TOWER_UNLOCKS.keys())
+	rules.cash = 0.0
+	check(rules.auto_buy(["damage"]) == 0, "Auto buy waits for cash")
+	rules.cash = 100.0
+	var cheap := rules.auto_buy(["damage", "attack_speed"])
+	check(cheap > 1 and rules.cash < 100.0 and rules.cash >= 0.0 and rules.bought["damage"] > 0 and rules.bought["attack_speed"] > 0 and rules.bought["crit_chance"] == 0, "then buys the cheapest of the ones it's on for, and no others")
+	check(not rules.can_buy("damage") and not rules.can_buy("attack_speed"), "until there's not enough for any")
+	rules.cash = 1e12
+	check(rules.auto_buy(["health"]) == GameSettings.TOWER_AUTO_BUY_MOST, "a few at a time")
+	rules.unlocks.clear()
+	rules.auto_buy(["cash_bonus"])
+	check(rules.bought["cash_bonus"] == 0, "and not what isn't unlocked")
 
 	# Everything at once, then saved and carried on.
 	rules = quiet_rules()
@@ -1244,7 +1259,7 @@ func _weapon_checks() -> void:
 	run_for(again, 1.0)
 	saved.erase("weapons")
 	again.load_run(saved)
-	check(again.weapons.state["mines"].is_empty() and again.weapons.state["toggles"] == 0, "damaged or missing weapon details are left out")
+	check(again.weapons.state["mines"].is_empty() and again.weapons.state["off"].is_empty(), "damaged or missing weapon details are left out")
 
 	var prefs: Node = root.get_node("Prefs")
 	prefs.set_values({GameSettings.TOWER_ULTIMATES_KEY: {"aegis": {"block": 3, "amplify": 1, "cooldown": 20}}})
@@ -2934,6 +2949,22 @@ func _lab_checks() -> void:
 	check(not progress.rush("health"), "rushing takes gems")
 	progress.gems = 10
 	check(progress.rush("health") and progress.gems == 9 and progress.finish_research() == ["health"] and progress.is_researching("regen"), "and finishes that one straight away")
+	var auto_labs := TowerProgress.new()
+	var hour := [1000000.0]
+	auto_labs.clock = func() -> float: return hour[0]
+	auto_labs.bests[0] = 30
+	auto_labs.coins = auto_labs.research_cost("damage") + GameSettings.tower_lab_cost("damage", 1, 0) + GameSettings.tower_lab_cost("damage", 2, 0)
+	auto_labs.start_research("damage")
+	auto_labs.switch_lab_auto(0)
+	var whole := GameSettings.tower_lab_time("damage", 0, 0) + GameSettings.tower_lab_time("damage", 1, 0)
+	hour[0] += whole + 1.0
+	check(auto_labs.finish_research() == ["damage"] and auto_labs.labs["damage"] == 2 and is_equal_approx(auto_labs.research[0]["finish"], 1000000.0 + whole + GameSettings.tower_lab_time("damage", 2, 0)), "a lab on Auto goes on, level after level, while the game's closed")
+	hour[0] += 1e7
+	auto_labs.finish_research()
+	check(auto_labs.labs["damage"] == 3 and auto_labs.coins == 0 and auto_labs.research.is_empty() and auto_labs.lab_auto == {0: "damage"}, "and waits when the coins run out")
+	auto_labs.labs["damage"] = GameSettings.TOWER_LABS["damage"]["max"]
+	auto_labs.finish_research()
+	check(auto_labs.lab_auto.is_empty(), "it stops at the top level")
 	check(progress.start_research("health") and progress.job_in(0)["id"] == "health", "the next one uses the empty lab")
 	check(not progress.research_open("lab_speed") and not progress.research_open("round_stats"), "Lab speed and More round stats wait for their milestones")
 	progress.reach_wave(1, 250)
@@ -3825,7 +3856,7 @@ func _screen_checks() -> void:
 	check(game.rules.bought["attack_speed"] == 1, "clicking an upgrade button buys it")
 	game.upgrade_buttons[0].get_node("About").pressed.emit()
 	var tip: Control = game.tip_box
-	check(tip.visible and tip.title.text == "Damage" and tip.facts.get_child(0).get_child(1).text == str(game.rules.level("damage")) and tip.facts.get_child(1).get_child(1).text == "6000" and game.rules.bought["damage"] == 1, "clicking its name says what it does, and doesn't buy it")
+	check(tip.visible and tip.title.text == "Damage" and tip.facts.get_child(0).get_child(1).text == "%d/6000" % game.rules.level("damage") and game.rules.bought["damage"] == 1, "clicking its name says what it does, and doesn't buy it")
 	game.tip_box.close()
 	for spot in [game.upgrade_buttons[0].get_node("About"), game.upgrade_buttons[0].get_node("%Price")]: # real clicks: the name, then the price
 		await wait_seconds(0.1)
@@ -3900,6 +3931,70 @@ func _screen_checks() -> void:
 	await press_pad(JOY_BUTTON_START)
 	await press_pad(JOY_BUTTON_B)
 	check(game.state == game.State.PLAYING, "Start pauses and B carries on, on a controller")
+
+	# Auto buy, and the Lab without leaving the run.
+	var stood := [game.rules.cash, game.rules.bought.duplicate(), game.progress.bests.duplicate(), game.progress.coins, game.tab]
+	game._choose_tab("attack")
+	game.upgrade_buttons[0].grab_focus()
+	await press(KEY_B)
+	check(game.progress.auto_buy == ["damage"] and game.upgrade_buttons[0].get_meta("auto").visible and game.upgrade_buttons[0].get_meta("auto").get_meta("icon").kind == "box_on" and game.upgrade_buttons[1].get_meta("auto").get_meta("icon").kind == "box_off" and TowerProgress.new(prefs_node()).auto_buy == ["damage"], "B switches on Auto buy for one upgrade, and it's remembered")
+	game.rules.cash = 5000.0
+	await process_frame
+	await process_frame
+	check(game.rules.cash < 5000.0 and game.rules.bought["damage"] > stood[1]["damage"] and game.rules.bought["attack_speed"] == stood[1]["attack_speed"], "it spends cash by itself, on nothing else")
+	game.upgrade_buttons[0].get_meta("auto").pressed.emit()
+	check(game.progress.auto_buy.is_empty(), "and pressing its box stops it")
+	game._about_item(1)
+	game.tip_box.action_button.pressed.emit()
+	check(game.progress.auto_buy == ["attack_speed"] and game.tip_box.visible and game.tip_box.action_button.text == "Auto buy: on", "the box about it has a button too")
+	game.tip_box.close()
+	game.progress.auto_buy.clear()
+	game.progress.bests[0] = 0
+	await press(KEY_L)
+	check(game.state == game.State.PLAYING and not game.lab_button.visible, "no Lab in a run before it's open")
+	game.progress.bests[0] = 30
+	await process_frame
+	check(game.lab_button.visible, "then it has a button")
+	game.rules.coins_earned += 100000.0
+	var wave_now: int = game.rules.wave
+	var enemies_now: int = game.rules.enemies.size()
+	game.lab_button.pressed.emit()
+	var in_lab: Control = game.lab_screen
+	time = game.rules.wave_time
+	await process_frame
+	check(game.state == game.State.LAB and game.lab_in_run and in_lab.back_button.visible and not game.nav.visible and game.progress.coins >= 100000, "which opens it, with the run's coins to spend")
+	in_lab._research("health")
+	in_lab.refresh()
+	check(game.progress.is_researching("health") and in_lab.labs[0]["auto"].is_visible_in_tree() and in_lab.labs[0]["auto"].text == "Auto\noff", "research can start there")
+	in_lab.labs[0]["auto"].pressed.emit()
+	check(TowerProgress.new(prefs_node()).lab_auto == {0: "health"} and in_lab.labs[0]["auto"].text == "Auto\non", "Auto is beside Rush, and remembered")
+	game.progress.research[0]["finish"] = game.progress.clock.call()
+	await process_frame
+	await process_frame
+	check(game.progress.labs["health"] == 1 and game.rules.lab_amount("health") > 0.0 and game.progress.is_researching("health"), "the level works in the run when it's done, and the next one starts")
+	game.progress.coins = 0
+	game.progress.research[0]["finish"] = game.progress.clock.call()
+	await process_frame
+	await process_frame
+	check(game.progress.labs["health"] == 2 and game.progress.research.is_empty() and in_lab.labs[0]["waiting"].visible and in_lab.labs[0]["waiting"].text.contains("more coins"), "without the coins it waits (%s)" % in_lab.labs[0]["waiting"].text)
+	game.progress.coins = 100000
+	await process_frame
+	await process_frame
+	check(game.progress.is_researching("health") and not in_lab.labs[0]["waiting"].visible, "until they're there")
+	in_lab.labs[0]["auto"].pressed.emit()
+	check(game.progress.lab_auto.is_empty(), "pressing it again stops it")
+	game.progress.research.clear()
+	check(game.rules.wave_time == time, "the run waits (%s, %s)" % [game.rules.wave_time, time])
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.PLAYING and game.rules.wave == wave_now and game.rules.enemies.size() == enemies_now and not game.lab_in_run and not in_lab.visible, "and Esc goes back to it, just as it was")
+	game.progress.labs["health"] = 0
+	game.progress.bests.assign(stood[2])
+	game.progress.coins = stood[3]
+	game.rules.cash = stood[0]
+	game.rules.bought = stood[1]
+	game.rules.coins_earned = 0.0
+	game._banked = 0
+	game._choose_tab(stood[4])
 
 	game.rules.coins_earned = 7.6
 	game.rules.wave = 6
