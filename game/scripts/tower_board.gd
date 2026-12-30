@@ -8,6 +8,7 @@ const STAR := Color(0.6, 0.65, 0.95, 0.35)
 const TOWER := Color("7df0d0")
 const RING := Color("3f7390")
 const BOLT := Color("d9fff3")
+const BURN := Color("ff7a3c")
 const CRITICAL := Color("ffd65c")
 const CASH := Color("8ff08a")
 const CELL := Color("7df0c8")
@@ -34,6 +35,7 @@ var _pieces: Array[Dictionary] = [] # pos, velocity, colour, age
 var _floats: Array[Dictionary] = [] # pos, text, colour, age
 var _beams: Array[Dictionary] = [] # pos, kind, age
 var _pulses: Array[Dictionary] = [] # pos, age
+var _rings: Array[Dictionary] = [] # a bot starting: pos, age, size and colour
 var _arcs: Array[Dictionary] = [] # from, to, age
 var _blasts: Array[Dictionary] = [] # pos, age, size
 var _time := 0.0
@@ -53,8 +55,8 @@ func _ready() -> void:
 func animate(delta: float) -> void:
 	_time += delta
 	_hurt = maxf(0.0, _hurt - delta)
-	for list: Array in [_pieces, _floats, _beams, _pulses, _arcs, _blasts]:
-		var lasts := PIECE_TIME if is_same(list, _pieces) else FLOAT_TIME if is_same(list, _floats) else PIECE_TIME if is_same(list, _pulses) else BEAM_TIME
+	for list: Array in [_pieces, _floats, _beams, _pulses, _rings, _arcs, _blasts]:
+		var lasts := PIECE_TIME if is_same(list, _pieces) or is_same(list, _rings) else FLOAT_TIME if is_same(list, _floats) else PIECE_TIME if is_same(list, _pulses) else BEAM_TIME
 		for i in range(list.size() - 1, -1, -1):
 			list[i]["age"] += delta
 			if list[i]["age"] >= lasts:
@@ -79,6 +81,8 @@ func add_effects() -> void:
 		_blasts.append({"pos": pop["pos"], "age": 0.0, "size": pop["size"]})
 	for at in rules.just_blasts:
 		_blasts.append({"pos": at, "age": 0.0, "size": rules.mine_reach()})
+	for bot in rules.bots.just_started:
+		_rings.append({"pos": rules.bots.place(rules, bot), "age": 0.0, "size": rules.bots.reach(rules, bot), "colour": GameSettings.TOWER_BOTS[bot]["colour"]})
 	for hit in rules.just_hit:
 		if hit["critical"]:
 			_add_float(hit["pos"] + Vector2(0, -14), GameSettings.tower_number(hit["damage"]) + ("!!" if hit["super"] else "!"), CRITICAL)
@@ -111,6 +115,7 @@ func clear_effects() -> void:
 	_floats.clear()
 	_beams.clear()
 	_pulses.clear()
+	_rings.clear()
 	_arcs.clear()
 	_blasts.clear()
 	_hurt = 0.0
@@ -125,6 +130,7 @@ func _draw() -> void:
 		draw_circle(size / 2.0 + (star - size / 2.0) * wide, 1.2 * wide, STAR)
 	_draw_weapon_floor()
 	_draw_ring()
+	_draw_bots()
 	for bolt in rules.bolts:
 		var colour := CRITICAL if bolt["critical"] else BOLT
 		var back: Vector2 = (bolt["from"] - bolt["pos"]).limit_length(14.0)
@@ -192,6 +198,31 @@ func _draw() -> void:
 ## Draws what comes next bigger, around this point.
 func _grow_at(at: Vector2) -> void:
 	draw_set_transform(at * (1.0 - _near), 0.0, Vector2.ONE * _near)
+
+
+## Each bot: a little round machine, and the circle it works in while it's on.
+func _draw_bots() -> void:
+	var bots := rules.bots
+	for ring in _rings:
+		var spread: float = ring["age"] / PIECE_TIME
+		draw_arc(ring["pos"], ring["size"] * spread, 0, TAU, 64, Color(ring["colour"], 0.9 * (1.0 - spread)), 4.0, true)
+	for bot: String in bots.kit.own:
+		if not bots.has(bot):
+			continue
+		var at := bots.place(rules, bot)
+		var colour: Color = GameSettings.TOWER_BOTS[bot]["colour"]
+		if bots.is_working(rules, bot):
+			draw_circle(at, bots.reach(rules, bot), Color(colour, 0.07))
+			draw_arc(at, bots.reach(rules, bot), 0, TAU, 64, Color(colour, 0.6), 2.0, true)
+		if bots.kit.together.has(bot): # side by side
+			at += Vector2.from_angle(TAU * bots.kit.together.find(bot) / bots.kit.together.size()) * 13.0
+		_grow_at(at)
+		draw_circle(at, 9.0, FLOOR)
+		draw_arc(at, 9.0, 0, TAU, 20, colour, 2.0, true)
+		draw_circle(at, 4.0, colour)
+		for side in [-1.0, 1.0]:
+			draw_line(at + Vector2(side * 9.0, 0), at + Vector2(side * 14.0, -5.0), colour, 2.0, true)
+		draw_set_transform(Vector2.ZERO)
 
 
 ## The range ring.
@@ -385,6 +416,11 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			_draw_shape(_polygon(at, radius * 0.4, 4, -_time), colour)
 		_:
 			_draw_shape(_polygon(at, radius, 4, _time * 0.8), colour)
+	if enemy.get("burn_left", 0.0) > 0.0: # by the Ember bot
+		for i in 3:
+			draw_circle(at + Vector2.from_angle(_time * 3.0 + TAU * i / 3) * radius * 0.8, 2.5 + sin(_time * 9.0 + i), BURN)
+	if enemy.get("slow_left", 0.0) > 0.0: # by the Static bot
+		draw_arc(at, radius + 3.0, _time * 4.0, _time * 4.0 + 1.6, 8, ORB, 2.0, true)
 	if enemy.has("doomed"): # by Grim notice: a cross over it
 		for side in [1, -1]:
 			draw_line(at + Vector2(-5, -5 * side), at + Vector2(5, 5 * side), HURT, 2.5, true)

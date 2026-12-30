@@ -193,6 +193,7 @@ func _run() -> void:
 	_fight_checks()
 	_card_checks()
 	_cell_checks()
+	_bot_checks()
 	_mastery_checks()
 	_vault_checks()
 	_lab_checks()
@@ -2552,6 +2553,214 @@ func _cell_checks() -> void:
 	check(progress.research_open("reaper_cells"), "for wave 250 on tier 3")
 
 
+# --- Bots ---
+
+## Rules with these bots, new, and none of their research. Bots stay where they are at first.
+func bot_rules(ids: Array, all_plus := false) -> TowerRules:
+	var rules := quiet_rules()
+	for bot: String in ids:
+		rules.bots.kit.own[bot] = {}
+		for part: String in GameSettings.TOWER_BOTS[bot]["parts"]:
+			rules.bots.kit.own[bot][part] = 0
+		if all_plus:
+			rules.bots.kit.plus[bot] = 0
+	return rules
+
+
+## An enemy that won't die, this far from a bot.
+func by_bot(rules: TowerRules, bot: String, kind := "drifter", away := 0.0) -> Dictionary:
+	var enemy := rules.spawn(kind, rules.bots.place(rules, bot) + Vector2(away, 0))
+	enemy["max_health"] = 1e9
+	enemy["health"] = 1e9
+	return enemy
+
+
+func _bot_checks() -> void:
+	var none: Array[TowerRules.Event] = []
+	# Each part's start, end, levels and medals in total, from Ciaran's pages.
+	var pages := {
+		"ember": {"weaken": ["20%", "95%", 25, 14500], "cooldown": ["75 s", "30 s", 15, 5700], "damage": ["×50", "×290", 30, 20400], "range": ["30 m", "90 m", 15, 5700], "plus": ["×1.5", "×3.5", 20, 11500]},
+		"static": {"duration": ["5 s", "15 s", 20, 9600], "cooldown": ["120 s", "75 s", 15, 5700], "linger": ["20%", "80%", 20, 9600], "range": ["25 m", "70 m", 15, 5700], "plus": ["5%", "25%", 20, 11500]},
+		"midas": {"duration": ["20 s", "35 s", 30, 20400], "cooldown": ["120 s", "75 s", 15, 5700], "bonus": ["×2", "×8", 30, 20400], "range": ["20 m", "60 m", 20, 9600], "plus": ["×1.25", "×2.5", 25, 17500]},
+		"lens": {"duration": ["20 s", "35 s", 30, 20400], "cooldown": ["120 s", "75 s", 15, 5700], "bonus": ["×3.5", "×15.5", 30, 20400], "range": ["25 m", "61 m", 18, 7920], "plus": ["3", "12", 9, 8100]},
+		"helper": {"duration": ["20 s", "35 s", 30, 20400], "cooldown": ["120 s", "75 s", 15, 5700], "bonus": ["×1.050", "×1.500", 30, 20400], "range": ["25 m", "61 m", 18, 7920], "plus": ["×1.25", "×2.25", 20, 11500]},
+	}
+	for bot: String in pages:
+		var found := {}
+		for part: String in GameSettings.TOWER_BOTS[bot]["parts"].keys() + ["plus"]:
+			var top: int = GameSettings.tower_bot_part(bot, part)["max"]
+			var medals := range(top).reduce(func(sum: int, at: int) -> int: return sum + GameSettings.tower_bot_cost(bot, part, at), 0) as int
+			found[part] = [GameSettings.tower_bot_text(bot, part, GameSettings.tower_bot_value(bot, part, 0)), GameSettings.tower_bot_text(bot, part, GameSettings.tower_bot_value(bot, part, top)), top, medals]
+		check(found == pages[bot], "%s's parts and medals are the page's (%s)" % [bot, found])
+	var days := {"bot_cooldown": ["ember_cooldown", 24, "85d 8h", 398880000000], "bot_time": ["midas_time", 19, "118d 14h", 221680000000000], "ember_stacks": ["ember_stacks", 4, "79d 19h", 217690000000000]}
+	for curve: String in days:
+		var id: String = days[curve][0]
+		check(GameSettings.TOWER_LABS[id]["curve"] == curve and GameSettings.TOWER_LABS[id]["max"] == days[curve][1] + 1 and GameSettings.tower_lab_cost(id, days[curve][1]) == days[curve][3] \
+			and floori(GameSettings.tower_lab_time(id, days[curve][1], 0) / 3600.0) == int(days[curve][2].get_slice("d", 0)) * 24 + int(days[curve][2].get_slice(" ", 1)), "%s ends at the page's price and time" % curve)
+
+	# Buying.
+	var progress := TowerProgress.new()
+	var bots := progress.bots
+	progress.medals = 3149
+	var paid: Array[int] = []
+	for bot: String in GameSettings.TOWER_BOTS:
+		paid.append(bots.bot_cost())
+		bots.buy_bot(progress, bot)
+	check(paid == [150, 300, 600, 900, 1200] and progress.medals == 1199 and bots.own.size() == 4 and not bots.all_owned(), "bots cost more each time, and need the medals")
+	check(not bots.learn(progress, "ember"), "nothing new to learn before you have all five")
+	progress.medals = 1700
+	progress.stones = 1250 * 5 + 1500
+	check(bots.buy_bot(progress, "helper") and not bots.buy_bot(progress, "helper") and bots.bot_cost() == -1, "each only once")
+	check(bots.buy(progress, "ember", "range") and bots.buy(progress, "ember", "range") and progress.medals == 260 and bots.worth(bots.own) == 3390, "levels cost 100, 140 and so on")
+	check(not bots.buy(progress, "ember", "plus") and not bots.can_open_place(), "a new trick is learned for stones first")
+	for bot: String in GameSettings.TOWER_BOTS:
+		bots.learn(progress, bot)
+	check(progress.stones == 1500 and bots.plus.size() == 5 and bots.buy(progress, "ember", "plus") and bots.spent() == 3490, "then raised with medals")
+	check(not bots.share_path(progress, "ember") and bots.open_place(progress) and bots.places == 2 and progress.stones == 0 and not bots.open_place(progress), "a shared path starts with two places")
+	check(bots.share_path(progress, "ember") and bots.share_path(progress, "lens") and not bots.share_path(progress, "midas") and bots.share_path(progress, "ember") and bots.share_path(progress, "midas"), "for any two at a time")
+
+	# Medals back, and sets.
+	check(bots.respec_problem(progress) == "You need 300 gems.", "getting medals back costs gems")
+	progress.gems = 700
+	progress.saved_run = {"wave": 3}
+	check(not bots.respec(progress) and not bots.switch(progress, "ember") and not bots.share_path(progress, "ember"), "none of it in a run")
+	progress.saved_run = {}
+	progress.medals = 0
+	check(bots.respec(progress) and progress.gems == 400 and progress.medals == 3490 and bots.own.is_empty() and bots.plus["ember"] == 0 and bots.spent() == 0, "all of them come back, and what stones bought stays")
+	bots.buy_bot(progress, "midas")
+	check(not bots.respec(progress), "once in each event")
+	progress.vault["bot_respec"] = 3
+	progress.vault["bot_sets"] = 1
+	check(bots.respec_cost(progress) == 0 and bots.respec(progress) and progress.medals == 3490, "the Vault makes it free, and takes the limit away")
+	progress.vault.erase("bot_sets")
+	check(bots.set_count(progress) == 1 and not bots.use_set(progress, 1), "one set at first")
+	progress.labs["presets"] = 2
+	bots.buy_bot(progress, "midas")
+	bots.buy(progress, "midas", "bonus")
+	check(bots.set_count(progress) == 2 and bots.set_cost(1) == -250 and bots.use_set(progress, 1) and progress.medals == 3490 and bots.own.is_empty(), "a new set is empty, and gives the medals back")
+	bots.buy_bot(progress, "lens")
+	check(bots.set_cost(0) == 100 and bots.use_set(progress, 0) and progress.medals == 3240 and bots.own == {"midas": {"duration": 0, "cooldown": 0, "bonus": 1, "range": 0}}, "switching pays the difference")
+	progress.medals = 0
+	bots.use_set(progress, 1)
+	progress.medals = 99
+	check(not bots.use_set(progress, 0), "which you need to have")
+	progress.vault["bot_sets"] = 1
+	check(bots.set_count(progress) == 5, "the Vault adds three")
+	bots.switch(progress, "lens")
+	var again := TowerBots.new()
+	again.load_from(str_to_var(var_to_str(bots.save())))
+	check(var_to_str(again.save()) == var_to_str(bots.save()) and again.off == ["lens"] and again.together == bots.together, "a save keeps it all")
+	again = TowerBots.new()
+	again.load_from({"own": {"lens": {"bonus": 99}, "dog": 1}, "plus": 3, "off": ["dog"], "sets": [1, 2], "set": 9, "places": 40})
+	check(again.own["lens"]["bonus"] == 30 and again.own.size() == 1 and again.off.is_empty() and again.set_now == 1 and again.places == 5, "and a damaged one can't break anything")
+
+	# In a run: Ember.
+	var rules := bot_rules(["ember"])
+	var enemy := by_bot(rules, "ember")
+	var far := by_bot(rules, "ember", "drifter", 180.0)
+	var hit := rules._hit_strength(enemy)
+	rules.bots.step(rules, 0.0, none)
+	check(enemy["burns"] == 1 and enemy["burn"] == 50.0 and not far.has("burns"), "Ember sets fire to what's within its reach as a run begins")
+	check(is_equal_approx(rules._hit_strength(enemy), hit * 0.8), "burning enemies hit 20% less hard")
+	var before: float = enemy["health"]
+	for i in 4:
+		rules.bots.step(rules, 0.5, none)
+	check(is_equal_approx(before - enemy["health"], 2.0 * rules.weapons.strike(rules, "ember", 50.0)), "and take its damage once a second")
+	for i in 18:
+		rules.bots.step(rules, 0.5, none)
+	check(enemy["burn_left"] <= 0.0 and is_equal_approx(rules._hit_strength(enemy), hit), "for 10 seconds")
+	rules.labs["ember_stacks"] = 5
+	rules.bots._ignite(rules)
+	var burns := [enemy["burns"]]
+	rules.bots._ignite(rules)
+	burns.append(enemy["burns"])
+	rules.bots._ignite(rules)
+	burns.append(enemy["burns"])
+	check(burns == [5, 10, 10], "with all the research, two hits make 10 burns (%s)" % [burns])
+	before = enemy["health"]
+	for i in 10:
+		rules.bots.step(rules, 0.1, none)
+	check(is_equal_approx(before - enemy["health"], 10.0 * rules.weapons.strike(rules, "ember", 50.0)), "which hurt 10 times a second")
+	rules.cards = {"area_of_effect": 7}
+	rules.workshop["range"] = 0
+	check(is_equal_approx(rules.weapons.strike(rules, "ember", 50.0), rules.weapons.strike(rules, "arc", 50.0) * 1.25), "Area of effect helps it")
+	check(is_equal_approx(bot_rules(["ember"]).bots.reach(quiet_rules(), "ember"), 140.0), "30 m is 140 pixels at the first Range")
+	rules.vault = {"bot_range": 4}
+	rules.labs["ember_cooldown"] = 25
+	rules.bots.kit.own["ember"]["cooldown"] = 15
+	check(rules.bots.amount(rules, "ember", "range") == 38.0 and rules.bots.amount(rules, "ember", "cooldown") == 5.0, "the Vault and research help them all")
+	rules.bots.kit.slower["ember"] = 20
+	check(rules.bots.amount(rules, "ember", "cooldown") == 5.0, "the slider needs the Vault")
+	rules.vault["bot_slider"] = 1
+	check(rules.bots.amount(rules, "ember", "cooldown") == 25.0, "and makes a cooldown longer")
+	rules.bots.kit.off.append("ember")
+	check(not rules.bots.has("ember"), "a bot that's off does nothing")
+
+	# Static.
+	rules = bot_rules(["static"])
+	enemy = by_bot(rules, "static")
+	var boss := by_bot(rules, "static", "boss")
+	rules.bots.step(rules, 0.0, none)
+	check(enemy["held"] == 5.0 and boss["held"] == 2.5, "Static stuns, and half as long for Overlords")
+	check(is_equal_approx(rules.bots.pace(enemy), 0.8) and is_equal_approx(rules.bots.pace(boss), 0.9), "then slows")
+	enemy["held"] = 0.0
+	for i in 31:
+		rules.bots.step(rules, 0.1, none)
+	check(rules.bots.pace(enemy) == 1.0 and rules.bots.pace(boss) == 0.9, "for 3 seconds after the stun")
+	rules = bot_rules(GameSettings.TOWER_BOTS.keys(), true)
+	enemy = by_bot(rules, "static")
+	boss = by_bot(rules, "static", "herald")
+	var wait := rules._hit_time(enemy)
+	rules.bots.kit.plus["static"] = 20
+	rules.bots._shock(rules)
+	check(is_equal_approx(enemy["titan"], 0.25) and is_equal_approx(boss["titan"], 0.8) and is_equal_approx(rules._hit_time(enemy), wait / 0.75), "Titan shock counts the digits of an enemy's mass, up to 80%")
+
+	# Midas and Lens.
+	rules = bot_rules(["midas", "lens"])
+	enemy = by_bot(rules, "midas")
+	check(rules.bots.coins(rules, enemy) == 1.0, "Midas starts with the run")
+	rules.bots.step(rules, 0.0, none)
+	check(rules.bots.coins(rules, enemy) == 2.0 and rules.bots.coins(rules, by_bot(rules, "midas", "drifter", 140.0)) == 1.0, "and doubles coins near it")
+	enemy = by_bot(rules, "lens")
+	check(rules.weapons.light(rules, enemy) == 3.5 and rules.bots.echo(rules, enemy) == 1.0, "Lens makes damage 3.5 times as much")
+	rules.bots.clocks = {"midas": 20.0, "lens": 119.0}
+	check(rules.weapons.light(rules, enemy) == 1.0 and not rules.bots.is_working(rules, "midas"), "both rest after 20 seconds")
+	rules.bots.step(rules, 1.0, none)
+	check(rules.weapons.light(rules, enemy) == 3.5 and rules.bots.clocks["midas"] == 21.0, "and start again 120 seconds after they last did")
+	var saved := rules.save_run()
+	var resumed := bot_rules(["midas", "lens"])
+	resumed.load_run(saved)
+	check(resumed.bots.clocks == rules.bots.clocks, "a saved run remembers where they were")
+	saved.erase("bots")
+	check(TowerRules.is_good_save(saved), "and one from before bots still loads")
+
+	# What they learn, and the Helper.
+	rules = bot_rules(GameSettings.TOWER_BOTS.keys(), true)
+	rules.bots.kit.places = 5
+	rules.bots.kit.together.assign(GameSettings.TOWER_BOTS.keys())
+	check(GameSettings.TOWER_BOTS.keys().all(func(bot: String) -> bool: return rules.bots.place(rules, bot) == rules.bots.place(rules, "ember")), "bots on the shared path stay together")
+	enemy = by_bot(rules, "lens", "leech")
+	rules.bots.step(rules, 0.0, none)
+	check(is_equal_approx(rules.bots.coins(rules, enemy), 2.1) and is_equal_approx(rules.bots.cells(rules, enemy), 1.25 * 1.25), "a Helper by them helps all they do")
+	check(is_equal_approx(rules.bots.echo(rules, enemy), 3.75) and is_equal_approx(rules.bots.weapon_echo(rules, enemy), 1.0 + 2.75 / 3.0), "bolts count as 3 or more, and weapons get a third of that")
+	rules.bots.clocks["helper"] = 60.0
+	check(is_equal_approx(rules.bots.coins(rules, enemy), 2.0) and rules.bots.cells(rules, enemy) == 1.25 and rules.bots.echo(rules, enemy) == 3.0, "until it stops")
+	enemy["wild_left"] = 0.0
+	rules.bots._ignite(rules)
+	check(enemy["wild"] == 1.5 and enemy["wild_left"] == 5.0 and is_equal_approx(rules.bots.light(rules, enemy), 1.5 * 3.5), "Wild fire lasts longer with more damage")
+	rules.bots.kit.own.erase("midas")
+	check(rules.bots.echo(rules, enemy) == 1.0 and not rules.bots.has_plus("ember"), "none of that without all five")
+
+	# Where they are.
+	rules = bot_rules(GameSettings.TOWER_BOTS.keys())
+	var inside := true
+	for i in 200:
+		rules.run_time = i * 7.0
+		for bot: String in GameSettings.TOWER_BOTS:
+			inside = inside and rules.bots.place(rules, bot).distance_to(rules.centre()) < rules.value("range")
+	check(inside, "bots stay inside the tower's Range")
+
+
 # --- Card mastery ---
 
 ## Rules for a card at the top level and mastered, with its research at this level.
@@ -2789,7 +2998,7 @@ func _vault_checks() -> void:
 		cost[id] = GameSettings.TOWER_VAULT_SECTIONS[id]["keys"]
 	for id: String in GameSettings.TOWER_VAULT.keys() + GameSettings.tower_power_ids():
 			cost[(GameSettings.tower_power_info(id) if GameSettings.tower_is_power(id) else GameSettings.TOWER_VAULT[id])["section"]] += GameSettings.tower_vault_keys(id).reduce(func(a: int, b: int) -> int: return a + b)
-	check(cost == {"gameplay": 215, "cards": 430, "weapons": 90, "modules": 235, "workshop": 25, "attack": 3025, "defence": 3525, "utility": 2805, "ultimate": 2150, "simple": 14958, "advanced": 15008, "elites": 15058, "fleets": 15108}, "each section costs what Ciaran's page says (%s)" % cost)
+	check(cost == {"gameplay": 215, "cards": 430, "weapons": 90, "modules": 235, "bots": 175, "workshop": 25, "attack": 3025, "defence": 3525, "utility": 2805, "ultimate": 2150, "simple": 14958, "advanced": 15008, "elites": 15058, "fleets": 15108}, "each section costs what Ciaran's page says (%s)" % cost)
 
 	# Keys.
 	var progress := TowerProgress.new()
@@ -3917,6 +4126,22 @@ func _menu_checks(game: Control) -> void:
 	shop.gems_button.pressed.emit()
 	shop.packs["starter"]["button"].pressed.emit()
 	check(game.state == game.State.STORE and shop.visible and game.progress.gems == 200 and is_equal_approx(game.rules.coin_rate(), 3.6) and shop.gems_button.text == "Claimed", "the Store gives the day's gems and a pack")
+	game.progress.medals = 250
+	shop.bots_button.pressed.emit()
+	var bots: Control = game.bots_screen
+	check(game.state == game.State.BOTS and bots.visible and bots.cards["midas"]["buy"].text == "Buy for 150 medals", "Bots opens from the Event shop")
+	bots.cards["midas"]["buy"].pressed.emit()
+	bots.cards["midas"]["cells"]["bonus"].pressed.emit()
+	check(game.progress.medals == 0 and game.rules.bots.has("midas") and bots.cards["midas"]["cells"]["bonus"].get_node("%Value").text == "×2.2" and not bots.cards["midas"]["cells"]["plus"].visible, "a bot and its first level are bought there")
+	bots._about_part("midas", "bonus")
+	check(game.tip_box.visible and game.tip_box.change.text == "×2.2 » ×2.4", "its parts have a box that says what they do")
+	game.tip_box.close()
+	bots.cards["midas"]["switch"].pressed.emit()
+	check(not game.rules.bots.has("midas"), "and it can be switched off")
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.STORE, "Esc goes back to the Store")
+	game.progress.bots.own.clear()
+	game.progress.bots.off.clear()
 	await press(KEY_ESCAPE)
 	check(game.state == game.State.MENU and not game.nav_dots["Store"].visible and menu.gems_note.text != "Free!", "Esc goes back to the main menu")
 	game.progress.packs["starter"] = 0

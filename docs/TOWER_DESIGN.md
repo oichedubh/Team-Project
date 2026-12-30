@@ -81,7 +81,7 @@ One-off rewards the first time you reach a wave, on every tier. There are two co
 | 200 | 20 gems | 25 gems |
 | 250 | opens More round stats research | 30,000 coins |
 | 300 | 25 gems | 25 gems |
-| 400 | opens Card presets research | 100,000 coins |
+| 400 | opens Presets research | 100,000 coins |
 | 500 | 25 gems | 30 gems |
 | 750 | 30 gems | 35 gems |
 | 1000, 1250, 2000 | 30 gems | 40 gems |
@@ -240,6 +240,46 @@ Medals come from events and the weekly boxes (135 a week), and never run out of 
 | Module shards, of a kind you pick (once modules are open) | 250 |
 
 The first trade costs 40 medals, then 65, 90, 130, 175, 230, and 380 for each one after. Gems, stones and shards each have their own count, and the four kinds of shards share one. Prices start again with each new event.
+
+## Bots
+
+Five little machines circle the tower and work by themselves. They're bought with medals, on the Bots screen behind the Event shop. The 1st costs 150 medals, then 300, 600, 900 and 1,200, in any order. A part's first level costs 100 medals, and each one after 40 more.
+
+| Bot | What it does | Its parts, from new to the top |
+|---|---|---|
+| **Ember** | Sets enemies near it on fire each time it starts. Burning ones lose health every second and hit less hard. | Weaker hits 20% to 95%, Cooldown 75 s to 30 s, Damage ×50 to ×290, Range 30 m to 90 m |
+| **Static** | Stuns enemies near it each time it starts, and then they're slow for 3 seconds. Half of both for Overlords, elites and fleets. | Stun 5 s to 15 s, Cooldown 120 s to 75 s, Linger 20% to 80%, Range 25 m to 70 m |
+| **Midas** | While it's on, enemies beaten near it drop more coins. | Duration 20 s to 35 s, Cooldown 120 s to 75 s, Bonus ×2 to ×8, Range 20 m to 60 m |
+| **Lens** | While it's on, enemies near it take more damage from bolts and weapons. | Duration 20 s to 35 s, Cooldown 120 s to 75 s, Bonus ×3.5 to ×15.5, Range 25 m to 61 m |
+| **Helper** | While it's on, other bots near it work better. | Duration 20 s to 35 s, Cooldown 120 s to 75 s, Bonus ×1.05 to ×1.5, Range 25 m to 61 m |
+
+**Something new for each**, once you own all five: 1,250 stones each, then raised with medals. They only work while you own all five in the set you're using.
+
+| Bot | What it learns | From and to | Medals in all |
+|---|---|---|---|
+| Ember | **Wild fire**: enemies it catches take more damage from everything for a while | ×1.5 to ×3.5 | 11,500 |
+| Static | **Titan shock**: enemies it stuns wait longer between hits for good, by this much for each digit of their mass | 5% to 25% | 11,500 |
+| Midas | **Bonus cells**: elites beaten near it drop more cells | ×1.25 to ×2.5 | 17,500 |
+| Lens | **Echo**: each bolt that hits an enemy near it counts as several, and weapons get a third of that | 3 to 12 | 8,100 |
+| Helper | **Full power**: makes the others' new tricks stronger too | ×1.25 to ×2.25 | 11,500 |
+
+- **Shared path:** once all five have learned something, 1,500 stones let 2 bots go round together, and 1,500 more each let a 3rd, 4th and 5th join.
+- **Medals back:** 300 gems return every medal spent on bots, once in each event. Research and anything bought with stones stays. The Vault makes it cheaper and takes the limit away.
+- **Sets:** the second level of Presets research gives 2, and the Vault 3 more. Medals are in one set at a time, so switching costs or returns the difference.
+- A bot can be switched off. That, the shared path and sets only change between runs.
+- **Area of effect** adds to Ember's damage, and **Bigger bangs** to its reach.
+
+Everything is from Ciaran's pages except these. **Our reading** (the pages don't say exactly how these work):
+
+- A cooldown runs from one start to the next, and every bot starts as the run begins.
+- A burn lasts 10 seconds, and catching the enemy again starts the 10 seconds again. Without research there's only ever one burn.
+- Wild fire lasts a tenth of Ember's Damage in seconds: 5 at first, 29 at the top.
+- Titan shock can't slow hits by more than 80%, and doesn't add up. Our masses have 1 digit for ordinary enemies, 2 for Overlords, 3 for elites and 4 for fleets.
+- Lens works on the same hits as Searchlights, and multiplies with them. Midas multiplies with other coin bonuses.
+- "Range is amplified by tower range" means the square root of how many times the tower's first Range it has now.
+- Where bots go, which is a loop inside the tower's Range.
+
+**Our own estimate:** there's no page for the Helper, so only its first numbers are from a page. Its steps, limits and research follow Lens. It multiplies Ember's Damage, Static's Stun, and the Bonus of Midas and Lens.
 
 ## Money
 
@@ -553,7 +593,7 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Main | Lab speed (from wave 150) | +0.02 | 99 |
 | Main | Attack, Defence and Utility discount (tier 2, waves 40, 50 and 60) | 0.3% off that tab in the Workshop | 99 |
 | Main | More round stats (from wave 250) | more numbers when a run ends, and a history of the last 20 | 1 |
-| Main | Card presets (from wave 400) | 5 sets of equipped cards to switch between | 1 |
+| Main | Presets (from wave 400) | first 5 sets of equipped cards and 2 of modules, then 2 of bots | 2 |
 | Attack | Damage, Attack speed | +0.02 | 100, 99 |
 | Attack | Critical factor | +0.03 | 99 |
 | Attack | Range (tier 2, wave 30) | +0.02 | 80 |
@@ -597,6 +637,10 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Ultimate | Gravity well damage, Gravity well coins (tier 5, wave 150) | +0.2%, +×0.5 | 10, 20 |
 | Ultimate | Second Gravity well (tier 5, wave 500), Quiet Gravity well (tier 14, wave 20) | opens them | 1 |
 | Ultimate | Searchlight Seekers (tier 3, wave 400), Searchlight coins (tier 7, wave 80) | 1 s sooner, +×0.1 | 18, 20 |
+| Bot | Cooldown for each bot (tier 5, waves 60, 70, 80 and 90) | 1 s sooner | 25 |
+| Bot | Burn stacks (tier 10, wave 50) | +1 | 5 |
+| Bot | Static linger time (tier 10, wave 50) | +0.5 s, from 3 s | 20 |
+| Bot | Midas, Lens and Helper duration (tier 10, wave 50) | +0.5 s | 20 |
 | Utility | Max interest (tier 2, wave 80) | $50 to $15,000 | 15 |
 | Utility | Package after boss (tier 3, wave 200) | always one after an Overlord's wave | 1 |
 | Utility | Package repair (tier 6, wave 150) | +0.4% | 20 |
@@ -611,7 +655,7 @@ What a level costs, before any discount or Lab speed:
 | Lab speed, Lab coin discount | 40, 20 s | 83, 9 m | 1,120, 1 h 13 m | 12,120, 6 h 31 m | 120,310, 1.6 days | 2.26M, 17 days | 19.36M, 97 days (level 99) |
 | Most research | 30, 15 s | 71, 6 m | 772, 52 m | 6,170, 4 h 32 m | 46,540, 1 day | 623,890, 9 days | 4.31M, 50 days |
 
-More round stats costs 250,000 coins and 12 hours, and Card presets 350,000 and nearly 14.
+More round stats costs 250,000 coins and 12 hours, and the first level of Presets 350,000 and nearly 14. Its second level, 3.5M and 2 days, is our own estimate: in the original, bots are level 3.
 
 The bonus multiplies the whole upgrade, so each Workshop level adds more and the most it can reach goes up too. At level 100, Damage research makes it ×3.
 
@@ -648,7 +692,7 @@ Equip cards on the Cards screen. There are 22 slots. The first is free, and the 
 
 **Changing cards in a run:** press Esc, then Cards. What you change there changes in the run when you go back. Cards marked 🔒 can't be put on or taken off until the run ends, and nothing can change while an Overlord or a fleet is on the field.
 
-**Sets:** Card presets research gives 5 sets to switch between. Hold a set's button to rename it. In a run you can only switch to a set with exactly the same 🔒 cards.
+**Sets:** Presets research gives 5 sets to switch between. Hold a set's button to rename it. In a run you can only switch to a set with exactly the same 🔒 cards.
 
 | Card | Rarity | What it does | Level 1 | Level 7 |
 |------|--------|--------------|---------|---------|
@@ -733,7 +777,7 @@ A card at level 7 can be mastered for stones, from its box on the Cards screen a
 
 **Research:** all 32 cost the same: 1.10q, 1.30q, 2.00q, 3.40q, 5.60q, 7.70q, 9.10q, 9.80q and 10.00q coins, and take 20 days 20 hours for the first level up to 104 days 4 hours for the last. Everything here is from Ciaran's page.
 
-**Left out:** the Flame Bot part of Bigger bangs, because we have no bots yet. All 32 masteries cost 28,500 stones.
+All 32 masteries cost 28,500 stones.
 
 **Our reading, where the page doesn't say:**
 - Elite company's extra elites count towards the limit on how many are on the field.
@@ -751,7 +795,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 
 - Milestones at waves 100, 500, 1,000, 2,000 and 4,500 pay 5, 5, 10, 15 and 25 keys on tiers 1 to 3. Every 3 tiers after that pay once more of the same, so tiers 22 to 24 pay 8 times as many. All 24 tiers add up to 6,480 keys.
 - Once the Vault is open, each daily mission pays 10 keys and each of the 7 weekly boxes 30. That's up to 630 a week (42 missions), and it never runs out.
-- Everything costs 72,632 keys: 995 for Harmony (what's in the game), 11,505 for Power and 60,132 for Enemies. With every mission done, that's about 2 years. Harmony takes 1 to 2 weeks, and Power about 4 months more, or less with milestones from higher tiers.
+- Everything costs 72,807 keys: 1,170 for Harmony (what's in the game), 11,505 for Power and 60,132 for Enemies. With every mission done, that's about 2 years. Harmony takes 1 to 2 weeks, and Power about 4 months more, or less with milestones from higher tiers.
 - Keys are counted from the milestones you've claimed, so ones claimed before there was a Vault pay as well.
 
 **Starting again:** once per save, you can get back every key you've spent. All upgrades go and all sections close, and it asks first. **Our own estimate:** the keys for opening sections come back too.
@@ -796,6 +840,15 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 | **Swap missions** | 15 | Swap daily missions for free, with no research needed. |
 | **Cheaper rerolls** | 5, 10, 15, 20, 25, 30, 35, 40 | Each level takes 2.5% off the price of rerolling a module. |
 | **Module sets** | 20 | Three more sets of equipped modules. |
+
+**Bots, 10 keys to open**
+
+| Upgrade | Keys | What it does |
+|---|---|---|
+| **Cheaper bot respecs** | 5, 10, 15 | Getting your medals back costs 201 gems, then 102, then nothing. |
+| **Bot sets** | 20 | Three more sets of bots, and no limit on how often you can get your medals back. |
+| **Bot range** | 10, 20, 30, 40 | Every bot reaches 2 m further. |
+| **Bot cooldown sliders** | 15 | Lets you make each bot's cooldown longer, so that bots can start together. |
 
 **Workshop, 10 keys to open**
 
@@ -883,7 +936,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 - Sizes (Gravity well, Mire, Orbs) have a few steps to choose from instead of a slider.
 - Loadouts can't be used during a run.
 
-**Left out:** Bots and Guardian, because the game has neither. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between. Enhancements discount, because Workshop Enhancements aren't in the game.
+**Left out:** the Guardian, because the game has none. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between. Enhancements discount, because Workshop Enhancements aren't in the game.
 
 ## Perks
 
@@ -960,7 +1013,7 @@ Modules open at wave 90 on tier 2, with 10 free tickets. There are four kinds: C
 - **Module shards** come from daily missions (3 on tier 2, rising to 105 on tier 24, and up to 50 more with research), shattering, the Event shop, and fleets: a 20% chance of 5 to 25 of a random kind. **Our own estimate:** fleets leave 10% more for each 1,000 waves past the tier's first fleet.
 - **Reroll shards** come from Overlords, a 15% chance with a rest of 5 waves, by the run's tier; from fleets, an 80% chance of 1,080 up to tier 14, rising to 2,750 on tier 24; and from elites, only with Scavenger.
 - **Modules** come from draws, and from Overlords and fleets: a 2% chance of a common one, with a rest of 5 waves, and 0.5% of a rare one. Elites and recovery packages have a quarter of that.
-- **Two sets** of equipped modules, with Card presets research.
+- **Two sets** of equipped modules, with Presets research.
 - **350** at most.
 
 **Unique effects**, which only modules drawn as epics have, at Epic / Legendary / Mythic / Ancestral:
@@ -1033,6 +1086,7 @@ The whole game is drawn as a tall phone-shaped screen, 540 wide and at least 960
 - **Cards**: pressing a card shows what it does at each level, with Equip. The i button lists the chance of each card in the next draw.
 - **Modules**: pressing a module, or a slot that's already picked, opens everything about it. The tab has a padlock until modules open.
 - **Store**, **Daily missions** and **Perks**: Esc goes back.
+- **Bots**: opens from the Event shop in the Store, and Esc goes back there.
 - **Playing**: the field on top, upgrades below, and the money over the field. An Overlord's health shows at the top.
 - **Wave information**: press the wave box, or I, in a run. It lists every enemy's chance, health, attack, speed and mass now, and a second page shows how the run has gone. The game waits while it's open.
 - **What things do**: a box with a name, a plain description, the value now and next, and the level out of the top level. It opens from an upgrade's name, an ultimate weapon's name or picture, the name of one of its parts, and the i on a perk or a module slot. Pressing any research opens one with its price and time too, and nothing starts until you press Research. If you can't start it, the box says why. A run waits while a box is open. Modules and cards have their own boxes.
@@ -1053,14 +1107,16 @@ All the numbers are in `game/scripts/game_settings.gd` under "Game 5: The Tower"
 godot --headless --path game -s res://tests/tower_balance.gd
 ```
 
-Three practice games with the current numbers, all on tier 1:
+Practice games on tier 1, before bots. The practice player stops at wave 474:
 
-| | Wave 100 | Wave 250 | Wave 451 |
+| | Wave 100 | Wave 250 | Wave 474 |
 |---|---|---|---|
-| Nothing from the Store | run 6 to 8 | run 11, 14 and 14 | run 18 in one; the others got to 372 and 397 in 20 runs |
-| Everything claimed first | run 2 | run 3 | run 4 to 6 |
+| Nothing from the Store, 2 games of 20 runs | not reached: they stayed at waves 40 to 50 | | |
+| Everything claimed first, 2 games | run 3 and 6 | run 4 and 6 | run 5 and 7 |
 
-Add `-- 1 store` to the command to try the second. The practice player doesn't do missions, so real play is a bit quicker.
+Overlords and other enemies pay coins by the pages Ciaran sent, which is less than before: the old numbers got to wave 474 on run 4 with the Store, and on run 16 without. Ciaran's page numbers stay, and real play is quicker, because the practice player does no missions or milestones.
+
+Add `-- 1 store` to the command to try the second.
 
 A long run takes a while: a wave is 35 seconds at ×1, so wave 250 is nearly 2 and a half hours, or about half an hour at ×5. Wave 451 is about 4 hours 20 minutes at ×1, or 53 minutes at ×5, and wave 502 just under an hour at ×5.
 
