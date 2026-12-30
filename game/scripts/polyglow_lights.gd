@@ -91,8 +91,8 @@ static func add(counts: Dictionary, date: String) -> Array:
 ## (level 7), its worth in Lumens instead.
 static func prize(card: int) -> Array:
 	var chest: Dictionary = CARDS[card]
-	if PolyglowLevels.zaps() < 0:
-		return [chest["lumens"] + chest["zaps"] * GameSettings.POLYGLOW_ZAP_PRICE, 0]
+	if PolyglowLevels.boosters("zap") < 0:
+		return [chest["lumens"] + chest["zaps"] * GameSettings.POLYGLOW_BOOSTERS["zap"]["price"], 0]
 	return [chest["lumens"], chest["zaps"]]
 
 
@@ -107,7 +107,7 @@ static func open_chest(card: int, date: String) -> bool:
 	var paid := prize(card)
 	PolyglowLevels.earn(paid[0])
 	if paid[1] > 0:
-		PolyglowLevels.add_zaps(paid[1])
+		PolyglowLevels.add_boosters("zap", paid[1])
 	return true
 
 

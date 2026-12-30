@@ -15,6 +15,7 @@ const MISSES := 0.35 # how often it just plays any swap
 
 # Loaded when it runs, because it needs the Prefs autoload.
 var levels_script: GDScript
+var _far := {} # the distances worked out last
 
 
 func _initialize() -> void:
@@ -91,6 +92,7 @@ func _run() -> void:
 func _hundred(index: int) -> void:
 	var level: Dictionary = levels_script.LEVELS[index]
 	var left := []
+	var totals := []
 	var short := []
 	for game in 100:
 		var rules := PolyglowRules.new()
@@ -100,12 +102,14 @@ func _hundred(index: int) -> void:
 			_play_one(rules)
 		if rules.won():
 			left.append(rules.moves_left)
+			totals.append(rules.score + rules.moves_left * GameSettings.POLYGLOW_MOVE_POINTS)
 		else:
 			short.append(rules.goals.values().reduce(func(sum: int, want: int) -> int: return sum + want, 0) - rules.done.values().reduce(func(sum: int, got: int) -> int: return sum + got, 0))
 	left.sort()
+	totals.sort()
 	short.sort()
-	print("%d %s: won %d of 100, %.1f moves left on average in the wins (from %s to %s); the losses were short by %s" % [index + 1, level["name"], left.size(),
-			float(left.reduce(func(sum: int, count: int) -> int: return sum + count, 0)) / maxi(1, left.size()), left[0] if left else "-", left[-1] if left else "-", short])
+	print("%d %s: won %d of 100, %.1f moves left on average in the wins (from %s to %s), scores %s, best fifth %s; the losses were short by %s" % [index + 1, level["name"], left.size(),
+			float(left.reduce(func(sum: int, count: int) -> int: return sum + count, 0)) / maxi(1, left.size()), left[0] if left else "-", left[-1] if left else "-", totals[totals.size() / 2] if totals else "-", totals[totals.size() * 4 / 5] if totals else "-", short])
 	quit()
 
 
@@ -138,6 +142,10 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 	copy.rows = rules.rows
 	copy.holes = rules.holes
 	copy.exits = rules.exits
+	copy.closed = rules.closed
+	copy.portals = rules.portals
+	copy._chains = rules._chains
+	copy._chain_of = rules._chain_of
 	copy.rng.seed = 1
 	for y in rules.rows:
 		copy.grid.append(rules.grid[y].map(func(p: PolyglowRules.Piece) -> PolyglowRules.Piece:
@@ -147,6 +155,7 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 			twin.layers = p.layers
 			twin.clamped = p.clamped
 			twin.covered = p.covered
+			twin.locked = p.locked
 			twin.primed = p.primed
 			return twin))
 		copy.static_layers.append(rules.static_layers[y].duplicate())
@@ -155,7 +164,7 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 	var worth: float = 0.1 * step["cleared"].size() + 2.0 * step["made"].size() + 0.05 * swap[0].y
 	for key: String in copy.done:
 		worth += copy.done[key] - rules.done[key]
-	worth += 0.8 * (rules.count_left("covers") - copy.count_left("covers"))
+	worth += 0.8 * (rules.count_left("covers") - copy.count_left("covers") + rules.count_left("locks") - copy.count_left("locks"))
 	if copy.goals.has("static"):
 		# Barriers and bulbs are in the way of the static, so breaking them helps too.
 		for key in ["barriers", "bulbs"]:
@@ -163,14 +172,46 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 				worth += 0.7 * (rules.count_left(key) - copy.count_left(key))
 	if copy.goals.has("comets"):
 		# Bringing a comet nearer its exit helps, a row at a time.
+		if rules.closed or rules.exits is Array:
+			for key in ["barriers", "bulbs", "vortexes"]:
+				if not copy.goals.has(key):
+					worth += 0.7 * (rules.count_left(key) - copy.count_left(key))
 		copy.drop()
 		worth += _rows_to_go(rules) - _rows_to_go(copy)
 	return worth
 
 
+# On a closed board: from each square, how many steps to the nearest exit, going
+# down (or through a portal), down and across, or sideways with a swap.
+func _distances(rules: PolyglowRules) -> Dictionary:
+	if _far.has(rules.portals) and _far["for"] == rules.exits:
+		return _far[rules.portals]
+	var far := {}
+	var squares := rules._area(Vector2i.ZERO, rules.columns, rules.rows)
+	for p in squares:
+		if rules.is_exit(p):
+			far[p] = 0
+	var grew := true
+	while grew:
+		grew = false
+		for p in squares:
+			var ways := {rules.portals.get(p, p + Vector2i.DOWN): 1, p + Vector2i(1, 1): 2, p + Vector2i(-1, 1): 2, p + Vector2i.LEFT: 4, p + Vector2i.RIGHT: 4}
+			for q: Vector2i in ways:
+				if far.has(q) and far[q] + ways[q] < far.get(p, 1000):
+					far[p] = far[q] + ways[q]
+					grew = true
+	_far = {rules.portals: far, "for": rules.exits}
+	return far
+
+
 # How far all the comets have left to fall.
 func _rows_to_go(rules: PolyglowRules) -> int:
 	var total := 0
+	if rules.closed or rules.exits is Array:
+		var far := _distances(rules)
+		for p in rules._all_of(PolyglowRules.COMET):
+			total += far.get(p, 20)
+		return total
 	for x in rules.columns:
 		for y in rules.rows:
 			if rules.at(Vector2i(x, y)) and rules.at(Vector2i(x, y)).kind == PolyglowRules.COMET:

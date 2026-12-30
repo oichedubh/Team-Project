@@ -2,7 +2,8 @@ class_name PolyglowRules
 extends RefCounted
 ## The rules of Polyglow (game 6, docs/POLYGLOW_DESIGN.md) with no drawing
 ## or timing: the board of shapes, swapping, matching, the special pieces,
-## static, blocks, barriers, bulbs, comets, glass, generators, goals and moves.
+## static, blocks, barriers, bulbs, comets, glass, locks, vortexes, generators,
+## portals, goals and moves.
 ## polyglow_game.gd runs it one step at a time so the board can animate each one:
 ##
 ##   swap(a, b)          spend a move (or refuse)
@@ -19,8 +20,10 @@ const BLOCK := 100 # a piece's kind when it's a steel block, which falls
 const BARRIER := 101 # and when it's a barrier, which stays put
 const BULB := 102 # stays put too, and goes off when its last layer breaks
 const GENERATOR := 103 # stays put and gives a spark each time it's hit
+const VORTEX := 104 # can be swapped and falls, can't be matched, and stops a Beam
 const COMET := -2 # can be swapped and falls, but nothing matches or breaks it
 const NO_KIND := -1 # a Prism has no kind of its own
+const JUMP := Vector2(-99, -99) # in a path from drop(): what's next is somewhere else, not joined to what came before
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 
@@ -33,34 +36,46 @@ class Piece extends RefCounted:
 	var primed := false # a Nova that has gone off once and is about to again
 	var clamped := false # a barrier with a clamp, which takes one hit more
 	var covered := false # shut in glass, which takes the first hit instead
+	var locked := false # held by a lock, which does too, but only if the hit is on this square
 
 	func _init(piece_kind: int, piece_special := Special.NONE) -> void:
 		kind = piece_kind
 		special = piece_special
 
-	## In the way: can't be swapped, and a match beside it hits it.
+	## In glass or a lock, so a hit opens that and nothing happens to the piece.
+	func is_shut() -> bool:
+		return covered or locked
+
+	## A match beside it hits it.
 	func is_block() -> bool:
-		return kind >= BLOCK or covered
+		return covered or (kind >= BLOCK and not locked)
+
+	## Can the player swap it?
+	func can_move() -> bool:
+		return not is_shut() and (kind < BLOCK or kind == VORTEX)
 
 	func is_barrier() -> bool:
 		return kind == BARRIER
 
-	## Can be part of a match. A shape in glass can, though it can't be swapped.
+	## Can be part of a match. A shape in glass or a lock can, though it can't be swapped.
 	func is_shape() -> bool:
 		return kind >= 0 and kind < BLOCK
 
-	## Barriers, bulbs, generators and anything in glass don't fall.
+	## Barriers, bulbs, generators and anything in glass or a lock don't fall.
 	func stays_put() -> bool:
-		return kind in [BARRIER, BULB, GENERATOR] or covered
+		return kind in [BARRIER, BULB, GENERATOR] or is_shut()
 
 
 var columns := GameSettings.POLYGLOW_SIZE
 var rows := GameSettings.POLYGLOW_SIZE
 var holes := {} # places in the grid that aren't part of the board, used as a set
-var dispensers := {} # column -> [what it drops, one in how many]
+var dispensers := {} # column, or the square under it -> [what it drops, one in how many]
+var portals := {} # square -> the square where what falls out of it comes in
+var closed := false # pieces don't fall over a gap: each part of a column falls on its own
 # grid[row][column] is a Piece. It's null in a hole, while things are falling,
 # and where barriers keep everything out.
-var exits := false # comets go home from any square with none of the board right under it
+var unfed: Array = [] # columns that nothing new comes into: they fill from the ones beside them
+var exits: Variant = false # where comets go home: a list of squares, or true for any with none of the board right under it
 var lockbox := false # the board has a box that opens when the barriers are gone...
 var lockbox_at := Vector2.ZERO # ...with its top left on this square
 var grid: Array = []
@@ -83,7 +98,12 @@ var _swapped: Array[Vector2i] = [] # the two squares just swapped, until the fir
 var _way := Special.ROW # the kind of Beam that swap makes: the way it went
 var _combo := false # the swap joined a Prism or two specials
 var _zapped := Vector2i(-1, -1) # the square the Zap booster hits next
-var _dropped := {} # column -> pieces its dispenser has let in
+var _slid := 0 # pieces that have slid diagonally: on a closed board they take turns to come from each side
+var _dropped := {} # dispenser -> pieces it has let in
+# The ways down the board. Each is {"squares" (from the top to the bottom),
+# "feeds" (new pieces come in at the top) and "dispenser" (its key, or null)}.
+var _chains: Array[Dictionary] = []
+var _chain_of := {} # square -> the number of its chain
 
 
 ## Sets out a level from PolyglowLevels.LEVELS.
@@ -100,28 +120,34 @@ func start(level: Dictionary) -> void:
 	_combo = false
 	_zapped = Vector2i(-1, -1)
 	_dropped.clear()
+	_slid = 0
 	dispensers = level.get("dispensers", {})
 	exits = level.get("exits", false)
+	portals = level.get("portals", {})
+	closed = level.get("closed", false)
+	unfed = level.get("unfed", [])
 	_set_out(level.get("layout", []), level.get("static", []))
 	lockbox = level.has("lockbox")
 	if lockbox:
 		lockbox_at = Vector2(columns / 2.0 - 1.5, rows) if level["lockbox"] is String else Vector2(level["lockbox"])
 	var beams: Dictionary = level.get("beams", {})
 	for p: Vector2i in beams:
-		at(p).special = Special.ROW if beams[p] == "row" else Special.COLUMN
+		at(p).special = {"row": Special.ROW, "column": Special.COLUMN, "dart": Special.DART}[beams[p]]
 	var covers: Array = level.get("covers", [])
 	for p in _area(Vector2i.ZERO, columns, rows):
-		if not covers.is_empty() and covers[p.y][p.x] == "1":
-			at(p).covered = true
+		if not covers.is_empty() and at(p):
+			at(p).covered = covers[p.y][p.x] == "1"
+			at(p).locked = covers[p.y][p.x] == "2"
+	_find_chains()
 	var given := {} # shapes the layout chose, which aren't dealt again
 	for p in _area(Vector2i.ZERO, columns, rows):
 		if at(p) and at(p).kind != NO_KIND:
 			given[p] = true
 	goals = level["goals"].duplicate()
 	# "Clear all of these" goals count the layout themselves.
-	for key in ["static", "blocks", "barriers", "bulbs", "comets"]:
+	for key in ["static", "blocks", "barriers", "bulbs", "comets", "vortexes"]:
 		if goals.has(key):
-			goals[key] = count_left(key)
+			goals[key] = maxi(goals[key], count_left(key)) # more, if a dispenser brings some
 	done.clear()
 	for key in goals:
 		done[key] = 0
@@ -162,6 +188,8 @@ func _set_out(layout: Array, static_map: Array) -> void:
 				"h", "i", "j", "k", "l":
 					piece.kind = BULB
 					piece.layers = "hijkl".find(mark) + 1
+				"o":
+					piece.kind = VORTEX
 				"M":
 					piece.kind = GENERATOR
 				"P":
@@ -185,8 +213,10 @@ static func kinds_of(level: Dictionary) -> Array:
 
 
 ## Layers of static, barrier (with their clamps) or bulb, or how many blocks,
-## clamps, comets, covers (glass) or generators, still on the board.
+## clamps, comets, covers (glass), locks, vortexes or generators, still on the board.
 func count_left(what: String) -> int:
+	if what == "portals":
+		return portals.size()
 	var total := 0
 	for p in _area(Vector2i.ZERO, columns, rows):
 		if what == "static":
@@ -195,7 +225,9 @@ func count_left(what: String) -> int:
 			total += int(at(p).clamped)
 		elif at(p) and what == "covers":
 			total += int(at(p).covered)
-		elif at(p) and at(p).kind == {"barriers": BARRIER, "bulbs": BULB, "blocks": BLOCK, "comets": COMET, "generators": GENERATOR}.get(what, NO_KIND - 100):
+		elif at(p) and what == "locks":
+			total += int(at(p).locked)
+		elif at(p) and at(p).kind == {"barriers": BARRIER, "bulbs": BULB, "blocks": BLOCK, "comets": COMET, "generators": GENERATOR, "vortexes": VORTEX}.get(what, NO_KIND - 100):
 			total += at(p).layers + int(at(p).clamped)
 	return total
 
@@ -217,9 +249,57 @@ func top_of(x: int) -> int:
 	return rows
 
 
+## The square a dispenser is over, from its key in `dispensers`.
+func under_dispenser(key: Variant) -> Vector2i:
+	return key if key is Vector2i else Vector2i(key, top_of(key))
+
+
+# Works out the ways down the board. Usually each column is one, over any
+# gaps in it. On a closed board each unbroken part of a column is one, and a
+# portal joins the part above it to the part it leads to.
+func _find_chains() -> void:
+	_chains.clear()
+	_chain_of.clear()
+	for x in columns:
+		var squares: Array[Vector2i] = []
+		for y in rows:
+			var p := Vector2i(x, y)
+			if holes.has(p):
+				continue
+			if not closed:
+				squares.append(p)
+			elif not inside(p + Vector2i.UP) and not portals.values().has(p):
+				var part: Array[Vector2i] = []
+				var next := p
+				while inside(next):
+					part.append(next)
+					next = portals.get(next, next + Vector2i.DOWN)
+				_add_chain(part)
+		if not squares.is_empty():
+			_add_chain(squares)
+
+
+# New pieces come in at the top of each column, and under each dispenser.
+func _add_chain(squares: Array[Vector2i]) -> void:
+	var top := squares[0]
+	var first := top.y == top_of(top.x) and not unfed.has(top.x)
+	var key: Variant = top if dispensers.has(top) else top.x if first and dispensers.has(top.x) else null
+	for p in squares:
+		_chain_of[p] = _chains.size()
+	_chains.append({"squares": squares, "feeds": first or key != null, "dispenser": key})
+
+
 ## Would a comet go home from here? (Where a level has exits.)
 func is_exit(p: Vector2i) -> bool:
-	return exits and inside(p) and not inside(p + Vector2i.DOWN)
+	if exits is Array:
+		return exits.has(p)
+	return exits and inside(p) and not inside(p + Vector2i.DOWN) and not portals.has(p)
+
+
+## Squares in the order things fall through them, from here to where they stop.
+func way_down(p: Vector2i) -> Array:
+	var squares: Array = _chains[_chain_of[p]]["squares"]
+	return squares.slice(squares.find(p))
 
 
 func won() -> bool:
@@ -250,7 +330,7 @@ func can_swap(a: Vector2i, b: Vector2i) -> bool:
 		return false
 	var first := at(a)
 	var second := at(b)
-	if first == null or second == null or first.is_block() or second.is_block():
+	if first == null or second == null or not first.can_move() or not second.can_move():
 		return false
 	if _is_combo(first, second):
 		return true
@@ -275,10 +355,31 @@ func swap(a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
+## The Nudge booster: swaps two neighbours even if that matches nothing, and
+## without spending a move. False if either can't be moved.
+func nudge(a: Vector2i, b: Vector2i) -> bool:
+	if absi(a.x - b.x) + absi(a.y - b.y) != 1 or not at(a) or not at(b) or not at(a).can_move() or not at(b).can_move():
+		return false
+	_combo = _is_combo(at(a), at(b))
+	_exchange(a, b)
+	_way = Special.ROW if a.y == b.y else Special.COLUMN
+	_swapped = [b, a]
+	chain = 0
+	return true
+
+
+## The Brush booster: turns a plain shape into a Beam that points this way.
+func paint(p: Vector2i, special: Special) -> bool:
+	if not at(p) or not at(p).is_shape() or not _is_free(p):
+		return false
+	at(p).special = special
+	return true
+
+
 ## The Zap booster: the next resolve_step() hits this one square, without
 ## spending a move. False if there's nothing there, or a bare comet.
 func zap(p: Vector2i) -> bool:
-	if at(p) == null or (at(p).kind == COMET and not at(p).covered):
+	if at(p) == null or (at(p).kind == COMET and not at(p).is_shut()):
 		return false
 	_zapped = p
 	chain = 0
@@ -296,7 +397,7 @@ func possible_swaps() -> Array:
 
 
 func _is_combo(a: Piece, b: Piece) -> bool:
-	if a.kind == COMET or b.kind == COMET:
+	if a.kind in [COMET, VORTEX] or b.kind in [COMET, VORTEX]:
 		return false
 	return a.special == Special.PRISM or b.special == Special.PRISM \
 		or (a.special != Special.NONE and b.special != Special.NONE)
@@ -353,6 +454,7 @@ func _run(from: Vector2i, way: Vector2i, kind: int) -> int:
 ##   "primed"   squares with a Nova that went off and will again, once things have fallen
 ##   "chipped"  squares whose barrier or bulb lost a layer or its clamp but still stands
 ##   "opened"   squares whose glass broke. What was inside is untouched
+##   "unlocked" squares whose lock came off, the same way
 ##   "sparks"   squares with a generator that gave a spark
 ##   "static"   squares that lost a layer of static
 ##   "points"   how much was scored
@@ -375,7 +477,7 @@ func resolve_step() -> Dictionary:
 						if _is_free(p):
 							group["home"] = p
 							break
-				if at(group["home"]).covered: # they're all in glass
+				if at(group["home"]).is_shut(): # they're all in glass or locks
 					continue
 				var kind: int = NO_KIND if group["special"] == Special.PRISM else group["kind"]
 				makes[group["home"]] = Piece.new(kind, group["special"])
@@ -390,7 +492,7 @@ func resolve_step() -> Dictionary:
 	var home: Array[Vector2i] = []
 	if exits:
 		for p in _all_of(COMET):
-			if is_exit(p) and not at(p).covered:
+			if is_exit(p) and not at(p).is_shut():
 				home.append(p)
 	if hit.is_empty() and home.is_empty():
 		return {}
@@ -408,7 +510,7 @@ func resolve_step() -> Dictionary:
 	while not queue.is_empty():
 		var p: Vector2i = queue.pop_back()
 		var piece := at(p)
-		if piece == null or fired.has(p) or piece.covered:
+		if piece == null or fired.has(p) or piece.is_shut():
 			continue
 		var effect: Special = Special.NOVA if piece.kind == BULB and piece.layers <= 1 else piece.special
 		if effect == Special.NONE:
@@ -429,7 +531,7 @@ func resolve_step() -> Dictionary:
 				hit[q] = true
 				queue.append(q)
 
-	var result := {"cleared": [], "home": home, "made": [], "blasts": blasts, "primed": [], "chipped": [], "opened": [], "sparks": [], "static": []}
+	var result := {"cleared": [], "home": home, "made": [], "blasts": blasts, "primed": [], "chipped": [], "opened": [], "unlocked": [], "sparks": [], "static": []}
 	for p in home:
 		result["cleared"].append([p, at(p)])
 		grid[p.y][p.x] = null
@@ -437,10 +539,13 @@ func resolve_step() -> Dictionary:
 	for p: Vector2i in hit:
 		var piece := at(p)
 		if piece == null:
+			if closed: # some squares there can't be filled again
+				_take_static(p, result)
 			continue
-		if piece.covered:
+		if piece.is_shut():
+			result["opened" if piece.covered else "unlocked"].append(p)
 			piece.covered = false
-			result["opened"].append(p)
+			piece.locked = false
 			continue
 		if piece.kind == COMET:
 			continue
@@ -468,27 +573,29 @@ func resolve_step() -> Dictionary:
 		grid[p.y][p.x] = null
 		if piece.kind == BLOCK:
 			_count("blocks")
-		elif piece.kind >= 0 and not piece.is_block():
+		elif piece.kind == VORTEX:
+			_count("vortexes")
+		elif piece.is_shape():
 			_count(KINDS[piece.kind])
 		_take_static(p, result)
 	# With all the sparks given, the generators switch off and go.
 	if goals.has("sparks") and done["sparks"] >= goals["sparks"]:
 		for p in _all_of(GENERATOR):
-			if not at(p).covered:
+			if not at(p).is_shut():
 				result["cleared"].append([p, at(p)])
 				grid[p.y][p.x] = null
 	for p: Vector2i in makes:
 		grid[p.y][p.x] = makes[p]
 		result["made"].append([p, makes[p]])
-	result["points"] = (result["cleared"].size() + result["chipped"].size() + result["opened"].size() + result["sparks"].size()) * GameSettings.POLYGLOW_POINTS * chain + home.size() * GameSettings.POLYGLOW_COMET_POINTS
+	result["points"] = (result["cleared"].size() + result["chipped"].size() + result["opened"].size() + result["unlocked"].size() + result["sparks"].size()) * GameSettings.POLYGLOW_POINTS * chain + home.size() * GameSettings.POLYGLOW_COMET_POINTS
 	score += result["points"]
 	charge += result["cleared"].size()
 	return result
 
 
-# A plain shape with no glass over it?
+# A plain shape with no glass or lock over it?
 func _is_free(p: Vector2i) -> bool:
-	return at(p).special == Special.NONE and not at(p).covered
+	return at(p).special == Special.NONE and not at(p).is_shut()
 
 
 func _take_static(p: Vector2i, result: Dictionary) -> void:
@@ -604,10 +711,8 @@ func _describe(lines: Array) -> Dictionary:
 
 func _blast_squares(p: Vector2i, special: Special) -> Array[Vector2i]:
 	match special:
-		Special.ROW:
-			return _area(p, columns, 0)
-		Special.COLUMN:
-			return _area(p, 0, rows)
+		Special.ROW, Special.COLUMN:
+			return _beam(p, special)
 		Special.NOVA:
 			return _area(p, 1, 1)
 		Special.PRISM:
@@ -615,12 +720,36 @@ func _blast_squares(p: Vector2i, special: Special) -> Array[Vector2i]:
 	return []
 
 
+# The squares a Beam from here reaches: its whole row or column, unless a vortex
+# is in the way. The vortex is hit, and nothing past it.
+func _beam(from: Vector2i, special: Special) -> Array[Vector2i]:
+	var squares: Array[Vector2i] = []
+	if inside(from):
+		squares.append(from)
+	var ways := [Vector2i.LEFT, Vector2i.RIGHT] if special == Special.ROW else [Vector2i.UP, Vector2i.DOWN]
+	for way: Vector2i in ways:
+		var p := from + way
+		while p.x >= 0 and p.y >= 0 and p.x < columns and p.y < rows:
+			if inside(p):
+				squares.append(p)
+				if at(p) and at(p).kind == VORTEX and not at(p).is_shut():
+					break
+			p += way
+	squares.sort()
+	return squares
+
+
 # Where a Dart flies: a random piece, but static comes first, and after that
 # whatever else the goals still need. `taken` squares are going already.
 func _dart_target(taken: Dictionary) -> Vector2i:
 	var free: Array[Vector2i] = []
 	for p in _area(Vector2i.ZERO, columns, rows):
-		if at(p) and (at(p).kind != COMET or at(p).covered) and not taken.has(p):
+		if taken.has(p):
+			continue
+		if at(p) == null:
+			if closed and static_layers[p.y][p.x] > 0:
+				free.append(p)
+		elif at(p).kind != COMET or at(p).is_shut():
 			free.append(p)
 	if free.is_empty():
 		return Vector2i(-1, -1)
@@ -632,7 +761,7 @@ func _dart_target(taken: Dictionary) -> Vector2i:
 
 # Would hitting this square help a goal that isn't done?
 func _is_wanted(p: Vector2i) -> bool:
-	if at(p).covered: # opening anything is a help
+	if at(p).is_shut(): # opening anything is a help
 		return true
 	for key: String in goals:
 		if done.get(key, 0) >= goals[key]:
@@ -640,12 +769,14 @@ func _is_wanted(p: Vector2i) -> bool:
 		match key:
 			"static":
 				pass # looked for already
-			"barriers", "bulbs", "blocks", "sparks":
-				if at(p).kind == {"barriers": BARRIER, "bulbs": BULB, "blocks": BLOCK, "sparks": GENERATOR}[key]:
+			"barriers", "bulbs", "blocks", "sparks", "vortexes":
+				if at(p).kind == {"barriers": BARRIER, "bulbs": BULB, "blocks": BLOCK, "sparks": GENERATOR, "vortexes": VORTEX}[key]:
 					return true
 			"comets": # anything under one
-				for y in p.y:
-					if at(Vector2i(p.x, y)) and at(Vector2i(p.x, y)).kind == COMET:
+				for q: Vector2i in _chains[_chain_of[p]]["squares"]:
+					if q == p:
+						break
+					if at(q) and at(q).kind == COMET:
 						return true
 			_:
 				if at(p).kind == KINDS.find(key):
@@ -702,7 +833,7 @@ func _set_off_combo(hit: Dictionary, blasts: Array, fired: Dictionary) -> void:
 			# Every one of that shape turns into the same special and goes off.
 			fired.erase(other)
 			for p in same:
-				if p != other and not at(p).covered: # special ones change too
+				if p != other and not at(p).is_shut(): # special ones change too
 					at(p).special = at(other).special if at(other).special in [Special.NOVA, Special.DART] else [Special.ROW, Special.COLUMN][rng.randi() % 2]
 		squares.append_array(same)
 	elif first == Special.DART or second == Special.DART:
@@ -729,8 +860,9 @@ func _set_off_combo(hit: Dictionary, blasts: Array, fired: Dictionary) -> void:
 	else:
 		# Centred where the swap ended. Two Beams: a cross. A Beam and a Nova: a cross three wide.
 		var wide := 1 if first == Special.NOVA or second == Special.NOVA else 0
-		squares.append_array(_area(a, columns, wide))
-		squares.append_array(_area(a, wide, rows))
+		for i in range(-wide, wide + 1):
+			squares.append_array(_beam(a + Vector2i(0, i), Special.ROW))
+			squares.append_array(_beam(a + Vector2i(i, 0), Special.COLUMN))
 		blasts.append([a, Special.ROW])
 		blasts.append([a, Special.COLUMN])
 	for p in squares:
@@ -740,84 +872,121 @@ func _set_off_combo(hit: Dictionary, blasts: Array, fired: Dictionary) -> void:
 # --- Falling, dealing and shuffling ---
 
 ## Drops pieces into the gaps and brings new ones in at the top of each
-## column. Barriers, bulbs, generators and glass stay put, and pieces slide in diagonally underneath them.
+## column. Barriers, bulbs, generators and anything in glass or a lock stay
+## put, and pieces slide in diagonally underneath them.
 ## Returns {Piece: the places it goes through, from start to end} for
-## everything that moves. New pieces start above the board.
+## everything that moves. New pieces start above the board, and JUMP comes
+## before that, and wherever a piece goes through a portal.
 func drop() -> Dictionary:
 	var paths := {}
-	var entered := {} # column -> how many have come in at its top
-	for x in columns:
-		_fall(x, paths, entered)
+	var entered := {} # chain -> how many have come in at its top
+	for i in _chains.size():
+		_fall(i, paths, entered)
 	var moved := _slide_under(paths)
 	while not moved.is_empty():
-		for x: int in moved:
-			_fall(x, paths, entered)
+		for i: int in moved:
+			_fall(i, paths, entered)
 		moved = _slide_under(paths)
 	return paths
 
 
-# Everything in a column falls straight down as far as it can.
-func _fall(x: int, paths: Dictionary, entered: Dictionary) -> void:
-	var gaps: Array[int] = [] # empty rows with a clear way down, lowest first
-	for y in range(rows - 1, -1, -1):
-		if holes.has(Vector2i(x, y)):
-			continue
-		var piece: Piece = grid[y][x]
+# Everything in a chain falls as far down it as it can.
+func _fall(chain_number: int, paths: Dictionary, entered: Dictionary) -> void:
+	var line: Array = _chains[chain_number]["squares"]
+	var gaps: Array[int] = [] # empty places with a clear way down, lowest first
+	for i in range(line.size() - 1, -1, -1):
+		var piece := at(line[i])
 		if piece == null:
-			gaps.append(y)
+			gaps.append(i)
 		elif piece.stays_put():
 			gaps.clear()
 		elif not gaps.is_empty():
-			_move(piece, Vector2i(x, y), Vector2i(x, gaps.pop_front()), paths)
-			gaps.append(y)
-	for y in gaps:
-		var piece := _new_piece(x)
-		entered[x] = entered.get(x, 0) + 1
-		paths[piece] = [Vector2(x, top_of(x) - entered[x]), Vector2(x, y)]
-		grid[y][x] = piece
+			_move(piece, line, i, gaps.pop_front(), paths)
+			gaps.append(i)
+	if not _chains[chain_number]["feeds"]:
+		return
+	for i in gaps:
+		var piece := _new_piece(_chains[chain_number]["dispenser"])
+		entered[chain_number] = entered.get(chain_number, 0) + 1
+		var top := Vector2(line[0])
+		paths[piece] = [JUMP, top - Vector2(0, entered[chain_number]), top]
+		_move(piece, line, 0, i, paths)
+
+
+# Moves a piece down its chain, from one place in it to another.
+func _move(piece: Piece, line: Array, from: int, to: int, paths: Dictionary) -> void:
+	if at(line[from]) == piece:
+		grid[line[from].y][line[from].x] = null
+	grid[line[to].y][line[to].x] = piece
+	if not paths.has(piece):
+		paths[piece] = [Vector2(line[from])]
+	for i in range(from, to):
+		if portals.has(line[i]): # out of the bottom of one part and into the top of the next
+			_go_to(paths[piece], Vector2(line[i]))
+			if dispensers.has(line[i + 1]) and piece.is_shape() and piece.special == Special.NONE:
+				_dispense(piece, line[i + 1])
+			paths[piece].append_array([Vector2(line[i]) + Vector2.DOWN, JUMP, Vector2(line[i + 1]) + Vector2.UP, Vector2(line[i + 1])])
+	_go_to(paths[piece], Vector2(line[to]))
+
+
+func _go_to(path: Array, place: Vector2) -> void:
+	if path[-1] != place:
+		path.append(place)
 
 
 # Moves one piece diagonally into a square that nothing can fall straight
-# into. Returns the two columns that changed, or nothing.
+# into. Returns the two chains that changed, or nothing.
 func _slide_under(paths: Dictionary) -> Array:
 	for p in _area(Vector2i.ZERO, columns, rows):
 		if at(p) != null:
 			continue
-		var side := 1 if (p.x + p.y) % 2 == 0 else -1
+		var side := 1 if (p.x + p.y + (_slid if closed else 0)) % 2 == 0 else -1
 		for x: int in [p.x + side, p.x - side]:
 			var from := Vector2i(x, p.y - 1)
-			if at(from) and not at(from).stays_put():
-				_move(at(from), from, p, paths)
-				return [x, p.x]
+			var piece := at(from)
+			if piece and not piece.stays_put():
+				_slid += 1
+				grid[from.y][from.x] = null
+				grid[p.y][p.x] = piece
+				if not paths.has(piece):
+					paths[piece] = [Vector2(from)]
+				paths[piece].append(Vector2(p))
+				return [_chain_of[from], _chain_of[p]]
 	return []
-
-
-func _move(piece: Piece, from: Vector2i, to: Vector2i, paths: Dictionary) -> void:
-	grid[from.y][from.x] = null
-	grid[to.y][to.x] = piece
-	if not paths.has(piece):
-		paths[piece] = [Vector2(from)]
-	paths[piece].append(Vector2(to))
 
 
 # What comes in at the top of a column: any shape, or now and then something
 # special from its dispenser, or a steel block in Endless.
-func _new_piece(x: int) -> Piece:
+func _new_piece(dispenser: Variant) -> Piece:
 	var piece := Piece.new(kinds[rng.randi() % kinds.size()])
 	if endless and rng.randf() < GameSettings.polyglow_block_chance(stage):
 		piece.kind = BLOCK
-	if dispensers.has(x):
-		_dropped[x] = _dropped.get(x, 0) + 1
-		if (_dropped[x] - 1) % int(dispensers[x][1]) == 0:
-			if dispensers[x][0] == "prism":
-				piece = Piece.new(NO_KIND, Special.PRISM)
-			elif dispensers[x][0] == "nova":
-				piece.special = Special.NOVA
-			elif dispensers[x][0] == "beam":
-				piece.special = [Special.ROW, Special.COLUMN][rng.randi() % 2]
-			else:
-				piece.special = Special.ROW if dispensers[x][0] == "row" else Special.COLUMN
+	if dispenser != null and dispensers.has(dispenser):
+		_dispense(piece, dispenser)
 	return piece
+
+
+# Every so many of the pieces that pass a dispenser turn into what it drops.
+func _dispense(piece: Piece, key: Variant) -> void:
+	_dropped[key] = _dropped.get(key, 0) + 1
+	if (_dropped[key] - 1) % int(dispensers[key][1]) != 0:
+		return
+	var drops: Variant = dispensers[key][0]
+	if drops is Array:
+		drops = drops[rng.randi() % drops.size()]
+	match drops:
+		"prism":
+			piece.kind = NO_KIND
+			piece.special = Special.PRISM
+		"vortex":
+			piece.kind = VORTEX
+		"comet": # no more than the goal still needs
+			if done.get("comets", 0) + _all_of(COMET).size() < goals.get("comets", 0):
+				piece.kind = COMET
+		"beam":
+			piece.special = [Special.ROW, Special.COLUMN][rng.randi() % 2]
+		_:
+			piece.special = {"nova": Special.NOVA, "row": Special.ROW, "column": Special.COLUMN, "dart": Special.DART}[drops]
 
 
 ## Mixes up the shapes when no swap would match anything. Special
@@ -830,7 +999,7 @@ func shuffle() -> void:
 ## or (-1, -1) if there isn't one.
 func add_prism() -> Vector2i:
 	var plain := _area(Vector2i.ZERO, columns, rows).filter(func(p: Vector2i) -> bool:
-		return at(p) and not at(p).is_block() and at(p).kind >= 0 and at(p).special == Special.NONE)
+		return at(p) and at(p).can_move() and at(p).is_shape() and at(p).special == Special.NONE)
 	if plain.is_empty():
 		return Vector2i(-1, -1)
 	var spot: Vector2i = plain[rng.randi() % plain.size()]
@@ -843,7 +1012,7 @@ func add_prism() -> Vector2i:
 func _deal(keep := {}) -> void:
 	var plain: Array[Vector2i] = []
 	for p in _area(Vector2i.ZERO, columns, rows):
-		if at(p) and not at(p).is_block() and at(p).kind != COMET and at(p).special == Special.NONE and not keep.has(p):
+		if at(p) and at(p).can_move() and not at(p).kind in [COMET, VORTEX] and at(p).special == Special.NONE and not keep.has(p):
 			plain.append(p)
 	for attempt in 200:
 		for p in plain:
@@ -860,6 +1029,6 @@ func _deal(keep := {}) -> void:
 	# swapped with any shape beside it.
 	for p in plain:
 		for side in SIDES:
-			if at(p + side) and not at(p + side).is_block() and at(p + side).kind != COMET:
+			if at(p + side) and at(p + side).can_move() and not at(p + side).kind in [COMET, VORTEX]:
 				grid[p.y][p.x] = Piece.new(NO_KIND, Special.PRISM)
 				return

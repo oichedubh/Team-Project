@@ -9,8 +9,8 @@ extends Control
 
 ## The player asked to swap these two neighbours.
 signal swap_asked(a: Vector2i, b: Vector2i)
-## A square was chosen for the Zap booster.
-signal zap_asked(square: Vector2i)
+## A square was chosen for the booster in hand (while `aiming`).
+signal square_chosen(square: Vector2i)
 ## The board was pressed at all (hides the hint).
 signal touched
 
@@ -32,6 +32,9 @@ const CLAMP := Color("ffcf4a")
 const COMET := Color("dff6ff")
 const GLASS := Color("ffb648")
 const GENERATOR := Color("4affd4")
+const VORTEX := Color("9a8cff")
+const LOCK := Color("ff4fd8")
+const PORTALS: Array[Color] = [Color("35ffe0"), Color("ff7ad9"), Color("ffd65c")] # each pair of ends shares one
 const BURST_TIME := 0.5
 const FLOAT_TIME := 0.9
 const BLAST_TIME := 0.35
@@ -45,7 +48,7 @@ var show_cursor := false # with keys or a controller
 var picked := Vector2i(-1, -1) # the piece waiting for a partner
 var hint: Array = [] # two squares to wiggle
 var playing := false # presses do something
-var aiming := false # the next piece pressed is zapped
+var aiming := false # the next piece pressed is what a booster goes on
 var dimmed := false
 
 var _slides := {} # Piece -> {path (in squares), age, time, falling, back}
@@ -79,7 +82,7 @@ func _gui_input(event: InputEvent) -> void:
 			_press = _square_at(event.position)
 			if aiming:
 				if rules.inside(_press):
-					zap_asked.emit(_press)
+					square_chosen.emit(_press)
 				_press = Vector2i(-1, -1)
 				return
 			_press_at = event.position
@@ -148,19 +151,32 @@ func slide_falls(paths: Dictionary) -> float:
 	return longest
 
 
-# Rows fallen along a path.
+# Rows fallen along a path. The jump through a portal takes no time.
 static func _length(path: Array) -> float:
-	return path[-1].y - path[0].y
-
-
-# The place on a path after falling this many rows.
-static func _along(path: Array, fallen: float) -> Vector2:
+	var length := 0.0
 	for i in path.size() - 1:
+		if path[i] != PolyglowRules.JUMP and path[i + 1] != PolyglowRules.JUMP:
+			length += path[i + 1].y - path[i].y
+	return length
+
+
+# The place on a path after falling this many rows, and how solid the piece is
+# there (z): it fades in at the top edge, and out and in again through a portal.
+static func _along(path: Array, fallen: float) -> Vector3:
+	for i in path.size() - 1:
+		if path[i] == PolyglowRules.JUMP or path[i + 1] == PolyglowRules.JUMP:
+			continue
 		var step: float = path[i + 1].y - path[i].y
-		if fallen <= step:
-			return path[i].lerp(path[i + 1], fallen / step)
+		if fallen <= step and step > 0.0:
+			var at: Vector2 = path[i].lerp(path[i + 1], fallen / step)
+			var solid := 1.0
+			if i > 0 and path[i - 1] == PolyglowRules.JUMP:
+				solid = clampf(1.0 + (at.y - path[i + 1].y) * 1.8, 0.0, 1.0)
+			elif i + 2 < path.size() and path[i + 2] == PolyglowRules.JUMP:
+				solid = clampf(1.0 - (at.y - path[i].y) * 1.8, 0.0, 1.0)
+			return Vector3(at.x, at.y, solid)
 		fallen -= step
-	return path[-1]
+	return Vector3(path[-1].x, path[-1].y, 1.0)
 
 
 ## Bursts, beams and points for a result from PolyglowRules.resolve_step().
@@ -179,6 +195,9 @@ func show_step(step: Dictionary) -> void:
 	for square: Vector2i in step["opened"]:
 		middle += centre(square)
 		_spark(centre(square), GLASS)
+	for square: Vector2i in step["unlocked"]:
+		middle += centre(square)
+		_spark(centre(square), LOCK)
 	for square: Vector2i in step["sparks"]:
 		middle += centre(square)
 		_spark(centre(square), GENERATOR)
@@ -193,7 +212,7 @@ func show_step(step: Dictionary) -> void:
 		elif entry[1] == PolyglowRules.Special.DART:
 			to.append(centre(entry[2]))
 		_blasts.append({"at": centre(entry[0]), "kind": entry[1], "to": to, "age": 0.0})
-	middle /= maxi(1, step["cleared"].size() + step["chipped"].size() + step["opened"].size() + step["sparks"].size())
+	middle /= maxi(1, step["cleared"].size() + step["chipped"].size() + step["opened"].size() + step["unlocked"].size() + step["sparks"].size())
 	add_float(middle, "+%d" % step["points"] + ("  ×%d" % rules.chain if rules.chain > 1 else ""), 22 + 4 * mini(rules.chain, 5))
 
 
@@ -278,8 +297,12 @@ func _draw() -> void:
 	for square in squares:
 		if rules.at(square):
 			_draw_placed(rules.at(square), square)
-	for x: int in rules.dispensers:
-		_draw_dispenser(x, rules.dispensers[x][0])
+	for from: Vector2i in rules.portals:
+		var tint := PORTALS[rules.portals.keys().find(from) % PORTALS.size()]
+		_draw_portal(Vector2(from.x + 0.5, from.y + 1) * cell, tint)
+		_draw_portal(Vector2(rules.portals[from].x + 0.5, rules.portals[from].y) * cell, tint)
+	for key: Variant in rules.dispensers:
+		_draw_dispenser(rules.under_dispenser(key), rules.dispensers[key][0])
 	if rules.lockbox:
 		draw_lockbox(self, box_rect(), rules.goals["barriers"] - rules.done["barriers"], _time, _open_time)
 	for dying in _dying:
@@ -299,7 +322,7 @@ func _draw() -> void:
 			_draw_corners(cursor, TowerUI.PINK if aiming else Color.WHITE, 2.0)
 		if aiming: # a target on everything that can be hit
 			for square in squares:
-				if rules.at(square) and (rules.at(square).kind != PolyglowRules.COMET or rules.at(square).covered):
+				if rules.at(square) and (rules.at(square).kind != PolyglowRules.COMET or rules.at(square).is_shut()):
 					draw_rect(_rect_of(square).grow(-2.0), Color(TowerUI.PINK, 0.35 + 0.25 * sin(_time * 6.0)), false, 2.0)
 	if dimmed:
 		for square in squares:
@@ -319,12 +342,39 @@ func _rect_of(square: Vector2i) -> Rect2:
 	return Rect2(Vector2(square) * cell, Vector2.ONE * cell)
 
 
-# A little hatch over a column's top edge, showing what it drops.
-func _draw_dispenser(x: int, drops: String) -> void:
-	var middle := Vector2((x + 0.5) * cell, rules.top_of(x) * cell - cell * 0.2)
+# One end of a portal: a glowing ring lying flat along the edge of a square.
+func _draw_portal(middle: Vector2, tint: Color) -> void:
+	var ring := PackedVector2Array()
+	for i in 25:
+		ring.append(middle + Vector2.from_angle(TAU * i / 24) * Vector2(0.45, 0.1) * cell)
+	draw_colored_polygon(ring.slice(0, 24), Color(FLOOR, 0.85))
+	var pulse := 0.75 + 0.25 * sin(_time * 4.0)
+	draw_polyline(ring, Color(tint, 0.35 * pulse), cell * 0.12, true)
+	draw_polyline(ring, tint, maxf(2.0, cell * 0.04), true)
+
+
+# A little hatch over a square's top edge, showing what it drops. One that
+# drops a mix shows them side by side.
+func _draw_dispenser(square: Vector2i, drops: Variant) -> void:
+	var middle := Vector2((square.x + 0.5) * cell, square.y * cell - cell * 0.2)
 	var wide := Vector2(0.86, 0.52) * cell
 	draw_style_box(TowerUI.box(TowerUI.TILE, TowerUI.EDGE, 0, Color(TowerUI.GLOW, 0.6)), Rect2(middle - wide / 2.0, wide))
-	if drops == "prism":
+	if drops is Array:
+		for i in drops.size():
+			_draw_drop(middle + Vector2((i - (drops.size() - 1) / 2.0) * cell * 0.4, 0), drops[i], 0.55)
+	else:
+		_draw_drop(middle, drops, 1.0)
+
+
+# What a dispenser drops, inside its hatch.
+func _draw_drop(middle: Vector2, drops: String, share: float) -> void:
+	if drops == "dart":
+		_draw_dart(self, middle, cell * 0.2 * lerpf(share, 1.0, 0.4), -PI / 4, 1.0)
+	elif drops == "vortex":
+		draw_vortex(self, middle, cell * 0.17, _time)
+	elif drops == "comet":
+		draw_comet(self, middle, cell * 0.14, _time)
+	elif drops == "prism":
 		draw_piece(self, middle, cell * 0.17, PolyglowRules.NO_KIND, PolyglowRules.Special.PRISM, _time)
 	elif drops == "nova":
 		draw_circle(middle, cell * 0.08, SPARK)
@@ -333,7 +383,7 @@ func _draw_dispenser(x: int, drops: String) -> void:
 			draw_arc(middle, cell * 0.17, start, start + 1.0, 8, SPARK, 2.5, true)
 	else: # arrows the way its Beams point
 		for way: Vector2 in {"row": [Vector2.LEFT, Vector2.RIGHT], "column": [Vector2.UP, Vector2.DOWN]}.get(drops, [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]):
-			var reach := cell * (0.3 if way.y == 0 else 0.17)
+			var reach := cell * (0.3 * share if way.y == 0 else 0.17)
 			var tip := middle + way * reach
 			var arm := cell * 0.07
 			draw_line(middle, tip, SPARK, 2.5, true)
@@ -349,6 +399,7 @@ func _draw_square(square: Vector2i) -> void:
 
 func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 	var at := Vector2(square)
+	var alpha := 1.0
 	if _slides.has(piece):
 		var slide: Dictionary = _slides[piece]
 		var share: float = slide["age"] / slide["time"]
@@ -357,10 +408,11 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 		else:
 			share = clampf(share, 0.0, 1.0)
 			if slide["falling"]:
-				at = _along(slide["path"], share * share * _length(slide["path"]))
+				var place := _along(slide["path"], share * share * _length(slide["path"]))
+				at = Vector2(place.x, place.y)
+				alpha = place.z
 			else:
 				at = slide["path"][0].lerp(at, smoothstep(0.0, 1.0, share))
-	var alpha := clampf(1.0 + (at.y - rules.top_of(square.x)) * 1.8, 0.0, 1.0) # fades in at the top edge
 	if alpha <= 0.0:
 		return
 	var radius := cell * 0.36
@@ -378,9 +430,9 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 		if hides: # static underneath glows round the edge
 			draw_rect(_rect_of(square).grow(-1.5), Color(TowerUI.TEAL, 0.9), false, 3.0)
 		var rect := _rect_of(square).grow(-3.0 if hides else 0.0)
-		if piece.covered:
+		if piece.is_shut():
 			rect = rect.grow(-cell * 0.07)
-		if piece.kind < PolyglowRules.BLOCK:
+		if piece.kind < PolyglowRules.BLOCK or piece.kind == PolyglowRules.VORTEX:
 			draw_piece(self, rect.get_center(), radius * 0.92, piece.kind, piece.special, _time)
 		elif piece.kind == PolyglowRules.GENERATOR:
 			draw_generator(self, rect, _time + square.x * 0.9 + square.y * 1.7)
@@ -392,6 +444,8 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 				draw_clamp(self, rect)
 		if piece.covered:
 			draw_glass(self, _rect_of(square).grow(-3.0 if hides else 0.0))
+		if piece.locked:
+			draw_lock(self, _rect_of(square).grow(-3.0 if hides else 0.0), _time + square.x * 0.6 + square.y * 0.8)
 	else:
 		draw_piece(self, (at + Vector2(0.5, 0.5)) * cell, radius, piece.kind, piece.special, _time, alpha)
 
@@ -444,6 +498,8 @@ static func colour_of(piece: PolyglowRules.Piece) -> Color:
 			return BARRIER_COLOURS[0]
 		PolyglowRules.GENERATOR:
 			return GENERATOR
+		PolyglowRules.VORTEX:
+			return VORTEX
 		PolyglowRules.BLOCK:
 			return STEEL
 		PolyglowRules.COMET:
@@ -505,6 +561,44 @@ static func draw_glass(canvas: CanvasItem, rect: Rect2, alpha := 1.0) -> void:
 	for x: float in [0.0, 1.0]:
 		for y: float in [0.0, 1.0]: # a rivet in each corner
 			canvas.draw_circle(panel.position + Vector2(lerpf(0.09, 0.91, x), lerpf(0.09, 0.91, y)) * wide, wide * 0.045, Color(GLASS.lightened(0.7), alpha))
+
+
+## A lock: two laser bars crossed over a square, from a lamp in each corner,
+## with a padlock where they meet.
+static func draw_lock(canvas: CanvasItem, rect: Rect2, time := 0.0, alpha := 1.0) -> void:
+	var panel := rect.grow(-rect.size.x * 0.1)
+	var wide := rect.size.x
+	var glow := 0.4 + 0.12 * sin(time * 5.0)
+	for pair: Array in [[panel.position, panel.end], [Vector2(panel.end.x, panel.position.y), Vector2(panel.position.x, panel.end.y)]]:
+		canvas.draw_line(pair[0], pair[1], Color(FLOOR, 0.75 * alpha), wide * 0.15, true)
+		canvas.draw_line(pair[0], pair[1], Color(LOCK, glow * alpha), wide * 0.13, true)
+		canvas.draw_line(pair[0], pair[1], Color(LOCK.lightened(0.6), alpha), wide * 0.035, true)
+		for corner: Vector2 in pair:
+			canvas.draw_circle(corner, wide * 0.055, Color(FLOOR.lerp(LOCK, 0.4), alpha))
+			canvas.draw_arc(corner, wide * 0.055, 0, TAU, 16, Color(LOCK, alpha), maxf(1.5, wide * 0.03), true)
+	var big := wide * 0.8 # of the padlock
+	var body := Rect2(panel.get_center() - Vector2(0.14, 0.05) * big, Vector2(0.28, 0.21) * big)
+	var hoop := body.position + Vector2(0.14, 0.0) * big
+	canvas.draw_arc(hoop, big * 0.09, PI, TAU, 12, Color(FLOOR, alpha), big * 0.09, true)
+	canvas.draw_rect(body.grow(big * 0.025), Color(FLOOR, alpha))
+	canvas.draw_arc(hoop, big * 0.09, PI, TAU, 12, Color(1, 1, 1, alpha), big * 0.04, true)
+	canvas.draw_rect(body, Color(LOCK, alpha))
+	canvas.draw_circle(body.get_center(), big * 0.035, Color(FLOOR, alpha))
+
+
+## A vortex: a dark hole with light spiralling into it.
+static func draw_vortex(canvas: CanvasItem, at: Vector2, radius: float, time := 0.0, alpha := 1.0) -> void:
+	canvas.draw_circle(at, radius * 1.28, Color(VORTEX, 0.2 * alpha))
+	canvas.draw_circle(at, radius * 1.15, Color(FLOOR.darkened(0.6), alpha))
+	canvas.draw_arc(at, radius * 1.15, 0, TAU, 32, Color(VORTEX, alpha), maxf(2.0, radius * 0.1), true)
+	for arm in 3:
+		var curl := PackedVector2Array()
+		for i in 13:
+			curl.append(at + Vector2.from_angle(TAU * arm / 3 - time * 1.6 + i * 0.27) * radius * lerpf(1.02, 0.3, i / 12.0))
+		canvas.draw_polyline(curl, Color(VORTEX, 0.35 * alpha), radius * 0.26, true)
+		canvas.draw_polyline(curl, Color(VORTEX.lightened(0.55), alpha), radius * 0.1, true)
+	canvas.draw_circle(at, radius * 0.24, Color(0, 0, 0, alpha))
+	canvas.draw_arc(at, radius * 0.24, 0, TAU, 16, Color(1, 1, 1, 0.8 * alpha), maxf(1.0, radius * 0.06), true)
 
 
 ## A generator: a coil in a glowing case, with a spark jumping between its two ends.
@@ -671,6 +765,9 @@ static func draw_piece(canvas: CanvasItem, at: Vector2, radius: float, kind: int
 		return
 	if kind == PolyglowRules.GENERATOR:
 		draw_generator(canvas, Rect2(at - Vector2.ONE * radius * 1.4, Vector2.ONE * radius * 2.8), time, alpha)
+		return
+	if kind == PolyglowRules.VORTEX:
+		draw_vortex(canvas, at, radius, time, alpha)
 		return
 	if kind == PolyglowRules.COMET:
 		draw_comet(canvas, at, radius, time, alpha)

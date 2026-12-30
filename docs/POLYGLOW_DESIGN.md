@@ -51,11 +51,16 @@ Specials set each other off. Swapping two together always works: two Beams clear
 - **Glass**: an amber pane over a piece, comet, barrier or bulb. What's inside can't be swapped and doesn't fall. A shape in glass can still be matched where it is. A match with it or beside it, or a blast, breaks the glass and leaves what's inside alone (level 29).
 - **Generators**: they stay put and give one spark each time a match beside them or a blast hits them, as often as you like. A spark goal says how many are wanted. Once it's met, they all switch off and go (level 36).
 
-Clamps, comets, glass and generators each have a card that shows how they work the first time.
+- **Locks**: two pink laser bars crossed over a piece. What's locked can't be swapped and doesn't fall. A match beside a lock does nothing. Matching a locked shape where it is, or hitting it with a special piece or a Zap, opens the lock and leaves the piece alone (level 51).
+- **Vortexes**: dark holes that can be swapped and fall, but never match. A match beside one, or a blast, clears it. A Beam that meets one stops there: the vortex goes and nothing past it is hit. They can be shut in glass or a lock, and can be a goal (level 55).
+- **Portals**: a pair of glowing rings of one colour. What falls into one comes out of the other (level 53).
+- **Gaps**: from level 43, boards with a gap in a column are "closed": nothing falls over the gap. New pieces come in at the top of each column and under each dispenser. Squares that neither can reach stay empty unless something slides in diagonally, and a blast or a Dart there still clears their static.
+
+Clamps, comets, glass, generators, locks, vortexes and portals each have a card that shows how they work the first time.
 
 ### Dispensers
 
-A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2, 7 and 15, every 4th), a Nova (level 14, every 4th) or a Prism (levels 4 and 18, every 6th). From level 22 some hatches drop Beams that all point one way: their arrows show which. The later levels keep to every 4th for Beams and Novas and every 6th for Prisms.
+A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2, 7 and 15, every 4th), a Nova (level 14, every 4th) or a Prism (levels 4 and 18, every 6th). From level 22 some hatches drop Beams that all point one way: their arrows show which. The later levels keep to every 4th for Beams and Novas and every 6th for Prisms (every 4th on level 62). From level 43 a hatch can be over a gap inside the board, and some drop Darts, or a mix that shows both. On levels 66 and 67 they drop vortexes, every 6th piece. On level 67 one drops the comets the goal asks for. The pictures don't say how often any of them drop, so these numbers are guesses.
 
 ## The screen
 
@@ -63,15 +68,18 @@ Laid out like the phone pictures Ciaran sent (30 December 2026), drawn in our ow
 
 - **Top**: the level and moves left; the star bar with the goals under it, each with how many are left; and a turning Prism with the score. In Endless the bar is the charge, with the stage and best score under it.
 - **Middle**: the board, with a frame that follows its shape.
-- **Bottom**: the settings button (it pauses, and shows help) and five round places for boosters. The middle one is the Zap. The other four are locked: what they'll do isn't decided yet.
+- **Bottom**: the settings button (it pauses, and shows help) and five round places for boosters. The first is the Nudge, the middle one the Zap and the last the Brush. The other two are locked: what they'll do isn't decided yet.
+- **Hard levels**: the top bar turns orange and says Hard (level 55), or red and says Very hard (levels 59 and 64).
 
 It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There's no limit on lives, and no first-try crown.
 
 ## Boosters and Lumens
 
 - **Zap** (Campaign only): clears any one piece, or takes a layer off a barrier or block, without using a move. A special piece that's zapped goes off. It comes in at level 7 with 3 free, and works on every Campaign level from then on.
+- **Nudge**: swaps any two neighbours, even if they don't match, without using a move. It comes in at level 43 with 3 free.
+- **Brush**: turns any plain shape into a Beam without using a move. Press it once for a sideways Beam and again for one that points up and down. It comes in at level 58 with 1 free.
 - **Lumens** are the game's coins. They only come from playing, never from real money: 50 as a welcome gift, 2 for each star a level hadn't given before, and 5 for finishing the day's Daily challenge.
-- **Spending:** a Zap costs 10. When a Campaign level runs out of moves, 10 buys 5 more and puts a Prism on the board. These prices are guesses, to be adjusted after some play.
+- **Spending:** a Zap or a Nudge costs 10 and a Brush 15. When a Campaign level runs out of moves, 10 buys 5 more and puts a Prism on the board. These prices are guesses, to be adjusted after some play.
 
 ## Daily Lights
 
@@ -87,7 +95,7 @@ Everything played counts, in any mode; a finished Daily challenge is a level too
 
 ## The menu
 
-- **Campaign**: 55 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 39 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play, except 23, 32 and 33, which are ours until there are pictures of them. Level 24's number was hidden in its picture, so it might be 23. Levels 40 to 55 are our own.
+- **Campaign**: 82 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 67 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play, except 23, 32, 33, 45 and 65, which are ours until there are pictures of them. Level 24's number was hidden in its picture, so it might be 23, and level 40's was too. The rest are our own.
 - **Endless**: play for a high score. It starts with 20 moves. Bursting pieces fills a bar, and a full bar is a new stage with 10 more moves. Each stage needs 6 more pieces than the last (50 for the first). The hexagon joins at stage 4 and the septagon at stage 8, and from stage 3 steel blocks sometimes fall in. The best score and stage are kept, even if you leave part way.
 - **Daily challenge**: one puzzle a day, made from the date by the computer's own clock. It's the same board every time you try it that day. It counts how many days in a row you've finished one.
 - **Options**: hints on or off, normal or fast speed, and the shared sound, screen and buttons settings.
@@ -101,6 +109,8 @@ Everything played counts, in any mode; a finished Daily challenge is a level too
 | Let go | Press it again | Space again | B |
 | Hint | Wait 8 seconds | H | X |
 | Zap | Zap button, then a piece | Z, then Space on a piece | Y, then A on a piece |
+| Nudge | Nudge button, then swap two | N, then swap two | LB, then swap two |
+| Brush | Brush button (again to turn it), then a piece | B (again to turn it), then Space on a piece | RB (again to turn it), then A on a piece |
 | Pause | Settings button | Esc | Start |
 
 After 8 seconds without a press, a possible swap wiggles (unless hints are off).

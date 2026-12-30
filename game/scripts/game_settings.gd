@@ -3494,9 +3494,13 @@ const POLYGLOW_CHARGE_STEP := 6 # ...and this many more for each stage after
 const POLYGLOW_LUMEN_GIFT := 50 # the first time the game is opened
 const POLYGLOW_LUMENS_STAR := 2 # for each star a level hadn't given before
 const POLYGLOW_LUMENS_DAILY := 5 # for finishing the day's challenge
-const POLYGLOW_ZAP_LEVEL := 7 # the level that brings in the Zap booster...
-const POLYGLOW_ZAP_GIFT := 3 # ...with this many free
-const POLYGLOW_ZAP_PRICE := 10
+# The boosters: the level that brings each one in, how many you get free, what
+# one more costs in Lumens, and where how many you have is saved.
+const POLYGLOW_BOOSTERS := {
+	"zap": {"level": 7, "gift": 3, "price": 10, "key": "polyglow_zaps"},
+	"nudge": {"level": 43, "gift": 3, "price": 10, "key": "polyglow_nudges"},
+	"paint": {"level": 58, "gift": 1, "price": 15, "key": "polyglow_brushes"},
+}
 const POLYGLOW_MORE_MOVES := 5 # to carry on with a level when the moves run out
 const POLYGLOW_MOVES_PRICE := 10
 # Where things are kept in settings.cfg.
@@ -3504,10 +3508,9 @@ const POLYGLOW_STARS_KEY := "polyglow_stars"
 const POLYGLOW_ENDLESS_KEY := "polyglow_endless"
 const POLYGLOW_DAILY_KEY := "polyglow_daily"
 const POLYGLOW_LUMENS_KEY := "polyglow_lumens"
-const POLYGLOW_ZAPS_KEY := "polyglow_zaps"
 const POLYGLOW_LIGHTS_KEY := "polyglow_lights" # the Daily Lights cards (scripts/polyglow_lights.gd)
 # The "How they work" cards that have been shown.
-const POLYGLOW_CARD_KEYS := {"bulbs": "polyglow_bulbs_seen", "clamps": "polyglow_clamps_seen", "comets": "polyglow_comets_seen",
+const POLYGLOW_CARD_KEYS := {"locks": "polyglow_locks_seen", "portals": "polyglow_portals_seen", "vortexes": "polyglow_vortexes_seen", "bulbs": "polyglow_bulbs_seen", "clamps": "polyglow_clamps_seen", "comets": "polyglow_comets_seen",
 	"covers": "polyglow_covers_seen", "generators": "polyglow_generators_seen"}
 const POLYGLOW_HINTS_KEY := "polyglow_hints"
 const POLYGLOW_FAST_KEY := "polyglow_fast"

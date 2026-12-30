@@ -1,7 +1,7 @@
 class_name PolyglowIcon
 extends Control
 ## A little picture of one Polyglow piece, for the goals, the menu and the
-## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "covers", "generators", "sparks", "lamp_on", "lamp_off", "row", "nova", "prism", "dart" or "lumen".
+## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "covers", "generators", "locks", "vortexes", "portals", "nudge", "paint", "sparks", "lamp_on", "lamp_off", "row", "nova", "prism", "dart" or "lumen".
 
 const BOARD := preload("res://scripts/polyglow_board.gd")
 
@@ -44,6 +44,35 @@ func _draw() -> void:
 		"covers":
 			BOARD.draw_piece(self, middle, radius * 0.9, 4, PolyglowRules.Special.NONE)
 			BOARD.draw_glass(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7))
+		"locks":
+			BOARD.draw_piece(self, middle, radius * 0.9, 3, PolyglowRules.Special.NONE)
+			BOARD.draw_lock(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7), _time)
+		"portals": # in at one end and out at the other
+			for end: float in [-1.0, 1.0]:
+				var ring := PackedVector2Array()
+				for i in 25:
+					ring.append(middle + Vector2(0, end * radius * 0.95) + Vector2.from_angle(TAU * i / 24) * Vector2(1.0, 0.26) * radius)
+				draw_polyline(ring, Color(BOARD.PORTALS[0], 0.35), radius * 0.26, true)
+				draw_polyline(ring, BOARD.PORTALS[0], maxf(2.0, radius * 0.1), true)
+			BOARD.draw_piece(self, middle, radius * 0.5, 3, PolyglowRules.Special.NONE)
+		"nudge": # two pieces changing places
+			for side: float in [-1.0, 1.0]:
+				BOARD.draw_piece(self, middle + Vector2(side * radius * 0.72, 0), radius * 0.42, 3 if side < 0 else 0, PolyglowRules.Special.NONE)
+				var arc := PackedVector2Array()
+				for i in 9:
+					arc.append(middle + Vector2.from_angle(lerpf(-PI * 0.85, -PI * 0.15, i / 8.0) + (0.0 if side > 0 else PI)) * Vector2(0.8, 0.95) * radius)
+				draw_polyline(arc, Color.WHITE, maxf(2.0, radius * 0.13), true)
+				var way := (arc[8] - arc[6]).normalized()
+				draw_colored_polygon(PackedVector2Array([arc[8] + way * radius * 0.3, arc[8] + way.orthogonal() * radius * 0.24, arc[8] - way.orthogonal() * radius * 0.24]), Color.WHITE)
+		"paint": # a brush with a glowing tip
+			var way := Vector2(1, -1).normalized()
+			draw_line(middle - way * radius * 0.05, middle + way * radius * 1.15, BOARD.CLAMP, radius * 0.3, true)
+			draw_line(middle - way * radius * 0.05, middle + way * radius * 0.25, BOARD.STEEL.lightened(0.4), radius * 0.5, true)
+			var tip := PackedVector2Array([middle + way.orthogonal() * radius * 0.32, middle - way * radius * 0.75 + way.orthogonal() * radius * 0.2, middle - way * radius * 1.15, middle - way * radius * 0.75 - way.orthogonal() * radius * 0.2, middle - way.orthogonal() * radius * 0.32])
+			draw_colored_polygon(tip, BOARD.COLOURS[4])
+			draw_polyline(tip, Color.WHITE, maxf(1.5, radius * 0.08), true)
+		"vortexes":
+			BOARD.draw_vortex(self, middle, radius * 1.05, _time)
 		"generators":
 			BOARD.draw_generator(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7), _time)
 		"sparks":

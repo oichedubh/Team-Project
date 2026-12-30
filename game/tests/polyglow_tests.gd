@@ -434,6 +434,77 @@ func _goal_checks() -> void:
 	var spot := rules.add_prism()
 	check(rules.at(spot).special == PRISM, "a bonus Prism takes the place of a plain shape")
 
+	# Locks.
+	rules = shaped(["343", "000", "565"])
+	rules.at(Vector2i(1, 1)).locked = true
+	check(not rules.can_swap(Vector2i(1, 1), Vector2i(1, 0)) and rules.at(Vector2i(1, 1)).stays_put(), "a locked piece can't be swapped, and doesn't fall")
+	step = rules.resolve_step()
+	check(step["cleared"].size() == 2 and step["unlocked"] == [Vector2i(1, 1)] and rules.at(Vector2i(1, 1)).kind == 0 and not rules.at(Vector2i(1, 1)).locked, "matching it opens the lock and leaves the piece")
+	rules = shaped(["3435", "4w46", "0003", "5656"])
+	rules.at(Vector2i(1, 1)).locked = true
+	step = rules.resolve_step()
+	check(rules.at(Vector2i(1, 1)).locked and step["chipped"].is_empty(), "a match beside a lock does nothing to it")
+	rules.zap(Vector2i(1, 1))
+	step = rules.resolve_step()
+	check(step["unlocked"] == [Vector2i(1, 1)] and rules.at(Vector2i(1, 1)).layers == 1, "a hit opens it, and the barrier inside is untouched")
+
+	# Vortexes.
+	rules = shaped(["3435", "4o46", "0003", "5656"])
+	rules.goals = {"vortexes": 1}
+	rules.done = {"vortexes": 0}
+	rules.resolve_step()
+	check(rules.won() and rules.at(Vector2i(1, 1)) == null, "a match beside a vortex clears it")
+	rules = shaped(["34o56", "o4364", "45653"])
+	rules.at(Vector2i(4, 1)).special = ROW
+	rules.zap(Vector2i(4, 1))
+	step = rules.resolve_step()
+	check(step["cleared"].size() == 5, "a Beam clears the pieces up to a vortex, and the vortex")
+	rules = shaped(["3o4o56", "456345"])
+	rules.at(Vector2i(4, 0)).special = ROW
+	rules.zap(Vector2i(4, 0))
+	rules.resolve_step()
+	check(rules.at(Vector2i(3, 0)) == null and rules.at(Vector2i(2, 0)) != null and rules.at(Vector2i(1, 0)) != null, "nothing past the vortex is hit")
+	check(not shaped(["oP3", "454"]).can_swap(Vector2i(0, 0), Vector2i(1, 0)) and shaped(["o0", "05", "03"]).can_swap(Vector2i(0, 0), Vector2i(1, 0)), "it can be swapped if the other piece matches, but not with a Prism")
+	rules = shaped(["o3", "45"])
+	rules.grid[1][0] = null
+	rules.drop()
+	check(rules.at(Vector2i(0, 1)).kind == PolyglowRules.VORTEX, "it falls")
+
+	# Closed boards and portals.
+	rules = PolyglowRules.new()
+	rules.rng.seed = 1
+	rules.start({"moves": 10, "kinds": 7, "goals": {}, "closed": true, "layout": ["34", "  ", "56", "65"]})
+	rules.grid[2][0] = null
+	rules.drop()
+	check(rules.at(Vector2i(0, 2)) == null and rules.at(Vector2i(0, 0)).kind == 3, "on a closed board nothing falls over a gap")
+	rules.static_layers[2][0] = 1
+	rules.at(Vector2i(1, 2)).special = ROW
+	rules.zap(Vector2i(1, 2))
+	check(rules.resolve_step()["static"] == [Vector2i(0, 2)], "a blast there clears the static of an empty square")
+	rules.start({"moves": 10, "kinds": 7, "goals": {}, "closed": true, "portals": {Vector2i(0, 0): Vector2i(1, 2)}, "layout": ["34", "  ", "56", "65"]})
+	above = rules.at(Vector2i(0, 0))
+	rules.grid[3][1] = null
+	slid = rules.drop()
+	check(rules.at(Vector2i(1, 2)) == above and rules.at(Vector2i(1, 3)).kind == 6 and rules.at(Vector2i(0, 0)) != null, "pieces fall through a portal, and new ones follow")
+	check(slid[above] == [Vector2(0, 0), Vector2(0, 1), PolyglowRules.JUMP, Vector2(1, 1), Vector2(1, 2)], "the path says where it jumps")
+	rules.start({"moves": 10, "kinds": 7, "goals": {}, "closed": true, "dispensers": {Vector2i(0, 2): ["dart", 1], 1: [["row", "vortex"], 1]}, "layout": ["34", "  ", "56", "65"]})
+	rules.grid[2][0] = null
+	rules.grid[0][1] = null
+	rules.drop()
+	check(rules.at(Vector2i(0, 2)).special == PolyglowRules.Special.DART and (rules.at(Vector2i(1, 0)).special == ROW or rules.at(Vector2i(1, 0)).kind == PolyglowRules.VORTEX), "a dispenser can be over a gap, and can drop Darts or a mix")
+	rules.start({"moves": 10, "kinds": 7, "goals": {"comets": 1}, "exits": [Vector2i(0, 1)], "dispensers": {0: ["comet", 1]}, "layout": ["34", "56"]})
+	for turn in 2:
+		rules.grid[0][0] = null
+		rules.drop()
+	check(rules._all_of(PolyglowRules.COMET).size() == 1 and rules.goals["comets"] == 1, "a dispenser drops only as many comets as the goal needs")
+	check(rules.is_exit(Vector2i(0, 1)) and not rules.is_exit(Vector2i(1, 1)), "a level can say which squares are exits")
+
+	# The Nudge and the Brush.
+	rules = shaped(["34w", "56c"])
+	check(rules.nudge(Vector2i(0, 0), Vector2i(1, 0)) and rules.at(Vector2i(0, 0)).kind == 4 and rules.moves_left == 10 and rules.resolve_step().is_empty(), "a Nudge swaps two that don't match, and costs no move")
+	check(not rules.nudge(Vector2i(1, 0), Vector2i(2, 0)) and not rules.nudge(Vector2i(0, 0), Vector2i(1, 1)), "but not a barrier, or two that aren't neighbours")
+	check(rules.paint(Vector2i(0, 0), COLUMN) and rules.at(Vector2i(0, 0)).special == COLUMN and not rules.paint(Vector2i(0, 0), ROW) and not rules.paint(Vector2i(2, 1), ROW), "the Brush makes a plain shape a Beam, and nothing else")
+
 	# The Zap booster.
 	rules = with([])
 	check(rules.zap(Vector2i(2, 2)) and rules.moves_left == 10, "a Zap costs no move")
@@ -470,6 +541,12 @@ func _level_checks() -> void:
 			[9, 9, 30, {"static": 86, "barriers": 64}], [7, 8, 20, {"static": 38}], [9, 7, 20, {"barriers": 25, "bulbs": 25}], [6, 9, 20, {"comets": 14}], [], [], [9, 8, 29, {"comets": 12, "barriers": 58}],
 			[9, 11, 23, {"barriers": 64}], [8, 6, 25, {"sparks": 50}], [7, 7, 28, {"static": 58, "sparks": 20}], [7, 9, 23, {"comets": 3, "sparks": 22, "barriers": 22}], [9, 9, 32, {"static": 67, "bulbs": 52, "barriers": 59}]])
 	var shapes := [4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 5, 4, 5, 5, 5, 4, 5, 5, 4, 4, 4, 0, 5, 4, 5, 4, 5, 4, 4, 4, 0, 0, 5, 4, 4, 5, 4, 4]
+	wanted.append_array([[9, 8, 25, {"bulbs": 20, "sparks": 45, "pentagon": 45}], [7, 9, 30, {"static": 60, "comets": 4}], [7, 8, 26, {"sparks": 75, "barriers": 50}], [8, 9, 30, {"static": 20}], [9, 9, 32, {"static": 28}], [],
+			[7, 8, 25, {"static": 102}], [9, 9, 30, {"static": 64}], [9, 9, 24, {"barriers": 38, "bulbs": 30}], [7, 7, 28, {"static": 52, "sparks": 15}], [9, 11, 24, {"barriers": 61, "bulbs": 4}], [7, 9, 23, {"barriers": 23}],
+			[9, 7, 30, {"comets": 2}], [7, 9, 21, {"static": 54}], [7, 9, 21, {"static": 76, "comets": 3}], [8, 9, 20, {"barriers": 56, "vortexes": 22}], [9, 9, 27, {"comets": 3}], [9, 9, 29, {"comets": 8}],
+			[7, 9, 25, {"comets": 4}], [9, 9, 21, {"static": 134}], [9, 9, 33, {"vortexes": 26, "barriers": 24}], [9, 9, 30, {"static": 59, "barriers": 36}], [9, 9, 25, {"barriers": 83}], [9, 9, 28, {"static": 108}],
+			[9, 9, 18, {"comets": 17}], [], [9, 8, 26, {"static": 84}], [9, 9, 30, {"comets": 3}]])
+	shapes.append_array([4, 5, 4, 4, 4, 0, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 4, 4, 4, 0, 4, 4])
 	for i in wanted.size():
 		if wanted[i].is_empty(): # one of our own, not from a picture
 			continue
@@ -481,7 +558,7 @@ func _level_checks() -> void:
 		var layout: Array = level.get("layout", [])
 		good = good and (layout.is_empty() or (layout.size() <= 11 and layout[0].length() <= 9 and layout.all(func(row: String) -> bool: return row.length() == layout[0].length())))
 		for key: String in level["goals"]:
-			if key not in ["static", "blocks", "barriers", "bulbs", "comets", "sparks"]:
+			if key not in ["static", "blocks", "barriers", "bulbs", "comets", "sparks", "vortexes"]:
 				good = good and PolyglowRules.kinds_of(level).has(PolyglowRules.KINDS.find(key))
 		var static_map: Array = level.get("static", [])
 		good = good and (static_map.is_empty() or (static_map.size() == layout.size() and static_map.all(func(row: String) -> bool: return row.length() == layout[0].length())))
@@ -551,17 +628,17 @@ func _light_checks() -> void:
 	for d in range(1, 6):
 		do_task.call(1, days[d])
 	check(lights.is_full(1, days[5]) and lights.is_full(1, days[30]), "six lamps fill a card, and it waits for you to open it")
-	prefs.set_value(GameSettings.POLYGLOW_ZAPS_KEY, -1)
+	prefs.set_value(GameSettings.POLYGLOW_BOOSTERS["zap"]["key"], -1)
 	var before: int = levels.lumens()
-	check(lights.open_chest(1, days[5]) and levels.lumens() == before + 50 and levels.zaps() == -1, "before the Zap comes in, a chest gives only Lumens")
+	check(lights.open_chest(1, days[5]) and levels.lumens() == before + 50 and levels.boosters("zap") == -1, "before the Zap comes in, a chest gives only Lumens")
 	check(not lights.open_chest(1, days[5]) and not do_task.call(1, days[5]).has("Bright") and do_task.call(1, days[6]).has("Bright"), "a new card starts, with its first lamp the next day")
 	check(lights.state(days[19])["cards"][1]["lit"] == 0 and lights.days_left(1, days[19]) == 14, "a card that isn't full in 14 days starts again")
-	levels.add_zaps(1)
+	levels.add_boosters("zap", 1)
 	for d in range(20, 26):
 		do_task.call(2, days[d])
 	before = levels.lumens()
-	check(lights.open_chest(2, days[25]) and levels.lumens() == before + 60 and levels.zaps() == 4, "the hardest card's chest gives 60 Lumens and 3 Zaps")
-	prefs.set_value(GameSettings.POLYGLOW_ZAPS_KEY, -1)
+	check(lights.open_chest(2, days[25]) and levels.lumens() == before + 60 and levels.boosters("zap") == 4, "the hardest card's chest gives 60 Lumens and 3 Zaps")
+	prefs.set_value(GameSettings.POLYGLOW_BOOSTERS["zap"]["key"], -1)
 	prefs.set_value(GameSettings.POLYGLOW_LIGHTS_KEY, {})
 
 
@@ -727,36 +804,36 @@ func _screen_checks() -> void:
 
 	# The Zap booster.
 	game.play_level(5)
-	check(not game.zap_button.visible and game.slots[2].get_node("Lock").visible, "the Zap is locked before level 7")
-	game._press_zap()
+	check(not game.booster_buttons["zap"].visible and game.slots[2].get_node("Lock").visible, "the Zap is locked before level 7")
+	game._press_booster("zap")
 	check(not game.board.aiming, "and does nothing")
 	game.play_level(6)
-	check(game.zap_box.visible and levels.zaps() == 3 and not game.zap_box.get_node("%Buy").visible, "level 7 brings it in with 3 free")
+	check(game.booster_box.visible and levels.boosters("zap") == 3 and not game.booster_box.get_node("%Buy").visible, "level 7 brings it in with 3 free")
 	game.pad_back()
-	check(game.state == game.State.PLAYING and game.zap_button.visible, "then the level starts")
+	check(game.state == game.State.PLAYING and game.booster_buttons["zap"].visible, "then the level starts")
 	rules.goals["static"] = 999 # so that a lucky chain can't finish it
 	await press(KEY_Z)
 	check(game.board.aiming and game.aim_label.visible, "Z aims the Zap")
 	await press(KEY_ESCAPE)
 	await press(KEY_ESCAPE)
 	check(not game.board.aiming, "pausing puts it away")
-	game.zap_button.pressed.emit()
+	game.booster_buttons["zap"].pressed.emit()
 	mouse(game, true, Vector2(2.5, 4.5))
-	check(rules.at(Vector2i(2, 4)) == null and rules.moves_left == 25 and levels.zaps() == 2 and not game.board.aiming, "pressing a barrier zaps it without using a move")
+	check(rules.at(Vector2i(2, 4)) == null and rules.moves_left == 25 and levels.boosters("zap") == 2 and not game.board.aiming, "pressing a barrier zaps it without using a move")
 	await until_idle(game)
 	game.board.show_cursor = true
 	game.board.cursor = Vector2i(4, 4)
 	await pad_press(JOY_BUTTON_Y)
 	await pad_press(JOY_BUTTON_A)
-	check(levels.zaps() == 1, "Y then A zaps with a controller")
+	check(levels.boosters("zap") == 1, "Y then A zaps with a controller")
 	await until_idle(game)
-	levels.add_zaps(-1)
-	game._press_zap()
-	check(game.zap_box.visible and game.zap_box.get_node("%Buy").visible, "with none left, it offers one for Lumens")
-	game.zap_box.get_node("%Buy").pressed.emit()
-	check(levels.zaps() == 1 and levels.lumens() == 32 and game.board.aiming, "buying one costs 10 Lumens and aims it")
+	levels.add_boosters("zap", -1)
+	game._press_booster("zap")
+	check(game.booster_box.visible and game.booster_box.get_node("%Buy").visible, "with none left, it offers one for Lumens")
+	game.booster_box.get_node("%Buy").pressed.emit()
+	check(levels.boosters("zap") == 1 and levels.lumens() == 32 and game.board.aiming, "buying one costs 10 Lumens and aims it")
 	game.play_endless()
-	check(not game.zap_button.visible, "Zaps are only for the Campaign")
+	check(not game.booster_buttons["zap"].visible, "Zaps are only for the Campaign")
 
 	game.play_level(10)
 	check(game.cards["bulbs"].visible and not game.pause_box.visible, "the first level with bulbs shows how they work")
@@ -778,6 +855,31 @@ func _screen_checks() -> void:
 	check(game.cards["generators"].visible, "level 36 shows how generators work")
 	game.pad_back()
 
+	game.play_level(42)
+	check(game.booster_box.visible and levels.boosters("nudge") == 3, "level 43 brings in the Nudge with 3 free")
+	game.pad_back()
+	await press(KEY_N)
+	check(game.in_hand == "nudge" and game.aim_label.visible, "N takes it in hand")
+	var pair := [Vector2i(3, 5), Vector2i(3, 6)]
+	var kinds := [rules.at(pair[0]).kind, rules.at(pair[1]).kind]
+	game._on_swap_asked(pair[0], pair[1])
+	check(rules.at(pair[0]).kind == kinds[1] and rules.moves_left == 30 and levels.boosters("nudge") == 2 and game.in_hand == "", "it swaps two that don't match without using a move")
+	await until_idle(game)
+	game.play_level(57)
+	check(game.booster_box.visible and levels.boosters("paint") == 1, "level 58 brings in the Brush with 1 free")
+	game.pad_back()
+	game.booster_buttons["paint"].pressed.emit()
+	game.booster_buttons["paint"].pressed.emit()
+	mouse(game, true, Vector2(0.5, 1.5))
+	check(rules.at(Vector2i(0, 1)).special == PolyglowRules.Special.COLUMN and rules.moves_left == 25 and levels.boosters("paint") == 0, "pressing it twice paints a Beam that points up and down")
+	for entry: Array in [[50, "locks"], [52, "portals"], [54, "vortexes"]]:
+		game.play_level(entry[0])
+		check(game.cards[entry[1]].visible, "level %d shows how %s work" % [entry[0] + 1, entry[1]])
+		game.pad_back()
+	check(game.level_label.text == "55 · Hard", "a hard level says so")
+	game.play_level(0)
+	check(game.level_label.text == "Level 1", "and the others don't")
+
 	# The screen fits any window, and every board fits the screen.
 	var window := root.size
 	for shape: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1080, 2340), Vector2i(720, 960), Vector2i(1920, 1080)]:
@@ -785,7 +887,7 @@ func _screen_checks() -> void:
 		for i in 3:
 			await process_frame
 		var fits: bool = game.is_tall() == (shape.y > shape.x)
-		for i in 39:
+		for i in 67:
 			game.play_level(i)
 			var space := Rect2(0, game.top_bar.position.y + game.top_bar.size.y, game.size.x, game.bottom_bar.position.y - game.top_bar.size.y - game.top_bar.position.y)
 			fits = fits and space.encloses(Rect2(game.board.position, game.board.size)) and (not rules.lockbox or space.encloses(Rect2(game.board.position + game.board.box_rect().position, game.board.box_rect().size))) and Rect2(Vector2.ZERO, game.size).encloses(Rect2(game.bottom_bar.position, game.bottom_bar.size)) \
