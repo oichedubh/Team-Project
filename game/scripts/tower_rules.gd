@@ -27,6 +27,7 @@ var unlocks: Array[String] = []
 var packs := {} # claimed in the Store: id -> times
 var ultimates := {}
 var pluses := {} # and the level of their "plus"
+var enhance := {} # Enhancement -> level, shared with TowerProgress
 var bots := TowerBotRun.new() # and the bots
 var weapons := TowerWeapons.new() # what the ultimate weapons are doing
 var perks := TowerPerks.new() # and the perks taken this run
@@ -201,6 +202,8 @@ func value_at(id: String, at_level: int) -> float:
 	if power.has(id): # from the Vault
 		var more := GameSettings.tower_power_amount(id, power[id])
 		amount = amount * (1.0 + more) if GameSettings.TOWER_POWER[id]["how"] == "times" else amount + more
+	if not enhance.is_empty() and GameSettings.TOWER_ENHANCED.has(id):
+		amount *= enhanced(GameSettings.TOWER_ENHANCED[id])
 	if id == "health":
 		amount *= 1.0 + weapons.health_bonus(self)
 	elif id == "defence":
@@ -216,6 +219,15 @@ func value_at(id: String, at_level: int) -> float:
 	elif id == "damage" and has_special("deep_ledger"):
 		amount *= maxf(1.0, special("deep_ledger") / 100.0 * str(int(minf(cash, 9e18))).length())
 	return amount
+
+
+## What an Enhancement multiplies by now.
+func enhanced(id: String) -> float:
+	return GameSettings.tower_enhance_times(id, enhance.get(id, 0))
+
+
+func orb_size() -> float:
+	return GameSettings.TOWER_ORB_SIZE * enhanced("orbs")
 
 
 ## What the Vault multiplies something about ultimate weapons by.
@@ -294,7 +306,7 @@ func kill_coin_rate() -> float:
 
 
 func _base_coin_rate() -> float:
-	var rate := float(GameSettings.TOWER_TIERS[tier - 1]["coins"]) * float(gear["times"].get("coins", 1.0))
+	var rate := float(GameSettings.TOWER_TIERS[tier - 1]["coins"]) * float(gear["times"].get("coins", 1.0)) * enhanced("coins")
 	for id: String in packs:
 		rate *= pow(GameSettings.TOWER_STORE[id].get("coins", 1.0), packs[id])
 	return rate
@@ -377,7 +389,7 @@ func _add_level(id: String) -> void:
 func arena() -> float:
 	var room := value("range") * GameSettings.TOWER_VIEW_ROOM
 	if cards.has("extra_orb"):
-		room = maxf(room, extra_reach() + GameSettings.TOWER_ORB_SIZE * 1.5)
+		room = maxf(room, extra_reach() + orb_size() * 1.5)
 	return maxf(1.0, room / (GameSettings.TOWER_FIELD.y / 2.0))
 
 
@@ -551,7 +563,7 @@ func _step_orb(delta: float, events: Array[Event]) -> void:
 	for enemy: Dictionary in enemies.duplicate():
 		var touching := []
 		for i in places.size():
-			if enemy["pos"].distance_to(places[i]) <= enemy["size"] + GameSettings.TOWER_ORB_SIZE:
+			if enemy["pos"].distance_to(places[i]) <= enemy["size"] + orb_size():
 				touching.append(i)
 		if not touching.is_empty():
 			_orb_touch(enemy, events)
@@ -1209,7 +1221,7 @@ func _free_upgrades(events: Array[Event]) -> void:
 
 ## The most cash that one wave's interest can pay.
 func most_interest() -> float:
-	return GameSettings.TOWER_INTEREST_MOST[int(labs.get("max_interest", 0))]
+	return GameSettings.TOWER_INTEREST_MOST[int(labs.get("max_interest", 0))] * enhanced("cash")
 
 
 ## Whether interest would pay the most it can if the wave ended now.
@@ -1611,7 +1623,7 @@ func elite_cells(enemy: Dictionary) -> float:
 	cells += card_value("cells")
 	if has_mastery("cells"):
 		cells *= mastery("cells")
-	cells *= bots.cells(self, enemy)
+	cells *= bots.cells(self, enemy) * enhanced("cells")
 	return cells * (GameSettings.TOWER_CELL_SPRINT if is_sprinting() else 1.0)
 
 
@@ -1747,7 +1759,7 @@ func _step_bolts(delta: float, events: Array[Event]) -> void:
 func rend(enemy: Dictionary) -> float:
 	if not enemy.has("rend"):
 		return 1.0
-	return minf(1.0 + enemy["rend"], GameSettings.TOWER_REND_MOST + GameSettings.TOWER_LABS["rend_max"]["step"] * int(labs.get("rend_max", 0)) + special("rend_max"))
+	return minf(1.0 + enemy["rend"], (GameSettings.TOWER_REND_MOST + GameSettings.TOWER_LABS["rend_max"]["step"] * int(labs.get("rend_max", 0)) + special("rend_max")) * enhanced("rend"))
 
 
 func _foe_mass(kind: String) -> float:

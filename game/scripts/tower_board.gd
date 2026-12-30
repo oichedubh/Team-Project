@@ -175,8 +175,8 @@ func _draw() -> void:
 		var colour: Color = ORB if orb["way"] >= 0 else COIN
 		if orb["way"] != 0:
 			draw_arc(rules.centre(), orb["reach"], orb["angle"] - 0.35 * orb["way"], orb["angle"], 16, Color(colour, 0.3), 4.0, true)
-		draw_circle(orb["pos"], GameSettings.TOWER_ORB_SIZE + 4.0, Color(colour, 0.25))
-		draw_circle(orb["pos"], GameSettings.TOWER_ORB_SIZE, colour)
+		draw_circle(orb["pos"], rules.orb_size() + 4.0, Color(colour, 0.25))
+		draw_circle(orb["pos"], rules.orb_size(), colour)
 	for at in rules.moonlet_positions():
 		draw_circle(at, 8.0, Color(COIN, 0.25))
 		draw_circle(at, 5.0, COIN)

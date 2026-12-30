@@ -513,6 +513,42 @@ These are the same on all seven of Ciaran's screenshots, from wave 50 to 525. Hi
 
 **Long ranges:** once the ring would reach past the edge, the view moves further out so it always fits, and enemies start further away, just outside it. Range research can be set to any lower level between runs, with - and + in its box. A run in progress keeps its setting. Module Range and Damage / metre use the same metres; a Gravity well's size is its width, on its own scale.
 
+### Enhancements
+
+A second set of upgrades that multiply the first. One piece of research, Enhancements (tier 9, wave 10), opens them. They follow each tab's upgrades in the Workshop, cost coins, and all start at ×1. The next one opens when you've spent enough on the Enhancements in the same tab.
+
+| Tab | Enhancement | Coins to spend first | A level | Levels | At the top |
+|---|---|---|---|---|---|
+| Attack | Damage | none | +0.01 | 400 | ×5 |
+| Attack | Rend armour (chance, factor and limit) | 50B | +0.01 | 400 | ×5 |
+| Attack | Critical factor | 500B | +0.01 | 400 | ×5 |
+| Attack | Damage / metre | 5T | +0.01 | 400 | ×5 |
+| Attack | Super critical factor | 50T | +0.01 | 400 | ×5 |
+| Attack | Attack speed | 500T | +0.01 | 100 | ×2 |
+| Defence | Health | none | +0.01 | 400 | ×5 |
+| Defence | Health regen | 50B | +0.01 | 400 | ×5 |
+| Defence | Defence absolute | 500B | +0.01 | 400 | ×5 |
+| Defence | Land mine damage | 5T | +0.06 | 400 | ×25 |
+| Defence | Wall health | 50T | +0.01 | 400 | ×5 |
+| Defence | Orb size | 500T | +0.01 | 200 | ×3 |
+| Utility | Cash bonus (also Cash / wave, Interest and its limit) | none | +0.01 | 400 | ×5 |
+| Utility | Coin bonus (the tier's bonus and Coins / kill, so squared for enemies you beat) | 50B | +0.01 | 200 | ×3 |
+| Utility | Cells / kill | 500B | +0.01 | 200 | ×3 |
+| Utility | Free upgrades (all three) | 5T | +0.01 | 100 | ×2 |
+| Utility | Recovery packages (Package repair and Max recovery) | 50T | +0.01 | 300 | ×4 |
+| Utility | Enemy level skips (attack and health) | 500T | +0.01 | 60 | ×1.6 |
+
+The first level always costs 5B coins. After that Coin bonus, Free upgrades and Enemy level skips have their own prices. Level 100 of most costs 2.63q, which is 2.63 million billion. The Vault takes up to 22.5% off.
+
+Nearly everything is from Ciaran's pages. **Our own estimates:**
+
+- **Damage** and **Attack speed**, which have no table. Damage copies the other big ones, and Attack speed copies Free upgrades. They're `TOWER_ENHANCE` in `game_settings.gd`, ready to change.
+- The research that opens them: where it is, 10B coins and 10 days.
+- Prices of levels 2 to 9, 11 to 19 and so on for the ones with 300 or 400 levels, because the page lists every tenth. Ours add up to within 3% of its total for the first 100.
+- Coins spent are counted before the Vault's discount, so buying the discount never sets you back.
+
+No level costs more than 9Q coins, because this game can't count much further. The page's prices pass that near level 260 of the biggest, level 59 of Free upgrades and level 44 of Enemy level skips.
+
 ## Ultimate weapons
 
 Bought with stones, on the Workshop's Ultimate tab. The first costs 5, then 50, 150, 300, 800, 1,250, 1,750, 2,400, 3,000 and 3,650. You pick from 3 at random. You can close the choice without buying, and the same 3 stay until you buy one.
@@ -594,6 +630,7 @@ The Lab opens at wave 30. Research costs coins and takes real time. It carries o
 | Main | Attack, Defence and Utility discount (tier 2, waves 40, 50 and 60) | 0.3% off that tab in the Workshop | 99 |
 | Main | More round stats (from wave 250) | more numbers when a run ends, and a history of the last 20 | 1 |
 | Main | Presets (from wave 400) | first 5 sets of equipped cards and 2 of modules, then 2 of bots | 2 |
+| Main | Enhancements (tier 9, wave 10) | opens them in the Workshop | 1 |
 | Attack | Damage, Attack speed | +0.02 | 100, 99 |
 | Attack | Critical factor | +0.03 | 99 |
 | Attack | Range (tier 2, wave 30) | +0.02 | 80 |
@@ -795,7 +832,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 
 - Milestones at waves 100, 500, 1,000, 2,000 and 4,500 pay 5, 5, 10, 15 and 25 keys on tiers 1 to 3. Every 3 tiers after that pay once more of the same, so tiers 22 to 24 pay 8 times as many. All 24 tiers add up to 6,480 keys.
 - Once the Vault is open, each daily mission pays 10 keys and each of the 7 weekly boxes 30. That's up to 630 a week (42 missions), and it never runs out.
-- Everything costs 72,807 keys: 1,170 for Harmony (what's in the game), 11,505 for Power and 60,132 for Enemies. With every mission done, that's about 2 years. Harmony takes 1 to 2 weeks, and Power about 4 months more, or less with milestones from higher tiers.
+- Everything costs 72,897 keys: 1,260 for Harmony (what's in the game), 11,505 for Power and 60,132 for Enemies. With every mission done, that's about 2 years. Harmony takes 1 to 2 weeks, and Power about 4 months more, or less with milestones from higher tiers.
 - Keys are counted from the milestones you've claimed, so ones claimed before there was a Vault pay as well.
 
 **Starting again:** once per save, you can get back every key you've spent. All upgrades go and all sections close, and it asks first. **Our own estimate:** the keys for opening sections come back too.
@@ -854,6 +891,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 
 | Upgrade | Keys | What it does |
 |---|---|---|
+| **Cheaper Enhancements** | 2, 4, 6, 8, 10, 12, 14, 16, 18 | Each level takes 2.5% off the price of Enhancements. |
 | **Orb adjuster** | 15 | How far from the tower the Workshop's orbs circle. |
 
 **Power.** Each section costs 25 keys to open. A level costs 10, 20, 40, 70, then 110 keys unless the table says otherwise.
@@ -936,7 +974,7 @@ The Vault has upgrades bought with **keys**. **Harmony** changes how things work
 - Sizes (Gravity well, Mire, Orbs) have a few steps to choose from instead of a slider.
 - Loadouts can't be used during a run.
 
-**Left out:** the Guardian, because the game has none. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between. Enhancements discount, because Workshop Enhancements aren't in the game.
+**Left out:** the Guardian, because the game has none. Workshop presets and respecs, because Workshop levels are never undone here, so there's nothing to swap between.
 
 ## Perks
 
