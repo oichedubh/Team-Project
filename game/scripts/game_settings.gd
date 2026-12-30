@@ -3473,6 +3473,7 @@ static func sell_price(item: Dictionary) -> int:
 const POLYGLOW_SIZE := 8 # squares each way, unless a level has its own shape
 const POLYGLOW_CELL := 74 # pixels per square at most; smaller if the board needs it
 const POLYGLOW_POINTS := 10 # per piece cleared, times the chain
+const POLYGLOW_COMET_POINTS := 100 # for each comet brought down
 const POLYGLOW_MOVE_POINTS := 100 # for each move left over when a level is finished
 const POLYGLOW_STAR_POINTS := 130 # for each move the Daily challenge has: the score for 3 stars
 const POLYGLOW_SWAP_TIME := 0.16 # seconds for two pieces to change places
@@ -3504,7 +3505,8 @@ const POLYGLOW_ENDLESS_KEY := "polyglow_endless"
 const POLYGLOW_DAILY_KEY := "polyglow_daily"
 const POLYGLOW_LUMENS_KEY := "polyglow_lumens"
 const POLYGLOW_ZAPS_KEY := "polyglow_zaps"
-const POLYGLOW_BULBS_KEY := "polyglow_bulbs_seen"
+# The "How they work" cards that have been shown.
+const POLYGLOW_CARD_KEYS := {"bulbs": "polyglow_bulbs_seen", "clamps": "polyglow_clamps_seen", "comets": "polyglow_comets_seen"}
 const POLYGLOW_HINTS_KEY := "polyglow_hints"
 const POLYGLOW_FAST_KEY := "polyglow_fast"
 

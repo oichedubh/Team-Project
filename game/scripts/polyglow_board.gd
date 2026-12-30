@@ -28,6 +28,8 @@ const COLOURS: Array[Color] = [
 	Color("35c3ff"), Color("5a62ff"), Color("e46bff"),
 ]
 const BULB := Color("ffe9a8")
+const CLAMP := Color("ffcf4a")
+const COMET := Color("dff6ff")
 const BURST_TIME := 0.5
 const FLOAT_TIME := 0.9
 const BLAST_TIME := 0.35
@@ -51,6 +53,7 @@ var _bits: Array[Dictionary] = []
 var _floats: Array[Dictionary] = []
 var _blasts: Array[Dictionary] = []
 var _time := 0.0
+var _open_time := 0.0 # since the lockbox opened
 var _press := Vector2i(-1, -1)
 var _press_at := Vector2.ZERO
 
@@ -115,6 +118,7 @@ func reset() -> void:
 	picked = Vector2i(-1, -1)
 	_press = Vector2i(-1, -1)
 	aiming = false
+	_open_time = 0.0
 	cursor = Vector2i(rules.columns, rules.rows) / 2 - Vector2i.ONE
 	dimmed = false
 	queue_redraw()
@@ -176,6 +180,8 @@ func show_step(step: Dictionary) -> void:
 		if entry[1] == PolyglowRules.Special.PRISM:
 			for gone: Array in step["cleared"]:
 				to.append(centre(gone[0]))
+		elif entry[1] == PolyglowRules.Special.DART:
+			to.append(centre(entry[2]))
 		_blasts.append({"at": centre(entry[0]), "kind": entry[1], "to": to, "age": 0.0})
 	middle /= maxi(1, step["cleared"].size() + step["chipped"].size())
 	add_float(middle, "+%d" % step["points"] + ("  ×%d" % rules.chain if rules.chain > 1 else ""), 22 + 4 * mini(rules.chain, 5))
@@ -200,9 +206,16 @@ func centre(square: Vector2i) -> Vector2:
 	return (Vector2(square) + Vector2(0.5, 0.5)) * cell
 
 
+## Where the lockbox goes, under the board.
+func box_rect() -> Rect2:
+	return Rect2(Vector2(rules.columns / 2.0 - 1.5, rules.rows) * cell, Vector2.ONE * 3.0 * cell)
+
+
 ## Moves everything on. The game calls this each frame.
 func animate(delta: float) -> void:
 	_time += delta
+	if rules.lockbox and rules.won():
+		_open_time += delta
 	for piece: PolyglowRules.Piece in _slides.keys():
 		_slides[piece]["age"] += delta
 		if _slides[piece]["age"] >= _slides[piece]["time"] * (2.0 if _slides[piece]["back"] else 1.0):
@@ -236,8 +249,13 @@ func _draw() -> void:
 	for layer: Array in [[10.0, FLOOR.lerp(TowerUI.GLOW, 0.2)], [8.0, FLOOR.lerp(TowerUI.GLOW, 0.45)], [6.0, TowerUI.EDGE], [4.0, FLOOR]]:
 		for square in squares:
 			draw_rect(_rect_of(square).grow(layer[0]), layer[1])
+		if rules.lockbox:
+			draw_rect(box_rect().grow(layer[0]), layer[1])
 	for square in squares:
 		_draw_square(square)
+	if rules.exits:
+		for x in rules.columns:
+			_draw_exit(self, Vector2((x + 0.5) * cell, (rules.foot_of(x) + 1) * cell), cell)
 
 	# Nothing falling in shows above the board.
 	for square in squares:
@@ -245,6 +263,8 @@ func _draw() -> void:
 			_draw_placed(rules.at(square), square)
 	for x: int in rules.dispensers:
 		_draw_dispenser(x, rules.dispensers[x][0])
+	if rules.lockbox:
+		draw_lockbox(self, box_rect(), rules.goals["barriers"] - rules.done["barriers"], _time, _open_time)
 	for dying in _dying:
 		var share: float = dying["age"] / GameSettings.POLYGLOW_CLEAR_TIME
 		draw_piece(self, dying["at"], cell * 0.36 * (1.0 + 0.35 * share), dying["piece"].kind, dying["piece"].special, _time, 1.0 - share)
@@ -259,7 +279,7 @@ func _draw() -> void:
 			_draw_corners(cursor, TowerUI.PINK if aiming else Color.WHITE, 2.0)
 		if aiming: # a target on everything that can be hit
 			for square in squares:
-				if rules.at(square):
+				if rules.at(square) and rules.at(square).kind != PolyglowRules.COMET:
 					draw_rect(_rect_of(square).grow(-2.0), Color(TowerUI.PINK, 0.35 + 0.25 * sin(_time * 6.0)), false, 2.0)
 	if dimmed:
 		for square in squares:
@@ -326,6 +346,8 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 	var radius := cell * 0.36
 	if _born.has(piece):
 		radius *= 1.0 + 0.5 * sin(PI * clampf(_born[piece] / 0.3, 0.0, 1.0))
+	if piece.primed: # about to go off again
+		radius *= 1.12 + 0.14 * sin(_time * 30.0)
 	if square == picked and playing:
 		radius *= 1.08
 	if hint.has(square):
@@ -340,6 +362,8 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 			draw_bulb(self, rect, piece.layers, _time)
 		else:
 			draw_barrier(self, rect, piece.layers)
+			if piece.clamped:
+				draw_clamp(self, rect)
 	else:
 		draw_piece(self, (at + Vector2(0.5, 0.5)) * cell, radius, piece.kind, piece.special, _time, alpha)
 
@@ -357,6 +381,13 @@ func _draw_blasts() -> void:
 				var reach := cell * (0.6 + 1.2 * (1.0 - left))
 				draw_circle(at, reach, Color(TowerUI.GLOW, 0.25 * left))
 				draw_arc(at, reach, 0, TAU, 40, Color(SPARK, left), 5.0 * left + 1.0, true)
+			PolyglowRules.Special.DART:
+				var way: Vector2 = blast["to"][0] - at
+				var along := minf(1.0, (1.0 - left) * 1.5)
+				var tip := at + way * along
+				draw_line(at + way * maxf(0.0, along - 0.5), tip, Color(TowerUI.GLOW, 0.5 * left), 14.0, true)
+				draw_line(at + way * maxf(0.0, along - 0.35), tip, Color(SPARK, left), 4.0, true)
+				_draw_dart(self, tip, cell * 0.3, way.angle(), left)
 			PolyglowRules.Special.PRISM:
 				for i in blast["to"].size():
 					_draw_beam(at, blast["to"][i], left * 0.6, COLOURS[i % COLOURS.size()])
@@ -378,7 +409,18 @@ func _draw_corners(square: Vector2i, colour: Color, out: float) -> void:
 
 
 static func colour_of(piece: PolyglowRules.Piece) -> Color:
-	return BULB if piece.kind == PolyglowRules.BULB else BARRIER_COLOURS[0] if piece.is_barrier() else STEEL if piece.is_block() else Color.WHITE if piece.kind == PolyglowRules.NO_KIND else COLOURS[piece.kind]
+	match piece.kind:
+		PolyglowRules.BULB:
+			return BULB
+		PolyglowRules.BARRIER:
+			return BARRIER_COLOURS[0]
+		PolyglowRules.BLOCK:
+			return STEEL
+		PolyglowRules.COMET:
+			return COMET
+		PolyglowRules.NO_KIND:
+			return Color.WHITE
+	return COLOURS[piece.kind]
 
 
 ## Static behind a piece: flickering scan lines, brighter and boxed in twice
@@ -421,7 +463,99 @@ static func draw_barrier(canvas: CanvasItem, rect: Rect2, layers: int, alpha := 
 			canvas.draw_circle(panel.get_center() + Vector2.from_angle(turn) * out, wide * 0.055, Color(1, 1, 1, alpha))
 
 
-## A bulb held in a square mount by one plate at a corner for each layer. The
+## A gold band bolted across a barrier.
+static func draw_clamp(canvas: CanvasItem, rect: Rect2, alpha := 1.0) -> void:
+	var wide := rect.size.x
+	var middle := rect.get_center()
+	var band := Rect2(rect.position + Vector2(-wide * 0.01, wide * 0.36), Vector2(wide * 1.02, wide * 0.28))
+	canvas.draw_rect(band.grow(wide * 0.04), Color(FLOOR, 0.75 * alpha))
+	canvas.draw_rect(band, Color(FLOOR.lerp(CLAMP, 0.5), alpha))
+	canvas.draw_rect(band, Color(CLAMP, alpha), false, maxf(1.5, wide * 0.045))
+	for side: float in [-1.0, 1.0]:
+		canvas.draw_circle(middle + Vector2(side * wide * 0.37, 0), wide * 0.05, Color(CLAMP.lightened(0.5), alpha))
+	var bolt := _polygon(middle, wide * 0.2, 6, 0.0)
+	canvas.draw_colored_polygon(bolt, Color(FLOOR.lerp(CLAMP, 0.75), alpha))
+	_draw_loop(canvas, bolt, Color(CLAMP.lightened(0.5), alpha), maxf(1.5, wide * 0.04))
+	canvas.draw_line(middle - Vector2(wide * 0.09, 0), middle + Vector2(wide * 0.09, 0), Color(FLOOR, alpha), maxf(1.5, wide * 0.05))
+
+
+## The box under the board: a star behind bars, and how many layers of barrier
+## are left. When there are none the bars go and the star rises out.
+static func draw_lockbox(canvas: CanvasItem, rect: Rect2, left: int, time: float, open_time := 0.0) -> void:
+	var wide := rect.size.x
+	var panel := rect.grow(-wide * 0.03)
+	canvas.draw_rect(panel, FLOOR.lerp(TowerUI.PURPLE, 0.28))
+	canvas.draw_rect(panel, Color(CLAMP, 0.25), false, wide * 0.07)
+	canvas.draw_rect(panel, CLAMP, false, maxf(2.0, wide * 0.018))
+	var middle := rect.position + Vector2(0.5, 0.42) * wide
+	var hole := wide * 0.29
+	canvas.draw_circle(middle, hole, FLOOR.darkened(0.3))
+	var open := left <= 0
+	var rise := smoothstep(0.0, 1.0, clampf(open_time / 0.7, 0.0, 1.0))
+	var at := middle + Vector2(sin(time * 2.2) * wide * 0.02 * (1.0 - rise), -rise * wide * 0.5)
+	var reach := wide * (0.17 + 0.1 * rise)
+	canvas.draw_arc(middle, hole, 0, TAU, 40, CLAMP, maxf(2.0, wide * 0.025), true)
+	if not open:
+		_draw_star(canvas, at, reach, time)
+		for i in 3:
+			var x := middle.x + (i - 1) * hole * 0.6
+			var tall := sqrt(hole * hole - pow(x - middle.x, 2))
+			canvas.draw_line(Vector2(x, middle.y - tall), Vector2(x, middle.y + tall), FLOOR, wide * 0.045)
+			canvas.draw_line(Vector2(x, middle.y - tall), Vector2(x, middle.y + tall), STEEL.lightened(0.3), wide * 0.022)
+	else:
+		_draw_star(canvas, at, reach, time)
+	for x: float in [0.09, 0.91]:
+		for y: float in [0.09, 0.91]:
+			canvas.draw_circle(rect.position + Vector2(x, y) * wide, wide * 0.02, CLAMP.lightened(0.5))
+	var plate := Rect2(rect.position + Vector2(0.3, 0.76) * wide, Vector2(0.4, 0.17) * wide)
+	canvas.draw_rect(plate, FLOOR)
+	canvas.draw_rect(plate, TowerUI.TEAL if open else CLAMP, false, maxf(1.5, wide * 0.014))
+	var font := (canvas as Control).get_theme_default_font()
+	var words := "OPEN" if open else str(left)
+	var font_size := maxi(8, int(wide * 0.13))
+	var width := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	canvas.draw_string(font, Vector2(plate.get_center().x - width / 2.0, plate.get_center().y + font_size * 0.36), words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+
+
+static func _draw_star(canvas: CanvasItem, at: Vector2, reach: float, time: float) -> void:
+	canvas.draw_circle(at, reach * 1.25, Color(CLAMP, 0.14 + 0.05 * sin(time * 4.0)))
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(at + Vector2.from_angle(-PI / 2 + TAU * i / 10) * reach * (1.0 if i % 2 == 0 else 0.48))
+	canvas.draw_colored_polygon(points, FLOOR.lerp(CLAMP, 0.7))
+	_draw_loop(canvas, points, CLAMP.lightened(0.6), maxf(1.5, reach * 0.1))
+
+
+## A comet: a white-hot head with its tail streaming up behind it.
+static func draw_comet(canvas: CanvasItem, at: Vector2, radius: float, time := 0.0, alpha := 1.0) -> void:
+	var head := at + Vector2(0, radius * 0.42)
+	for part: Array in [[0.78, 1.65, Color("ff5fb0")], [0.56, 1.4, Color("ffb03b")], [0.34, 1.05, Color.WHITE]]:
+		var half: float = radius * part[0]
+		var flicker := 1.0 + 0.07 * sin(time * 9.0 + half)
+		var tail := PackedVector2Array([head + Vector2(half, 0)])
+		for i in range(1, 8): # round the bottom
+			tail.append(head + Vector2.from_angle(PI * i / 8.0) * half)
+		tail.append(head + Vector2(-half, 0))
+		tail.append(head + Vector2(-half * 0.55, -radius * part[1] * 0.55 * flicker))
+		tail.append(head + Vector2(0, -radius * part[1] * flicker))
+		tail.append(head + Vector2(half * 0.55, -radius * part[1] * 0.55 * flicker))
+		canvas.draw_colored_polygon(tail, Color(FLOOR.lerp(part[2], 0.55), alpha))
+		_draw_loop(canvas, tail, Color(part[2], alpha), maxf(1.5, radius * 0.08))
+	canvas.draw_circle(head, radius * 0.42, Color(COMET, alpha))
+
+
+## The way out for comets, under the foot of a column.
+static func _draw_exit(canvas: CanvasItem, foot: Vector2, cell: float) -> void:
+	for i in 2:
+		var tip := foot + Vector2(0, cell * (0.2 + 0.14 * i))
+		var arm := Vector2(cell * 0.2, -cell * 0.13)
+		var arrow := PackedVector2Array([tip + arm, tip, tip + Vector2(-arm.x, arm.y)])
+		canvas.draw_polyline(arrow, FLOOR, cell * 0.14, true)
+		canvas.draw_polyline(arrow, Color("ff5fb0") if i == 0 else Color("ffb03b"), cell * 0.06, true)
+
+
+## A bulb held in a square mount by one plate at a corner for each layer, and
+## a cap over the bulb for a fifth. The
 ## fewer plates are left, the bigger and brighter it glows.
 static func draw_bulb(canvas: CanvasItem, rect: Rect2, layers: int, time := 0.0, alpha := 1.0) -> void:
 	var panel := rect.grow(-rect.size.x * 0.05)
@@ -443,6 +577,10 @@ static func draw_bulb(canvas: CanvasItem, rect: Rect2, layers: int, time := 0.0,
 		canvas.draw_colored_polygon(plate, Color(STEEL.lightened(0.15), alpha))
 		plate.append(corner)
 		canvas.draw_polyline(plate, Color(1, 1, 1, 0.8 * alpha), 1.5, true)
+	if layers > 4:
+		var cap := _polygon(middle, wide * 0.22, 6, 0.0)
+		canvas.draw_colored_polygon(cap, Color(STEEL.lightened(0.15), alpha))
+		_draw_loop(canvas, cap, Color(1, 1, 1, 0.8 * alpha), 1.5)
 
 
 ## Draws one piece round `at`. `kind` is a shape's number, BLOCK, or NO_KIND
@@ -453,6 +591,9 @@ static func draw_piece(canvas: CanvasItem, at: Vector2, radius: float, kind: int
 		return
 	if kind == PolyglowRules.BARRIER:
 		draw_barrier(canvas, Rect2(at - Vector2.ONE * radius * 1.4, Vector2.ONE * radius * 2.8), 1, alpha)
+		return
+	if kind == PolyglowRules.COMET:
+		draw_comet(canvas, at, radius, time, alpha)
 		return
 	if kind == PolyglowRules.BLOCK:
 		_draw_block(canvas, at, radius, alpha)
@@ -481,6 +622,16 @@ static func draw_piece(canvas: CanvasItem, at: Vector2, radius: float, kind: int
 			for i in 4:
 				var start := time * 2.0 + TAU * i / 4
 				canvas.draw_arc(at, radius * 1.2, start, start + 1.0, 10, glint, radius * 0.13, true)
+		PolyglowRules.Special.DART:
+			_draw_dart(canvas, at + Vector2(0, radius * 0.08 * sin(time * 5.0)), radius * 0.72, -PI / 4, alpha)
+
+
+# A folded paper dart, pointing along `angle`.
+static func _draw_dart(canvas: CanvasItem, at: Vector2, radius: float, angle: float, alpha: float) -> void:
+	var turned := func(x: float, y: float) -> Vector2: return at + Vector2(x, y).rotated(angle) * radius
+	canvas.draw_colored_polygon(PackedVector2Array([turned.call(1.0, 0.0), turned.call(-0.75, -0.75), turned.call(-0.4, 0.0)]), Color(1, 1, 1, alpha))
+	canvas.draw_colored_polygon(PackedVector2Array([turned.call(1.0, 0.0), turned.call(-0.4, 0.0), turned.call(-0.75, 0.75)]), Color(0.72, 0.76, 0.95, alpha))
+	_draw_loop(canvas, PackedVector2Array([turned.call(1.0, 0.0), turned.call(-0.75, -0.75), turned.call(-0.4, 0.0), turned.call(-0.75, 0.75)]), Color(FLOOR, 0.8 * alpha), maxf(1.5, radius * 0.1))
 
 
 ## The outline of a shape: circle, lens, triangle, square, pentagon, hexagon

@@ -1,7 +1,7 @@
 class_name PolyglowIcon
 extends Control
 ## A little picture of one Polyglow piece, for the goals, the menu and the
-## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "row", "nova", "prism" or "lumen".
+## notes. `what` is a shape's name, "static", "blocks", "barriers", "bulbs" (with all its layers), "bulb_last" (with one), "clamps", "lockbox", "comets", "exit", "row", "nova", "prism", "dart" or "lumen".
 
 const BOARD := preload("res://scripts/polyglow_board.gd")
 
@@ -35,10 +35,23 @@ func _draw() -> void:
 			BOARD.draw_piece(self, middle, radius, PolyglowRules.BARRIER, PolyglowRules.Special.NONE)
 		"bulbs", "bulb_last":
 			BOARD.draw_bulb(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7), 4 if what == "bulbs" else 1, _time)
+		"clamps":
+			var square := Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7)
+			BOARD.draw_barrier(self, square, 2)
+			BOARD.draw_clamp(self, square)
+		"lockbox":
+			BOARD.draw_lockbox(self, Rect2(middle - Vector2.ONE * radius * 1.35, Vector2.ONE * radius * 2.7), 46, _time)
+		"comets":
+			BOARD.draw_comet(self, middle, radius, _time)
+		"exit":
+			BOARD.draw_comet(self, middle - Vector2(0, radius * 0.45), radius * 0.8, _time)
+			BOARD._draw_exit(self, middle + Vector2(0, radius * 0.5), radius * 2.2)
 		"row":
 			BOARD.draw_piece(self, middle, radius * 0.9, 4, PolyglowRules.Special.ROW, _time)
 		"nova":
 			BOARD.draw_piece(self, middle, radius * 0.9, 0, PolyglowRules.Special.NOVA, _time)
+		"dart":
+			BOARD.draw_piece(self, middle, radius * 0.9, 6, PolyglowRules.Special.DART, _time)
 		"prism":
 			BOARD.draw_piece(self, middle, radius, PolyglowRules.NO_KIND, PolyglowRules.Special.PRISM, _time)
 		"lumen": # a gold disc with a spark on it

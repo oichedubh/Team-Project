@@ -80,7 +80,7 @@ var slots: Array[Panel] = []
 var zap_button: Button
 var zap_count: Label
 var gift_box: Control
-var bulb_box: Control # how bulbs work
+var cards := {} # "bulbs", "clamps" and "comets" -> the box that says how they work
 var zap_box: Control # what the Zap does, and buying more
 var aim_label: Label
 var note_label: Label
@@ -148,10 +148,13 @@ func play_level(index: int) -> void:
 	if index + 1 >= GameSettings.POLYGLOW_ZAP_LEVEL and PolyglowLevels.zaps() < 0:
 		PolyglowLevels.add_zaps(GameSettings.POLYGLOW_ZAP_GIFT)
 		_show_zap_box(true)
-	elif rules.count_left("bulbs") > 0 and not Prefs.get_value(GameSettings.POLYGLOW_BULBS_KEY, false):
-		Prefs.set_value(GameSettings.POLYGLOW_BULBS_KEY, true)
-		_card = bulb_box
-		_set_state(State.PAUSED)
+	else:
+		for what: String in cards:
+			if rules.count_left(what) > 0 and not Prefs.get_value(GameSettings.POLYGLOW_CARD_KEYS[what], false):
+				Prefs.set_value(GameSettings.POLYGLOW_CARD_KEYS[what], true)
+				_card = cards[what]
+				_set_state(State.PAUSED)
+				break
 	_refresh()
 
 
@@ -213,7 +216,7 @@ func _set_state(new_state: State) -> void:
 		board.aiming = false
 	aim_label.visible = board.aiming
 	pause_box.visible = state == State.PAUSED and _card == null
-	for box: Control in [zap_box, bulb_box]:
+	for box: Control in [zap_box] + cards.values():
 		box.visible = state == State.PAUSED and _card == box
 	won_box.visible = state == State.OVER and shown_box == won_box
 	lost_box.visible = state == State.OVER and shown_box == lost_box
@@ -407,7 +410,7 @@ func _left_over() -> Array:
 static func goal_word(key: String, count: int) -> String:
 	if key == "static":
 		return "static"
-	if key in ["blocks", "barriers", "bulbs"]:
+	if key in ["blocks", "barriers", "bulbs", "comets"]:
 		return key.trim_suffix("s") if count == 1 else key
 	if count == 1:
 		return key
@@ -719,10 +722,19 @@ func _build_screen() -> void:
 	bolt.add_child(TowerIcon.new("arc", GOLD, 72))
 	zap_box.get_node("%Text").add_sibling(bolt)
 	bolt.get_parent().move_child(bolt, 1)
-	bulb_box = _make_popup("Bulbs", "How they work", [["Carry on", _resume]])
+	cards["bulbs"] = _make_card("Bulbs", [["bulbs", "Match beside a bulb to knock off one of its corner plates."], ["bulb_last", "Knock off the last plate and it bursts, hitting all eight squares round it."]])
+	cards["clamps"] = _make_card("The Lockbox", [["clamps", "A clamp is one more layer on a barrier. Match beside it to knock it off."], ["lockbox", "The number is how many layers are left. Clear them all to open the box and free the star."]])
+	cards["comets"] = _make_card("Comets", [["comets", "Clear the shapes under a comet to bring it down. You can swap it, but nothing breaks it."], ["exit", "It flies home when it reaches the arrows at the foot of a column."]])
+	for box: Control in [pause_box, won_box, lost_box, zap_box, gift_box] + cards.values():
+		add_child(box)
+
+
+# A "How they work" card: rows of a picture and some words.
+func _make_card(heading: String, entries: Array) -> Control:
+	var card := _make_popup(heading, "How it works", [["Carry on", _resume]])
 	var steps := VBoxContainer.new()
 	steps.add_theme_constant_override("separation", 14)
-	for entry in [["bulbs", "Match beside a bulb to knock off one of its corner plates."], ["bulb_last", "Knock off the last plate and it bursts, hitting all eight squares round it."]]:
+	for entry: Array in entries:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		row.add_child(PolyglowIcon.new(entry[0], 92))
@@ -731,9 +743,8 @@ func _build_screen() -> void:
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(words)
 		steps.add_child(row)
-	bulb_box.get_node("%Text").add_sibling(steps)
-	for box in [pause_box, won_box, lost_box, zap_box, bulb_box, gift_box]:
-		add_child(box)
+	card.get_node("%Text").add_sibling(steps)
+	return card
 
 
 func _build_top() -> void:
@@ -878,9 +889,10 @@ func _arrange() -> void:
 	# The board takes what's left, with room above it for the dispensers.
 	var room := Rect2(0, top_height, size.x, bottom_bar.position.y - top_height).grow_individual(-14, -14, -14, -14)
 	var extra := 0.35 if not rules.dispensers.is_empty() else 0.0
-	board.cell = floorf(minf(GameSettings.POLYGLOW_CELL, minf(room.size.x / rules.columns, room.size.y / (rules.rows + extra))))
+	var below := 3.0 if rules.lockbox else 0.4 if rules.exits else 0.0 # and under it for a lockbox or exits
+	board.cell = floorf(minf(GameSettings.POLYGLOW_CELL, minf(room.size.x / rules.columns, room.size.y / (rules.rows + extra + below))))
 	board.size = Vector2(rules.columns, rules.rows) * board.cell
-	board.position = (room.get_center() - board.size / 2.0 + Vector2(0, extra * board.cell / 2.0)).round()
+	board.position = (room.get_center() - board.size / 2.0 + Vector2(0, (extra - below) * board.cell / 2.0)).round()
 	aim_label.position = Vector2((size.x - aim_label.size.x) / 2.0, bottom_bar.position.y - 20.0)
 	note_label.position = board.position + (board.size - note_label.size) / 2.0
 
@@ -889,7 +901,7 @@ func _arrange() -> void:
 func _add_guide(after: Control) -> void:
 	var guide := VBoxContainer.new()
 	guide.add_theme_constant_override("separation", 4)
-	for entry in [["row", "4 in a line: a Beam clears a whole line"], ["nova", "An L or T: a Nova clears all round it"], ["prism", "5 in a line: a Prism clears one colour"]]:
+	for entry in [["row", "4 in a line: a Beam clears a row or column"], ["nova", "An L or T: a Nova clears all round it, twice"], ["prism", "5 in a line: a Prism clears one colour"], ["dart", "A 2 by 2 square: a Dart flies to what you need"]]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		row.add_child(PolyglowIcon.new(entry[0], 48))

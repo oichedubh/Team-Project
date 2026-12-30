@@ -137,12 +137,16 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 	copy.columns = rules.columns
 	copy.rows = rules.rows
 	copy.holes = rules.holes
+	copy.exits = rules.exits
+	copy.rng.seed = 1
 	for y in rules.rows:
 		copy.grid.append(rules.grid[y].map(func(p: PolyglowRules.Piece) -> PolyglowRules.Piece:
 			if p == null:
 				return null
 			var twin := PolyglowRules.Piece.new(p.kind, p.special)
 			twin.layers = p.layers
+			twin.clamped = p.clamped
+			twin.primed = p.primed
 			return twin))
 		copy.static_layers.append(rules.static_layers[y].duplicate())
 	copy.swap(swap[0], swap[1])
@@ -155,4 +159,18 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 		for key in ["barriers", "bulbs"]:
 			if not copy.goals.has(key):
 				worth += 0.7 * (rules.count_left(key) - copy.count_left(key))
+	if copy.goals.has("comets"):
+		# Bringing a comet nearer its exit helps, a row at a time.
+		copy.drop()
+		worth += _rows_to_go(rules) - _rows_to_go(copy)
 	return worth
+
+
+# How far all the comets have left to fall.
+func _rows_to_go(rules: PolyglowRules) -> int:
+	var total := 0
+	for x in rules.columns:
+		for y in rules.rows:
+			if rules.at(Vector2i(x, y)) and rules.at(Vector2i(x, y)).kind == PolyglowRules.COMET:
+				total += rules.foot_of(x) - y
+	return total

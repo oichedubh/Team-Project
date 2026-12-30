@@ -27,11 +27,14 @@ Ciaran chose the seven shapes and colours. They're plain outlines with nothing i
 
 | Made by | Piece | What it does when it bursts |
 |---|---|---|
-| 4 in a line | Beam | Clears its whole row or column (its arrows show which) |
-| An L or T | Nova | Clears the 3 by 3 round it |
-| 5 in a line | Prism | Swap it with any shape to clear every piece of that shape |
+| 4 in a line | Beam | Clears its whole row or column (its arrows show which). It points the way you swapped, or either way if falling pieces made it |
+| An L or T | Nova | Clears the 3 by 3 round it, then again once everything has fallen |
+| 5 in a line, even if it crosses another line | Prism | Swap it with any shape to clear every piece of that shape. If a blast hits it, it clears the shape there is most of |
+| A 2 by 2 square | Dart | Flies to one piece and clears it (or a layer of it). It picks static first, then what the goals still need, then anything |
 
-Specials set each other off. Swapping two together always works: two Beams clear a cross, a Beam and a Nova a cross three wide, two Novas 5 by 5, a Prism with a Beam or Nova turns that whole shape into them, and two Prisms clear the board.
+If a move makes more than one of these, five in a line comes first, then the L or T, then four in a line, then the square.
+
+Specials set each other off. Swapping two together always works: two Beams clear a cross and a Beam and a Nova a cross three wide, both centred where the swap ended; two Novas clear 5 by 5 round each of them; a Prism with a Beam or Nova turns every piece of that shape into them, special ones too, and sets them all off; and two Prisms clear the board. Two Darts send off three. A Dart with a Beam or a Nova carries it along: a whole line, or 5 by 5, goes where it lands. A Prism with a Dart turns that whole shape into Darts. Novas made by a Prism go off twice; two specials swapped together go off once. The new piece appears where you swapped to.
 
 ### Things in the way
 
@@ -39,11 +42,17 @@ Specials set each other off. Swapping two together always works: two Beams clear
 - **Steel blocks**: they fall but can't be swapped. A match beside them, or a blast, breaks them.
 - **Barriers**: panels that stay where they are. A match beside them, or a blast, takes off a layer. They have one to five layers, each number in its own colour (pale, pink, violet, orange, red; three or more also show dots), and a barrier goal counts layers. Static can hide under a barrier, which then has a teal rim. Pieces slide in diagonally to fill the squares underneath.
 
-- **Bulbs**: glowing bulbs held in place by one to four corner plates. They stay put, like barriers. A match beside one, or a blast, knocks off a plate. When the last plate goes the bulb bursts and hits the 3 by 3 round it, which can set off more bulbs. A bulb goal counts plates. A card shows how they work the first time a level has them (level 11).
+- **Bulbs**: glowing bulbs held in place by one to four corner plates (a fifth layer is a cap over the bulb). They stay put, like barriers. A match beside one, or a blast, knocks off a plate. When the last plate goes the bulb bursts and hits the 3 by 3 round it, which can set off more bulbs. A bulb goal counts plates. A card shows how they work the first time a level has them (level 11).
+
+- **Clamps**: a gold band on a barrier, worth one more layer. It comes off first (level 20).
+- **The lockbox**: a box under the board on level 20, with a star behind bars and the number of barrier layers left. It opens when they're all gone. It's only for show: the goal is the barriers.
+- **Comets**: bring them down to the arrows at the foot of a column by clearing what's under them. They can be swapped as part of a match, but nothing matches or breaks them, and a Prism or Zap does nothing to them. Each is worth 100 points (level 21).
+
+Clamps and comets each have a card that shows how they work the first time.
 
 ### Dispensers
 
-A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2, 7 and 15, every 4th), a Nova (level 14, every 4th) or a Prism (level 4, every 6th).
+A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2, 7 and 15, every 4th), a Nova (level 14, every 4th) or a Prism (levels 4 and 18, every 6th).
 
 ## The screen
 
@@ -63,7 +72,7 @@ It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There
 
 ## The menu
 
-- **Campaign**: 35 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 16 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play. Level 17 is the first with all seven.
+- **Campaign**: 40 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 21 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play. Level 22 is the first with all seven.
 - **Endless**: play for a high score. It starts with 20 moves. Bursting pieces fills a bar, and a full bar is a new stage with 10 more moves. Each stage needs 6 more pieces than the last (50 for the first). The hexagon joins at stage 4 and the septagon at stage 8, and from stage 3 steel blocks sometimes fall in. The best score and stage are kept, even if you leave part way.
 - **Daily challenge**: one puzzle a day, made from the date by the computer's own clock. It's the same board every time you try it that day. It counts how many days in a row you've finished one.
 - **Options**: hints on or off, normal or fast speed, and the shared sound, screen and buttons settings.
