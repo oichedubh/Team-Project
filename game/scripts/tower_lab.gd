@@ -115,18 +115,12 @@ func _research(id: String) -> void:
 	refresh()
 
 
-## Research again: the next level of what this lab did last.
-func _again(lab: int) -> void:
-	var progress: TowerProgress = game.progress
-	var id := progress.again_in(lab)
-	if id == "":
-		return
-	if progress.start_research(id, lab):
-		Sound.play("tower_select")
-		labs[lab]["rush"].grab_focus.call_deferred()
-	else:
-		game._show_banner(_problem(id, progress))
+func _switch_auto(lab: int) -> void:
+	game.progress.switch_lab_auto(lab)
+	Sound.play("tower_select")
 	refresh()
+	if not labs[lab]["waiting"].visible and labs[lab]["start"].is_visible_in_tree():
+		labs[lab]["start"].grab_focus()
 
 
 func _rush(lab: int) -> void:
@@ -196,11 +190,14 @@ func _refresh_lab(lab: int, progress: TowerProgress) -> void:
 		parts["unlock"].get_node("%Name").text = "Unlock lab %d" % (lab + 1)
 		parts["unlock"].get_node("%Price").text = GameSettings.tower_number(price)
 		parts["unlock"].modulate.a = 1.0 if progress.gems >= price and progress.lab_open() else 0.55
-	var again := progress.again_in(lab) if parts["start"].visible else ""
-	parts["again"].visible = again != ""
-	if again != "":
-		parts["again"].text = "Again: %s%s\n%s coins   ·   %s" % [GameSettings.TOWER_LABS[again]["name"], " Lv.%d" % (progress.labs[again] + 1), GameSettings.tower_number(progress.research_cost(again)), GameSettings.tower_time_text(progress.research_time(again))]
-		parts["again"].modulate.a = 1.0 if progress.can_research(again) else 0.5
+	var auto := progress.lab_auto.has(lab)
+	parts["waiting"].visible = auto and not running
+	if parts["waiting"].visible:
+		var next: String = progress.lab_auto[lab]
+		var short := progress.research_cost(next) - progress.coins
+		parts["waiting"].text = "Auto: %s Lv.%d %s\nPress to stop" % [GameSettings.TOWER_LABS[next]["name"], progress.labs[next] + 1, "needs %s more coins" % GameSettings.tower_number(short) if short > 0 else "is waiting"]
+	TowerUI.neon_if_new(parts["auto"], TowerUI.LIME if auto else TowerUI.BLUE, 1.0 if auto else 0.5)
+	parts["auto"].text = "Auto\non" if auto else "Auto\noff"
 	if not running:
 		return
 	var id: String = job["id"]
@@ -311,6 +308,11 @@ func _lab_card(lab: int) -> Dictionary:
 	stack.add_child(price["panel"])
 	rush.add_child(stack)
 	game._own(rush, [price["label"]])
+	var auto: Button = game._small_button("", "Goes straight on to the next level each time, when you have the coins", _switch_auto.bind(lab), "Auto%d" % (lab + 1))
+	auto.custom_minimum_size = Vector2(70, 62)
+	auto.add_theme_font_size_override("font_size", 16)
+	row.add_child(auto)
+	made["auto"] = auto
 	row.add_child(rush)
 	made["rush"] = rush
 	var progress_bar: ProgressBar = game._bar(TowerUI.TEAL, 34)
@@ -327,12 +329,12 @@ func _lab_card(lab: int) -> Dictionary:
 	TowerUI.dress(start, StyleBoxEmpty.new(), TowerUI.flat(Color(1, 1, 1, 0.08)), TowerUI.flat(Color(1, 1, 1, 0.16)))
 	column.add_child(start)
 	made["start"] = start
-	var again: Button = game._small_button("", "Research the next level of what this lab did last", _again.bind(lab), "Again%d" % (lab + 1))
-	again.custom_minimum_size = Vector2(0, 54)
-	again.add_theme_font_size_override("font_size", 16)
-	TowerUI.neon(again, TowerUI.LIME, 0.8)
-	column.add_child(again)
-	made["again"] = again
+	var waiting: Button = game._small_button("", "Stop waiting to research the next level", _switch_auto.bind(lab), "Waiting%d" % (lab + 1))
+	waiting.custom_minimum_size = Vector2(0, 54)
+	waiting.add_theme_font_size_override("font_size", 16)
+	TowerUI.neon(waiting, TowerUI.LIME, 0.8)
+	column.add_child(waiting)
+	made["waiting"] = waiting
 	var unlock: Button = game._bare_button(_unlock, "Unlock%d" % (lab + 1))
 	unlock.tooltip_text = "Run one more piece of research at a time"
 	unlock.custom_minimum_size = Vector2(0, 140)

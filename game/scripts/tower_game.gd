@@ -101,7 +101,6 @@ var tab_heading: Label
 var tab_buttons := {}
 var upgrade_buttons: Array[Button] = []
 var hide_button: Button
-var auto_button: Button # Auto buy, for the open tab
 var lab_button: Button # on the field
 var barrage_button: Button
 var orb_row: HBoxContainer # moves the Extra orb card's orbs, once researched
@@ -685,15 +684,17 @@ func _toggle_hide_maxed() -> void:
 	_refresh()
 
 
-## Auto buy: whether the open tab's upgrades buy themselves with cash, cheapest
-## first. Each tab has its own, and it's remembered.
-func _toggle_auto_buy() -> void:
-	if state != State.PLAYING or tab == "ultimate":
+## Auto buy for one upgrade on the open tab: it buys itself with cash. If there
+## are more, the cheapest goes first. It's remembered.
+func _toggle_auto_buy(index: int) -> void:
+	var items := tab_items()
+	if state != State.PLAYING or tab == "ultimate" or index < 0 or index >= items.size():
 		return
-	if progress.auto_buy.has(tab):
-		progress.auto_buy.erase(tab)
+	var id: String = items[index]
+	if progress.auto_buy.has(id):
+		progress.auto_buy.erase(id)
 	else:
-		progress.auto_buy.append(tab)
+		progress.auto_buy.append(id)
 	progress.save()
 	Sound.play("tower_select")
 	_refresh()
@@ -1063,7 +1064,7 @@ func _input(event: InputEvent) -> void:
 		elif event.physical_keycode == KEY_H:
 			_toggle_hide_maxed()
 		elif event.physical_keycode == KEY_B:
-			_toggle_auto_buy()
+			_toggle_auto_buy(upgrade_buttons.find(focused))
 		elif event.physical_keycode == KEY_L:
 			_open_lab_in_run()
 	elif event.is_action_pressed("cheer"): # X on a controller: next speed, then back to ×1
@@ -1108,8 +1109,6 @@ func _refresh_shop() -> void:
 	_refresh_slots(items.is_empty())
 	hide_button.get_meta("icon").show_kind("box_on" if progress.hide_maxed else "box_off")
 	hide_button.visible = tab != "ultimate" or in_workshop
-	auto_button.visible = tab != "ultimate" and not in_workshop
-	auto_button.get_meta("icon").show_kind("box_on" if progress.auto_buy.has(tab) else "box_off")
 	var cells := tab == "ultimate" and in_workshop
 	if cells:
 		_refresh_weapon_rows()
@@ -1120,8 +1119,15 @@ func _refresh_shop() -> void:
 		if not used and upgrade_buttons[i].has_focus(): # it has just been hidden
 			(upgrade_buttons[items.size() - 1] if not cells and not items.is_empty() else hide_button if hide_button.visible else tab_buttons[tab]).grab_focus()
 		upgrade_buttons[i].visible = used
+		var can_auto := used and tab != "ultimate" and not in_workshop
+		upgrade_buttons[i].custom_minimum_size.y = 104 if can_auto else 84
+		upgrade_buttons[i].get_meta("auto").visible = can_auto
+		upgrade_buttons[i].get_meta("auto_room").visible = can_auto
 		if not used:
 			continue
+		if can_auto:
+			upgrade_buttons[i].get_meta("auto").get_meta("icon").show_kind("box_on" if progress.auto_buy.has(items[i]) else "box_off")
+			upgrade_buttons[i].get_meta("auto").modulate.a = 0.35 if rules.is_maxed(items[i]) else 1.0
 		if tab == "ultimate":
 			_refresh_weapon(upgrade_buttons[i], items[i])
 		else:
@@ -1311,6 +1317,12 @@ func _about_item(index: int) -> void:
 	var what := {"title": info["name"], "text": info["tip"],
 		"change": _value_text(id) if rules.is_maxed(id) else "%s » %s" % [_value_text(id), GameSettings.tower_format(rules.value_at(id, level + 1), info["format"])],
 		"facts": [["Level", "%d/%d" % [level, info["max"]]]]}
+	if state == State.PLAYING and not rules.is_maxed(id):
+		what["just_read"] = true
+		what["button"] = "Auto buy: %s" % ("on" if progress.auto_buy.has(id) else "off")
+		what["action"] = func() -> void:
+			_toggle_auto_buy(index)
+			_about_item(index)
 	if state == State.WORKSHOP and progress.room_kept_out() > 0: # Hands off
 		what["facts"].append(["Kept out of free upgrades", "%s (%d of %d used)" % ["Yes" if progress.kept_out.has(id) else "No", progress.kept_out.size(), progress.room_kept_out()]])
 		what["button"] = "Let it be free" if progress.kept_out.has(id) else "Keep it out"
@@ -1470,7 +1482,7 @@ func _place_board() -> void:
 ## What the keys do here, shown beside the phone when there's room.
 func _keys_text() -> String:
 	if state in [State.PLAYING, State.PAUSED, State.OVER]:
-		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nJ   Seeker barrage\nK   collect gems\n[ / ]   move Extra orbs\nH   hide maxed\nB   auto buy\nL   Lab\nEsc or Start   pause"
+		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\n- / + or X   speed\nI   wave info\nP   perks\nF / G   Demon mode / Nuke\nJ   Seeker barrage\nK   collect gems\n[ / ]   move Extra orbs\nH   hide maxed\nB   auto buy the marked one\nL   Lab\nEsc or Start   pause"
 	if state == State.WORKSHOP:
 		return "1 to 9 and 0   buy\nT or Y   what it does\nQ / E or LB / RB   change tab\nH   hide maxed\nEsc or B   back"
 	return "Q / E or LB / RB   change tier\nEsc or B   all games" if state == State.MENU else "Esc or B   back"
@@ -1744,9 +1756,6 @@ func _build_panel() -> void:
 	tab_heading = _label("", 22, Color.WHITE)
 	tab_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(tab_heading)
-	auto_button = _tick_button("Auto buy", "Buys the cheapest upgrade on this tab whenever there's cash for it (B)", _toggle_auto_buy, "AutoBuy")
-	auto_button.custom_minimum_size.x = 118
-	row.add_child(auto_button)
 	hide_button = _tick_button("Hide maxed", "Leaves out upgrades and research at their top level (H)", _toggle_hide_maxed, "HideMaxed")
 	row.add_child(hide_button)
 
@@ -1822,9 +1831,31 @@ func _upgrade_button(index: int) -> Button:
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.size_flags_vertical = Control.SIZE_FILL
-	row.add_child(name_label)
+	var left := VBoxContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 0)
+	name_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(name_label)
+	var room := Control.new()
+	room.custom_minimum_size = Vector2(0, 34)
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(room)
+	row.add_child(left)
 	row.add_child(_cell(button, 106, 18, 15))
 	TowerUI.fill(_name_button(button, _about_item.bind(index), button), 2, 2, 114, 2)
+	# Auto buy, in a run. A controller has it in the box about the upgrade.
+	var auto := _tick_button("Auto", "Buys this whenever there's cash for it (B)", _toggle_auto_buy.bind(index), "Auto")
+	auto.focus_mode = Control.FOCUS_NONE
+	auto.custom_minimum_size = Vector2.ZERO
+	auto.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	auto.offset_left = 8
+	auto.offset_right = 92
+	auto.offset_top = -39
+	auto.offset_bottom = -7
+	button.add_child(auto)
+	button.set_meta("auto", auto)
+	button.set_meta("auto_room", room)
 	_own(button, [name_label] + button.get_meta("parts"))
 	return button
 

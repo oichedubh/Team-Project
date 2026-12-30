@@ -328,13 +328,13 @@ func buy(id: String) -> bool:
 	return true
 
 
-## Buys the cheapest upgrades that there's cash for on these tabs, one after
-## another. Leaves out the ones that Hands off keeps out. Returns how many.
-func auto_buy(tabs: Array) -> int:
+## Buys these upgrades while there's cash for them, the cheapest first. Returns
+## how many.
+func auto_buy(ids: Array) -> int:
 	for count in GameSettings.TOWER_AUTO_BUY_MOST:
 		var cheapest := ""
-		for id: String in GameSettings.TOWER_UPGRADES:
-			if GameSettings.TOWER_UPGRADES[id]["tab"] in tabs and not (has_mastery("free_upgrades") and kept_out.has(id)) and can_buy(id) and (cheapest == "" or cost(id) < cost(cheapest)):
+		for id: String in ids:
+			if can_buy(id) and (cheapest == "" or cost(id) < cost(cheapest)):
 				cheapest = id
 		if cheapest == "":
 			return count

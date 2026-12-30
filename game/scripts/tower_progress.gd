@@ -32,8 +32,8 @@ var presets: Array = [] # sets of equipped cards
 var preset_names: Array[String] = []
 var preset := 0
 var modules := TowerModules.new()
-var auto_buy: Array[String] = [] # tabs whose upgrades buy themselves in a run
-var last_research := {} # which lab, from 0 -> what it finished last
+var auto_buy: Array[String] = [] # upgrades that buy themselves in a run
+var lab_auto := {} # which lab, from 0 -> the research it carries on with, level after level
 var hide_maxed := false # leaves out upgrades and research at their top level
 var perk_plan := {"first": [], "banned": [], "ranking": [], "auto": true} # perk choices made between runs, and whether Auto pick is on
 var history: Array = [] # the last runs, newest first: tier, wave, coins, kills, time
@@ -111,7 +111,7 @@ func save() -> void:
 		GameSettings.TOWER_TIERS_KEY: {"tier": tier, "bests": bests},
 		GameSettings.TOWER_MILESTONES_KEY: claimed,
 		GameSettings.TOWER_WORKSHOP_KEY: workshop.merged({"version": TowerRules.LEVELS_VERSION}),
-		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 3, "choice": lab_choice, "last": last_research},
+		GameSettings.TOWER_LAB_KEY: {"levels": labs, "research": research, "slots": lab_slots, "version": 3, "choice": lab_choice, "auto": lab_auto},
 		GameSettings.TOWER_CARDS_KEY: {"copies": copies, "equipped": equipped, "slots": card_slots, "stars": true, "presets": presets, "preset": preset, "names": preset_names, "gift": card_gift, "mastered": masteries, "kept_out": kept_out},
 		GameSettings.TOWER_HISTORY_KEY: history,
 		GameSettings.TOWER_PERKS_KEY: perk_plan.merged({"sets": perk_sets, "set": perk_set}),
@@ -229,12 +229,12 @@ func _load() -> void:
 
 	var bought_alone: Variant = store.get_value(GameSettings.TOWER_AUTO_BUY_KEY, [])
 	if bought_alone is Array:
-		auto_buy.assign(["attack", "defence", "utility"].filter(func(tab: String) -> bool: return bought_alone.has(tab)))
-	var last: Variant = lab.get("last")
-	if last is Dictionary:
+		auto_buy.assign(GameSettings.TOWER_UPGRADES.keys().filter(func(id: String) -> bool: return bought_alone.has(id)))
+	var carried: Variant = lab.get("auto")
+	if carried is Dictionary:
 		for slot in GameSettings.TOWER_LAB_SLOTS.size():
-			if labs.has(last.get(slot)):
-				last_research[slot] = last[slot]
+			if labs.has(carried.get(slot)):
+				lab_auto[slot] = carried[slot]
 	hide_maxed = str(store.get_value(GameSettings.TOWER_HIDE_MAXED_KEY, false)) == "true"
 	var plan := _dictionary(GameSettings.TOWER_PERKS_KEY)
 	for list: String in PLAN_LABS:
@@ -1099,7 +1099,7 @@ func rush(id: String) -> bool:
 	gems -= price
 	for job in research:
 		if job["id"] == id:
-			job["finish"] = 0.0
+			job["finish"] = clock.call()
 	save()
 	return true
 
@@ -1124,36 +1124,63 @@ func can_research(id: String) -> bool:
 		and coins >= research_cost(id)
 
 
-## What a free lab could research again: the last thing it finished, or "" once
-## that's at its top level or another lab has it.
-func again_in(lab: int) -> String:
-	var id: String = last_research.get(lab, "")
-	return id if id != "" and research_open(id) and not is_researching(id) and labs[id] < GameSettings.TOWER_LABS[id]["max"] else ""
+## Auto in a lab: whether it goes straight on to the next level of what it's
+## doing. Pressing it while the lab waits for coins stops that.
+func switch_lab_auto(lab: int) -> void:
+	if lab_auto.has(lab):
+		lab_auto.erase(lab)
+	elif not job_in(lab).is_empty():
+		lab_auto[lab] = job_in(lab)["id"]
+	save()
 
 
-func start_research(id: String, lab := -1) -> bool:
+## Starts the next level in every lab on Auto that's free and can. `from` is
+## when, for one that ended while the game was closed.
+func _carry_on(from: float) -> bool:
+	var started := false
+	for lab: int in lab_auto.keys():
+		var id: String = lab_auto[lab]
+		if not job_in(lab).is_empty():
+			if job_in(lab)["id"] != id: # it was given something else
+				lab_auto.erase(lab)
+		elif labs[id] >= GameSettings.TOWER_LABS[id]["max"] or is_researching(id):
+			lab_auto.erase(lab)
+		elif start_research(id, lab, from):
+			started = true
+	return started
+
+
+func start_research(id: String, lab := -1, from := -1.0) -> bool:
 	if not can_research(id):
 		return false
 	_spend(research_cost(id))
 	var time := research_time(id)
-	research.append({"id": id, "lab": lab if lab >= 0 and lab < lab_slots and job_in(lab).is_empty() else _free_lab(), "time": time, "finish": clock.call() + time})
+	research.append({"id": id, "lab": lab if lab >= 0 and lab < lab_slots and job_in(lab).is_empty() else _free_lab(), "time": time, "finish": (from if from >= 0.0 else clock.call()) + time})
 	count_missions({"research": 1})
 	save()
 	return true
 
 
-## Finishes any research whose time is up, and returns its ids.
+## Finishes any research whose time is up, and returns its ids. Labs on Auto
+## go on with the next level from that moment, so they work with the game closed.
 func finish_research() -> Array[String]:
 	var done: Array[String] = []
-	for i in range(research.size() - 1, -1, -1):
-		if research[i]["finish"] <= clock.call():
-			var id: String = research[i]["id"]
-			labs[id] = mini(labs[id] + 1, GameSettings.TOWER_LABS[id]["max"])
+	while true:
+		var first := {}
+		for job in research:
+			if job["finish"] <= clock.call() and (first.is_empty() or job["finish"] < first["finish"]):
+				first = job
+		if first.is_empty():
+			break
+		var id: String = first["id"]
+		labs[id] = mini(labs[id] + 1, GameSettings.TOWER_LABS[id]["max"])
+		if not done.has(id):
 			done.append(id)
-			last_research[int(research[i]["lab"])] = id
-			research.remove_at(i)
+		research.erase(first)
+		_carry_on(first["finish"])
 	if not done.is_empty():
 		save()
+	_carry_on(clock.call()) # ones that were waiting for coins
 	return done
 
 
