@@ -5,6 +5,7 @@ extends SceneTree
 ## one that helps the goals most, but now and then (like a person) misses it.
 ## Run from the repository root with:
 ##   godot --headless --path game -s res://tests/polyglow_balance.gd
+## Add "-- hundred 7" to play level 7 a hundred times with its real moves.
 ## It takes a few minutes. Add "-- 0 4", "-- 1 4", "-- 2 4" and "-- 3 4" to run
 ## it as four parts side by side.
 
@@ -23,6 +24,9 @@ func _initialize() -> void:
 func _run() -> void:
 	levels_script = load("res://scripts/polyglow_levels.gd")
 	var part := OS.get_cmdline_user_args()
+	if part.size() == 2 and part[0] == "hundred":
+		_hundred(int(part[1]) - 1)
+		return
 	print("campaign                   moves  won  2+ stars  3 stars  usual moves needed")
 	var levels := []
 	for level: Dictionary in levels_script.LEVELS:
@@ -83,6 +87,28 @@ func _run() -> void:
 	quit()
 
 
+# One level, a hundred times: how often it's won and how many moves are left.
+func _hundred(index: int) -> void:
+	var level: Dictionary = levels_script.LEVELS[index]
+	var left := []
+	var short := []
+	for game in 100:
+		var rules := PolyglowRules.new()
+		rules.rng.seed = 50000 + game * 100 + index
+		rules.start(level)
+		while not rules.won() and rules.moves_left > 0:
+			_play_one(rules)
+		if rules.won():
+			left.append(rules.moves_left)
+		else:
+			short.append(rules.goals.values().reduce(func(sum: int, want: int) -> int: return sum + want, 0) - rules.done.values().reduce(func(sum: int, got: int) -> int: return sum + got, 0))
+	left.sort()
+	short.sort()
+	print("%d %s: won %d of 100, %.1f moves left on average in the wins (from %s to %s); the losses were short by %s" % [index + 1, level["name"], left.size(),
+			float(left.reduce(func(sum: int, count: int) -> int: return sum + count, 0)) / maxi(1, left.size()), left[0] if left else "-", left[-1] if left else "-", short])
+	quit()
+
+
 func _play_one(rules: PolyglowRules) -> void:
 	var swaps := rules.possible_swaps()
 	if swaps.is_empty():
@@ -124,4 +150,7 @@ func _worth(rules: PolyglowRules, swap: Array) -> float:
 	var worth: float = 0.1 * step["cleared"].size() + 2.0 * step["made"].size() + 0.05 * swap[0].y
 	for key: String in copy.done:
 		worth += copy.done[key] - rules.done[key]
+	if copy.goals.has("static") and not copy.goals.has("barriers"):
+		# Barriers are in the way of the static, so breaking them helps too.
+		worth += 0.7 * (rules.count_left("barriers") - copy.count_left("barriers"))
 	return worth

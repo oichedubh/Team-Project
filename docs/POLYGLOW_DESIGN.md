@@ -37,25 +37,31 @@ Specials set each other off. Swapping two together always works: two Beams clear
 
 - **Static**: flickering lines behind a piece. A match on top clears it. Thick static takes two.
 - **Steel blocks**: they fall but can't be swapped. A match beside them, or a blast, breaks them.
-- **Barriers**: panels that stay where they are. A match beside them, or a blast, takes off a layer. Thin ones (pale) have one layer and thick ones (pink) two, and a barrier goal counts layers. Pieces slide in diagonally to fill the squares underneath.
+- **Barriers**: panels that stay where they are. A match beside them, or a blast, takes off a layer. They have one to five layers, each number in its own colour (pale, pink, violet, orange, red; three or more also show dots), and a barrier goal counts layers. Static can hide under a barrier, which then has a teal rim. Pieces slide in diagonally to fill the squares underneath.
 
 ### Dispensers
 
-A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (level 2, every 4th) or a Prism (level 4, every 6th).
+A hatch over a column shows what it drops. One in every few pieces that come in there is a Beam (levels 2 and 7, every 4th) or a Prism (level 4, every 6th).
 
 ## The screen
 
-Laid out like the five phone pictures Ciaran sent (30 December 2026), drawn in our own neon style:
+Laid out like the phone pictures Ciaran sent (30 December 2026), drawn in our own neon style:
 
 - **Top**: the level and moves left; the star bar with the goals under it, each with how many are left; and a turning Prism with the score. In Endless the bar is the charge, with the stage and best score under it.
 - **Middle**: the board, with a frame that follows its shape.
-- **Bottom**: the settings button (it pauses, and shows help) and five round places for boosters. All five are locked: what they'll do isn't decided yet.
+- **Bottom**: the settings button (it pauses, and shows help) and five round places for boosters. The middle one is the Zap. The other four are locked: what they'll do isn't decided yet.
 
 It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There's no limit on lives, and no first-try crown.
 
+## Boosters and Lumens
+
+- **Zap** (Campaign only): clears any one piece, or takes a layer off a barrier or block, without using a move. A special piece that's zapped goes off. It comes in at level 7 with 3 free, and works on every Campaign level from then on.
+- **Lumens** are the game's coins. They only come from playing, never from real money: 50 as a welcome gift, 2 for each star a level hadn't given before, and 5 for finishing the day's Daily challenge.
+- **Spending:** a Zap costs 10. When a Campaign level runs out of moves, 5 more cost 10. These prices are guesses, to be adjusted after some play.
+
 ## The menu
 
-- **Campaign**: 24 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 5 use the board shapes, goals and moves in Ciaran's pictures, with four shapes in play. Level 6 is the first with all seven.
+- **Campaign**: 29 levels. Each asks for some shapes, all the static, all the blocks or barriers, or a mix, in a limited number of moves. Clearing one opens the next. Stars go by score: 1 for clearing the level, 2 for two thirds of its star score and 3 for all of it. Each move left also scores 100. Levels 1 to 10 use the board shapes, goals and moves in Ciaran's pictures, with four or five shapes in play. Level 11 is the first with all seven.
 - **Endless**: play for a high score. It starts with 20 moves. Bursting pieces fills a bar, and a full bar is a new stage with 10 more moves. Each stage needs 6 more pieces than the last (50 for the first). The hexagon joins at stage 4 and the septagon at stage 8, and from stage 3 steel blocks sometimes fall in. The best score and stage are kept, even if you leave part way.
 - **Daily challenge**: one puzzle a day, made from the date by the computer's own clock. It's the same board every time you try it that day. It counts how many days in a row you've finished one.
 - **Options**: hints on or off, normal or fast speed, and the shared sound, screen and buttons settings.
@@ -68,6 +74,7 @@ It fits a wide window (a computer or Steam Deck) and a tall one (a phone). There
 | Swap | Drag a piece, or press it and then its neighbour | Arrows or WASD to move, Space or Enter to pick, then a direction | D-pad or left stick, A, then a direction |
 | Let go | Press it again | Space again | B |
 | Hint | Wait 8 seconds | H | X |
+| Zap | Zap button, then a piece | Z, then Space on a piece | Y, then A on a piece |
 | Pause | Settings button | Esc | Start |
 
 After 8 seconds without a press, a possible swap wiggles (unless hints are off).

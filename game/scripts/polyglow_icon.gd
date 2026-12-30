@@ -1,7 +1,7 @@
 class_name PolyglowIcon
 extends Control
 ## A little picture of one Polyglow piece, for the goals, the menu and the
-## notes. `what` is a shape's name, "static", "blocks", "barriers", "row", "nova" or "prism".
+## notes. `what` is a shape's name, "static", "blocks", "barriers", "row", "nova", "prism" or "lumen".
 
 const BOARD := preload("res://scripts/polyglow_board.gd")
 
@@ -39,5 +39,14 @@ func _draw() -> void:
 			BOARD.draw_piece(self, middle, radius * 0.9, 0, PolyglowRules.Special.NOVA, _time)
 		"prism":
 			BOARD.draw_piece(self, middle, radius, PolyglowRules.NO_KIND, PolyglowRules.Special.PRISM, _time)
+		"lumen": # a gold disc with a spark on it
+			var gold := BOARD.COLOURS[1].lerp(BOARD.COLOURS[2], 0.6)
+			draw_circle(middle, radius * 1.15, Color(gold, 0.25))
+			draw_circle(middle, radius, TowerUI.NIGHT.lerp(gold, 0.35))
+			draw_arc(middle, radius, 0, TAU, 32, gold, maxf(2.0, radius * 0.16), true)
+			var spark := PackedVector2Array()
+			for i in 8:
+				spark.append(middle + Vector2.from_angle(-PI / 2 + TAU * i / 8) * radius * (0.7 if i % 2 == 0 else 0.2))
+			draw_colored_polygon(spark, gold.lightened(0.4))
 		_:
 			BOARD.draw_piece(self, middle, radius, PolyglowRules.KINDS.find(what), PolyglowRules.Special.NONE, _time)

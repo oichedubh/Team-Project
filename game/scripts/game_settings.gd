@@ -3488,10 +3488,22 @@ const POLYGLOW_ENDLESS_MOVES := 20
 const POLYGLOW_STAGE_MOVES := 10
 const POLYGLOW_CHARGE_START := 50 # pieces to clear for stage 2...
 const POLYGLOW_CHARGE_STEP := 6 # ...and this many more for each stage after
+# Lumens, Polyglow's coins. They're only ever earned by playing. The prices
+# are our own guesses.
+const POLYGLOW_LUMEN_GIFT := 50 # the first time the game is opened
+const POLYGLOW_LUMENS_STAR := 2 # for each star a level hadn't given before
+const POLYGLOW_LUMENS_DAILY := 5 # for finishing the day's challenge
+const POLYGLOW_ZAP_LEVEL := 7 # the level that brings in the Zap booster...
+const POLYGLOW_ZAP_GIFT := 3 # ...with this many free
+const POLYGLOW_ZAP_PRICE := 10
+const POLYGLOW_MORE_MOVES := 5 # to carry on with a level when the moves run out
+const POLYGLOW_MOVES_PRICE := 10
 # Where things are kept in settings.cfg.
 const POLYGLOW_STARS_KEY := "polyglow_stars"
 const POLYGLOW_ENDLESS_KEY := "polyglow_endless"
 const POLYGLOW_DAILY_KEY := "polyglow_daily"
+const POLYGLOW_LUMENS_KEY := "polyglow_lumens"
+const POLYGLOW_ZAPS_KEY := "polyglow_zaps"
 const POLYGLOW_HINTS_KEY := "polyglow_hints"
 const POLYGLOW_FAST_KEY := "polyglow_fast"
 

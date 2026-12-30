@@ -250,6 +250,24 @@ func _goal_checks() -> void:
 	rules.drop()
 	check(rules.at(Vector2i(0, 1)).special == PRISM and rules.at(Vector2i(0, 0)).special == NONE and rules.at(Vector2i(2, 0)).special in [ROW, COLUMN], "dispensers drop a special piece every so many")
 
+	rules = shaped(["_3", "44"])
+	check(rules.at(Vector2i(0, 0)) == null and rules.inside(Vector2i(0, 0)), "a square can start empty")
+	rules = shaped(["E3P", "44X"])
+	check(rules.at(Vector2i(0, 0)).kind == 4 and rules.at(Vector2i(0, 0)).special == NOVA and rules.at(Vector2i(2, 0)).special == PRISM and rules.at(Vector2i(2, 1)).layers == 3, "a level can start with Novas, Prisms and thicker barriers")
+
+	# The Zap booster.
+	rules = with([])
+	check(rules.zap(Vector2i(2, 2)) and rules.moves_left == 10, "a Zap costs no move")
+	step = rules.resolve_step()
+	check(step["cleared"].size() == 1 and rules.at(Vector2i(2, 2)) == null and rules.resolve_step().is_empty(), "it clears just the one piece")
+	rules.drop()
+	rules.grid[4][4].special = ROW
+	rules.zap(Vector2i(4, 4))
+	check(rules.resolve_step()["cleared"].size() == 8, "a zapped Beam goes off")
+	rules = shaped(["345", "Z34"])
+	rules.zap(Vector2i(0, 1))
+	check(rules.resolve_step()["chipped"].size() == 1 and rules.at(Vector2i(0, 1)).layers == 4, "a Zap takes one layer off a barrier")
+
 	# Endless: a full charge is a new stage with more moves.
 	rules = PolyglowRules.new()
 	rules.start(levels.endless())
@@ -264,11 +282,12 @@ func _goal_checks() -> void:
 # --- Levels, stars and saving ---
 
 func _level_checks() -> void:
-	var wanted := [[8, 8, 28, {"pentagon": 40}], [8, 8, 25, {"barriers": 25}], [7, 8, 25, {"barriers": 50}], [9, 8, 25, {"barriers": 65, "square": 50}], [7, 7, 15, {"static": 21}]]
+	var wanted := [[8, 8, 28, {"pentagon": 40}], [8, 8, 25, {"barriers": 25}], [7, 8, 25, {"barriers": 50}], [9, 8, 25, {"barriers": 65, "square": 50}], [7, 7, 15, {"static": 21}],
+			[9, 9, 25, {"static": 58}], [9, 9, 25, {"static": 22}], [8, 9, 30, {"barriers": 40, "pentagon": 40}], [9, 5, 25, {"static": 23}], [9, 8, 27, {"barriers": 88}]]
 	for i in wanted.size():
 		var first := PolyglowRules.new()
 		first.start(levels.LEVELS[i])
-		check([first.columns, first.rows, first.moves_left, first.goals] == wanted[i] and first.kinds.size() == 4, "level %d has the size, moves and goals of Ciaran's picture" % (i + 1))
+		check([first.columns, first.rows, first.moves_left, first.goals] == wanted[i] and first.kinds.size() == (5 if i == 7 else 4), "level %d has the size, moves and goals of Ciaran's picture" % (i + 1))
 	var good := true
 	for level: Dictionary in levels.LEVELS:
 		var layout: Array = level.get("layout", [])
@@ -276,6 +295,8 @@ func _level_checks() -> void:
 		for key: String in level["goals"]:
 			if key not in ["static", "blocks", "barriers"]:
 				good = good and PolyglowRules.kinds_of(level).has(PolyglowRules.KINDS.find(key))
+		var static_map: Array = level.get("static", [])
+		good = good and (static_map.is_empty() or (static_map.size() == layout.size() and static_map.all(func(row: String) -> bool: return row.length() == layout[0].length())))
 		var rules := PolyglowRules.new()
 		rules.start(level)
 		good = good and rules._groups().is_empty() and not rules.possible_swaps().is_empty() and rules.goals.values().all(func(count: int) -> bool: return count > 0)
@@ -288,6 +309,10 @@ func _level_checks() -> void:
 	levels.save_stars(0, 2)
 	levels.save_stars(0, 1)
 	check(levels.unlocked() == 2 and levels.saved_stars()[0] == 2, "clearing it opens level 2, and a worse go doesn't lose stars")
+	check(levels.take_gift() and levels.lumens() == 50 and not levels.take_gift(), "50 Lumens are a gift, once")
+	check(levels.spend(30) and not levels.spend(30) and levels.lumens() == 20, "you can't spend more Lumens than you have")
+	levels.spend(20)
+	check(not levels.take_gift(), "spending them all doesn't bring the gift back")
 	check(levels.save_endless(500, 3) and not levels.save_endless(400, 4), "Endless knows a new best score")
 	check(levels.best_endless() == {"score": 500, "stage": 4}, "and keeps the best score and stage")
 
@@ -363,9 +388,14 @@ func until_idle(game: Control) -> void:
 
 func _screen_checks() -> void:
 	var pad: Node = root.get_node("Pad")
+	prefs.set_value(GameSettings.POLYGLOW_LUMENS_KEY, -1)
 	var game: Control = load("res://scenes/polyglow.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
+	await process_frame
+	check(game.gift_box.visible and levels.lumens() == 50, "the first time, a welcome gift shows")
+	await press(KEY_ENTER)
+	check(not game.gift_box.visible and game.state == game.State.MENU, "and Enter closes it")
 	check(game.state == game.State.MENU and game.menu.visible and pad.enabled, "the game opens on its own menu")
 	check(root.get_node("Sound")._music_track == "polyglow", "Polyglow plays its own music")
 	game.play_level(0)
@@ -456,14 +486,56 @@ func _screen_checks() -> void:
 	check(game.state == game.State.OVER and game.won_box.visible and game.stars_won == 3, "meeting the goals shows the cleared box with stars")
 	check(rules.score == 8000 + 10 * GameSettings.POLYGLOW_MOVE_POINTS, "moves left over are worth 100 each")
 	check(levels.saved_stars()[0] == 3, "the stars are saved")
+	check(levels.lumens() == 52, "one more star than before earns 2 Lumens")
 	game.won_box.get_node("%NextLevel").pressed.emit()
 	check(game.level_index == 1 and game.state == game.State.PLAYING and rules.score == 0, "Next level starts level 2")
 	rules.moves_left = 0
 	game._settled()
 	await until_idle(game)
 	check(game.lost_box.visible and game.lost_box.get_node("%Text").text.contains("25 barriers"), "running out of moves says what was left")
+	game.lost_box.get_node("%MoreMoves").pressed.emit()
+	check(game.state == game.State.PLAYING and rules.moves_left == 5 and levels.lumens() == 42, "10 Lumens buy 5 more moves on the same board")
+	rules.moves_left = 0
+	game._settled()
+	await until_idle(game)
+	levels.spend(40)
+	game._show_end()
+	check(game.lost_box.get_node("%MoreMoves").disabled, "but not without enough Lumens")
+	levels.earn(40)
 	game.pad_back()
 	check(game.state == game.State.MENU and game.menu.page == "levels", "B goes back to the levels")
+
+	# The Zap booster.
+	game.play_level(5)
+	check(not game.zap_button.visible and game.slots[2].get_node("Lock").visible, "the Zap is locked before level 7")
+	game._press_zap()
+	check(not game.board.aiming, "and does nothing")
+	game.play_level(6)
+	check(game.zap_box.visible and levels.zaps() == 3 and not game.zap_box.get_node("%Buy").visible, "level 7 brings it in with 3 free")
+	game.pad_back()
+	check(game.state == game.State.PLAYING and game.zap_button.visible, "then the level starts")
+	await press(KEY_Z)
+	check(game.board.aiming and game.aim_label.visible, "Z aims the Zap")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	check(not game.board.aiming, "pausing puts it away")
+	game.zap_button.pressed.emit()
+	mouse(game, true, Vector2(2.5, 4.5))
+	check(rules.at(Vector2i(2, 4)) == null and rules.moves_left == 25 and levels.zaps() == 2 and not game.board.aiming, "pressing a barrier zaps it without using a move")
+	await until_idle(game)
+	game.board.show_cursor = true
+	game.board.cursor = Vector2i(4, 4)
+	await pad_press(JOY_BUTTON_Y)
+	await pad_press(JOY_BUTTON_A)
+	check(levels.zaps() == 1, "Y then A zaps with a controller")
+	await until_idle(game)
+	levels.add_zaps(-1)
+	game._press_zap()
+	check(game.zap_box.visible and game.zap_box.get_node("%Buy").visible, "with none left, it offers one for Lumens")
+	game.zap_box.get_node("%Buy").pressed.emit()
+	check(levels.zaps() == 1 and levels.lumens() == 32 and game.board.aiming, "buying one costs 10 Lumens and aims it")
+	game.play_endless()
+	check(not game.zap_button.visible, "Zaps are only for the Campaign")
 
 	# The screen fits any window, and every board fits the screen.
 	var window := root.size
@@ -472,7 +544,7 @@ func _screen_checks() -> void:
 		for i in 3:
 			await process_frame
 		var fits: bool = game.is_tall() == (shape.y > shape.x)
-		for i in 6:
+		for i in 10:
 			game.play_level(i)
 			var space := Rect2(0, game.top_bar.position.y + game.top_bar.size.y, game.size.x, game.bottom_bar.position.y - game.top_bar.size.y - game.top_bar.position.y)
 			fits = fits and space.encloses(Rect2(game.board.position, game.board.size)) and Rect2(Vector2.ZERO, game.size).encloses(Rect2(game.bottom_bar.position, game.bottom_bar.size)) \
@@ -508,6 +580,7 @@ func _screen_checks() -> void:
 	rules.done = rules.goals.duplicate()
 	game._settled()
 	await until_idle(game)
+	check(levels.lumens() == 37, "the first finish of the day earns 5 Lumens")
 	check(levels.daily_done(levels.today()) and not game.won_box.get_node("%NextLevel").visible, "finishing it marks today as done")
 	game.queue_free()
 	await process_frame

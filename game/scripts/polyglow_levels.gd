@@ -17,23 +17,42 @@ extends RefCounted
 ##             .  any shape          0 to 6  that shape from KINDS
 ##             s  static             S  thick static (two layers)
 ##             b  steel block, falls
-##             w  barrier, stays put W  thick barrier (two layers)
-##             N  an orange Nova     (space)  not part of the board
+##             w  barrier, stays put W, X, Z  with two, three or five layers
+##             A to G  a Nova of that shape from KINDS     P  a Prism
+##             _  starts empty       (space)  not part of the board
+##   static  (optional) rows of digits, the layers of static on each square,
+##           when the layout is already using that square for something
 ##   dispensers  (optional) column -> ["beam" or "prism", n]: one in every n
 ##           pieces that come in at the top of that column is special
 
 const FOUR := ["lens", "square", "pentagon", "septagon"]
+const RED_FOUR := ["circle", "square", "pentagon", "septagon"]
+const FIVE := ["circle", "lens", "square", "pentagon", "septagon"]
 
 const LEVELS := [
 	{"name": "Blue Signal", "moves": 28, "stars": 7500, "kinds": FOUR, "goals": {"pentagon": 40}},
 	{"name": "Breakthrough", "moves": 25, "stars": 8800, "kinds": FOUR, "goals": {"barriers": 0}, "dispensers": {1: ["beam", 4], 7: ["beam", 4]}, "layout": [
 		"     ...", "     ...", " .......", " ..wwwww", "...wwwww", " ..wwwww", " ..wwwww", " ..wwwww"]},
 	{"name": "Spire", "moves": 25, "stars": 6000, "kinds": FOUR, "goals": {"barriers": 0}, "layout": [
-		"  w4w  ", "  434  ", " WW4WW ", " WW4WW ", "NW4w6WN", "WW6W4WW", "wWWwWWw", " wWNWw "]},
+		"  w4w  ", "  434  ", " WW4WW ", " WW4WW ", "BW4w6WB", "WW6W4WW", "wWWwWWw", " wWBWw "]},
 	{"name": "Powerhouse", "moves": 25, "stars": 11000, "kinds": FOUR, "goals": {"barriers": 0, "square": 50}, "dispensers": {4: ["prism", 6]}, "layout": [
 		" w44344w ", " www4www ", " w3w3w3w ", "wwwwwwwww", "3w3w3w3w3", "3WWWWWWW3", "WWWW3WWWW", "3W3WWW3W3"]},
-	{"name": "Porthole", "moves": 15, "stars": 4500, "kinds": FOUR, "goals": {"static": 0}, "layout": [
-		"  343  ", " 4sss4 ", "3sssss3", "4sssss4", "3sssss3", " 4sss4 ", "  343  "]},
+	{"name": "Porthole", "moves": 15, "stars": 3200, "kinds": FOUR, "goals": {"static": 0}, "layout": [
+		"  343  ", " 41614 ", "3141413", "4614164", "3141413", " 41614 ", "  343  "], "static": [
+		"0000000", "0011100", "0111110", "0111110", "0111110", "0011100", "0000000"]},
+	{"name": "Diamond", "moves": 25, "stars": 8000, "kinds": RED_FOUR, "goals": {"static": 0}, "layout": [
+		"   404   ", "  43634  ", " 4340434 ", "434363434", "060606060", "434363434", " 4340434 ", "  43634  ", "   404   "], "static": [
+		"000000000", "000111000", "001111100", "022222220", "022222220", "022222220", "001111100", "000111000", "000000000"]},
+	{"name": "The Vault", "moves": 25, "stars": 15000, "kinds": RED_FOUR, "goals": {"static": 0}, "dispensers": {2: ["beam", 4], 6: ["beam", 4]}, "layout": [
+		"   363   ", "  36063  ", " 3604063 ", "360434063", "60wwwww06", "0ww___ww0", "ww_____ww", "w_______w", "w_______w"], "static": [
+		"000000000", "000000000", "000000000", "000000000", "000000000", "000111000", "001111100", "011111110", "011111110"]},
+	{"name": "Strongboxes", "moves": 30, "stars": 6100, "kinds": FIVE, "goals": {"barriers": 0, "pentagon": 40}, "layout": [
+		"........", "........", "..Z..Z..", "..Z..Z..", "........", "..Z..Z..", "..Z..Z..", "........", "........"]},
+	{"name": "Undercover", "moves": 25, "stars": 3700, "kinds": RED_FOUR, "goals": {"static": 0}, "layout": [
+		" 434 434 ", "w44w w44w", "wwwwwwwww", "wwwwwwwww", "wwwwwwwww"], "static": [
+		"000000000", "000101000", "011111110", "011111110", "011111110"]},
+	{"name": "Bedrock", "moves": 27, "stars": 13500, "kinds": RED_FOUR, "goals": {"barriers": 0}, "layout": [
+		"404   404", "0404P4040", "wwwwwwwww", "wEwEwEwEw", "WWWWWWWWW", "WWWWWWWWW", "WAXAXAXAW", "WXXXXXXXW"]},
 	{"name": "First Light", "moves": 24, "stars": 2500, "kinds": 7, "goals": {"circle": 12, "septagon": 12}},
 	{"name": "Indigo Shift", "moves": 22, "stars": 2900, "kinds": 6, "goals": {"hexagon": 18, "circle": 18}},
 	{"name": "Corner Noise", "moves": 26, "stars": 5400, "kinds": 5, "goals": {"static": 0}, "layout": [
@@ -103,6 +122,42 @@ static func unlocked() -> int:
 	while open < LEVELS.size() and all[open - 1] > 0:
 		open += 1
 	return open
+
+
+# --- Lumens and the Zap booster ---
+
+static func lumens() -> int:
+	return Prefs.get_value(GameSettings.POLYGLOW_LUMENS_KEY, 0)
+
+
+static func earn(count: int) -> void:
+	if count > 0:
+		Prefs.set_value(GameSettings.POLYGLOW_LUMENS_KEY, lumens() + count)
+
+
+## Pays, if there are enough. False if not.
+static func spend(price: int) -> bool:
+	if lumens() < price:
+		return false
+	Prefs.set_value(GameSettings.POLYGLOW_LUMENS_KEY, lumens() - price)
+	return true
+
+
+## The welcome gift: true the first time only.
+static func take_gift() -> bool:
+	if Prefs.get_value(GameSettings.POLYGLOW_LUMENS_KEY, -1) >= 0:
+		return false
+	Prefs.set_value(GameSettings.POLYGLOW_LUMENS_KEY, GameSettings.POLYGLOW_LUMEN_GIFT)
+	return true
+
+
+## How many Zaps are left, or -1 before level 7 brings them in.
+static func zaps() -> int:
+	return Prefs.get_value(GameSettings.POLYGLOW_ZAPS_KEY, -1)
+
+
+static func add_zaps(count: int) -> void:
+	Prefs.set_value(GameSettings.POLYGLOW_ZAPS_KEY, maxi(0, zaps()) + count)
 
 
 # --- Endless ---

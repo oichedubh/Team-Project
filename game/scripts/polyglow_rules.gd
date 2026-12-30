@@ -64,6 +64,7 @@ var rng := RandomNumberGenerator.new()
 
 var _swapped: Array[Vector2i] = [] # the two squares just swapped, until the first step
 var _combo := false # the swap joined a Prism or two specials
+var _zapped := Vector2i(-1, -1) # the square the Zap booster hits next
 var _dropped := {} # column -> pieces its dispenser has let in
 
 
@@ -79,12 +80,13 @@ func start(level: Dictionary) -> void:
 	charge = 0
 	_swapped.clear()
 	_combo = false
+	_zapped = Vector2i(-1, -1)
 	_dropped.clear()
 	dispensers = level.get("dispensers", {})
-	_set_out(level.get("layout", []))
+	_set_out(level.get("layout", []), level.get("static", []))
 	var given := {} # shapes the layout chose, which aren't dealt again
 	for p in _area(Vector2i.ZERO, columns, rows):
-		if at(p).kind != NO_KIND:
+		if at(p) and at(p).kind != NO_KIND:
 			given[p] = true
 	goals = level["goals"].duplicate()
 	# "Clear all of these" goals count the layout themselves.
@@ -98,7 +100,7 @@ func start(level: Dictionary) -> void:
 
 
 # Fills the grid from a layout (the marks are listed in polyglow_levels.gd).
-func _set_out(layout: Array) -> void:
+func _set_out(layout: Array, static_map: Array) -> void:
 	columns = layout[0].length() if not layout.is_empty() else GameSettings.POLYGLOW_SIZE
 	rows = layout.size() if not layout.is_empty() else GameSettings.POLYGLOW_SIZE
 	grid.clear()
@@ -109,22 +111,26 @@ func _set_out(layout: Array) -> void:
 		var static_row := []
 		for x in columns:
 			var mark: String = layout[y][x] if not layout.is_empty() else "."
-			static_row.append({"s": 1, "S": 2}.get(mark, 0))
+			static_row.append(int(static_map[y][x]) if not static_map.is_empty() else {"s": 1, "S": 2}.get(mark, 0))
 			var piece := Piece.new(NO_KIND)
 			match mark:
 				" ":
 					holes[Vector2i(x, y)] = true
 					piece = null
+				"_":
+					piece = null
 				"b":
 					piece.kind = BLOCK
-				"w", "W":
+				"w", "W", "X", "Z":
 					piece.kind = BARRIER
-					piece.layers = 1 if mark == "w" else 2
-				"N":
-					piece = Piece.new(KINDS.find("lens"), Special.NOVA)
+					piece.layers = {"w": 1, "W": 2, "X": 3, "Z": 5}[mark]
+				"P":
+					piece.special = Special.PRISM
 				_:
 					if mark.is_valid_int():
 						piece.kind = int(mark)
+					elif mark >= "A" and mark <= "G":
+						piece = Piece.new("ABCDEFG".find(mark), Special.NOVA)
 			row.append(piece)
 		grid.append(row)
 		static_layers.append(static_row)
@@ -218,6 +224,16 @@ func swap(a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
+## The Zap booster: the next resolve_step() hits this one square, without
+## spending a move. False if there's nothing there.
+func zap(p: Vector2i) -> bool:
+	if at(p) == null:
+		return false
+	_zapped = p
+	chain = 0
+	return true
+
+
 ## Every swap that would do something, as [a, b] pairs.
 func possible_swaps() -> Array:
 	var found := []
@@ -284,6 +300,9 @@ func resolve_step() -> Dictionary:
 			if group["special"] != Special.NONE:
 				var kind: int = NO_KIND if group["special"] == Special.PRISM else group["kind"]
 				makes[group["home"]] = Piece.new(kind, group["special"])
+	if inside(_zapped):
+		hit[_zapped] = true
+	_zapped = Vector2i(-1, -1)
 	_combo = false
 	_swapped.clear()
 	if hit.is_empty():

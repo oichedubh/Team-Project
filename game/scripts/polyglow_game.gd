@@ -35,19 +35,20 @@ const GOLD := Color("ffd65c")
 const TALL_SCREEN := Vector2i(540, 960) # what a window taller than it's wide shows, at least
 const TOP_HEIGHT := {false: 112.0, true: 156.0} # by whether the screen is tall
 const BOTTOM_HEIGHT := {false: 66.0, true: 92.0}
-const SLOTS := 5 # places along the bottom for boosters, all locked for now
+const SLOTS := 5 # places along the bottom for boosters; only one works so far
+const ZAP_SLOT := 2
 const END_PAUSE := 0.8 # seconds to see the board before the end box
 const STICK_DEADZONE := 0.5
 
 const KEYS := {
 	KEY_LEFT: "left", KEY_A: "left", KEY_RIGHT: "right", KEY_D: "right",
 	KEY_UP: "up", KEY_W: "up", KEY_DOWN: "down", KEY_S: "down",
-	KEY_SPACE: "pick", KEY_ENTER: "pick", KEY_KP_ENTER: "pick", KEY_H: "hint",
+	KEY_SPACE: "pick", KEY_ENTER: "pick", KEY_KP_ENTER: "pick", KEY_H: "hint", KEY_Z: "zap",
 }
 const PAD_BUTTONS := {
 	JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right",
 	JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down",
-	JOY_BUTTON_A: "pick", JOY_BUTTON_B: "drop", JOY_BUTTON_X: "hint",
+	JOY_BUTTON_A: "pick", JOY_BUTTON_B: "drop", JOY_BUTTON_X: "hint", JOY_BUTTON_Y: "zap",
 }
 const WAYS := {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
@@ -76,6 +77,11 @@ var emblem: Panel
 var score_label: Label
 var settings_button: Button
 var slots: Array[Panel] = []
+var zap_button: Button
+var zap_count: Label
+var gift_box: Control
+var zap_box: Control # what the Zap does, and buying more
+var aim_label: Label
 var note_label: Label
 var pause_box: Control
 var won_box: Control
@@ -88,6 +94,7 @@ var _held := "" # the direction being held, for repeats
 var _repeat_timer := 0.0
 var _stick := ""
 var _settings: SettingsPanel
+var _zap_open := false # paused to show the Zap's box, not the pause box
 
 
 func _ready() -> void:
@@ -125,14 +132,22 @@ func is_tall() -> bool:
 
 func show_menu(page := "main") -> void:
 	_keep_endless()
+	var gift := PolyglowLevels.take_gift()
 	menu.open(page)
 	_set_state(State.MENU)
+	if gift:
+		gift_box.show()
+		gift_box.get_node("%Thanks").grab_focus.call_deferred()
 
 
 func play_level(index: int) -> void:
 	mode = "campaign"
 	level_index = index
 	_start(PolyglowLevels.LEVELS[index])
+	if index + 1 >= GameSettings.POLYGLOW_ZAP_LEVEL and PolyglowLevels.zaps() < 0:
+		PolyglowLevels.add_zaps(GameSettings.POLYGLOW_ZAP_GIFT)
+		_show_zap_box(true)
+	_refresh()
 
 
 func play_endless() -> void:
@@ -187,7 +202,13 @@ func _set_state(new_state: State) -> void:
 	state = new_state
 	menu.visible = state == State.MENU
 	screen.visible = state != State.MENU
-	pause_box.visible = state == State.PAUSED
+	if state != State.PAUSED:
+		_zap_open = false
+	if state != State.PLAYING:
+		board.aiming = false
+	aim_label.visible = board.aiming
+	pause_box.visible = state == State.PAUSED and not _zap_open
+	zap_box.visible = state == State.PAUSED and _zap_open
 	won_box.visible = state == State.OVER and shown_box == won_box
 	lost_box.visible = state == State.OVER and shown_box == lost_box
 	board.playing = state == State.PLAYING and phase != Phase.ENDING
@@ -197,8 +218,10 @@ func _set_state(new_state: State) -> void:
 	# only move the board's own cursor. Menus and boxes switch it back on.
 	Pad.enabled = state != State.PLAYING
 	_held = ""
-	if state == State.PAUSED:
+	if pause_box.visible:
 		pause_box.get_node("%Resume").grab_focus.call_deferred()
+	elif zap_box.visible:
+		zap_box.get_node("%CarryOn").grab_focus.call_deferred()
 
 
 func _pause() -> void:
@@ -217,7 +240,9 @@ func _to_all_games() -> void:
 
 ## Controller B button on a box.
 func pad_back() -> void:
-	if state == State.PAUSED:
+	if gift_box.visible:
+		_close_gift()
+	elif state == State.PAUSED:
 		_resume()
 	elif state == State.OVER:
 		show_menu("levels" if mode == "campaign" else "main")
@@ -322,12 +347,18 @@ func _show_end() -> void:
 		won_box.get_node("%Levels").visible = mode == "campaign"
 		won_box.get_node("%Title").text = "Level %d cleared" % (level_index + 1) if mode == "campaign" else "Daily challenge done"
 		var lines := "Score %d   ·   %s to spare" % [rules.score, _moves_text(rules.moves_left)]
+		var earned := 0
 		if mode == "campaign":
+			earned = maxi(0, stars_won - PolyglowLevels.saved_stars()[level_index]) * GameSettings.POLYGLOW_LUMENS_STAR
 			PolyglowLevels.save_stars(level_index, stars_won)
 		else:
+			earned = 0 if PolyglowLevels.daily_done(day) else GameSettings.POLYGLOW_LUMENS_DAILY
 			PolyglowLevels.save_daily(day, rules.score, stars_won)
 			var streak := PolyglowLevels.streak(day)
 			lines += "\n%d %s in a row. A new one comes at midnight." % [streak, "day" if streak == 1 else "days"]
+		PolyglowLevels.earn(earned)
+		if earned > 0:
+			lines += "\n+%d Lumens" % earned
 		won_box.get_node("%Text").text = lines
 		var row: HBoxContainer = won_box.get_node("%Stars")
 		for i in 3:
@@ -345,6 +376,12 @@ func _show_end() -> void:
 			Sound.play("hit_thwack")
 		lost_box.get_node("%Text").text = text
 		lost_box.get_node("%Levels").visible = mode == "campaign"
+		var more: Button = lost_box.get_node("%MoreMoves")
+		more.visible = mode == "campaign"
+		more.disabled = PolyglowLevels.lumens() < GameSettings.POLYGLOW_MOVES_PRICE
+		more.text = "%d more moves for %d Lumens" % [GameSettings.POLYGLOW_MORE_MOVES, GameSettings.POLYGLOW_MOVES_PRICE]
+		if mode == "campaign":
+			lost_box.get_node("%Text").text += "\nYou have %d Lumens." % PolyglowLevels.lumens()
 	_set_state(State.OVER)
 	_refresh()
 	var first := "%PlayAgain" if shown_box == lost_box else "%NextLevel" if won_box.get_node("%NextLevel").visible else "%MainMenu"
@@ -373,6 +410,75 @@ static func goal_word(key: String, count: int) -> String:
 
 static func _moves_text(count: int) -> String:
 	return "%d %s" % [count, "move" if count == 1 else "moves"]
+
+
+# --- Lumens and the Zap booster ---
+
+func _close_gift() -> void:
+	gift_box.hide()
+	menu.pad_first_focus().grab_focus.call_deferred()
+
+
+func _has_zap() -> bool:
+	return mode == "campaign" and PolyglowLevels.zaps() >= 0
+
+
+# The Zap's button: aim it, put it away, or offer more when there are none.
+func _press_zap() -> void:
+	if state != State.PLAYING or not _has_zap() or phase == Phase.ENDING:
+		return
+	_clear_hint()
+	if PolyglowLevels.zaps() == 0:
+		_show_zap_box(false)
+		return
+	_aim(not board.aiming)
+
+
+func _aim(on: bool) -> void:
+	board.aiming = on
+	board.picked = Vector2i(-1, -1)
+	aim_label.visible = on
+
+
+func _on_zap_asked(square: Vector2i) -> void:
+	if state != State.PLAYING or phase != Phase.IDLE or PolyglowLevels.zaps() <= 0 or not rules.zap(square):
+		return
+	PolyglowLevels.add_zaps(-1)
+	_aim(false)
+	board.show_zap(square)
+	Sound.play(SOUND_BLAST)
+	_burst()
+
+
+func _show_zap_box(is_new: bool) -> void:
+	_zap_open = true
+	zap_box.get_node("%Title").text = "New booster: Zap" if is_new else "Out of Zaps"
+	zap_box.get_node("%Text").text = "Clears any one piece, or a layer of a barrier or block. It doesn't use a move.\n" + (
+			"You have %d free." % GameSettings.POLYGLOW_ZAP_GIFT if is_new else "You have %d Lumens." % PolyglowLevels.lumens())
+	var buy: Button = zap_box.get_node("%Buy")
+	buy.visible = not is_new
+	buy.text = "Buy one for %d Lumens" % GameSettings.POLYGLOW_ZAP_PRICE
+	buy.disabled = PolyglowLevels.lumens() < GameSettings.POLYGLOW_ZAP_PRICE
+	_set_state(State.PAUSED)
+
+
+func _buy_zap() -> void:
+	if PolyglowLevels.spend(GameSettings.POLYGLOW_ZAP_PRICE):
+		PolyglowLevels.add_zaps(1)
+		_resume()
+		_refresh()
+		_aim(true)
+
+
+# Out of moves: pay to carry on with the same board.
+func _buy_moves() -> void:
+	if state == State.OVER and shown_box == lost_box and mode == "campaign" and PolyglowLevels.spend(GameSettings.POLYGLOW_MOVES_PRICE):
+		rules.moves_left += GameSettings.POLYGLOW_MORE_MOVES
+		shown_box = null
+		_set_phase(Phase.IDLE)
+		_set_state(State.PLAYING)
+		_refresh()
+		_settled()
 
 
 # --- Hints ---
@@ -444,12 +550,16 @@ func _act(intent: String, pressed: bool) -> void:
 		"pick":
 			if not board.show_cursor:
 				board.show_cursor = true
+			elif board.aiming:
+				_on_zap_asked(board.cursor)
 			elif board.picked == board.cursor:
 				board.picked = Vector2i(-1, -1)
 			else:
 				board.picked = board.cursor
 		"drop":
-			board.picked = Vector2i(-1, -1)
+			_aim(false)
+		"zap":
+			_press_zap()
 		"hint":
 			if phase == Phase.IDLE:
 				_show_hint()
@@ -483,6 +593,10 @@ func _refresh() -> void:
 	moves_label.text = str(rules.moves_left)
 	moves_label.add_theme_color_override("font_color", TowerUI.PINK if rules.moves_left <= 3 else Color.WHITE)
 	score_label.text = str(rules.score)
+	var has_zap := _has_zap()
+	zap_button.visible = has_zap
+	slots[ZAP_SLOT].get_node("Lock").visible = not has_zap
+	zap_count.text = str(PolyglowLevels.zaps()) if PolyglowLevels.zaps() > 0 else "+"
 	for key: String in goal_labels:
 		var left: int = rules.goals[key] - rules.done[key]
 		goal_labels[key].text = str(left)
@@ -547,6 +661,7 @@ func _build_screen() -> void:
 	board.name = "Board"
 	board.rules = rules
 	board.swap_asked.connect(_on_swap_asked)
+	board.zap_asked.connect(_on_zap_asked)
 	board.touched.connect(_clear_hint)
 	screen.add_child(board)
 	_build_top()
@@ -558,6 +673,13 @@ func _build_screen() -> void:
 	note_label.size = Vector2(440, 72)
 	note_label.hide()
 	screen.add_child(note_label)
+
+	aim_label = make_label("Choose what to zap", 20, Color.WHITE)
+	aim_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aim_label.add_theme_stylebox_override("normal", TowerUI.box(TowerUI.NIGHT, TowerUI.PINK, 4, Color(TowerUI.PINK, 0.4)))
+	aim_label.size = Vector2(230, 34)
+	aim_label.hide()
+	screen.add_child(aim_label)
 
 	menu = MENU_SCRIPT.new()
 	menu.game = self
@@ -578,8 +700,20 @@ func _build_screen() -> void:
 	stars.owner = won_box
 	stars.unique_name_in_owner = true
 	stars.get_parent().move_child(stars, 1)
-	lost_box = _make_popup("Out of moves", "", [["Play again", _restart], ["Levels", levels], ["Main menu", leave]])
-	for box in [pause_box, won_box, lost_box]:
+	lost_box = _make_popup("Out of moves", "", [["More moves", _buy_moves], ["Play again", _restart], ["Levels", levels], ["Main menu", leave]])
+	zap_box = _make_popup("", "", [["Buy", _buy_zap], ["Carry on", _resume]])
+	gift_box = _make_popup("Welcome to Polyglow", "Here are %d Lumens to start with. Spend them on boosters, or on extra moves when you run out.\nNew stars and Daily challenges earn more." % GameSettings.POLYGLOW_LUMEN_GIFT, [["Thanks", _close_gift]])
+	var coins := HBoxContainer.new()
+	coins.alignment = BoxContainer.ALIGNMENT_CENTER
+	coins.add_child(PolyglowIcon.new("lumen", 90))
+	coins.add_child(make_label(str(GameSettings.POLYGLOW_LUMEN_GIFT), 48, GOLD))
+	gift_box.get_node("%Text").add_sibling(coins)
+	coins.get_parent().move_child(coins, 1)
+	var bolt := CenterContainer.new()
+	bolt.add_child(TowerIcon.new("arc", GOLD, 72))
+	zap_box.get_node("%Text").add_sibling(bolt)
+	bolt.get_parent().move_child(bolt, 1)
+	for box in [pause_box, won_box, lost_box, zap_box, gift_box]:
 		add_child(box)
 
 
@@ -640,9 +774,37 @@ func _build_bottom() -> void:
 		var slot := _round_panel(TowerUI.BODY, TowerUI.CELL_EDGE)
 		slot.mouse_filter = Control.MOUSE_FILTER_PASS
 		slot.tooltip_text = "Locked"
-		TowerUI.put_on(slot, TowerIcon.new("lock", TowerUI.LILAC, 28))
+		var lock := Control.new()
+		lock.name = "Lock"
+		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lock.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		TowerUI.put_on(lock, TowerIcon.new("lock", TowerUI.LILAC, 28))
+		slot.add_child(lock)
 		slots.append(slot)
 		bottom_bar.add_child(slot)
+	slots[ZAP_SLOT].tooltip_text = "Zap: comes in at level %d of the Campaign" % GameSettings.POLYGLOW_ZAP_LEVEL
+	zap_button = Button.new()
+	zap_button.name = "Zap"
+	zap_button.tooltip_text = "Zap: clear any one piece without using a move"
+	zap_button.focus_mode = Control.FOCUS_NONE
+	zap_button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var looks := []
+	for fill: Color in [TowerUI.CELL_FILL, TowerUI.CELL_FILL.lightened(0.15), TowerUI.CELL_FILL.darkened(0.3)]:
+		var style := TowerUI.box(fill, TowerUI.EDGE, 0, Color(TowerUI.GLOW, 0.7))
+		style.set_corner_radius_all(100)
+		looks.append(style)
+	TowerUI.dress(zap_button, looks[0], looks[1], looks[2])
+	zap_button.pressed.connect(_press_zap)
+	TowerUI.put_on(zap_button, TowerIcon.new("arc", GOLD, 38))
+	zap_count = make_label("", 21, Color.WHITE)
+	zap_count.add_theme_constant_override("outline_size", 9)
+	zap_count.add_theme_color_override("font_outline_color", TowerUI.NIGHT)
+	zap_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	zap_count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	zap_count.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	zap_count.offset_bottom = 5
+	zap_button.add_child(zap_count)
+	slots[ZAP_SLOT].add_child(zap_button)
 
 
 func _round_panel(fill: Color, edge: Color) -> Panel:
@@ -700,6 +862,7 @@ func _arrange() -> void:
 	board.cell = floorf(minf(GameSettings.POLYGLOW_CELL, minf(room.size.x / rules.columns, room.size.y / (rules.rows + extra))))
 	board.size = Vector2(rules.columns, rules.rows) * board.cell
 	board.position = (room.get_center() - board.size / 2.0 + Vector2(0, extra * board.cell / 2.0)).round()
+	aim_label.position = Vector2((size.x - aim_label.size.x) / 2.0, bottom_bar.position.y - 20.0)
 	note_label.position = board.position + (board.size - note_label.size) / 2.0
 
 
@@ -713,7 +876,7 @@ func _add_guide(after: Control) -> void:
 		row.add_child(PolyglowIcon.new(entry[0], 48))
 		row.add_child(make_label(entry[1], 17, SOFT))
 		guide.add_child(row)
-	guide.add_child(make_label("Mouse or touch: drag a piece\nKeys: arrows, Space, then a way.  H: hint\nController: d-pad, A, then a way.  X: hint", 16, SOFT))
+	guide.add_child(make_label("Mouse or touch: drag a piece\nKeys: arrows, Space, then a way.  H: hint, Z: Zap\nController: d-pad, A, then a way.  X: hint, Y: Zap", 16, SOFT))
 	after.add_sibling(guide)
 
 

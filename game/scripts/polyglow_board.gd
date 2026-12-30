@@ -9,6 +9,8 @@ extends Control
 
 ## The player asked to swap these two neighbours.
 signal swap_asked(a: Vector2i, b: Vector2i)
+## A square was chosen for the Zap booster.
+signal zap_asked(square: Vector2i)
 ## The board was pressed at all (hides the hint).
 signal touched
 
@@ -16,7 +18,8 @@ const FLOOR := TowerUI.NIGHT
 const SQUARE := Color("0f0d22")
 const SQUARE_LINE := Color("272150")
 const STEEL := Color("8b93a8")
-const BARRIER_COLOURS: Array[Color] = [Color("c9d4ff"), Color("ff5fb0")] # one layer, two layers
+## By how many layers are left, from one to five.
+const BARRIER_COLOURS: Array[Color] = [Color("c9d4ff"), Color("ff5fb0"), Color("b06bff"), Color("ff8a4a"), Color("ff3a4c")]
 const SPARK := Color.WHITE
 ## Red, orange, yellow, green, blue, indigo, violet, in the order of
 ## PolyglowRules.KINDS.
@@ -37,6 +40,7 @@ var show_cursor := false # with keys or a controller
 var picked := Vector2i(-1, -1) # the piece waiting for a partner
 var hint: Array = [] # two squares to wiggle
 var playing := false # presses do something
+var aiming := false # the next piece pressed is zapped
 var dimmed := false
 
 var _slides := {} # Piece -> {path (in squares), age, time, falling, back}
@@ -66,6 +70,11 @@ func _gui_input(event: InputEvent) -> void:
 			touched.emit()
 			show_cursor = false
 			_press = _square_at(event.position)
+			if aiming:
+				if rules.inside(_press):
+					zap_asked.emit(_press)
+				_press = Vector2i(-1, -1)
+				return
 			_press_at = event.position
 			if not rules.inside(_press):
 				picked = Vector2i(-1, -1)
@@ -104,6 +113,7 @@ func reset() -> void:
 		list.clear()
 	picked = Vector2i(-1, -1)
 	_press = Vector2i(-1, -1)
+	aiming = false
 	cursor = Vector2i(rules.columns, rules.rows) / 2 - Vector2i.ONE
 	dimmed = false
 	queue_redraw()
@@ -156,7 +166,7 @@ func show_step(step: Dictionary) -> void:
 		_spark(at, colour_of(piece))
 	for square: Vector2i in step["chipped"]:
 		middle += centre(square)
-		_spark(centre(square), BARRIER_COLOURS[1])
+		_spark(centre(square), BARRIER_COLOURS[mini(rules.at(square).layers, BARRIER_COLOURS.size() - 1)])
 	for entry: Array in step["made"]:
 		_born[entry[1]] = 0.0
 	for entry: Array in step["blasts"]:
@@ -173,6 +183,11 @@ func _spark(at: Vector2, colour: Color) -> void:
 	for i in 6:
 		if _bits.size() < PIECE_LIMIT:
 			_bits.append({"pos": at, "velocity": Vector2.from_angle(TAU * i / 6 + randf()) * randf_range(60, 190), "colour": colour, "age": 0.0})
+
+
+## The flash where the Zap booster hits.
+func show_zap(square: Vector2i) -> void:
+	_blasts.append({"at": centre(square), "kind": PolyglowRules.Special.NOVA, "to": [], "age": 0.0})
 
 
 func add_float(at: Vector2, text: String, font_size: int) -> void:
@@ -239,7 +254,11 @@ func _draw() -> void:
 		if rules.inside(picked):
 			_draw_corners(picked, TowerUI.EDGE, 3.0 + 2.0 * sin(_time * 8.0))
 		if show_cursor:
-			_draw_corners(cursor, Color.WHITE, 2.0)
+			_draw_corners(cursor, TowerUI.PINK if aiming else Color.WHITE, 2.0)
+		if aiming: # a target on everything that can be hit
+			for square in squares:
+				if rules.at(square):
+					draw_rect(_rect_of(square).grow(-2.0), Color(TowerUI.PINK, 0.35 + 0.25 * sin(_time * 6.0)), false, 2.0)
 	if dimmed:
 		for square in squares:
 			draw_rect(_rect_of(square), Color(FLOOR, 0.6))
@@ -306,7 +325,10 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 		var other: Vector2i = hint[1] if hint[0] == square else hint[0]
 		at += Vector2(other - square) * 0.1 * maxf(0.0, sin(_time * 7.0))
 	if piece.is_barrier():
-		draw_barrier(self, _rect_of(square), piece.layers)
+		var hides: bool = rules.static_layers[square.y][square.x] > 0
+		if hides: # static underneath glows round the edge
+			draw_rect(_rect_of(square).grow(-1.5), Color(TowerUI.TEAL, 0.9), false, 3.0)
+		draw_barrier(self, _rect_of(square).grow(-3.0 if hides else 0.0), piece.layers)
 	else:
 		draw_piece(self, (at + Vector2(0.5, 0.5)) * cell, radius, piece.kind, piece.special, _time, alpha)
 
@@ -365,10 +387,11 @@ static func draw_static(canvas: CanvasItem, rect: Rect2, layers: int, time: floa
 		canvas.draw_rect(inside.grow(-5.0), Color(TowerUI.EDGE, 0.8), false, 2.0)
 
 
-## A barrier fills its square: a glowing panel with slanting bars. The thick
-## kind is pink, with a second frame inside.
+## A barrier fills its square: a glowing panel with slanting bars. Each number
+## of layers has its own colour. Thick ones have a second frame inside, with a
+## dot for each layer when there are more than two.
 static func draw_barrier(canvas: CanvasItem, rect: Rect2, layers: int, alpha := 1.0) -> void:
-	var colour := BARRIER_COLOURS[clampi(layers, 1, 2) - 1]
+	var colour := BARRIER_COLOURS[clampi(layers, 1, BARRIER_COLOURS.size()) - 1]
 	var panel := rect.grow(-rect.size.x * 0.05)
 	var wide := panel.size.x
 	canvas.draw_rect(panel, Color(FLOOR.lerp(colour, 0.3), alpha))
@@ -380,6 +403,11 @@ static func draw_barrier(canvas: CanvasItem, rect: Rect2, layers: int, alpha := 
 	if layers > 1:
 		canvas.draw_rect(panel.grow(-wide * 0.2), Color(FLOOR.lerp(colour, 0.55), alpha))
 		canvas.draw_rect(panel.grow(-wide * 0.2), Color(Color.WHITE.lerp(colour, 0.3), alpha), false, maxf(1.5, wide * 0.04))
+	if layers > 2:
+		for i in layers:
+			var out := 0.0 if layers == 5 and i == 4 else wide * 0.16
+			var turn := TAU * i / mini(layers, 4) + (PI / 4 if layers > 3 else -PI / 2)
+			canvas.draw_circle(panel.get_center() + Vector2.from_angle(turn) * out, wide * 0.055, Color(1, 1, 1, alpha))
 
 
 ## Draws one piece round `at`. `kind` is a shape's number, BLOCK, or NO_KIND

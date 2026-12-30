@@ -31,6 +31,7 @@ func open(which := "main") -> void:
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(back)
+	add_child(_purse())
 	match which:
 		"levels": _build_levels()
 		"options": _build_options()
@@ -111,10 +112,21 @@ func _build_levels() -> void:
 	var grid := GridContainer.new()
 	grid.name = "Levels"
 	grid.columns = columns
-	grid.position = Vector2((size.x - width * columns - 14.0 * (columns - 1)) / 2.0, 112)
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
-	add_child(grid)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.position = Vector2(0, 86)
+	scroll.size = Vector2(size.x, size.y - 86)
+	add_child(scroll)
+	var edges := MarginContainer.new()
+	edges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edges.add_theme_constant_override("margin_top", 22)
+	edges.add_theme_constant_override("margin_bottom", 22)
+	scroll.add_child(edges)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	edges.add_child(grid)
 	for i in PolyglowLevels.LEVELS.size():
 		var unlocked := i < open_levels
 		var colour := TowerUI.TEAL if stars[i] > 0 else TowerUI.PURPLE
@@ -205,6 +217,21 @@ func _heading(text: String) -> void:
 	label.position = Vector2(maxf(20.0, (size.x - 1074.0) / 2.0), 0)
 	label.size = Vector2(300, 84)
 	add_child(label)
+
+
+# How many Lumens there are, in the top corner of the main page or beside
+# the Back button.
+func _purse() -> HBoxContainer:
+	var purse := HBoxContainer.new()
+	purse.name = "Purse"
+	purse.z_index = 1
+	purse.mouse_filter = Control.MOUSE_FILTER_PASS
+	purse.tooltip_text = "Lumens: earned with new stars and Daily challenges, spent on boosters and extra moves"
+	purse.add_child(PolyglowIcon.new("lumen", 40))
+	purse.add_child(game.make_label(str(PolyglowLevels.lumens()), 24, game.GOLD))
+	purse.position = Vector2(size.x - maxf(20.0, (size.x - 1074.0) / 2.0) - (85.0 if page == "main" else 255.0), 20)
+	purse.size = Vector2(85, 44)
+	return purse
 
 
 func _back_button() -> void:
