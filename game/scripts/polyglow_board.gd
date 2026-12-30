@@ -15,8 +15,9 @@ signal square_chosen(square: Vector2i)
 signal touched
 
 const FLOOR := TowerUI.NIGHT
-const SQUARE := Color("0f0d22")
-const SQUARE_LINE := Color("272150")
+const SQUARE := Color("15153a") # every other square is a little lighter
+const SQUARE_LIGHT := Color("1b1b47")
+const PIECE := 0.41 # of a square: how far a piece reaches from its middle
 const PLAIN := Color("44464d") # the squares with the plain grey board on, and the lines round them
 const PLAIN_LINE := Color("5c5e66")
 const STEEL := Color("8b93a8")
@@ -39,7 +40,9 @@ const LOCK := Color("ff4fd8")
 const PORTALS: Array[Color] = [Color("35ffe0"), Color("ff7ad9"), Color("ffd65c")] # each pair of ends shares one
 const BURST_TIME := 0.5
 const FLOAT_TIME := 0.9
-const BLAST_TIME := 0.35
+const BLAST_TIME := 0.45
+const RING_TIME := 0.35
+const LAND_TIME := 0.18 # a piece squashes when it lands
 const DRAG_SHARE := 0.45 # of a square: how far a drag goes before it swaps
 const PIECE_LIMIT := 260
 
@@ -62,6 +65,12 @@ var _bits: Array[Dictionary] = []
 var _floats: Array[Dictionary] = []
 var _flying: Array[Dictionary] = [] # sparks leaving a generator
 var _blasts: Array[Dictionary] = []
+var _rings: Array[Dictionary] = [] # round pieces that burst: at, colour, age
+var _landed := {} # Piece -> age, for ones that have just stopped falling
+var _light := Control.new() # over the pieces, where light adds up
+var _words := Control.new() # and over that, for the points
+
+static var _glow: GradientTexture2D
 var _time := 0.0
 var _open_time := 0.0 # since the lockbox opened
 var _press := Vector2i(-1, -1)
@@ -70,6 +79,14 @@ var _press_at := Vector2.ZERO
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_light.material = CanvasItemMaterial.new()
+	_light.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_light.draw.connect(_draw_light)
+	add_child(_light)
+	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_words.draw.connect(_draw_words)
+	add_child(_words)
 
 
 # --- Mouse and touch ---
@@ -123,7 +140,7 @@ static func _beside(a: Vector2i, b: Vector2i) -> bool:
 # --- What just happened ---
 
 func reset() -> void:
-	for list: Variant in [_slides, _dying, _born, _bits, _floats, _flying, _blasts, hint]:
+	for list: Variant in [_slides, _dying, _born, _bits, _floats, _flying, _blasts, _rings, _landed, hint]:
 		list.clear()
 	picked = Vector2i(-1, -1)
 	_press = Vector2i(-1, -1)
@@ -192,6 +209,7 @@ func show_step(step: Dictionary) -> void:
 		middle += at
 		_dying.append({"at": at, "piece": piece, "age": 0.0})
 		_spark(at, colour_of(piece))
+		_rings.append({"at": at, "colour": colour_of(piece), "age": 0.0})
 	for square: Vector2i in step["chipped"]:
 		middle += centre(square)
 		var bulb := rules.at(square).kind == PolyglowRules.BULB
@@ -221,9 +239,9 @@ func show_step(step: Dictionary) -> void:
 
 
 func _spark(at: Vector2, colour: Color) -> void:
-	for i in 6:
+	for i in 8:
 		if _bits.size() < PIECE_LIMIT:
-			_bits.append({"pos": at, "velocity": Vector2.from_angle(TAU * i / 6 + randf()) * randf_range(60, 190), "colour": colour, "age": 0.0})
+			_bits.append({"pos": at, "velocity": Vector2.from_angle(TAU * i / 8 + randf()) * randf_range(70, 260), "colour": colour, "age": 0.0})
 
 
 ## The flash where the Zap booster hits.
@@ -259,19 +277,28 @@ func animate(delta: float) -> void:
 	for piece: PolyglowRules.Piece in _slides.keys():
 		_slides[piece]["age"] += delta
 		if _slides[piece]["age"] >= _slides[piece]["time"] * (2.0 if _slides[piece]["back"] else 1.0):
+			if _slides[piece]["falling"]:
+				_landed[piece] = 0.0
 			_slides.erase(piece)
+	for piece: PolyglowRules.Piece in _landed.keys():
+		_landed[piece] += delta
+		if _landed[piece] > LAND_TIME:
+			_landed.erase(piece)
 	for piece: PolyglowRules.Piece in _born.keys():
 		_born[piece] += delta
 		if _born[piece] > 0.3:
 			_born.erase(piece)
-	for part: Array in [[_dying, GameSettings.POLYGLOW_CLEAR_TIME], [_bits, BURST_TIME], [_floats, FLOAT_TIME], [_flying, FLOAT_TIME], [_blasts, BLAST_TIME]]:
+	for part: Array in [[_dying, GameSettings.POLYGLOW_CLEAR_TIME], [_bits, BURST_TIME], [_floats, FLOAT_TIME], [_flying, FLOAT_TIME], [_blasts, BLAST_TIME], [_rings, RING_TIME]]:
 		for i in range(part[0].size() - 1, -1, -1):
 			part[0][i]["age"] += delta
 			if part[0][i]["age"] >= part[1]:
 				part[0].remove_at(i)
 	for bit in _bits:
 		bit["pos"] += bit["velocity"] * delta
+		bit["velocity"] *= 1.0 - 2.5 * delta
 	queue_redraw()
+	_light.queue_redraw()
+	_words.queue_redraw()
 
 
 # --- Drawing ---
@@ -287,7 +314,7 @@ func _draw() -> void:
 	# The frame follows the board's shape: each layer is drawn for every
 	# square, a little smaller than the one before.
 	var glow := PLAIN if plain else TowerUI.GLOW
-	for layer: Array in [[10.0, FLOOR.lerp(glow, 0.2)], [8.0, FLOOR.lerp(glow, 0.45)], [6.0, PLAIN_LINE if plain else TowerUI.EDGE], [4.0, FLOOR]]:
+	for layer: Array in [[12.0, Color(FLOOR.lerp(glow, 0.3), 1.0)], [8.0, FLOOR.lerp(glow, 0.75)], [6.0, PLAIN_LINE if plain else TowerUI.EDGE], [4.0, FLOOR]]:
 		for square in squares:
 			draw_rect(_rect_of(square).grow(layer[0]), layer[1])
 		if rules.lockbox:
@@ -312,14 +339,10 @@ func _draw() -> void:
 		draw_lockbox(self, box_rect(), rules.goals["barriers"] - rules.done["barriers"], _time, _open_time)
 	for dying in _dying:
 		var share: float = dying["age"] / GameSettings.POLYGLOW_CLEAR_TIME
-		draw_piece(self, dying["at"], cell * 0.36 * (1.0 + 0.35 * share), dying["piece"].kind, dying["piece"].special, _time, 1.0 - share)
-	_draw_blasts()
+		draw_piece(self, dying["at"], cell * PIECE * (1.0 + 0.3 * share), dying["piece"].kind, dying["piece"].special, _time, 1.0 - share)
 	for spark in _flying:
 		var share: float = spark["age"] / FLOAT_TIME
 		draw_spark(self, spark["at"] - Vector2(0, cell * 1.1 * sqrt(share)), cell * 0.22, _time, minf(1.0, 2.0 - 2.0 * share))
-	for bit in _bits:
-		var left: float = 1.0 - bit["age"] / BURST_TIME
-		draw_rect(Rect2(bit["pos"] - Vector2.ONE * 3.0 * left, Vector2.ONE * 6.0 * left), Color(bit["colour"], left))
 	if playing:
 		if rules.inside(picked):
 			_draw_corners(picked, TowerUI.EDGE, 3.0 + 2.0 * sin(_time * 8.0))
@@ -332,6 +355,10 @@ func _draw() -> void:
 	if dimmed:
 		for square in squares:
 			draw_rect(_rect_of(square), Color(FLOOR, 0.6))
+
+
+# The points, over everything.
+func _draw_words() -> void:
 	var font := get_theme_default_font()
 	for float_text in _floats:
 		var share: float = float_text["age"] / FLOAT_TIME
@@ -339,8 +366,42 @@ func _draw() -> void:
 		var at: Vector2 = float_text["pos"] + Vector2(-width / 2.0, -34.0 * share)
 		at.x = clampf(at.x, 4.0, maxf(4.0, size.x - width - 4.0))
 		var alpha := clampf(2.0 - 2.0 * share, 0.0, 1.0)
-		draw_string_outline(font, at, float_text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, float_text["size"], 8, Color(FLOOR, alpha))
-		draw_string(font, at, float_text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, float_text["size"], Color(1, 1, 1, alpha))
+		_words.draw_string_outline(font, at, float_text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, float_text["size"], 8, Color(FLOOR, alpha))
+		_words.draw_string(font, at, float_text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, float_text["size"], Color(1, 1, 1, alpha))
+
+
+# Blasts, rings and sparks. Where they cross, they get brighter.
+func _draw_light() -> void:
+	var strength := 0.35 if calm else 1.0
+	for ring in _rings:
+		var share: float = ring["age"] / RING_TIME
+		var left := (1.0 - share) * strength
+		_glow_at(_light, ring["at"], cell * (0.7 + 0.5 * share), ring["colour"], 0.75 * left)
+		_light.draw_arc(ring["at"], cell * (0.3 + 0.45 * share), 0, TAU, 28, Color(ring["colour"].lightened(0.3), left), 4.0 * left + 0.5, true)
+	_draw_blasts()
+	for bit in _bits:
+		var left: float = 1.0 - bit["age"] / BURST_TIME
+		_glow_at(_light, bit["pos"], 11.0 * left + 2.0, bit["colour"], left * strength)
+		_light.draw_line(bit["pos"], bit["pos"] - bit["velocity"] * 0.045, Color(bit["colour"].lightened(0.35), left), 3.5 * left + 0.5, true)
+
+
+## A soft round light that fades to nothing at its edge.
+static func glow_texture() -> GradientTexture2D:
+	if _glow == null:
+		_glow = GradientTexture2D.new()
+		_glow.gradient = Gradient.new()
+		_glow.gradient.offsets = PackedFloat32Array([0.0, 0.3, 0.6, 1.0])
+		_glow.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.17), Color(1, 1, 1, 0)])
+		_glow.fill = GradientTexture2D.FILL_RADIAL
+		_glow.fill_from = Vector2(0.5, 0.5)
+		_glow.fill_to = Vector2(1.0, 0.5)
+		_glow.width = 128
+		_glow.height = 128
+	return _glow
+
+
+static func _glow_at(canvas: CanvasItem, at: Vector2, radius: float, colour: Color, alpha: float) -> void:
+	canvas.draw_texture_rect(glow_texture(), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(colour, alpha))
 
 
 func _rect_of(square: Vector2i) -> Rect2:
@@ -397,8 +458,9 @@ func _draw_drop(middle: Vector2, drops: String, share: float) -> void:
 
 func _draw_square(square: Vector2i) -> void:
 	var rect := _rect_of(square)
-	draw_rect(rect.grow(-1.0), PLAIN if plain else SQUARE)
-	draw_rect(rect.grow(-1.0), PLAIN_LINE if plain else SQUARE_LINE, false, 1.0)
+	draw_rect(rect, PLAIN if plain else SQUARE if (square.x + square.y) % 2 else SQUARE_LIGHT)
+	if plain:
+		draw_rect(rect.grow(-1.0), PLAIN_LINE, false, 1.0)
 	draw_static(self, rect, rules.static_layers[square.y][square.x], 0.0 if calm else _time + square.x * 0.7 + square.y * 1.3)
 
 
@@ -420,7 +482,7 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 				at = slide["path"][0].lerp(at, smoothstep(0.0, 1.0, share))
 	if alpha <= 0.0:
 		return
-	var radius := cell * 0.36
+	var radius := cell * PIECE
 	if _born.has(piece):
 		radius *= 1.0 + 0.5 * sin(PI * clampf(_born[piece] / 0.3, 0.0, 1.0))
 	if piece.primed: # about to go off again
@@ -433,7 +495,7 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 	if piece.stays_put():
 		var hides: bool = rules.static_layers[square.y][square.x] > 0
 		if hides: # static underneath glows round the edge
-			draw_rect(_rect_of(square).grow(-1.5), Color(TowerUI.TEAL, 0.9), false, 3.0)
+			draw_rect(_rect_of(square).grow(-1.5), Color(TowerUI.TEAL, 0.6), false, 3.0)
 		var rect := _rect_of(square).grow(-3.0 if hides else 0.0)
 		if piece.is_shut():
 			rect = rect.grow(-cell * 0.07)
@@ -452,12 +514,21 @@ func _draw_placed(piece: PolyglowRules.Piece, square: Vector2i) -> void:
 		if piece.locked:
 			draw_lock(self, _rect_of(square).grow(-3.0 if hides else 0.0), _time + square.x * 0.6 + square.y * 0.8)
 	else:
-		draw_piece(self, (at + Vector2(0.5, 0.5)) * cell, radius, piece.kind, piece.special, _time, alpha)
+		var middle := (at + Vector2(0.5, 0.5)) * cell
+		if _landed.has(piece): # flatter and wider for a moment, with its foot staying put
+			var flat := 0.13 * sin(PI * _landed[piece] / LAND_TIME)
+			var foot := middle + Vector2(0, radius)
+			draw_set_transform(foot * Vector2(-flat, flat), 0.0, Vector2(1.0 + flat, 1.0 - flat))
+		draw_piece(self, middle, radius, piece.kind, piece.special, _time, alpha)
+		if _landed.has(piece):
+			draw_set_transform(Vector2.ZERO)
 
 
 func _draw_blasts() -> void:
+	# Many at once are each dimmer, so the board never goes white.
+	var strength := (0.3 if calm else 1.0) / sqrt(maxf(1.0, _blasts.size() * 0.6))
 	for blast in _blasts:
-		var left: float = (1.0 - blast["age"] / BLAST_TIME) * (0.3 if calm else 1.0)
+		var left: float = (1.0 - blast["age"] / BLAST_TIME) * strength
 		var at: Vector2 = blast["at"]
 		match blast["kind"]:
 			PolyglowRules.Special.ROW:
@@ -465,24 +536,29 @@ func _draw_blasts() -> void:
 			PolyglowRules.Special.COLUMN:
 				_draw_beam(Vector2(at.x, 0), Vector2(at.x, size.y), left, SPARK)
 			PolyglowRules.Special.NOVA:
-				var reach: float = cell * (0.6 + 1.2 * blast["age"] / BLAST_TIME)
-				draw_circle(at, reach, Color(TowerUI.GLOW, 0.25 * left))
-				draw_arc(at, reach, 0, TAU, 40, Color(SPARK, left), 5.0 * left + 1.0, true)
+				var share: float = blast["age"] / BLAST_TIME
+				var reach: float = cell * lerpf(0.5, 1.75, sqrt(share))
+				_glow_at(_light, at, reach * 1.35, Color("ff9a4a"), 0.9 * left)
+				_glow_at(_light, at, reach * 0.7, SPARK, left)
+				_light.draw_arc(at, reach, 0, TAU, 48, Color(TowerUI.PINK, 0.6 * left), 16.0 * left + 1.0, true)
+				_light.draw_arc(at, reach, 0, TAU, 48, Color(SPARK, left), 5.0 * left + 1.0, true)
 			PolyglowRules.Special.DART:
 				var way: Vector2 = blast["to"][0] - at
 				var along: float = minf(1.0, blast["age"] / BLAST_TIME * 1.5)
 				var tip := at + way * along
-				draw_line(at + way * maxf(0.0, along - 0.5), tip, Color(TowerUI.GLOW, 0.5 * left), 14.0, true)
-				draw_line(at + way * maxf(0.0, along - 0.35), tip, Color(SPARK, left), 4.0, true)
-				_draw_dart(self, tip, cell * 0.3, way.angle(), left)
+				_light.draw_line(at + way * maxf(0.0, along - 0.5), tip, Color(TowerUI.GLOW, 0.5 * left), 14.0, true)
+				_light.draw_line(at + way * maxf(0.0, along - 0.35), tip, Color(SPARK, left), 4.0, true)
+				_draw_dart(_light, tip, cell * 0.3, way.angle(), left)
 			PolyglowRules.Special.PRISM:
 				for i in blast["to"].size():
-					_draw_beam(at, blast["to"][i], left * 0.6, COLOURS[i % COLOURS.size()])
+					_draw_beam(at, blast["to"][i], left * 0.6 / sqrt(maxf(1.0, blast["to"].size() / 4.0)), COLOURS[i % COLOURS.size()])
 
 
 func _draw_beam(from: Vector2, to: Vector2, left: float, colour: Color) -> void:
-	draw_line(from, to, Color(TowerUI.GLOW, 0.35 * left), 30.0 * left, true)
-	draw_line(from, to, Color(colour, left), 9.0 * left, true)
+	for layer: Array in [[0.62, 0.16, TowerUI.BLUE], [0.36, 0.3, TowerUI.GLOW], [0.13, 1.0, colour]]: # how wide, how strong, colour
+		_light.draw_line(from, to, Color(layer[2], layer[1] * left), cell * layer[0] * (0.35 + 0.65 * left), true)
+	_glow_at(_light, from, cell * 0.5 * left, colour, left)
+	_glow_at(_light, to, cell * 0.5 * left, colour, left)
 
 
 # Bright corners round a square.
@@ -514,44 +590,45 @@ static func colour_of(piece: PolyglowRules.Piece) -> Color:
 	return COLOURS[piece.kind]
 
 
-## Static behind a piece: flickering scan lines, brighter and boxed in twice
-## when there are two layers.
+## Static behind a piece: a teal haze with flickering scan lines, brighter and
+## with a frame when there are two layers.
 static func draw_static(canvas: CanvasItem, rect: Rect2, layers: int, time: float) -> void:
 	if layers <= 0:
 		return
-	var inside := rect.grow(-3.0)
-	canvas.draw_rect(inside, Color(TowerUI.TEAL, 0.13 * layers))
-	var lines := 9
+	var inside := rect.grow(-1.5)
+	canvas.draw_rect(inside, Color(TowerUI.TEAL.darkened(0.25), 0.2 + 0.2 * layers))
+	var lines := 6
 	for i in lines:
 		var y := inside.position.y + inside.size.y * (i + 0.5) / lines
-		var flicker := 0.22 + 0.13 * sin(time * 5.0 + i * 2.4)
+		var flicker := 0.13 + 0.09 * sin(time * 5.0 + i * 2.4)
 		canvas.draw_line(Vector2(inside.position.x, y), Vector2(inside.end.x, y), Color(TowerUI.TEAL, flicker * layers), 2.0)
-	canvas.draw_rect(inside, Color(TowerUI.TEAL, 0.75), false, 2.0)
 	if layers > 1:
-		canvas.draw_rect(inside.grow(-5.0), Color(TowerUI.EDGE, 0.8), false, 2.0)
+		canvas.draw_rect(inside.grow(-1.5), Color(TowerUI.TEAL.lightened(0.45), 0.85), false, 2.0)
 
 
-## A barrier fills its square: a glowing panel with slanting bars. Each number
+## A barrier fills its square: a dark panel with slanting bars, dimmer than
+## the pieces so that they stand out. Each number
 ## of layers has its own colour. Thick ones have a second frame inside, with a
 ## dot for each layer when there are more than two.
 static func draw_barrier(canvas: CanvasItem, rect: Rect2, layers: int, alpha := 1.0) -> void:
 	var colour := BARRIER_COLOURS[clampi(layers, 1, BARRIER_COLOURS.size()) - 1]
-	var panel := rect.grow(-rect.size.x * 0.05)
+	var panel := rect.grow(-rect.size.x * 0.035)
 	var wide := panel.size.x
-	canvas.draw_rect(panel, Color(FLOOR.lerp(colour, 0.3), alpha))
+	var dark := Color("11112b").lerp(colour, 0.2)
+	canvas.draw_polygon(PackedVector2Array([panel.position, Vector2(panel.end.x, panel.position.y), panel.end, Vector2(panel.position.x, panel.end.y)]),
+		PackedColorArray([Color(dark.lightened(0.07), alpha), Color(dark.lightened(0.07), alpha), Color(dark.darkened(0.25), alpha), Color(dark.darkened(0.25), alpha)]))
 	for i in 3:
 		var along := wide * (0.25 + 0.25 * i)
-		canvas.draw_line(panel.position + Vector2(maxf(0.0, along * 2.0 - wide), minf(wide, along * 2.0)), panel.position + Vector2(minf(wide, along * 2.0), maxf(0.0, along * 2.0 - wide)), Color(colour, 0.4 * alpha), wide * 0.09, true)
-	canvas.draw_rect(panel, Color(colour, 0.3 * alpha), false, wide * 0.12)
-	canvas.draw_rect(panel, Color(colour, alpha), false, maxf(1.5, wide * 0.04))
+		canvas.draw_line(panel.position + Vector2(maxf(0.0, along * 2.0 - wide), minf(wide, along * 2.0)), panel.position + Vector2(minf(wide, along * 2.0), maxf(0.0, along * 2.0 - wide)), Color(colour, 0.1 * alpha), wide * 0.09, true)
+	canvas.draw_rect(panel.grow(-wide * 0.02), Color(colour, 0.42 * alpha), false, maxf(1.5, wide * 0.035))
 	if layers > 1:
-		canvas.draw_rect(panel.grow(-wide * 0.2), Color(FLOOR.lerp(colour, 0.55), alpha))
-		canvas.draw_rect(panel.grow(-wide * 0.2), Color(Color.WHITE.lerp(colour, 0.3), alpha), false, maxf(1.5, wide * 0.04))
+		canvas.draw_rect(panel.grow(-wide * 0.22), Color(colour, 0.14 * alpha))
+		canvas.draw_rect(panel.grow(-wide * 0.22), Color(colour, 0.75 * alpha), false, maxf(1.5, wide * 0.035))
 	if layers > 2:
 		for i in layers:
-			var out := 0.0 if layers == 5 and i == 4 else wide * 0.16
+			var out := 0.0 if layers == 5 and i == 4 else wide * 0.14
 			var turn := TAU * i / mini(layers, 4) + (PI / 4 if layers > 3 else -PI / 2)
-			canvas.draw_circle(panel.get_center() + Vector2.from_angle(turn) * out, wide * 0.055, Color(1, 1, 1, alpha))
+			canvas.draw_circle(panel.get_center() + Vector2.from_angle(turn) * out, wide * 0.05, Color(colour.lightened(0.5), alpha))
 
 
 ## Amber glass over a whole square: you can see what's shut inside.
@@ -738,25 +815,25 @@ static func draw_bulb(canvas: CanvasItem, rect: Rect2, layers: int, time := 0.0,
 	var wide := panel.size.x
 	var middle := panel.get_center()
 	var bright := 1.0 - (clampi(layers, 1, 4) - 1) / 4.0
-	canvas.draw_rect(panel, Color(FLOOR.lerp(BULB, 0.12 + 0.12 * bright), alpha))
-	canvas.draw_rect(panel, Color(BULB, 0.7 * alpha), false, maxf(1.5, wide * 0.035))
+	canvas.draw_rect(panel, Color(FLOOR.lerp(BULB, 0.06 + 0.1 * bright), alpha))
+	canvas.draw_rect(panel, Color(BULB, 0.35 * alpha), false, maxf(1.5, wide * 0.03))
 	var radius := wide * (0.16 + 0.14 * bright)
 	var pulse := 1.0 + 0.08 * sin(time * 5.0) * (1.0 if layers <= 1 else 0.0)
-	canvas.draw_circle(middle, radius * 1.45 * pulse, Color(BULB, 0.22 * bright * alpha))
-	canvas.draw_circle(middle, radius, Color(FLOOR.lerp(BULB, 0.35 + 0.6 * bright), alpha))
-	canvas.draw_arc(middle, radius, 0, TAU, 24, Color(BULB.lightened(0.4), alpha), maxf(1.5, wide * 0.035), true)
+	_glow_at(canvas, middle, wide * 0.5 * pulse, Color("ffb84d"), 0.75 * bright * alpha)
+	canvas.draw_circle(middle, radius, Color(FLOOR.lerp(BULB, 0.2 + 0.75 * bright * bright), alpha))
+	canvas.draw_arc(middle, radius, 0, TAU, 24, Color(BULB, (0.45 + 0.55 * bright) * alpha), maxf(1.5, wide * 0.035), true)
 	var arm := wide * 0.36
 	for i in mini(layers, 4):
 		var side: Vector2 = [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1)][i]
 		var corner := middle + side * wide / 2.0
 		var plate := PackedVector2Array([corner, corner - Vector2(side.x * arm, 0), corner - side * arm * 0.62, corner - Vector2(0, side.y * arm)])
-		canvas.draw_colored_polygon(plate, Color(STEEL.lightened(0.15), alpha))
+		canvas.draw_colored_polygon(plate, Color(STEEL.darkened(0.5), alpha))
 		plate.append(corner)
-		canvas.draw_polyline(plate, Color(1, 1, 1, 0.8 * alpha), 1.5, true)
+		canvas.draw_polyline(plate, Color(STEEL.lightened(0.2), 0.75 * alpha), 1.5, true)
 	if layers > 4:
 		var cap := _polygon(middle, wide * 0.22, 6, 0.0)
-		canvas.draw_colored_polygon(cap, Color(STEEL.lightened(0.15), alpha))
-		_draw_loop(canvas, cap, Color(1, 1, 1, 0.8 * alpha), 1.5)
+		canvas.draw_colored_polygon(cap, Color(STEEL.darkened(0.45), alpha))
+		_draw_loop(canvas, cap, Color(STEEL.lightened(0.2), 0.75 * alpha), 1.5)
 
 
 ## Draws one piece round `at`. `kind` is a shape's number, BLOCK, or NO_KIND
@@ -873,13 +950,23 @@ static func _polygon(middle: Vector2, radius: float, sides: int, turn: float) ->
 	return points
 
 
-## A dark shape with a bright outline and a soft glow round it, like the
-## enemies in The Tower.
+## A shape full of its own colour, lighter at the top and deeper at the foot,
+## with a bright neon outline and a soft glow behind it.
 static func _draw_shape(canvas: CanvasItem, points: PackedVector2Array, colour: Color, radius: float, alpha: float) -> void:
-	canvas.draw_colored_polygon(points, Color(FLOOR.lerp(colour, 0.3), alpha))
-	_draw_loop(canvas, points, Color(colour, 0.16 * alpha), radius * 0.46)
-	_draw_loop(canvas, points, Color(colour, 0.3 * alpha), radius * 0.26)
-	_draw_loop(canvas, points, Color(colour, alpha), maxf(2.0, radius * 0.12))
+	var middle := Vector2.ZERO
+	var top := INF
+	var foot := -INF
+	for point in points:
+		middle += point / points.size()
+		top = minf(top, point.y)
+		foot = maxf(foot, point.y)
+	_glow_at(canvas, middle, radius * 1.75, colour, 0.5 * alpha)
+	var fills := PackedColorArray()
+	for point in points:
+		fills.append(Color(FLOOR.lerp(colour, lerpf(0.95, 0.5, (point.y - top) / maxf(1.0, foot - top))), alpha))
+	canvas.draw_polygon(points, fills)
+	_draw_loop(canvas, points, Color(colour, 0.35 * alpha), radius * 0.24)
+	_draw_loop(canvas, points, Color(colour.lightened(0.45), alpha), maxf(2.0, radius * 0.1))
 
 
 static func _draw_loop(canvas: CanvasItem, points: PackedVector2Array, colour: Color, width: float) -> void:
