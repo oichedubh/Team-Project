@@ -5,7 +5,7 @@ extends Control
 ## box looks. What missions there are is in GameSettings.TOWER_MISSIONS.
 
 const BOX_WIDTH := 104.0
-const WEEK_HEIGHT := 224.0
+const WEEK_HEIGHT := 242.0
 const TICK := Color("43e86a")
 
 var game: Control
@@ -50,14 +50,25 @@ func _claim(index: int) -> void:
 		return
 	var won: Dictionary = game.progress.claim_mission(held[index]["id"])
 	var text := "+%s coins, +%d gems" % [GameSettings.tower_short(won["coins"]), won["gems"]]
+	if won["medals"] > 0:
+		text += ", +%d medals" % won["medals"]
 	if won["stones"] > 0:
 		text += ", +%d stones" % won["stones"]
+	if won["keys"] > 0:
+		text += ", +%d keys" % won["keys"]
 	if won["shards"] > 0:
 		text += ", +%d %s shards" % [won["shards"], GameSettings.TOWER_MODULE_KINDS[won["kind"]]["name"]]
 	Sound.play("away_fanfare" if won["boxes"] > 0 else "upgrade_ding")
 	game._show_banner(("Box opened!  " if won["boxes"] > 0 else "") + text)
 	refresh()
 	_focus()
+
+
+func _swap(index: int) -> void:
+	var held: Array[Dictionary] = game.progress.missions
+	if index < held.size() and game.progress.swap_mission(held[index]["id"]):
+		Sound.play("upgrade_ding")
+	refresh()
 
 
 ## Called every frame while the screen shows, so the clocks tick.
@@ -81,6 +92,10 @@ func refresh() -> void:
 	var room: int = mini(GameSettings.TOWER_MISSION_BATCH, GameSettings.TOWER_MISSION_LIMIT - progress.missions.size())
 	next_label.text = "Full. Next ones in %s" % next if room == 0 else "%d new mission%s in %s" % [room, "" if room == 1 else "s", next]
 	empty_label.visible = progress.missions.is_empty()
+	empty_label.text = "New ones arrive at 00:00, 08:00 and 16:00, even while the game's closed."
+	if not progress.missions_open():
+		next_label.text = ""
+		empty_label.text = "Missions start once you've started %d runs on tier 1. You've started %d." % [GameSettings.TOWER_MISSION_RUNS, progress.mission_runs]
 	for i in cards.size():
 		var parts := cards[i]
 		parts["card"].visible = i < progress.missions.size()
@@ -91,19 +106,24 @@ func refresh() -> void:
 		var done := progress.mission_done(mission)
 		parts["icon"].show_kind(info["icon"])
 		parts["icon"].colour = TICK if done else Color.WHITE
-		parts["text"].text = info["text"]
-		parts["bar"].max_value = info["target"]
+		parts["text"].text = GameSettings.tower_mission_text(mission["id"], mission["target"])
+		parts["bar"].max_value = mission["target"]
 		parts["bar"].value = mission["have"]
-		parts["amount"].text = "%d/%d" % [mission["have"], info["target"]]
+		parts["amount"].text = "%d/%d" % [mission["have"], mission["target"]]
 		parts["claim"].visible = done
 		parts["prize"].visible = not done
+		parts["swap"].visible = not done and progress.can_swap()
+		parts["swap"].text = "Swap" if progress.swap_cost() == 0 else "Swap\n%d gems" % progress.swap_cost()
+		parts["swap"].modulate.a = 1.0 if progress.gems >= progress.swap_cost() else 0.45
 		parts["prize"].text = "%s coins\n%d gems" % [GameSettings.tower_short(progress.mission_coins()), GameSettings.TOWER_MISSION_GEMS]
+		if progress.vault_open():
+			parts["prize"].text += "\n%d keys" % GameSettings.TOWER_MISSION_KEYS
 
 
 func _prize(index: int, progress: TowerProgress) -> String:
 	var box: Dictionary = GameSettings.TOWER_BOXES[index]
 	var text := "%s coins\n%d gems" % [GameSettings.tower_short(box["coins"] * progress.mission_coins()), box["gems"]]
-	return text + ("\n%d stones" % box["stones"] if box["stones"] > 0 else "\n")
+	return text + ("\n%d medals" % box["medals"] if box["medals"] > 0 else "") + ("\n%d stones" % box["stones"] if box["stones"] > 0 else "") + ("\n%d keys" % GameSettings.TOWER_BOX_KEYS if progress.vault_open() else "") + "\n"
 
 
 func _build() -> void:
@@ -165,7 +185,7 @@ func _build() -> void:
 	count_label = _text(strip, Vector2(14, 8), 200, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 	next_label = _text(strip, Vector2(TowerUI.WIDTH - 344, 10), 330, 16, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 	var column: VBoxContainer = game.make_list(self, TowerUI.HEADER_HEIGHT + WEEK_HEIGHT + 42)
-	empty_label = game._label("No missions right now. New ones arrive every 8 hours, even while the game's closed.", 18, game.SOFT)
+	empty_label = game._label("", 18, game.SOFT)
 	empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	empty_label.custom_minimum_size = Vector2(0, 140)
@@ -195,6 +215,11 @@ func _mission_card(index: int) -> Dictionary:
 	prize.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prize.custom_minimum_size = Vector2(100, 56)
 	row.add_child(prize)
+	var swap: Button = game._small_button("Swap", "Swap it for another mission", _swap.bind(index), "Swap%d" % (index + 1))
+	swap.custom_minimum_size = Vector2(64, 44)
+	swap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	swap.add_theme_font_size_override("font_size", 15)
+	row.add_child(swap)
 	var claim: Button = game._small_button("Claim", "", _claim.bind(index), "Claim%d" % (index + 1))
 	claim.custom_minimum_size = Vector2(100, 56)
 	TowerUI.neon(claim, TowerUI.LIME)
@@ -202,7 +227,7 @@ func _mission_card(index: int) -> Dictionary:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.TILE, TowerUI.EDGE, 10))
 	card.add_child(row)
-	return {"card": card, "icon": icon, "text": text, "bar": bar, "amount": amount, "prize": prize, "claim": claim}
+	return {"card": card, "icon": icon, "text": text, "bar": bar, "amount": amount, "prize": prize, "swap": swap, "claim": claim}
 
 
 func _text(parent: Control, at: Vector2, width: float, font_size: int, colour: Color, side: HorizontalAlignment) -> Label:

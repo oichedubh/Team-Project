@@ -59,8 +59,11 @@ func open() -> void:
 
 
 func _buy(count: int) -> void:
-	if not game.progress.cards_open():
-		return # the message says why
+	if game.progress.cards_open(): # if not, the message says why
+		game.spend("gems", GameSettings.TOWER_CARD_GEMS * count, _buy_now.bind(count))
+
+
+func _buy_now(count: int) -> void:
 	var found: Array[Dictionary] = game.progress.buy_cards(count)
 	if found.is_empty():
 		message.text = "Every card is at its top level." if game.progress.card_chances().is_empty() else "Not enough gems. Overlords and milestones give them."
@@ -119,6 +122,11 @@ func _equip() -> void:
 
 func _master() -> void:
 	var id: String = card_box.get_meta("card")
+	if game.progress.mastery_problem(id) == "":
+		game.spend("stones", GameSettings.TOWER_MASTERY[id], _master_now.bind(id))
+
+
+func _master_now(id: String) -> void:
 	if game.progress.master(id):
 		Sound.play("away_fanfare")
 		message.text = "%s is mastered. The Lab can make it stronger." % GameSettings.TOWER_CARDS[id]["name"]
@@ -234,6 +242,10 @@ func close_rename() -> void:
 
 
 func _buy_slot() -> void:
+	game.spend("gems", game.progress.card_slot_cost(), _buy_slot_now)
+
+
+func _buy_slot_now() -> void:
 	if game.progress.buy_card_slot():
 		refresh()
 	else:
@@ -246,9 +258,9 @@ func refresh() -> void:
 	game.fill_header(header)
 	TowerUI.neon_if_new(buy_one, TowerUI.PINK, 1.0 if progress.gems >= GameSettings.TOWER_CARD_GEMS else 0.25)
 	TowerUI.neon_if_new(buy_ten, TowerUI.PINK, 1.0 if progress.gems >= GameSettings.TOWER_CARD_GEMS * GameSettings.TOWER_CARD_PACK else 0.25)
-	active_heading.text = "%d/%d" % [progress.equipped.size(), progress.card_slots]
+	active_heading.text = "%d/%d" % [progress.equipped.size(), progress.card_room()]
 	for i in active_cards.size():
-		active_cards[i].visible = i < progress.card_slots
+		active_cards[i].visible = i < progress.card_room()
 		active_cards[i].show_card(progress.equipped[i] if i < progress.equipped.size() else "", progress, false)
 	var price := progress.card_slot_cost()
 	slot_button.visible = price >= 0
@@ -304,7 +316,7 @@ func _build() -> void:
 	active_row = HBoxContainer.new()
 	active_row.add_theme_constant_override("separation", 10)
 	active_list.add_child(active_row)
-	for i in GameSettings.TOWER_CARD_SLOTS.size():
+	for i in GameSettings.TOWER_CARD_SLOTS.size() + GameSettings.TOWER_VAULT["card_room"]["keys"].size():
 		var card := _card(ACTIVE_SIZE)
 		card.pressed.connect(func() -> void: _look(card.id))
 		active_cards.append(card)

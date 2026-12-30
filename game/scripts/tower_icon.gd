@@ -124,11 +124,21 @@ func _draw() -> void:
 		"light": # a lamp and its beam
 			_shape([5, 13, 11, 13, 11, 19, 5, 19])
 			_shape([13, 14, 28, 5, 28, 27, 13, 18])
+		"medal": # on a ribbon
+			_shape([8, 2, 14, 2, 18, 14, 13, 16])
+			_shape([24, 2, 18, 2, 14, 14, 19, 16])
+			draw_circle(Vector2(16, 21), 8.0, colour)
+			draw_arc(Vector2(16, 21), 5.0, 0, TAU, 20, Color(0, 0, 0, 0.5), 1.8, true)
 		"lock":
 			draw_polyline(PackedVector2Array([Vector2(10.5, 15), Vector2(10.5, 9), Vector2(12, 5.5), Vector2(16, 4), Vector2(20, 5.5), Vector2(21.5, 9), Vector2(21.5, 15)]), colour, 2.4, true)
 			_shape([7, 14.5, 25, 14.5, 25, 28, 7, 28], 0.15)
 			draw_circle(Vector2(16, 20), 2.2, colour)
 			draw_line(Vector2(16, 20), Vector2(16, 25), colour, 2.0, true)
+		"key":
+			draw_arc(Vector2(10, 16), 5.5, 0.0, TAU, 24, colour, 3.2, true)
+			draw_line(Vector2(15.5, 16), Vector2(29, 16), colour, 3.2, true)
+			draw_line(Vector2(27, 16), Vector2(27, 22), colour, 3.2, true)
+			draw_line(Vector2(22, 16), Vector2(22, 20.5), colour, 3.2, true)
 		"gem":
 			_shape([9, 5, 23, 5, 29, 12, 16, 28, 3, 12])
 			draw_polyline(PackedVector2Array([Vector2(3, 12), Vector2(29, 12)]), colour, 2.0, true)

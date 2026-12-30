@@ -1,8 +1,10 @@
 extends Control
-## The Tower's Store: free gems every day, a bundle, and packs that multiply
+## The Tower's Store: free gems every day, trades for medals, a bundle, and packs that multiply
 ## coins for good. Everything is free. tower_game.gd makes it and shows it in
 ## its STORE state; `game` is that screen, which also lends its button and box
 ## looks. What's in it is GameSettings.TOWER_STORE.
+
+const MEDAL := Color("ffb45a")
 
 var game: Control
 
@@ -11,6 +13,9 @@ var bonus_label: Label
 var gems_button: Button
 var gems_note: Label
 var packs := {} # pack id -> button and count
+var medals_label: Label
+var trades_note: Label
+var trade_buttons := {} # "gems", "stones" or "shards/kind" -> its button
 
 
 func _ready() -> void:
@@ -38,13 +43,31 @@ func _claim(id: String) -> void:
 	refresh()
 
 
+## `kind` is for shards.
+func _trade(id: String, kind := "") -> void:
+	if game.progress.trade(id, kind):
+		Sound.play("upgrade_ding")
+		var prize: String = "gems" if id == "gems" else "stones" if id == "stones" else GameSettings.TOWER_MODULE_KINDS[kind]["name"].to_lower() + " shards"
+		game._show_banner("+%d %s" % [GameSettings.TOWER_TRADES[id]["amount"], prize])
+	refresh()
+
+
 ## Called every frame while the screen shows, so the clock ticks.
 func refresh() -> void:
 	var progress: TowerProgress = game.progress
 	game.fill_header(header)
 	var ready := progress.gems_ready()
 	_show_claim(gems_button, ready)
-	gems_note.text = "Ready now. New ones come at 00:00." if ready else "More in %s, at 00:00" % GameSettings.tower_time_text(progress.next_gems_in())
+	gems_note.text = "%d gems ready. New ones come at 00:00." % GameSettings.TOWER_DAILY_GEMS if ready else "More in %s, at 00:00" % GameSettings.tower_time_text(progress.next_gems_in())
+	medals_label.text = GameSettings.tower_number(progress.medals)
+	trades_note.text = "Each trade makes the next of its kind dearer.\nPrices start again in %s." % GameSettings.tower_time_text(progress.trades_end_in())
+	for key: String in trade_buttons:
+		var id := key.get_slice("/", 0)
+		var price := progress.trade_price(id)
+		var button: Button = trade_buttons[key]
+		button.text = "%d %s\n%d medals" % [GameSettings.TOWER_TRADES[id]["amount"], id if id != "shards" else GameSettings.TOWER_MODULE_KINDS[key.get_slice("/", 1)]["name"].to_lower() + " shards", price]
+		button.modulate.a = 1.0 if progress.medals >= price else 0.45
+		button.visible = id != "shards" or progress.modules.opened
 	var times := 1.0
 	for id: String in packs:
 		var pack: Dictionary = GameSettings.TOWER_STORE[id]
@@ -74,6 +97,7 @@ func _build() -> void:
 	gems_note = daily["about"]
 	gems_button = _button(_claim_gems, "DailyGems", game.GEM)
 	daily["row"].add_child(gems_button)
+	_build_medal_shop(column)
 	for id: String in GameSettings.TOWER_STORE:
 		var pack: Dictionary = GameSettings.TOWER_STORE[id]
 		var coin_pack: bool = pack.has("coins")
@@ -99,6 +123,26 @@ func _build() -> void:
 		var button := _button(_claim.bind(id), id.to_pascal_case(), TowerUI.PURPLE if coin_pack else pack["colour"])
 		made["row"].add_child(button)
 		packs[id] = {"button": button, "count": made["count"]}
+
+
+## Medals from the weekly boxes, traded for other things.
+func _build_medal_shop(column: VBoxContainer) -> void:
+	var shop := _card(column, "Medal shop", MEDAL, " ", MEDAL)
+	trades_note = shop["about"]
+	var held := _prize("medal", MEDAL, "0")
+	medals_label = held.get_child(1)
+	shop["count"].add_sibling(held)
+	shop["row"].hide()
+	var grid: GridContainer = game._tile_grid()
+	shop["row"].add_sibling(grid)
+	for id: String in GameSettings.TOWER_TRADES:
+		for kind: String in GameSettings.TOWER_MODULE_KINDS if id == "shards" else [""]:
+			var button: Button = game._small_button("", "", _trade.bind(id, kind), "Trade" + (kind if kind != "" else id).capitalize())
+			button.custom_minimum_size = Vector2(game.TILE_WIDTH - 14.0, 58)
+			button.add_theme_font_size_override("font_size", 16)
+			TowerUI.neon(button, {"gems": game.GEM, "stones": game.STONE}.get(id, TowerUI.BLUE))
+			grid.add_child(button)
+			trade_buttons[id + ("/" + kind if kind != "" else "")] = button
 
 
 ## A box with the pack's name, what it does, its prizes and room for a button.

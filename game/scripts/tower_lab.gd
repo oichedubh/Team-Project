@@ -116,12 +116,21 @@ func _research(id: String) -> void:
 
 func _rush(lab: int) -> void:
 	var job: Dictionary = game.progress.job_in(lab)
-	if not job.is_empty() and game.progress.rush(job["id"]):
+	if not job.is_empty():
+		game.spend("gems", GameSettings.tower_rush_cost(game.progress.time_left(job["id"])), _rush_now.bind(job["id"]))
+
+
+func _rush_now(id: String) -> void:
+	if game.progress.rush(id):
 		game._check_research()
 	refresh()
 
 
 func _unlock() -> void:
+	game.spend("gems", game.progress.lab_slot_cost(), _unlock_now)
+
+
+func _unlock_now() -> void:
 	if game.progress.buy_lab_slot():
 		Sound.play("away_fanfare")
 	refresh()

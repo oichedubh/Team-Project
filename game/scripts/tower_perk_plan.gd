@@ -18,6 +18,7 @@ var message: Label
 var tabs := {} # list -> its button
 var clear_button: Button
 var auto_button: Button
+var set_button: Button # with Perk sets from the Vault
 var buttons := {} # perk id -> its button
 
 
@@ -67,6 +68,14 @@ func _look(id: String) -> void:
 	game.tip_box.open(what, buttons[id])
 
 
+func _next_set() -> void:
+	var progress: TowerProgress = game.progress
+	if progress.use_perk_set((progress.perk_set + 1) % progress.perk_sets.size()):
+		_choose_list(list)
+	else:
+		message.text = "These can't change until your run ends."
+
+
 func _clear() -> void:
 	game.progress.clear_plan(list)
 	refresh()
@@ -84,6 +93,8 @@ func refresh() -> void:
 	for id: String in tabs:
 		tabs[id].text = "%s\n%d/%d" % [LISTS[id][0], progress.perk_plan[id].size(), progress.plan_size(id)]
 		TowerUI.neon_if_new(tabs[id], TowerUI.LIME if id == list else TowerUI.BLUE, 1.0 if id == list else 0.6)
+	set_button.visible = not progress.perk_sets.is_empty()
+	set_button.text = "Set %d of %d" % [progress.perk_set + 1, progress.perk_sets.size()]
 	auto_button.visible = progress.labs["auto_perk"] > 0
 	auto_button.text = "Auto pick: %s" % ("on" if progress.perk_plan["auto"] else "off")
 	var chosen: Array = progress.perk_plan[list]
@@ -107,6 +118,8 @@ func refresh() -> void:
 
 func _build() -> void:
 	header = game.make_header(self, "PERKS")
+	set_button = game._head_button("", "Switch to your next set of choices", _next_set, "PerkSet", TowerUI.BLUE)
+	header["row"].add_child(set_button)
 	auto_button = game._head_button("", "Whether perks are picked for you", _toggle_auto, "AutoPick", TowerUI.BLUE)
 	header["row"].add_child(auto_button)
 	clear_button = game._head_button("Clear", "Empty this list", _clear, "Clear")

@@ -40,6 +40,7 @@ func _initialize() -> void:
 				pass
 		progress.claim_gems()
 		_spend_coins(rules, progress)
+	progress.coins += GameSettings.TOWER_WELCOME_COINS # for opening the Workshop
 	print("Game ", game, ", with the Store" if shopping else "")
 	for run in RUNS:
 		rules.cards = progress.equipped_levels()

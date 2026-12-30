@@ -159,6 +159,9 @@ func damage(rules: TowerRules, id: String) -> float:
 func _strike(rules: TowerRules, id: String, times: float) -> float:
 	var hit := times * rules.value("damage") * float(rules.gear["times"].get("ultimate", 1.0)) * (1.0 + rules.value("crit_factor") * rules.value("crit_chance")) \
 		* (1.0 + rules.value("super_factor") * rules.value("super_chance") * rules.value("crit_chance"))
+	hit *= rules.power_times("w_all")
+	if id in ["arc", "seekers", "reaper", "mines", "mire"]:
+		hit *= rules.power_times("w_" + id)
 	if id in ["seekers", "mines", "mire"] and rules.cards.has("area_of_effect"):
 		hit *= 1.0 + rules.card_value("area_of_effect")
 	if rules.has_mastery("super_tower") and rules.is_super(): # Super weapons
@@ -332,10 +335,12 @@ func barrage(rules: TowerRules) -> bool:
 	return true
 
 
-## `critical` can come from the Ultimate crit card.
-func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event]) -> void:
+## `critical` can come from the Ultimate crit card. `mission` counts it if it beats the enemy.
+func _hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array[TowerRules.Event], mission := "") -> void:
 	var critical := rules.cards.has("ultimate_crit") and rules._rng.randf() < rules.card_value("ultimate_crit") + rules.mastery("ultimate_crit")
 	rules._damage_enemy(enemy, strike * light(rules, enemy) * (rules.value("crit_factor") if critical else 1.0), critical, events)
+	if mission != "" and enemy["health"] <= 0.0:
+		rules._note(mission)
 
 
 ## Slow charge adds damage for each second of `charge`, and Charge jump more
@@ -351,7 +356,7 @@ func _blast(rules: TowerRules, at: Vector2, charge: float, events: Array[TowerRu
 			caught.append(enemy)
 			var hits: int = enemy.get("mine_hits", 0)
 			enemy["mine_hits"] = hits + 1
-			_hit(rules, enemy, strike * (1.0 + growth * (charge + rules.lab_amount("spark_jump") * hits)), events)
+			_hit(rules, enemy, strike * (1.0 + growth * (charge + rules.lab_amount("spark_jump") * hits)), events, "spark_mine")
 			if int(rules.labs.get("spark_stun", 0)) > 0:
 				enemy["held"] = maxf(enemy.get("held", 0.0), GameSettings.TOWER_MINE_HOLD * (0.5 if rules._group(enemy) == "fleet" else 1.0))
 	return caught
@@ -384,7 +389,7 @@ func _seeker_hit(rules: TowerRules, seeker: Dictionary, events: Array[TowerRules
 	just_pops.append({"pos": seeker["pos"], "size": maxf(12.0, reach)})
 	for enemy: Dictionary in rules.enemies.duplicate():
 		if is_same(enemy, target) or reach > 0.0 and enemy["pos"].distance_to(seeker["pos"]) <= reach + enemy["size"]:
-			_hit(rules, enemy, seeker["damage"] * (1.0 + amplify * enemy.get("seekers", 0)), events)
+			_hit(rules, enemy, seeker["damage"] * (1.0 + amplify * enemy.get("seekers", 0)), events, "seekers")
 	target["seekers"] = target.get("seekers", 0) + 1
 
 
@@ -466,7 +471,7 @@ func _step_reaper(rules: TowerRules, delta: float, events: Array[TowerRules.Even
 		var times: float = 1.0 + rules.lab_amount("reaper_amplify") * enemy.get("marks", 0)
 		var spent_by := times * light(rules, enemy) # bonuses make the pool last longer
 		enemy["marked"] = true
-		_hit(rules, enemy, minf(state["pool"] * times, full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events)
+		_hit(rules, enemy, minf(state["pool"] * times, full / (1.0 - GameSettings.TOWER_BULWARK_BLOCK)), events, "reaper")
 		state["pool"] = maxf(0.0, state["pool"] - (full - maxf(0.0, enemy["health"])) / spent_by)
 		if enemy["health"] > 0.0: # it took everything
 			state["pool"] = 0.0
@@ -510,6 +515,8 @@ func _step_mire(rules: TowerRules, delta: float, events: Array[TowerRules.Event]
 		if in_mire(rules, enemy):
 			var before: int = enemy.get("mire_hits", 0) # which also marks it as poisoned
 			enemy["mire_hits"] = before + 1
+			if before == 0:
+				rules._note("mire")
 			_hit(rules, enemy, strike * (growth * before if before > 0 else 1.0) * mire_rend(rules, enemy), events)
 
 
@@ -526,7 +533,7 @@ func mire_rend(rules: TowerRules, enemy: Dictionary) -> float:
 
 
 func mire_reach(rules: TowerRules) -> float:
-	return (GameSettings.TOWER_MIRE_REACH + rules.lab_amount("mire_size") * GameSettings.TOWER_METRE) * (1.5 if rules.perks.count("w_mire") > 0 else 1.0) * (1.0 + rules.mastery("area_of_effect"))
+	return (GameSettings.TOWER_MIRE_REACH + rules.lab_amount("mire_size") * GameSettings.TOWER_METRE) * (1.5 if rules.perks.count("w_mire") > 0 else 1.0) * (1.0 + rules.mastery("area_of_effect")) * rules.vault.get("mire_size", 100) / 100.0
 
 
 # --- What the rules ask about ---
@@ -551,6 +558,7 @@ func _arc_hit(rules: TowerRules, enemy: Dictionary, strike: float, events: Array
 		strike *= 1.0 + rules.lab_amount("arc_splitter") * enemy.get("arcs", 0)
 		enemy["arcs"] = enemy.get("arcs", 0) + 1
 	var before: float = enemy["health"]
+	rules._note("arc")
 	_hit(rules, enemy, strike, events)
 	if enemy["health"] > 0.0 and has_plus(rules, "arc") and enemy.get("claps", 0) < GameSettings.TOWER_THUNDERCLAPS and rules._rng.randf() < amount(rules, "arc", "chance"):
 		enemy["claps"] = enemy.get("claps", 0) + 1
@@ -575,7 +583,7 @@ func light(rules: TowerRules, enemy: Dictionary) -> float:
 	if not in_light(rules, enemy):
 		return _watched(rules, enemy)
 	var far := plus(rules, "lights") * rules.value("damage_metre") * rules.metres_to(enemy) if has_plus(rules, "lights") else 0.0 # Long beam
-	return amount(rules, "lights", "bonus") * (1.0 + far) * _watched(rules, enemy)
+	return amount(rules, "lights", "bonus") * rules.power_times("w_lights") * (1.0 + far) * _watched(rules, enemy)
 
 
 func in_light(rules: TowerRules, enemy: Dictionary) -> bool:
@@ -732,12 +740,22 @@ func misses(rules: TowerRules, enemy: Dictionary) -> bool:
 
 
 func well_reach(rules: TowerRules) -> float:
-	return amount(rules, "well", "size") * GameSettings.TOWER_WELL_METRE
+	return amount(rules, "well", "size") * GameSettings.TOWER_WELL_METRE * rules.power_times("w_well") * rules.vault.get("well_size", 100) / 100.0
 
 
 ## Gold rush: what cash and coins from an enemy are multiplied by.
 func rush_on(rules: TowerRules) -> bool:
 	return time_left("goldrush") > 0.0 and is_on(rules, "goldrush")
+
+
+## Counts a beaten enemy for the missions about weapons.
+func count_kill(rules: TowerRules, enemy: Dictionary) -> void:
+	if rush_on(rules):
+		rules._note("rush")
+	if in_field(rules, enemy):
+		rules._note("slowed")
+	if in_light(rules, enemy):
+		rules._note("lit")
 
 
 ## Counts what an enemy paid during Gold rush, for Gold streak.
@@ -760,7 +778,7 @@ func _end_rush(rules: TowerRules) -> void:
 
 
 func gold(rules: TowerRules) -> float:
-	return amount(rules, "goldrush", "bonus") if rush_on(rules) else 1.0
+	return amount(rules, "goldrush", "bonus") * rules.power_times("w_gold") if rush_on(rules) else 1.0
 
 
 ## A skipped wave makes the Aegis stronger too, if it has already grown in this one.

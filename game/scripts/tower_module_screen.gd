@@ -155,6 +155,10 @@ func _draw_modules(count: int) -> void:
 	if modules.is_full(count):
 		message.text = "There's only room for %d modules. Shatter or merge some first." % GameSettings.TOWER_MODULE_LIMIT
 		return
+	game.spend("gems", modules.draw_cost(count), _draw_now.bind(count))
+
+
+func _draw_now(count: int) -> void:
 	var found: Array[Dictionary] = game.progress.draw_modules(count)
 	if found.is_empty():
 		message.text = "You need %d gems, or tickets, for that." % modules.draw_cost(count)
@@ -191,7 +195,11 @@ func _toggle_assist() -> void:
 
 
 func _improve(part: String) -> void:
-	if game.progress.buy_assist(kind, part):
+	game.spend("stones", modules.assist_cost(kind, part), _improve_now.bind(kind, part))
+
+
+func _improve_now(on: String, part: String) -> void:
+	if game.progress.buy_assist(on, part):
 		Sound.play("away_fanfare")
 		message.text = ""
 	else:

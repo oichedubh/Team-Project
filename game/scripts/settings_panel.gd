@@ -135,6 +135,15 @@ func _make_display_tab() -> Control:
 		sizes.disabled = on)
 	sizes.disabled = fullscreen.button_pressed
 	grid.add_child(fullscreen)
+
+	_add_label(grid, "The Tower: ask before big purchases")
+	var asks := CheckButton.new()
+	asks.name = "AskFirst"
+	asks.tooltip_text = "Asks first when something costs %d gems or %d stones, or more" % [GameSettings.TOWER_ASK_FROM["gems"], GameSettings.TOWER_ASK_FROM["stones"]]
+	asks.button_pressed = str(Prefs.get_value(GameSettings.TOWER_ASK_KEY, true)) == "true"
+	asks.toggled.connect(func(on: bool) -> void:
+		Prefs.set_value(GameSettings.TOWER_ASK_KEY, on))
+	grid.add_child(asks)
 	return grid.get_parent()
 
 
