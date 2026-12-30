@@ -249,7 +249,7 @@ func _start(chosen: Dictionary) -> void:
 	var tint: Color = HARD_COLOURS[hard - 1] if hard > 0 else TowerUI.TEAL
 	level_label.add_theme_color_override("font_color", tint.lightened(0.3) if hard > 0 else TowerUI.LILAC.lightened(0.3))
 	level_label.add_theme_font_size_override("font_size", 21 if hard == 0 else 17)
-	top_bar.add_theme_stylebox_override("panel", _bar_look(tint, 0.18 if hard > 0 else 0.0))
+	top_bar.add_theme_stylebox_override("panel", bar_look(tint, 0.18 if hard > 0 else 0.0))
 	pause_box.get_node("%Text").text = level["name"] + ("   ·   " + menu.nice_date(day) if mode == "daily" else "")
 	pause_box.get_node("%Text").visible = mode != "endless"
 	_build_goals()
@@ -880,8 +880,8 @@ func _make_card(heading: String, entries: Array) -> Control:
 	return card
 
 
-# See-through dark glass with a glowing edge, for the bars.
-func _bar_look(edge := TowerUI.TEAL, tinted := 0.0) -> StyleBoxFlat:
+## See-through dark glass with a glowing edge, for the bars.
+func bar_look(edge := TowerUI.TEAL, tinted := 0.0) -> StyleBoxFlat:
 	var look := TowerUI.box(Color(Color(0.05, 0.045, 0.15).lerp(edge, tinted), 0.82), edge, 0, Color(edge, 0.35))
 	look.shadow_size = 10
 	return look
@@ -890,7 +890,7 @@ func _bar_look(edge := TowerUI.TEAL, tinted := 0.0) -> StyleBoxFlat:
 func _build_top() -> void:
 	top_bar = Panel.new()
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_bar.add_theme_stylebox_override("panel", _bar_look())
+	top_bar.add_theme_stylebox_override("panel", bar_look())
 	screen.add_child(top_bar)
 	level_label = make_label("", 21, TowerUI.LILAC.lightened(0.3))
 	moves_label = make_label("", 54, Color.WHITE)
@@ -929,7 +929,7 @@ func _build_top() -> void:
 func _build_bottom() -> void:
 	bottom_bar = Panel.new()
 	bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var look := _bar_look()
+	var look := bar_look()
 	look.set_corner_radius_all(18)
 	look.set_border_width_all(2)
 	bottom_bar.add_theme_stylebox_override("panel", look)
@@ -1128,7 +1128,7 @@ func _make_popup(heading: String, text: String, buttons: Array) -> Control:
 	var card := PanelContainer.new()
 	var style := TowerUI.box(TowerUI.POPUP, TowerUI.EDGE, 26, Color(TowerUI.GLOW, 0.6))
 	style.set_border_width_all(3)
-	style.set_corner_radius_all(10)
+	style.set_corner_radius_all(16)
 	card.add_theme_stylebox_override("panel", style)
 	card.custom_minimum_size = Vector2(460, 0)
 	middle.add_child(card)

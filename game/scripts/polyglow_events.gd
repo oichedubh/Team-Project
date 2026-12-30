@@ -393,10 +393,8 @@ func _light_card(index: int, now: Dictionary, today: String, width: float) -> Pa
 	var card: Dictionary = now["cards"][index]
 	var full: bool = card["lit"] >= PolyglowLights.LAMPS
 	var colour: Color = [TowerUI.TEAL, TowerUI.PURPLE, game.GOLD][index]
-	var panel := PanelContainer.new()
+	var panel := _panel(colour, width, 16)
 	panel.name = PolyglowLights.CARDS[index]["name"]
-	panel.custom_minimum_size = Vector2(width, 0)
-	panel.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.POPUP, colour, 16, Color(colour, 0.35)))
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 10)
 	panel.add_child(stack)
@@ -473,7 +471,9 @@ func _body(gap: int) -> VBoxContainer:
 func _panel(colour: Color, width: float, margin := 14) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(width, 0)
-	panel.add_theme_stylebox_override("panel", TowerUI.box(TowerUI.POPUP, colour, margin, Color(colour, 0.35)))
+	var look := TowerUI.box(Color(TowerUI.POPUP, 0.88), colour, margin, Color(colour, 0.35))
+	look.set_corner_radius_all(12)
+	panel.add_theme_stylebox_override("panel", look)
 	return panel
 
 

@@ -424,7 +424,7 @@ func _draw_portal(middle: Vector2, tint: Color) -> void:
 func _draw_dispenser(square: Vector2i, drops: Variant) -> void:
 	var middle := Vector2((square.x + 0.5) * cell, square.y * cell - cell * 0.2)
 	var wide := Vector2(0.86, 0.52) * cell
-	draw_style_box(TowerUI.box(TowerUI.TILE, TowerUI.EDGE, 0, Color(TowerUI.GLOW, 0.6)), Rect2(middle - wide / 2.0, wide))
+	draw_style_box(TowerUI.box(Color("1c1a4a"), TowerUI.LILAC, 0, Color(TowerUI.PURPLE, 0.4)), Rect2(middle - wide / 2.0, wide))
 	if drops is Array:
 		for i in drops.size():
 			_draw_drop(middle + Vector2((i - (drops.size() - 1) / 2.0) * cell * 0.4, 0), drops[i], 0.55)
@@ -635,14 +635,14 @@ static func draw_barrier(canvas: CanvasItem, rect: Rect2, layers: int, alpha := 
 static func draw_glass(canvas: CanvasItem, rect: Rect2, alpha := 1.0) -> void:
 	var panel := rect.grow(-rect.size.x * 0.04)
 	var wide := panel.size.x
-	canvas.draw_rect(panel, Color(GLASS, 0.3 * alpha))
+	canvas.draw_rect(panel, Color(GLASS, 0.15 * alpha))
 	for shine: Array in [[0.18, 0.12], [0.4, 0.05]]: # light catching it
-		canvas.draw_line(panel.position + Vector2(shine[0] * 2.0, 0.06) * wide, panel.position + Vector2(0.06, shine[0] * 2.0) * wide, Color(1, 1, 1, 0.4 * alpha), wide * shine[1], true)
-	canvas.draw_rect(panel, Color(GLASS, 0.4 * alpha), false, wide * 0.13)
-	canvas.draw_rect(panel, Color(GLASS.lightened(0.35), alpha), false, maxf(1.5, wide * 0.04))
+		canvas.draw_line(panel.position + Vector2(shine[0] * 2.0, 0.06) * wide, panel.position + Vector2(0.06, shine[0] * 2.0) * wide, Color(1, 1, 1, 0.22 * alpha), wide * shine[1], true)
+	canvas.draw_rect(panel, Color(GLASS, 0.22 * alpha), false, wide * 0.12)
+	canvas.draw_rect(panel, Color(GLASS, 0.7 * alpha), false, maxf(1.5, wide * 0.04))
 	for x: float in [0.0, 1.0]:
 		for y: float in [0.0, 1.0]: # a rivet in each corner
-			canvas.draw_circle(panel.position + Vector2(lerpf(0.09, 0.91, x), lerpf(0.09, 0.91, y)) * wide, wide * 0.045, Color(GLASS.lightened(0.7), alpha))
+			canvas.draw_circle(panel.position + Vector2(lerpf(0.09, 0.91, x), lerpf(0.09, 0.91, y)) * wide, wide * 0.045, Color(GLASS.lightened(0.4), 0.8 * alpha))
 
 
 ## A lock: two laser bars crossed over a square, from a lamp in each corner,
@@ -650,11 +650,11 @@ static func draw_glass(canvas: CanvasItem, rect: Rect2, alpha := 1.0) -> void:
 static func draw_lock(canvas: CanvasItem, rect: Rect2, time := 0.0, alpha := 1.0) -> void:
 	var panel := rect.grow(-rect.size.x * 0.1)
 	var wide := rect.size.x
-	var glow := 0.4 + 0.12 * sin(time * 5.0)
+	var glow := 0.28 + 0.08 * sin(time * 5.0)
 	for pair: Array in [[panel.position, panel.end], [Vector2(panel.end.x, panel.position.y), Vector2(panel.position.x, panel.end.y)]]:
-		canvas.draw_line(pair[0], pair[1], Color(FLOOR, 0.75 * alpha), wide * 0.15, true)
-		canvas.draw_line(pair[0], pair[1], Color(LOCK, glow * alpha), wide * 0.13, true)
-		canvas.draw_line(pair[0], pair[1], Color(LOCK.lightened(0.6), alpha), wide * 0.035, true)
+		canvas.draw_line(pair[0], pair[1], Color(FLOOR, 0.55 * alpha), wide * 0.12, true)
+		canvas.draw_line(pair[0], pair[1], Color(LOCK, glow * alpha), wide * 0.11, true)
+		canvas.draw_line(pair[0], pair[1], Color(LOCK.lightened(0.15), 0.85 * alpha), wide * 0.03, true)
 		for corner: Vector2 in pair:
 			canvas.draw_circle(corner, wide * 0.055, Color(FLOOR.lerp(LOCK, 0.4), alpha))
 			canvas.draw_arc(corner, wide * 0.055, 0, TAU, 16, Color(LOCK, alpha), maxf(1.5, wide * 0.03), true)
@@ -670,31 +670,31 @@ static func draw_lock(canvas: CanvasItem, rect: Rect2, time := 0.0, alpha := 1.0
 
 ## A vortex: a dark hole with light spiralling into it.
 static func draw_vortex(canvas: CanvasItem, at: Vector2, radius: float, time := 0.0, alpha := 1.0) -> void:
-	canvas.draw_circle(at, radius * 1.28, Color(VORTEX, 0.2 * alpha))
+	canvas.draw_circle(at, radius * 1.28, Color(VORTEX, 0.1 * alpha))
 	canvas.draw_circle(at, radius * 1.15, Color(FLOOR.darkened(0.6), alpha))
-	canvas.draw_arc(at, radius * 1.15, 0, TAU, 32, Color(VORTEX, alpha), maxf(2.0, radius * 0.1), true)
+	canvas.draw_arc(at, radius * 1.15, 0, TAU, 32, Color(VORTEX, 0.55 * alpha), maxf(1.5, radius * 0.07), true)
 	for arm in 3:
 		var curl := PackedVector2Array()
 		for i in 13:
 			curl.append(at + Vector2.from_angle(TAU * arm / 3 - time * 1.6 + i * 0.27) * radius * lerpf(1.02, 0.3, i / 12.0))
-		canvas.draw_polyline(curl, Color(VORTEX, 0.35 * alpha), radius * 0.26, true)
-		canvas.draw_polyline(curl, Color(VORTEX.lightened(0.55), alpha), radius * 0.1, true)
+		canvas.draw_polyline(curl, Color(VORTEX, 0.2 * alpha), radius * 0.26, true)
+		canvas.draw_polyline(curl, Color(VORTEX.lightened(0.3), 0.85 * alpha), radius * 0.09, true)
 	canvas.draw_circle(at, radius * 0.24, Color(0, 0, 0, alpha))
-	canvas.draw_arc(at, radius * 0.24, 0, TAU, 16, Color(1, 1, 1, 0.8 * alpha), maxf(1.0, radius * 0.06), true)
+	canvas.draw_arc(at, radius * 0.24, 0, TAU, 16, Color(VORTEX.lightened(0.4), 0.7 * alpha), maxf(1.0, radius * 0.06), true)
 
 
 ## A generator: a coil in a glowing case, with a spark jumping between its two ends.
 static func draw_generator(canvas: CanvasItem, rect: Rect2, time := 0.0, alpha := 1.0) -> void:
 	var panel := rect.grow(-rect.size.x * 0.05)
 	var wide := panel.size.x
-	var dark := FLOOR.lerp(GENERATOR, 0.2)
+	var dark := FLOOR.lerp(GENERATOR, 0.12)
 	canvas.draw_rect(panel, Color(dark, alpha))
-	canvas.draw_rect(panel, Color(GENERATOR, 0.3 * alpha), false, wide * 0.1)
-	canvas.draw_rect(panel, Color(GENERATOR, alpha), false, maxf(1.5, wide * 0.035))
+	canvas.draw_rect(panel, Color(GENERATOR, 0.12 * alpha), false, wide * 0.1)
+	canvas.draw_rect(panel, Color(GENERATOR, 0.45 * alpha), false, maxf(1.5, wide * 0.03))
 	for side: float in [-1.0, 1.0]: # two posts with a ball on each
 		var post := panel.position + Vector2(0.5 + side * 0.27, 0.0) * wide
 		canvas.draw_line(post + Vector2(0, 0.7) * wide, post + Vector2(0, 0.32) * wide, Color(STEEL, alpha), wide * 0.07, true)
-		canvas.draw_circle(post + Vector2(0, 0.3) * wide, wide * 0.09, Color(GENERATOR.lightened(0.5), alpha))
+		canvas.draw_circle(post + Vector2(0, 0.3) * wide, wide * 0.09, Color(GENERATOR.lightened(0.2), alpha))
 	var arc := PackedVector2Array()
 	for i in 6:
 		var jump := sin(time * 17.0 + i * 2.3) * 0.075 if i > 0 and i < 5 else 0.0
@@ -703,7 +703,7 @@ static func draw_generator(canvas: CanvasItem, rect: Rect2, time := 0.0, alpha :
 	canvas.draw_polyline(arc, Color(1, 1, 1, alpha), wide * 0.035, true)
 	for i in 3: # the coil
 		var y := 0.62 + 0.11 * i
-		canvas.draw_line(panel.position + Vector2(0.16, y + 0.03) * wide, panel.position + Vector2(0.84, y - 0.03) * wide, Color(CLAMP, alpha), wide * 0.055, true)
+		canvas.draw_line(panel.position + Vector2(0.16, y + 0.03) * wide, panel.position + Vector2(0.84, y - 0.03) * wide, Color(CLAMP.darkened(0.35), alpha), wide * 0.055, true)
 
 
 ## A spark from a generator: a small ball of light with rays.
@@ -722,12 +722,12 @@ static func draw_clamp(canvas: CanvasItem, rect: Rect2, alpha := 1.0) -> void:
 	var middle := rect.get_center()
 	var band := Rect2(rect.position + Vector2(-wide * 0.01, wide * 0.36), Vector2(wide * 1.02, wide * 0.28))
 	canvas.draw_rect(band.grow(wide * 0.04), Color(FLOOR, 0.75 * alpha))
-	canvas.draw_rect(band, Color(FLOOR.lerp(CLAMP, 0.5), alpha))
-	canvas.draw_rect(band, Color(CLAMP, alpha), false, maxf(1.5, wide * 0.045))
+	canvas.draw_rect(band, Color(FLOOR.lerp(CLAMP, 0.32), alpha))
+	canvas.draw_rect(band, Color(CLAMP, 0.65 * alpha), false, maxf(1.5, wide * 0.035))
 	for side: float in [-1.0, 1.0]:
 		canvas.draw_circle(middle + Vector2(side * wide * 0.37, 0), wide * 0.05, Color(CLAMP.lightened(0.5), alpha))
 	var bolt := _polygon(middle, wide * 0.2, 6, 0.0)
-	canvas.draw_colored_polygon(bolt, Color(FLOOR.lerp(CLAMP, 0.75), alpha))
+	canvas.draw_colored_polygon(bolt, Color(FLOOR.lerp(CLAMP, 0.55), alpha))
 	_draw_loop(canvas, bolt, Color(CLAMP.lightened(0.5), alpha), maxf(1.5, wide * 0.04))
 	canvas.draw_line(middle - Vector2(wide * 0.09, 0), middle + Vector2(wide * 0.09, 0), Color(FLOOR, alpha), maxf(1.5, wide * 0.05))
 

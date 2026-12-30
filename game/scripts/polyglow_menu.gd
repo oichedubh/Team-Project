@@ -34,11 +34,6 @@ func open(which := "main") -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	var back := ColorRect.new()
-	back.color = TowerUI.BODY
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(back)
 	add_child(_purse())
 	match which:
 		"levels": _build_levels()
@@ -247,9 +242,10 @@ func _column(gap: int) -> VBoxContainer:
 
 
 func _heading(text: String) -> void:
-	var bar := ColorRect.new()
-	bar.color = TowerUI.HEADER
-	bar.size = Vector2(size.x, 84)
+	var bar := Panel.new()
+	bar.add_theme_stylebox_override("panel", game.bar_look())
+	bar.position = Vector2(-4, -4)
+	bar.size = Vector2(size.x + 8, 88)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
 	var label: Label = game.make_label(text, 34, Color.WHITE)
