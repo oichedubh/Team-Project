@@ -46,7 +46,7 @@ const MAPS := {
 			["church", 20, 10.2], ["cottage_moss", 5, 9], ["well", 29.5, 9.4],
 			["oak", 27.3, 7.6], ["tree", 12.2, 9.6], ["tree", 1.4, 5], ["oak", 10.5, 5], ["tree", 38.3, 8.2], ["oak", 38.6, 4], ["tree", 34.5, 10], ["pine", 29, 3], ["pine", 9, 10.2],
 			["flowers", 13.6, 10.7], ["flowers", 26.5, 10.6], ["flowers", 8.6, 8.4], ["flowers", 36, 7.6], ["flowers", 33, 7.4], ["bench", 33.5, 11.7],
-			["lamp", 16.4, 14], ["lamp", 23.6, 14], ["pillar", 16.7, 15.1], ["pillar", 23.3, 15.1],
+			["lamp", 16.4, 14], ["lamp", 23.6, 14], ["pillar", 16.7, 15.05], ["pillar", 23.3, 15.05],
 			["stall_potions", 5.5, 19.5], ["stall_food", 10.5, 19.5], ["crates", 13.2, 19.4], ["barrel", 3, 19.2],
 			["fountain", 8, 28.2], ["flowers", 3.8, 21.8], ["flowers", 12.2, 28.4], ["flowers", 3.9, 28], ["flowers", 12.1, 22],
 			["hedge_long", 20, 25], ["hedge_long", 20, 33.4], ["lamp", 20, 27.2], ["lamp", 20, 35.6],
