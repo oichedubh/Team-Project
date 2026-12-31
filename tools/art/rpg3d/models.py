@@ -54,7 +54,7 @@ def planks(shape, rng, x0, x1, z0, z1, y, colour, width=0.19, thick=0.06, light=
     shape.boxes(c, [w - 0.012, thick, z1 - z0], vary(rng, colour, n, light), 0.014)
 
 
-def roof(m, rng, x0, x1, y0, z0, y1, z1, colour, key="roof", row=0.2, width=0.3, light=0.17):
+def roof(m, rng, x0, x1, y0, z0, y1, z1, colour, key="roof", row=0.2, width=0.3, light=0.17, bare=False):
     """The slope we see: overlapping tiles from the eave (y0, z0) to the ridge (y1, z1)."""
     length, slope = math.hypot(y1 - y0, z1 - z0), math.atan2(z1 - z0, y1 - y0)
     rows, cols = round(length / row), round((x1 - x0) / width)
@@ -70,11 +70,12 @@ def roof(m, rng, x0, x1, y0, z0, y1, z1, colour, key="roof", row=0.2, width=0.3,
     m[key].boxes(c, s, vary(rng, colour, len(c), light, 0.05), 0.016, turn(slope - 0.16))
     middle = [[(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2 - 0.02]]
     m[key].boxes(middle, [[x1 - x0 - 0.02, length, 0.05]], np.array(colour) * 0.35, 0, turn(slope))
-    # The slope behind, mostly hidden, so the roof throws the right shadow.
-    m[key].boxes([[(x0 + x1) / 2, y1 + (y1 - y0) / 2, (z0 + z1) / 2]], [[x1 - x0, length, 0.06]], np.array(colour) * 0.8, 0, turn(-slope))
+    if not bare:  # the slope behind, mostly hidden, so the roof throws the right shadow
+        m[key].boxes([[(x0 + x1) / 2, y1 + (y1 - y0) / 2, (z0 + z1) / 2]], [[x1 - x0, length, 0.06]], np.array(colour) * 0.8, 0, turn(-slope))
     n = round((x1 - x0) / 0.34)
     w = (x1 - x0) / n
-    m[key].boxes([[x0 + (i + 0.5) * w, y1, z1 + 0.07] for i in range(n)], [w - 0.015, 0.2, 0.13], vary(rng, np.array(colour) * 0.92, n, 0.1), 0.05)
+    if not bare:
+        m[key].boxes([[x0 + (i + 0.5) * w, y1, z1 + 0.07] for i in range(n)], [w - 0.015, 0.2, 0.13], vary(rng, np.array(colour) * 0.92, n, 0.1), 0.05)
     for x in (x0, x1):  # barge boards at the ends
         m["wood_x"].boxes([[x, (y0 + y1) / 2, (z0 + z1) / 2 + 0.05]], [[0.1, length + 0.08, 0.17]], np.array(DARK) * 1.1, 0.02, turn(slope))
     m["wood_x"].box(x0, x1, y0 - 0.05, y0 + 0.03, z0 - 0.1, z0 + 0.03, np.array(DARK) * 1.15)

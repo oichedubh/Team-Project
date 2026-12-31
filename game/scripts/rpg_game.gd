@@ -19,8 +19,8 @@ const HUD := preload("res://scripts/rpg_hud.gd")
 const TALK := preload("res://scripts/rpg_talk.gd")
 const BATTLE := preload("res://scripts/rpg_battle_screen.gd")
 const PORTRAIT := preload("res://assets/images/rpg/portrait_hero.png")
-const PORTRAIT_AT := Vector2(878, 118)
-const PORTRAIT_SIZE := Vector2(424, 610)
+const PORTRAIT_AT := Vector2(862, 56)
+const PORTRAIT_SIZE := Vector2(428, 700)
 
 const MOVE_KEYS := {
 	KEY_W: Vector2.UP, KEY_UP: Vector2.UP, KEY_S: Vector2.DOWN, KEY_DOWN: Vector2.DOWN,
@@ -339,6 +339,7 @@ func _build() -> void:
 	portrait.texture = PORTRAIT
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS # she is drawn at twice this size
 	portrait.position = PORTRAIT_AT
 	portrait.size = PORTRAIT_SIZE
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE

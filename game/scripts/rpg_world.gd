@@ -26,18 +26,34 @@ var push := Vector2.ZERO
 var paused := false
 
 var _ground := Node2D.new()
-var _ground_art := {} # kept here, because a drawn texture vanishes if nothing holds it
+var _ground_art: Texture2D # kept here, because a drawn texture vanishes if nothing holds it
+var _shade := GradientTexture2D.new() # the soft shadow under everyone's feet
 var _things := Node2D.new() # sorted so whatever is lower on screen is in front
 var _hero: Sprite2D
+var _ghost := Sprite2D.new() # a faint copy of the hero, on top, so a roof never hides her
 var _step := 0.0
 
 
 func _ready() -> void:
-	_ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_shade.gradient = Gradient.new()
+	_shade.gradient.set_color(0, Color(0, 0, 0, 0.6))
+	_shade.gradient.set_color(1, Color(0, 0, 0, 0))
+	_shade.fill = GradientTexture2D.FILL_RADIAL
+	_shade.fill_from = Vector2(0.5, 0.5)
+	_shade.fill_to = Vector2(1.0, 0.5)
+	_shade.width = 40
+	_shade.height = 18
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
 	_things.y_sort_enabled = true
 	add_child(_things)
+	_ghost.texture = load(ART + "walk_hero.png")
+	_ghost.centered = false
+	_ghost.offset = Vector2(-24, -68)
+	_ghost.hframes = 3
+	_ghost.vframes = 4
+	_ghost.modulate.a = 0.35
+	add_child(_ghost)
 
 
 ## Puts a map on screen with the hero at `at` (zero: the map's own start).
@@ -65,6 +81,7 @@ func open(new_map: String, at: Vector2, with_boss: bool) -> void:
 	hero_at = at if at != Vector2.ZERO and is_free(at) else RpgMaps.pixels(info["start"])
 	_hero = _walker("hero", hero_at)
 	safe = 1.0
+	_ground_art = load(ART + "ground_%s.webp" % map)
 	_ground.queue_redraw()
 	_show_hero()
 
@@ -83,25 +100,17 @@ func _walker(id: String, at: Vector2) -> Sprite2D:
 	var sprite := _place(load(ART + "walk_%s.png" % id), at, Vector2(-24, -68))
 	sprite.hframes = 3
 	sprite.vframes = 4
+	var shadow := Sprite2D.new()
+	shadow.texture = _shade
+	shadow.position = Vector2(2, -4)
+	shadow.show_behind_parent = true
+	sprite.add_child(shadow)
 	return sprite
 
 
+## The whole map's ground is one picture, with every shadow already on it.
 func _draw_ground() -> void:
-	var cell := GameSettings.RPG_CELL
-	for piece: Array in RpgMaps.MAPS[map]["ground"]:
-		var rect := RpgMaps.patch(piece)
-		rect = Rect2(rect.position * cell, rect.size * cell)
-		if not _ground_art.has(piece[0]):
-			_ground_art[piece[0]] = load(ART + "ground_%s.png" % piece[0])
-		_ground.draw_texture_rect_region(_ground_art[piece[0]], rect, rect)
-		if piece[0] in ["grass", "water"] and rect.position != Vector2.ZERO:
-			# A stone kerb round lawns and ponds.
-			_ground.draw_rect(rect.grow(-3), Color("a59a80"), false, 6)
-			_ground.draw_rect(rect, Color(0.12, 0.1, 0.1, 0.7), false, 2)
-		elif piece[0] in ["steps", "flags", "pavers"]:
-			_ground.draw_rect(rect, Color(0.12, 0.1, 0.1, 0.35), false, 2)
-		if piece[0] == "wall":
-			_ground.draw_rect(Rect2(rect.position + Vector2(0, rect.size.y), Vector2(rect.size.x, 12)), Color(0, 0, 0, 0.25))
+	_ground.draw_texture(_ground_art, Vector2.ZERO)
 
 
 # --- Moving ---
@@ -155,6 +164,8 @@ func _move_hero(delta: float) -> void:
 func _show_hero() -> void:
 	_hero.position = hero_at
 	_hero.frame = FACINGS[facing] * 3 + ([1, 0, 2, 0][int(_step) % 4] if _step > 0.0 else 0)
+	_ghost.position = hero_at
+	_ghost.frame = _hero.frame
 	_hero.modulate.a = 0.55 if safe > 0.0 and not monsters.is_empty() and int(safe * 8) % 2 == 0 else 1.0
 	# The camera: she stays left of the middle, and the view stops at the map's edges.
 	var view := Vector2(GameSettings.WINDOW_SIZE)

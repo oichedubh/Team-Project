@@ -193,21 +193,23 @@ Polyglow also reuses `upgrade_ding` (a new Endless stage), `away_fanfare` (level
 
 ## Game 7: Lanternmoor
 
-All in `images/rpg/` unless it says otherwise. Original art, drawn from code.
+All in `images/rpg/` unless it says otherwise. Original art made for this game.
 
-Made by `python3 tools/art/make_rpg_town_art.py`:
+Made in Blender by `tools/art/rpg3d/render.py`. Everything is a small 3D model written as code, lit by one sun from the left and turned into a flat picture. The top of that file says how to run it.
 
-- `ground_*.png` (192 × 192): grass, moor, cobbles, flagstones, pavers, dirt, water, wall and steps. They repeat without a seam.
+- `ground_town.webp` (2304 × 2112) and `ground_moor.webp` (2304 × 1536): the whole ground of each map, with every shadow on it. Make them again after changing a map's ground or moving a prop.
 - `prop_*.png`: buildings, trees, stalls, lamps and so on. The bottom middle stands on the map.
 - `walk_*.png` (144 × 288): the hero and nine townsfolk, 3 steps across and 4 directions down (down, left, right, up), 48 × 72 each.
-
-Written as SVG (a text format for drawings) in `tools/art/rpg/`, and turned into PNG by `node tools/art/make_rpg_characters.js`:
-
-- `portrait_hero.png` (640 × 920): the hero. `python3 tools/art/make_rpg_hero.py 1` picks which of the ten concepts (1 to 10) she is.
-- `tools/art/rpg/hero_painted.svg`: a more detailed, painted version of her from `python3 tools/art/make_rpg_portrait.py`. Not in the game yet: Ciaran is choosing.
 - `monster_*.png` and `map_*.png`: each monster, large for battles and small for the map.
 - `battle_moor.png` (1280 × 720): the battle background.
-- `ui/rpg_box.png` (608 × 360): the picture on box 7 of the start menu.
+
+Made with an AI image tool (OpenAI's GPT Image 2.5, in Figma), from a written description only:
+
+- `portrait_hero.png` (856 × 1399): the hero. Afterwards the background was cut out, and her hair, arms, hands and the top of her armour were repainted by script.
+
+Made by `python3 tools/art/make_rpg_box.py`:
+
+- `ui/rpg_box.png` (608 × 360): the picture on box 7 of the start menu, from the town and the portrait.
 
 Made by `python3 tools/sound/make_rpg_sounds.py` (all synthesised, no samples):
 

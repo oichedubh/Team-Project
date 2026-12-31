@@ -1,7 +1,19 @@
 """Renders Lanternmoor's things and its ground, in Blender, to PNG.
 
     <python with bpy> tools/art/rpg3d/render.py props <folder> [names...]
-    <python with bpy> tools/art/rpg3d/render.py ground <map> <file.png> [x0 y0 x1 y1]
+    <python with bpy> tools/art/rpg3d/render.py people <folder> [names...]
+    <python with bpy> tools/art/rpg3d/render.py monsters <folder> [names...]
+    <python with bpy> tools/art/rpg3d/render.py ground <map> <file.webp> [x0 y0 x1 y1]
+
+The game's own files, from the repository root (a map takes about ten minutes):
+    render.py props game/assets/images/rpg
+    render.py people game/assets/images/rpg
+    render.py monsters game/assets/images/rpg
+    render.py ground town game/assets/images/rpg/ground_town.webp
+    render.py ground moor game/assets/images/rpg/ground_moor.webp
+
+<python with bpy> is a Python that has Blender in it (free, GPL):
+    python3 -m venv blender && blender/bin/pip install bpy pillow scipy shapely
 """
 import math
 import os
@@ -14,6 +26,7 @@ import bpy  # noqa: E402
 
 import kit  # noqa: E402
 import models  # noqa: E402
+import buildings  # noqa: E402,F401
 
 
 def finish(path):
@@ -24,6 +37,7 @@ def finish(path):
     img = img.convert("RGB").filter(ImageFilter.UnsharpMask(0.8, 70, 0)).convert("RGBA")
     img.putalpha(a)
     img.save(path, optimize=True)
+    return img
 
 
 def prop(name, folder, samples=96):
@@ -48,8 +62,25 @@ if __name__ == "__main__":
         os.makedirs(sys.argv[2], exist_ok=True)
         for name in sys.argv[3:] or models.MODELS:
             prop(name, sys.argv[2])
+    elif sys.argv[1] == "people":
+        import people
+        os.makedirs(sys.argv[2], exist_ok=True)
+        for name in sys.argv[3:] or people.PEOPLE:
+            people.sheet(name, sys.argv[2])
+    elif sys.argv[1] == "monsters":
+        import monsters
+        os.makedirs(sys.argv[2], exist_ok=True)
+        for name in sys.argv[3:] or [*monsters.MONSTERS, "backdrop"]:
+            if name == "backdrop":
+                monsters.backdrop(os.path.join(sys.argv[2], "battle_moor.png"), finish)
+            else:
+                monsters.monster(name, sys.argv[2], finish)
     else:
         import ground
         box = [float(v) for v in sys.argv[4:8]] or None
-        ground.render(sys.argv[2], sys.argv[3], box)
-        finish(sys.argv[3])
+        raw = os.path.splitext(sys.argv[3])[0] + ".png"
+        ground.render(sys.argv[2], raw, box)
+        img = finish(raw)
+        if raw != sys.argv[3]:  # a whole map is far smaller as webp
+            img.convert("RGB").save(sys.argv[3], quality=92, method=6)
+            os.remove(raw)

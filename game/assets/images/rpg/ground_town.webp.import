@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0dro268ak36g"
-path="res://.godot/imported/ground_dirt.png-ad303a3663f2b84e0dad1e9e7c797d64.ctex"
+uid="uid://jp8r3y7rp6j6"
+path="res://.godot/imported/ground_town.webp-fb9b4abc884f4ecaa7cd44caa47a5281.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/images/rpg/ground_dirt.png"
-dest_files=["res://.godot/imported/ground_dirt.png-ad303a3663f2b84e0dad1e9e7c797d64.ctex"]
+source_file="res://assets/images/rpg/ground_town.webp"
+dest_files=["res://.godot/imported/ground_town.webp-fb9b4abc884f4ecaa7cd44caa47a5281.ctex"]
 
 [params]
 

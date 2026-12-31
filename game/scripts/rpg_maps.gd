@@ -3,8 +3,11 @@ extends RefCounted
 ## Game 7, Lanternmoor: the two maps, as lists you can edit. Everything is
 ## measured in map squares (48 pixels), from the top left corner.
 ##
-## "ground" is painted in order, so later patches cover earlier ones:
-##     [texture, left, top, width, height]   (assets/images/rpg/ground_*.png)
+## "ground" is laid in order, so later patches cover earlier ones:
+##     [kind, left, top, width, height]
+##     The game shows it as one picture per map (assets/images/rpg/ground_*.webp),
+##     which also holds the shadows of the props. After you change the ground or
+##     move a prop, make that picture again: see tools/art/rpg3d/render.py.
 ## "props" are buildings, trees and so on: [picture, x, y], where x, y is the
 ##     middle of the prop's foot. How much of it blocks the way is in SOLID.
 ## "walls" are patches nobody can walk on: [left, top, width, height]
@@ -15,7 +18,7 @@ extends RefCounted
 ## What part of each prop is solid, in pixels: [width, height] of a box
 ## standing on the prop's foot. Props not listed can be walked over.
 const SOLID := {
-	"church": [512, 420], "inn": [404, 360], "bar": [404, 350], "hall": [460, 330], "cottage_moss": [264, 210], "cottage_brown": [264, 210],
+	"church": [512, 360], "inn": [404, 360], "bar": [404, 350], "hall": [460, 330], "cottage_moss": [264, 210], "cottage_brown": [264, 210],
 	"store_house": [224, 250], "stall_potions": [136, 40], "stall_food": [136, 40], "fountain": [280, 226], "lamp": [22, 14], "oak": [40, 26],
 	"tree": [34, 22], "pine": [30, 22], "hedge": [92, 34], "hedge_long": [66, 226], "balustrade": [48, 30], "pillar": [30, 30], "board": [100, 26], "bench": [92, 22],
 	"crates": [58, 40], "barrel": [40, 26], "well": [84, 46], "stone_a": [56, 26], "stone_b": [56, 26], "signpost": [16, 12],

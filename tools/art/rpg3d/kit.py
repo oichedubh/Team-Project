@@ -346,7 +346,7 @@ def fresh(samples):
     return scene
 
 
-def shoot(path, left, right, low, high):
+def shoot(path, left, right, low, high, bigger=1):
     """Renders from left to right (x) and low to high (depth + height), in squares."""
     scene = bpy.context.scene
     lens = bpy.data.cameras.new("eye")
@@ -358,7 +358,7 @@ def shoot(path, left, right, low, high):
     scene.collection.objects.link(eye)
     scene.camera = eye
     r = scene.render
-    r.resolution_x, r.resolution_y, r.resolution_percentage = round((right - left) * CELL), round((high - low) * CELL), 100
+    r.resolution_x, r.resolution_y, r.resolution_percentage = round((right - left) * CELL * bigger), round((high - low) * CELL * bigger), 100
     r.pixel_aspect_x, r.pixel_aspect_y = math.sqrt(2), 1
     r.filepath = path
     bpy.ops.render.render(write_still=True)
