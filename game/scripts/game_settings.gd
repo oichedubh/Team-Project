@@ -22,6 +22,7 @@ const START_MENU_GAMES := [
 	{"name": "Runestack", "box": 4, "scene": "res://scenes/runestack.tscn", "picture": "res://assets/images/ui/runestack_box.png"},
 	{"name": "The Tower", "box": 5, "scene": "res://scenes/tower.tscn", "picture": "res://assets/images/ui/tower_box.png"},
 	{"name": "Polyglow", "box": 6, "scene": "res://scenes/polyglow.tscn", "picture": "res://assets/images/ui/polyglow_box.png"},
+	{"name": "Lanternmoor", "box": 7, "scene": "res://scenes/rpg.tscn", "picture": "res://assets/images/ui/rpg_box.png"},
 ]
 const START_MENU_SCENE := "res://scenes/start_menu.tscn"
 # This game's own title screen (Continue / New game, Load game, Settings) and
@@ -3551,3 +3552,62 @@ static func polyglow_daily_moves(kinds: int, layers: int, blocks: int, gather: i
 	if blocks > 0:
 		need += 4.4 + blocks * (0.17 + 0.33 * extra)
 	return maxi(12, roundi(need * 1.2))
+
+
+# --- Game 7: Lanternmoor (docs/RPG_DESIGN.md). A top-down RPG: walk round a
+# town, talk to people, and fight monsters on the moor in turn-based battles.
+# The maps are in scripts/rpg_maps.gd and the talking in scripts/rpg_story.gd.
+const RPG_SAVE_PATH := "user://rpg_save.json"
+const RPG_CELL := 48 # pixels per map square
+const RPG_WALK_SPEED := 215.0 # pixels a second
+const RPG_REACH := 66.0 # how close (pixels) you must be to talk to someone
+const RPG_HERO_NAME := "Maren"
+const RPG_START_COINS := 30
+const RPG_START_ITEMS := {"tonic": 2, "moonwater": 1, "repair_kit": 0}
+# The hero at level 1, and what each level adds.
+const RPG_BASE := {"hp": 120, "mp": 30, "attack": 14, "defence": 6}
+const RPG_PER_LEVEL := {"hp": 14, "mp": 4, "attack": 3, "defence": 2}
+# TP ("technique points") fill up as you fight and pay for the strongest blow.
+const RPG_TP_MAX := 100
+const RPG_TP_ATTACK := 12 # gained by attacking
+const RPG_TP_HURT := 18 # gained by being hit
+const RPG_TP_GUARD := 20 # gained by guarding
+const RPG_MP_GUARD := 4
+const RPG_GUARD_CUT := 0.5 # guarding halves a hit
+const RPG_RUN_CHANCE := 0.7
+const RPG_COINS_LOST := 0.1 # share of your coins lost when you are beaten
+# Gear wears out as you fight. Worn gear makes attack and defence weaker.
+const RPG_GEAR_MAX := 100
+const RPG_WEAR_ATTACK := 1
+const RPG_WEAR_HURT := 2
+const RPG_GEAR_WORN := 30 # at or below this, gear is "worn"...
+const RPG_WORN_POWER := 0.8 # ...and works this well
+const RPG_BROKEN_POWER := 0.55 # with no durability left
+const RPG_REPAIR_COST := 0.4 # coins per point at the smithy
+const RPG_INN_COST := 10
+# "power" multiplies attack. "light" ignores defence, and some monsters hate it.
+const RPG_SKILLS := {
+	"flare": {"name": "Lantern Flare", "mp": 8, "power": 1.6, "light": true, "about": "A burst of lantern light. Ignores defence; boglings hate it."},
+	"mend": {"name": "Mend", "mp": 10, "heal": 0.45, "about": "Heals 45% of your HP."},
+	"sunder": {"name": "Sundering Blow", "tp": 40, "power": 2.4, "about": "A huge sword blow. Costs TP, which fill up as you fight."},
+}
+const RPG_ITEMS := {
+	"tonic": {"name": "Red Tonic", "cost": 12, "hp": 60, "about": "Heals 60 HP."},
+	"moonwater": {"name": "Moonwater", "cost": 18, "mp": 20, "about": "Gives back 20 MP."},
+	"repair_kit": {"name": "Repair Kit", "cost": 15, "gear": 40, "about": "Mends 40 points of gear."},
+}
+const RPG_MONSTERS := {
+	"bogling": {"name": "Bogling", "hp": 42, "attack": 15, "defence": 3, "xp": 16, "coins": 8, "light_weak": 1.5},
+	"gloomcap": {"name": "Gloomcap", "hp": 56, "attack": 18, "defence": 5, "xp": 24, "coins": 12, "spores": 0.3},
+	"thornhide": {"name": "Old Thornhide", "hp": 340, "attack": 34, "defence": 8, "xp": 120, "coins": 100, "charge_every": 3},
+}
+const RPG_SPORES_MP := 6 # MP lost to a Gloomcap's spores
+const RPG_CHARGE_POWER := 2.0 # Old Thornhide's charge, the turn after it paws the ground
+const RPG_QUEST_KILLS := 3 # monsters to beat for the first notice
+const RPG_REWARD_FIRST := 60
+const RPG_REWARD_BOSS := 150
+
+
+## XP needed to go from this level to the next.
+static func rpg_xp_needed(level: int) -> int:
+	return roundi(40.0 * pow(level, 1.4))

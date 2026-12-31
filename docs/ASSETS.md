@@ -190,3 +190,28 @@ Made by `python3 tools/sound/make_polyglow_sounds.py` (all synthesised, no sampl
 - `sounds/music_polyglow_loop.ogg`: Polyglow's music, an original bright synth tune in E minor (rolling arpeggio, warm chords, bells, light drums, 112 BPM, 16 bars, about 34 s, loops).
 
 Polyglow also reuses `upgrade_ding` (a new Endless stage), `away_fanfare` (level cleared, new best) and `hit_thwack` (out of moves).
+
+## Game 7: Lanternmoor
+
+All in `images/rpg/` unless it says otherwise. Original art, drawn from code.
+
+Made by `python3 tools/art/make_rpg_town_art.py`:
+
+- `ground_*.png` (192 × 192): grass, moor, cobbles, flagstones, pavers, dirt, water, wall and steps. They repeat without a seam.
+- `prop_*.png`: buildings, trees, stalls, lamps and so on. The bottom middle stands on the map.
+- `walk_*.png` (144 × 288): the hero and nine townsfolk, 3 steps across and 4 directions down (down, left, right, up), 48 × 72 each.
+
+Written as SVG (a text format for drawings) in `tools/art/rpg/`, and turned into PNG by `node tools/art/make_rpg_characters.js`:
+
+- `portrait_hero.png` (640 × 920): the hero. `python3 tools/art/make_rpg_hero.py 1` picks which of the ten concepts (1 to 10) she is.
+- `tools/art/rpg/hero_painted.svg`: a more detailed, painted version of her from `python3 tools/art/make_rpg_portrait.py`. Not in the game yet: Ciaran is choosing.
+- `monster_*.png` and `map_*.png`: each monster, large for battles and small for the map.
+- `battle_moor.png` (1280 × 720): the battle background.
+- `ui/rpg_box.png` (608 × 360): the picture on box 7 of the start menu.
+
+Made by `python3 tools/sound/make_rpg_sounds.py` (all synthesised, no samples):
+
+- `sounds/music_rpg_town_loop.ogg`: a gentle walking tune in G major (88 BPM, 16 bars, about 44 s, loops).
+- `sounds/music_rpg_battle_loop.ogg`: a driving battle tune in D minor (144 BPM, 16 bars, about 27 s, loops).
+
+Sound effects are Gatewarden's. The font is Alegreya (`fonts/alegreya_*.woff2`), free under the SIL Open Font License (`fonts/alegreya_OFL.txt`), from the `@fontsource/alegreya` package.

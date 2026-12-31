@@ -330,9 +330,9 @@ func _start_menu_checks() -> void:
 	await process_frame
 	var grid: GridContainer = menu.get_node("Grid")
 	var box_2: Button = grid.get_child(1)
-	var box_7: Button = grid.get_child(6)
+	var box_8: Button = grid.get_child(7)
 	check(not box_2.disabled and box_2.tooltip_text == "Play Snake", "box 2 on the start menu is Snake, and unlocked")
 	check(GameSettings.START_MENU_GAMES[1]["scene"] == "res://scenes/snake_menu.tscn", "box 2 opens the Snake menu")
-	check(box_7.disabled, "box 7 is still locked")
+	check(box_8.disabled, "box 8 is still locked")
 	menu.queue_free()
 	await process_frame
