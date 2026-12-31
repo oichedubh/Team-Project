@@ -190,3 +190,30 @@ Made by `python3 tools/sound/make_polyglow_sounds.py` (all synthesised, no sampl
 - `sounds/music_polyglow_loop.ogg`: Polyglow's music, an original bright synth tune in E minor (rolling arpeggio, warm chords, bells, light drums, 112 BPM, 16 bars, about 34 s, loops).
 
 Polyglow also reuses `upgrade_ding` (a new Endless stage), `away_fanfare` (level cleared, new best) and `hit_thwack` (out of moves).
+
+## Game 7: Lanternmoor
+
+All in `images/rpg/` unless it says otherwise. Original art made for this game.
+
+Made in Blender by `tools/art/rpg3d/render.py`. Everything is a small 3D model written as code, lit by one sun from the left and turned into a flat picture. The top of that file says how to run it.
+
+- `ground_town.webp` (2304 × 2112) and `ground_moor.webp` (2304 × 1536): the whole ground of each map, with every shadow on it. Make them again after changing a map's ground or moving a prop.
+- `prop_*.png`: buildings, trees, stalls, lamps and so on. The bottom middle stands on the map.
+- `walk_*.png` (144 × 288): the hero and nine townsfolk, 3 steps across and 4 directions down (down, left, right, up), 48 × 72 each.
+- `monster_*.png` and `map_*.png`: each monster, large for battles and small for the map.
+- `battle_moor.png` (1280 × 720): the battle background.
+
+Made with an AI image tool (OpenAI's GPT Image 2.5, in Figma), from a written description only:
+
+- `portrait_hero.png` (856 × 1399): the hero. Afterwards the background was cut out, and her hair, arms, hands and the top of her armour were repainted by script.
+
+Made by `python3 tools/art/make_rpg_box.py`:
+
+- `ui/rpg_box.png` (608 × 360): the picture on box 7 of the start menu, from the town and the portrait.
+
+Made by `python3 tools/sound/make_rpg_sounds.py` (all synthesised, no samples):
+
+- `sounds/music_rpg_town_loop.ogg`: a gentle walking tune in G major (88 BPM, 16 bars, about 44 s, loops).
+- `sounds/music_rpg_battle_loop.ogg`: a driving battle tune in D minor (144 BPM, 16 bars, about 27 s, loops).
+
+Sound effects are Gatewarden's. The font is Alegreya (`fonts/alegreya_*.woff2`), free under the SIL Open Font License (`fonts/alegreya_OFL.txt`), from the `@fontsource/alegreya` package.
