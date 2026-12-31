@@ -14,7 +14,7 @@ from kit import Model
 
 STEEL = (140, 144, 152)
 PEOPLE = {
-    "hero": {"hair": (226, 214, 184), "skin": (222, 176, 144), "top": (222, 176, 144), "vest": (108, 74, 50), "legs": (62, 54, 54), "skirt": (196, 184, 156), "boots": (92, 64, 46), "gloves": (222, 176, 144), "style": "long", "cloak": (44, 62, 98), "eyes": (52, 96, 150), "sword": True},
+    "hero": {"hair": (226, 214, 184), "skin": (222, 176, 144), "top": (222, 176, 144), "vest": (108, 74, 50), "legs": (206, 194, 170), "skirt": (70, 54, 50), "boots": (92, 64, 46), "gloves": (222, 176, 144), "style": "long", "cloak": (44, 62, 98), "eyes": (52, 96, 150), "sword": True},
     "merchant": {"hair": (96, 70, 50), "skin": (212, 166, 130), "top": (150, 102, 56), "legs": (84, 70, 58), "style": "short", "hat": (128, 62, 48), "sash": (190, 172, 132)},
     "innkeeper": {"hair": (82, 54, 42), "skin": (192, 142, 108), "top": (66, 98, 112), "legs": (62, 54, 60), "style": "bun", "apron": (196, 188, 166), "robe": True},
     "barkeep": {"hair": (52, 44, 42), "skin": (158, 108, 78), "top": (120, 56, 48), "legs": (60, 54, 56), "style": "short", "beard": True, "apron": (178, 160, 128)},
