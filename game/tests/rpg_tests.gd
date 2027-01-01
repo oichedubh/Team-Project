@@ -46,18 +46,110 @@ func _run() -> void:
 	prefs.path = "user://test_settings.cfg"
 	DirAccess.remove_absolute(prefs.path)
 	prefs.load_settings()
-	DirAccess.remove_absolute(SAVE)
+	_clear_saves()
 	_hero_checks()
+	_equipment_checks()
 	_battle_checks()
 	_balance_checks()
 	_map_checks()
 	_story_checks()
 	await _screen_checks()
+	await _menu_checks()
 	await _start_menu_checks()
-	DirAccess.remove_absolute(SAVE)
+	_clear_saves()
 	DirAccess.remove_absolute(prefs.path)
 	print("\n", "ALL PASSED: " if failures == 0 else "SOME FAILED: ", failures, " failed")
 	quit(1 if failures > 0 else 0)
+
+
+func _clear_saves() -> void:
+	DirAccess.remove_absolute(SAVE)
+	for i in range(1, GameSettings.RPG_SAVE_FILES + 1):
+		DirAccess.remove_absolute("%s_%d.json" % [SAVE.get_basename(), i])
+
+
+func pad(button: JoyButton) -> void:
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await process_frame
+	await process_frame
+
+
+func click(at: Vector2) -> void:
+	for step in 3:
+		var event: InputEventMouse = InputEventMouseMotion.new() if step == 0 else InputEventMouseButton.new()
+		event.position = at
+		event.global_position = at
+		if step > 0:
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = step == 1
+		root.push_input(event, true)
+		await process_frame
+
+
+func lit_text() -> String:
+	var focused := root.gui_get_focus_owner()
+	if focused is Button and focused.text == "" and focused.find_child("Name", true, false):
+		return focused.find_child("Name", true, false).text
+	return focused.text if focused is Button else str(focused.name) if focused else ""
+
+
+func _equipment_checks() -> void:
+	var hero := RpgHero.new()
+	var start := hero.stats()
+	check(start == {"attack": 14.0, "defence": 6.0, "agility": 8.0, "magic": 14.0, "magic_defence": 5.0}, "a new hero in her starting gear has the numbers she always had")
+	check(not hero.equip("weapon", "moor_falchion") and not hero.equip("weapon", "wardens_leathers"), "she can't wear what she doesn't own, or armour as a weapon")
+	hero.coins = 70
+	check(hero.buy_equipment("moor_falchion") and hero.coins == 0 and not hero.buy_equipment("moor_falchion"), "equipment is bought once")
+	check(hero.stats(hero.wearing_with("weapon", "moor_falchion"))["attack"] == 18.0 and hero.attack() == 14.0, "you can see what it would do before putting it on")
+	check(hero.equip("weapon", "moor_falchion") and hero.attack() == 18.0 and hero.stats()["agility"] == 7.0, "then it does it")
+	hero.owned.append_array(["ember_ring", "tusk_charm", "swift_ribbon", "iron_band"])
+	hero.equip("charm1", "ember_ring")
+	check(not hero.equip("charm2", "ember_ring") and not "ember_ring" in hero.fits("charm3"), "one ring can't be in two places")
+	hero.equipped = hero.best_equipment()
+	var worn := hero.equipped.values()
+	check(worn.size() == 5 and "tusk_charm" in worn and "swift_ribbon" in worn and "ember_ring" in worn and not "iron_band" in worn, "Optimise picks the best three accessories")
+	hero.playtime = 3725.0
+	hero.save(SAVE)
+	check(RpgHero.load_saved(SAVE).to_data() == hero.to_data(), "equipment and playtime are saved")
+	# A save from before there was equipment.
+	FileAccess.open(SAVE, FileAccess.WRITE).store_string('{"level":3,"xp":12,"coins":88,"hp":100,"mp":20,"tp":5,"gear":60,"items":{"tonic":1,"moonwater":0,"repair_kit":2},"quest":3,"kills":3,"map":"moor","x":960.0,"y":300.0}')
+	hero = RpgHero.load_saved(SAVE)
+	check(hero.level == 3 and hero.coins == 88 and hero.quest == RpgHero.Quest.BOSS and hero.equipped == GameSettings.RPG_START_EQUIPMENT and hero.owned.size() == 2, "a save from before equipment still loads, in the starting gear")
+	hero = RpgHero.from_data({"owned": ["moor_falchion", "crown", 7], "equipped": {"weapon": "crown", "charm1": "ember_ring"}, "playtime": -5})
+	check(hero.owned == ["moor_falchion"] and hero.equipped["weapon"] == "" and hero.equipped["charm1"] == "" and hero.playtime == 0.0, "made-up equipment in a save is ignored")
+	DirAccess.remove_absolute(SAVE)
+
+	hero = RpgHero.new()
+	hero.hp = 20
+	check(hero.can_cast("mend") and not hero.can_cast("flare") and hero.cast("mend") and hero.hp == 74 and hero.mp == 20, "Mend works outside battle")
+	var dodged := 0
+	hero.owned.append("swift_ribbon")
+	hero.equip("charm1", "swift_ribbon")
+	hero.level = 12 # agility 24, against 7
+	for i in 400:
+		hero.restore()
+		dodged += int(RpgBattle.new(hero, "thornhide", i).act("attack").back()["kind"] == "dodge")
+	check(dodged > 45 and dodged < 95, "agility dodges blows: 17 in 100 here (%d in 400)" % dodged)
+
+	# The shops, and the mission log.
+	hero = RpgHero.new()
+	hero.coins = 500
+	RpgStory.act("buy_wear:ember_ring", hero)
+	check("ember_ring" in hero.owned and not RpgStory.act("wares:merchant", hero)["choices"].any(func(c: Array) -> bool: return c[1] == "buy_wear:ember_ring"), "what you've bought leaves the shelf")
+	var counts := []
+	for quest in RpgHero.Quest.values():
+		hero.quest = quest
+		var all := RpgStory.missions(hero)
+		counts.append([all.filter(func(m: Dictionary) -> bool: return not m["done"]).size(), all.size()])
+	check(counts == [[1, 1], [1, 2], [1, 2], [1, 3], [1, 3], [0, 3]], "the mission log follows the story %s" % [counts])
+	hero.quest = RpgHero.Quest.BOSS_REPORT
+	RpgStory.act("finish", hero)
+	check("tusk_charm" in hero.owned, "beating Old Thornhide earns the Tusk Charm")
 
 
 func _hero_checks() -> void:
@@ -122,7 +214,7 @@ func _battle_checks() -> void:
 	hero = RpgHero.new()
 	hero.level = 9
 	hero.restore()
-	battle = RpgBattle.new(hero, "thornhide", 2)
+	battle = RpgBattle.new(hero, "thornhide", 3)
 	battle.act("guard")
 	battle.act("guard")
 	steps = battle.act("guard")
@@ -328,7 +420,7 @@ func _screen_checks() -> void:
 	check(game.note_box.visible and game.hero.map == "town" and game.hero.coins == 45 and game.hero.hp == 60, "losing wakes you at the church")
 	button_with(game.note_box, "Get up").pressed.emit()
 	await press(KEY_ESCAPE)
-	check(game.state == game.State.PAUSED, "Esc pauses")
+	check(game.state == game.State.PAUSED and game.menu.visible, "Esc opens the menu")
 	await press(KEY_ESCAPE)
 	check(game.state == game.State.WALKING, "and Esc carries on")
 	var coins: int = game.hero.coins
@@ -345,6 +437,188 @@ func _screen_checks() -> void:
 	check(button_with(game, "Start again") != null and game.state == game.State.MENU, "New game asks before replacing a save")
 	button_with(game, "Keep my game").pressed.emit()
 	check(button_with(game, "Continue") != null, "and you can change your mind")
+	game.queue_free()
+	await process_frame
+
+
+func _menu_checks() -> void:
+	_clear_saves()
+	var prefs: Node = root.get_node("Prefs")
+	var game: Control = load("res://scenes/rpg.tscn").instantiate()
+	game.save_path = SAVE
+	root.add_child(game)
+	current_scene = game
+	await process_frame
+	check(button_with(game, "Load a file") == null, "there's nothing to load before you've saved a file")
+	button_with(game, "New game").pressed.emit()
+	await process_frame
+	var hero: RpgHero = game.hero
+	hero.owned.append_array(["moor_falchion", "swift_ribbon"])
+	hero.coins = 77
+	hero.hp = 30
+	var menu: Control = game.menu
+
+	# Only the keyboard.
+	await press(KEY_M)
+	check(menu.visible and menu.page == "" and lit_text() == "Item" and not game.hud.visible, "M opens the menu on Item")
+	await press(KEY_E)
+	check(menu.page == "item" and lit_text() == "Red Tonic", "E opens the Item screen")
+	await press(KEY_E)
+	check(hero.hp == 90 and hero.items["tonic"] == 1 and lit_text() == "Red Tonic", "and uses a tonic")
+	await press(KEY_ESCAPE)
+	check(menu.page == "" and lit_text() == "Item", "Esc goes back to the button you came from")
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	check(menu.page == "skill" and lit_text() == "Lantern Flare", "down, Enter: the Skill screen")
+	await press(KEY_E)
+	check(hero.mp == 30, "battle skills do nothing here")
+	await press(KEY_DOWN)
+	await press(KEY_E)
+	check(hero.hp == 120 and hero.mp == 20, "but Mend heals")
+	await press(KEY_ESCAPE)
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	var gear: Control = menu.pages["equipment"]
+	check(menu.page == "equipment" and lit_text() == "Warden's Blade" and gear.numbers["attack"][2].text == "", "Equipment starts on the weapon")
+	await press(KEY_ENTER)
+	await press(KEY_RIGHT)
+	check(lit_text() == "Moor Falchion" and gear.numbers["attack"][0].text == "14" and gear.numbers["attack"][2].text == "18" and gear.numbers["agility"][2].text == "7", "lighting up a weapon shows attack 14 to 18, agility 8 to 7")
+	await press(KEY_ESCAPE)
+	check(menu.page == "equipment" and lit_text() == "Warden's Blade" and hero.equipped["weapon"] == "wardens_blade", "Esc goes back to the slots and changes nothing")
+	await press(KEY_ENTER)
+	await press(KEY_RIGHT)
+	await press(KEY_ENTER)
+	check(hero.equipped["weapon"] == "moor_falchion" and lit_text() == "Moor Falchion" and RpgHero.load_saved(SAVE).equipped["weapon"] == "moor_falchion", "Enter puts it on, and it's saved")
+	await press(KEY_ESCAPE)
+
+	# Only the mouse.
+	await click(menu.buttons["equipment"].get_global_rect().get_center())
+	await click(button_with(gear, "Remove all").get_global_rect().get_center())
+	check(hero.equipped.values().all(func(id: String) -> bool: return id == ""), "mouse: Remove all takes everything off")
+	await click(button_with(gear, "Optimise").get_global_rect().get_center())
+	check(hero.equipped["weapon"] == "moor_falchion" and hero.equipped["armour"] == "wardens_leathers" and hero.equipped["charm1"] == "swift_ribbon", "mouse: Optimise puts the best back on")
+	await click(gear.slots["armour"].get_global_rect().get_center())
+	await click(gear.rows.get_child(1).get_global_rect().get_center())
+	check(hero.equipped["armour"] == "", "mouse: pick a slot, then Take it off")
+	await click(button_with(gear, "Back").get_global_rect().get_center())
+	check(menu.page == "", "mouse: Back")
+
+	# Only a controller.
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	var missions: Control = menu.pages["mission"]
+	check(menu.page == "mission" and lit_text() == "Report for duty" and missions.tabs[0].text == "In progress (1)", "controller: Mission shows the first job")
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(missions.tab == 1 and missions.rows.get_child(0) is Label, "RB changes tab, and an empty one says so")
+	await pad(JOY_BUTTON_B)
+	check(menu.page == "", "B goes back")
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	check(menu.page == "option" and lit_text() == "Always dash", "controller: Option")
+	await pad(JOY_BUTTON_A)
+	check(prefs.get_value("rpg_always_dash", false), "A turns Always dash on")
+	for i in 2:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	check(not game.world.light_effects and not game.world._lights.visible and not game.battle_screen.light_effects, "Light effects off puts the glow and the flashes out")
+	await pad(JOY_BUTTON_A)
+	check(game.world._lights.visible and game.world._lights.get_child_count() > 10, "and on again lights the lamps")
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_DPAD_LEFT)
+	check(lit_text() == "music" and prefs.volume("music") == 75, "left turns the music down (to %d)" % prefs.volume("music"))
+	for i in 2:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	check(lit_text() == "Walk up", "controller: Keyboard controls")
+
+	# New keys: G for walking right, then E, which Talk already has.
+	var options: Control = menu.pages["option"]
+	for i in 3:
+		await press(KEY_DOWN)
+	check(lit_text() == "Walk right", "down to Walk right")
+	await press(KEY_ENTER)
+	await press(KEY_G)
+	check(prefs.event_name(prefs.binding("rpg_right", "keyboard")) == "G" and menu.page == "option" and root.get_node("Pad").enabled, "Walk right is now G")
+	await press(KEY_ENTER)
+	await press(KEY_E)
+	check(prefs.event_name(prefs.binding("rpg_right", "keyboard")) == "E" and prefs.event_name(prefs.binding("rpg_talk", "keyboard")) == "G", "taking a key that's in use swaps them")
+	await press(KEY_ENTER)
+	await press(KEY_SPACE)
+	check(prefs.event_name(prefs.binding("rpg_right", "keyboard")) == "E" and options.about.text.contains("already has a job"), "Space can't be taken")
+	await press(KEY_ENTER)
+	await press(KEY_ESCAPE)
+	check(menu.page == "option" and options.controls == "keyboard" and prefs.event_name(prefs.binding("rpg_right", "keyboard")) == "E", "Esc while it waits changes nothing")
+	options._show_controls("controller", 1)
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_LEFT_SHOULDER)
+	check(prefs.event_name(prefs.binding("rpg_dash", "controller")) == "LB", "Dash is now LB on a controller")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	check(game.state == game.State.WALKING, "Esc three times is back in the game")
+	var from: float = game.world.hero_at.x
+	await press(KEY_E, 0.4)
+	var ran: float = game.world.hero_at.x - from
+	check(ran > 110, "the new key walks, at a run (%d)" % ran)
+	prefs.set_value("rpg_always_dash", false)
+	from = game.world.hero_at.x
+	await press(KEY_A, 0.4)
+	check(from - game.world.hero_at.x < ran * 0.75, "with Always dash off she walks (%d)" % (from - game.world.hero_at.x))
+	await press(KEY_M)
+	menu.show_page("option")
+	options._show_controls("keyboard", 0)
+	options._reset()
+	check(prefs.event_name(prefs.binding("rpg_right", "keyboard")) == "D" and prefs.event_name(prefs.binding("rpg_dash", "controller")) == "X", "Put them all back does")
+
+	# Command memory.
+	var screen: Control = game.battle_screen
+	screen.step_time = 0.0
+	for on in [false, true]:
+		prefs.set_value("rpg_command_memory", on)
+		game._use_options()
+		hero.restore()
+		screen.start(RpgBattle.new(hero, "thornhide", 1))
+		button_with(screen, "Skills").pressed.emit()
+		button_with(screen, "Lantern").pressed.emit()
+		button_with(screen, "Guard").pressed.emit()
+		check(lit_text() == ("Guard" if on else "Attack"), "command memory %s: the battle menu starts on %s" % ["on" if on else "off", lit_text()])
+	screen.hide()
+
+	# Saving to files, then loading one from the title screen.
+	menu.show_page("save")
+	check(menu.pages["save"].rows.get_child(0).disabled and root.gui_get_focus_owner().name == &"File1", "Save starts on File 1, and the autosave can't be picked")
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	check(FileAccess.file_exists(game.path_of(2)) and not FileAccess.file_exists(game.path_of(1)) and not game.ask_box.visible and root.gui_get_focus_owner().name == &"File2", "Enter saves to File 2")
+	hero.coins = 500
+	await press(KEY_ENTER)
+	check(game.ask_box.visible and lit_text() == "Keep it", "saving over it asks first")
+	await pad(JOY_BUTTON_B)
+	check(not game.ask_box.visible and RpgHero.load_saved(game.path_of(2)).coins == 77 and root.gui_get_focus_owner().name == &"File2", "B says no")
+	await press(KEY_ENTER)
+	button_with(game, "Replace it").pressed.emit()
+	check(RpgHero.load_saved(game.path_of(2)).coins == 500, "Replace it does")
+	hero.coins = 9
+	await press(KEY_ESCAPE)
+	button_with(menu, "Quit").pressed.emit()
+	check(game.ask_box.visible, "Quit asks")
+	button_with(game, "Title screen").pressed.emit()
+	await process_frame
+	check(game.state == game.State.MENU and RpgHero.load_saved(SAVE).coins == 9 and button_with(game, "Continue") != null, "the title screen, with the game saved")
+	button_with(game, "Load a file").pressed.emit()
+	await process_frame
+	check(menu.visible and root.gui_get_focus_owner().name == &"File0", "Load a file shows the files")
+	await press(KEY_ESCAPE)
+	check(not menu.visible and button_with(game, "Continue") != null, "Esc goes back to the title")
+	button_with(game, "Load a file").pressed.emit()
+	await process_frame
+	await press(KEY_DOWN)
+	check(root.gui_get_focus_owner().name == &"File2", "empty files are skipped")
+	await press(KEY_ENTER)
+	check(game.ask_box.visible, "loading over a different autosave asks first")
+	button_with(game, "Load it").pressed.emit()
+	await process_frame
+	check(game.state == game.State.WALKING and game.hero.coins == 500 and not menu.visible and not game.ask_box.visible, "then you're playing File 2")
 	game.queue_free()
 	await process_frame
 

@@ -14,6 +14,43 @@ const NAMES := {
 }
 const BYE := ["Goodbye", "bye"]
 
+## The mission log. Each has one line to tick off per step.
+const MISSIONS := [
+	{"title": "Report for duty", "from": "The Wardens' Hall", "place": "Lanternmoor", "reward": "Your first job",
+		"about": "You've come to Lanternmoor to serve as a road warden. Work for wardens is pinned to the notice board.",
+		"steps": ["Take a job from the notice board"]},
+	{"title": "Lamps on the Moor Road", "from": "The notice board", "place": "The Moor Road", "reward": "%d coins" % GameSettings.RPG_REWARD_FIRST,
+		"about": "Lamps on the Moor Road are going out, and things are creeping in from the bog. Go through the south gate and make the road safe.",
+		"steps": ["Beat monsters on the moor", "Report to Captain Idris"]},
+	{"title": "Old Thornhide", "from": "Captain Idris", "place": "The stone circle", "reward": "%d coins and a Tusk Charm" % GameSettings.RPG_REWARD_BOSS,
+		"about": "A boar the size of a cart is driving everything out of the bog. Find him in the south-east of the moor. Guard when he paws the ground.",
+		"steps": ["Beat Old Thornhide", "Report to Captain Idris"]},
+]
+# Quest step -> [which mission, which of its steps].
+const AT := {RpgHero.Quest.NONE: [0, 0], RpgHero.Quest.HUNT: [1, 0], RpgHero.Quest.REPORT: [1, 1], RpgHero.Quest.BOSS: [2, 0], RpgHero.Quest.BOSS_REPORT: [2, 1], RpgHero.Quest.DONE: [3, 0]}
+
+
+## The missions she has been given so far, newest first: each one from MISSIONS,
+## with "done" and "step" (how many of its steps are finished) added.
+static func missions(hero: RpgHero) -> Array:
+	var list := []
+	var at: Array = AT[hero.quest]
+	for i in mini(at[0] + 1, MISSIONS.size()):
+		var mission: Dictionary = MISSIONS[i].duplicate()
+		mission["done"] = i < at[0]
+		mission["step"] = mission["steps"].size() if mission["done"] else at[1]
+		list.push_front(mission)
+	return list
+
+
+## What to do next, in a few words: "Report to Captain Idris".
+static func goal(hero: RpgHero) -> String:
+	var at: Array = AT[hero.quest]
+	if at[0] >= MISSIONS.size():
+		return "Chapter one finished"
+	var words: String = MISSIONS[at[0]]["steps"][at[1]]
+	return "%s (%d of %d)" % [words, hero.kills, GameSettings.RPG_QUEST_KILLS] if hero.quest == RpgHero.Quest.HUNT else words
+
 
 ## What the quest box in the corner says.
 static func quest_text(hero: RpgHero) -> String:
@@ -49,8 +86,8 @@ static func talk(id: String, hero: RpgHero) -> Dictionary:
 			return _say("innkeeper", ["A bed and a hot supper is %d coins. You'll wake up good as new." % GameSettings.RPG_INN_COST], [["Rest (%d coins)" % GameSettings.RPG_INN_COST, "rest"], BYE])
 		"smith":
 			if hero.gear >= GameSettings.RPG_GEAR_MAX:
-				return _say(id, ["Not a scratch on you. Come back when that leather has seen some work.", "Mind you do come back. Worn gear hits softer and stops less."])
-			return _say(id, ["Let's see. %d out of %d. I can have that sound again for %d coins." % [hero.gear, GameSettings.RPG_GEAR_MAX, hero.repair_cost()]], [["Repair (%d coins)" % hero.repair_cost(), "repair"], BYE])
+				return _say(id, ["Not a scratch on you. Mind you come back when there is: worn gear hits softer and stops less."], [["Weapons and armour", "wares:smith"], BYE])
+			return _say(id, ["Let's see. %d out of %d. I can have that sound again for %d coins." % [hero.gear, GameSettings.RPG_GEAR_MAX, hero.repair_cost()]], [["Repair (%d coins)" % hero.repair_cost(), "repair"], ["Weapons and armour", "wares:smith"], BYE])
 		"guard":
 			return _say(id, ["The Moor Road is through this gate. It's open country, so stay sharp.", "If a fight goes badly, run. There's no shame in it, and you can try again."])
 		"elder":
@@ -94,8 +131,22 @@ static func _shop(hero: RpgHero, words: String) -> Dictionary:
 	for id: String in GameSettings.RPG_ITEMS:
 		var item: Dictionary = GameSettings.RPG_ITEMS[id]
 		choices.append(["%s, %d coins (have %d)" % [item["name"], item["cost"], hero.items[id]], "buy:" + id])
+	choices.append(["Rings and charms", "wares:merchant"])
 	choices.append(BYE)
 	return _say("merchant", [words], choices)
+
+
+## Equipment for sale, leaving out what she already has.
+static func _wares(who: String, hero: RpgHero, words: String) -> Dictionary:
+	var choices := []
+	for id: String in GameSettings.RPG_EQUIPMENT:
+		var thing: Dictionary = GameSettings.RPG_EQUIPMENT[id]
+		if thing.get("sold", "") == who and not id in hero.owned:
+			choices.append(["%s, %d coins (%s)" % [thing["name"], thing["cost"], RpgHero.bonus_text(id)], "buy_wear:" + id])
+	if choices.is_empty():
+		words = "You've bought everything I have. Wear it well."
+	choices.append(["Back", "talk:" + who])
+	return _say(who, [words], choices)
 
 
 ## Does what a button says. Returns the next thing said, or {} to stop.
@@ -110,7 +161,9 @@ static func act(action: String, hero: RpgHero) -> Dictionary:
 		"finish":
 			hero.quest = RpgHero.Quest.DONE
 			hero.coins += GameSettings.RPG_REWARD_BOSS
-			return _say("captain", ["That's the end of this first chapter. You can keep exploring, fighting and levelling up. Thank you for playing!"])
+			if not "tusk_charm" in hero.owned:
+				hero.owned.append("tusk_charm")
+			return _say("captain", ["This too: a chip of his tusk, made into a charm. Put it on from Equipment in your menu.", "That's the end of this first chapter. You can keep exploring, fighting and levelling up. Thank you for playing!"])
 		"rest":
 			if hero.rest():
 				return _say("innkeeper", ["Morning! You look much better. HP and MP are full."])
@@ -125,4 +178,14 @@ static func act(action: String, hero: RpgHero) -> Dictionary:
 				if hero.buy(id):
 					return _shop(hero, "One %s, all yours. %s" % [GameSettings.RPG_ITEMS[id]["name"], GameSettings.RPG_ITEMS[id]["about"]])
 				return _shop(hero, "You're a bit short of coins for that one.")
+			if action.begins_with("wares:"):
+				return _wares(action.trim_prefix("wares:"), hero, "Have a look. What's your fancy?")
+			if action.begins_with("talk:"):
+				return talk(action.trim_prefix("talk:"), hero)
+			if action.begins_with("buy_wear:"):
+				var thing := action.trim_prefix("buy_wear:")
+				var who: String = GameSettings.RPG_EQUIPMENT[thing]["sold"]
+				if hero.buy_equipment(thing):
+					return _wares(who, hero, "%s, all yours. Put it on from Equipment in your menu." % GameSettings.RPG_EQUIPMENT[thing]["name"])
+				return _wares(who, hero, "You're a bit short of coins for that one.")
 	return {}

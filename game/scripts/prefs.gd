@@ -28,6 +28,11 @@ const REBINDABLE_ACTIONS := {
 	"ui_left": "Move left",
 	"ui_right": "Move right",
 }
+## The same, for Lanternmoor (game 7). Changed in its own Options screen.
+const RPG_ACTIONS := {
+	"rpg_up": "Walk up", "rpg_down": "Walk down", "rpg_left": "Walk left", "rpg_right": "Walk right",
+	"rpg_talk": "Talk or look", "rpg_dash": "Dash (hold)", "rpg_menu": "Open the menu",
+}
 
 ## Where settings are kept. Tests point this somewhere else.
 var path := GameSettings.SETTINGS_PATH
@@ -38,7 +43,7 @@ var _default_events := {}
 
 
 func _ready() -> void:
-	for action in rebindable_actions():
+	for action in rebindable_actions() + RPG_ACTIONS.keys():
 		_default_events[action] = InputMap.action_get_events(action)
 	load_settings()
 
@@ -167,20 +172,34 @@ static func event_name(event: InputEvent) -> String:
 
 ## Replaces the action's key (or controller button) with this one and saves it.
 func rebind(action: String, kind: String, event: InputEvent) -> void:
-	var old := binding(action, kind)
-	if old:
-		InputMap.action_erase_event(action, old)
-	InputMap.action_add_event(action, event)
+	_swap_event(action, binding(action, kind), event)
 	_config.set_value("keybinds", "%s/%s" % [action, kind], event)
 	save()
 
 
-## Puts every binding back as the game ships.
-func reset_keybinds() -> void:
-	if _config.has_section("keybinds"):
-		_config.erase_section("keybinds")
+# Puts the new event exactly where the old one was, so an action that also has the
+# arrow keys still counts the new key as its main one.
+func _swap_event(action: String, old: InputEvent, new: InputEvent) -> void:
+	var events := InputMap.action_get_events(action)
+	var at := events.find(old)
+	if at >= 0:
+		events[at] = new
+	else:
+		events.append(new)
+	InputMap.action_erase_events(action)
+	for event in events:
+		InputMap.action_add_event(action, event)
+
+
+## Puts these actions' bindings back as the game ships. With no list: the ones in
+## Settings > Controls.
+func reset_keybinds(actions: Array = rebindable_actions()) -> void:
+	for action in actions:
+		for kind in ["keyboard", "controller"]:
+			if _config.has_section_key("keybinds", "%s/%s" % [action, kind]):
+				_config.erase_section_key("keybinds", "%s/%s" % [action, kind])
 	save()
-	for action in _default_events:
+	for action in actions:
 		InputMap.action_erase_events(action)
 		for event in _default_events[action]:
 			InputMap.action_add_event(action, event)
@@ -192,14 +211,11 @@ func rebindable_actions() -> Array:
 
 
 func _apply_keybinds() -> void:
-	for action in rebindable_actions():
+	for action in rebindable_actions() + RPG_ACTIONS.keys():
 		for kind in ["keyboard", "controller"]:
 			var key := "%s/%s" % [action, kind]
 			if not _config.has_section_key("keybinds", key):
 				continue
 			var saved = _config.get_value("keybinds", key)
 			if saved is InputEvent:
-				var old := binding(action, kind)
-				if old:
-					InputMap.action_erase_event(action, old)
-				InputMap.action_add_event(action, saved)
+				_swap_event(action, binding(action, kind), saved)

@@ -24,6 +24,12 @@ var safe := 0.0
 ## Set each frame by rpg_game.gd: which way the player is pushing.
 var push := Vector2.ZERO
 var paused := false
+## Set by rpg_game.gd: is she dashing, and do the lamps glow?
+var dashing := false
+var light_effects := true:
+	set(on):
+		light_effects = on
+		_lights.visible = on
 
 var _ground := Node2D.new()
 var _ground_art: Texture2D # kept here, because a drawn texture vanishes if nothing holds it
@@ -32,6 +38,9 @@ var _things := Node2D.new() # sorted so whatever is lower on screen is in front
 var _hero: Sprite2D
 var _ghost := Sprite2D.new() # a faint copy of the hero, on top, so a roof never hides her
 var _step := 0.0
+var _lights := Node2D.new() # the glow round every lamp
+var _glow := GradientTexture2D.new()
+var _time := 0.0
 
 
 func _ready() -> void:
@@ -54,6 +63,19 @@ func _ready() -> void:
 	_ghost.vframes = 4
 	_ghost.modulate.a = 0.35
 	add_child(_ghost)
+	_glow.gradient = Gradient.new()
+	_glow.gradient.set_color(0, Color(1.0, 0.72, 0.36, 0.55))
+	_glow.gradient.set_color(1, Color(1.0, 0.5, 0.2, 0.0))
+	_glow.gradient.add_point(0.25, Color(1.0, 0.64, 0.3, 0.28))
+	_glow.fill = GradientTexture2D.FILL_RADIAL
+	_glow.fill_from = Vector2(0.5, 0.5)
+	_glow.fill_to = Vector2(1.0, 0.5)
+	_glow.width = 128
+	_glow.height = 128
+	var adding := CanvasItemMaterial.new()
+	adding.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_lights.material = adding
+	add_child(_lights)
 
 
 ## Puts a map on screen with the hero at `at` (zero: the map's own start).
@@ -64,9 +86,15 @@ func open(new_map: String, at: Vector2, with_boss: bool) -> void:
 	for child in _things.get_children():
 		_things.remove_child(child)
 		child.queue_free()
+	for light in _lights.get_children():
+		_lights.remove_child(light)
+		light.queue_free()
 	for prop: Array in RpgMaps.props_of(map):
 		var picture: Texture2D = load(ART + "prop_%s.png" % prop[0])
 		_place(picture, prop[1], Vector2(-picture.get_width() / 2.0, -picture.get_height()))
+		if prop[0] == "lamp":
+			_light(prop[1] - Vector2(0, picture.get_height() - 26.0), Vector2(1.6, 1.6))
+			_light(prop[1], Vector2(2.2, 1.1)) # and its pool on the ground
 	for person: Dictionary in info["people"]:
 		var sprite := _walker(person["id"], RpgMaps.pixels(person["at"]))
 		sprite.frame = FACINGS[person["facing"]] * 3
@@ -94,6 +122,15 @@ func _place(picture: Texture2D, at: Vector2, offset: Vector2) -> Sprite2D:
 	sprite.position = at
 	_things.add_child(sprite)
 	return sprite
+
+
+func _light(at: Vector2, size: Vector2) -> void:
+	var light := Sprite2D.new()
+	light.texture = _glow
+	light.use_parent_material = true
+	light.position = at
+	light.scale = size
+	_lights.add_child(light)
 
 
 func _walker(id: String, at: Vector2) -> Sprite2D:
@@ -138,6 +175,9 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.05) # so a slow frame can't jump through a wall
 	safe = maxf(0.0, safe - delta)
+	_time += delta
+	for i in _lights.get_child_count():
+		_lights.get_child(i).modulate.a = 0.85 + 0.15 * sin(_time * 2.3 + floori(i / 2.0) * 1.7) # each lamp flickers in its own time
 	_move_hero(delta)
 	_move_monsters(delta)
 	for exit: Dictionary in RpgMaps.MAPS[map]["exits"]:
@@ -156,8 +196,8 @@ func _move_hero(delta: float) -> void:
 			facing = "right" if way.x > 0 else "left"
 		else:
 			facing = "down" if way.y > 0 else "up"
-		hero_at = slide(hero_at, way * GameSettings.RPG_WALK_SPEED * delta)
-		_step += delta * 7.5
+		hero_at = slide(hero_at, way * (GameSettings.RPG_DASH_SPEED if dashing else GameSettings.RPG_WALK_SPEED) * delta)
+		_step += delta * (11.0 if dashing else 7.5)
 	_show_hero()
 
 

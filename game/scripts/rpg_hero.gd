@@ -1,7 +1,8 @@
 class_name RpgHero
 extends RefCounted
 ## Game 7, Lanternmoor: everything about the player's hero, with no drawing.
-## HP, MP, TP, gear, coins, items, level and quest, plus saving and loading.
+## HP, MP, TP, gear, coins, items, equipment, level and quest, plus saving and
+## loading.
 ## Numbers are in game_settings.gd (RPG_...).
 
 ## Where the story is. Each step waits for the player to do one thing.
@@ -15,6 +16,9 @@ var mp := 0
 var tp := 0
 var gear := GameSettings.RPG_GEAR_MAX
 var items := {}
+var owned: Array = [] # ids in RPG_EQUIPMENT, worn or not
+var equipped := {} # slot -> id, or "" for nothing
+var playtime := 0.0 # seconds
 var quest := Quest.NONE
 var kills := 0 # monsters beaten for the first notice
 var map := "town"
@@ -23,6 +27,8 @@ var place := Vector2.ZERO # where she stands; zero means the map's own start
 
 func _init() -> void:
 	items = GameSettings.RPG_START_ITEMS.duplicate()
+	equipped = GameSettings.RPG_START_EQUIPMENT.duplicate()
+	owned = equipped.values().filter(func(id: String) -> bool: return id != "")
 	restore()
 
 
@@ -45,12 +51,87 @@ func gear_power() -> float:
 	return GameSettings.RPG_WORN_POWER if gear <= GameSettings.RPG_GEAR_WORN else 1.0
 
 
+## Every number in RPG_STATS. Give it another set of equipment to see what that
+## would do. Worn-out gear only makes attack and defence weaker.
+func stats(wearing := equipped) -> Dictionary:
+	var all := {}
+	for id: String in GameSettings.RPG_STATS:
+		var total := float(_stat(id))
+		for thing: String in wearing.values():
+			if thing != "":
+				total += GameSettings.RPG_EQUIPMENT[thing].get(id, 0)
+		all[id] = total * gear_power() if id in ["attack", "defence"] else total
+	return all
+
+
 func attack() -> float:
-	return _stat("attack") * gear_power()
+	return stats()["attack"]
 
 
 func defence() -> float:
-	return _stat("defence") * gear_power()
+	return stats()["defence"]
+
+
+# --- Equipment ---
+
+## "weapon", "armour" or "charm": what goes in this slot.
+static func kind_of(slot: String) -> String:
+	return "charm" if slot.begins_with("charm") else slot
+
+
+## What she owns that could go in this slot, leaving out what's in another one.
+func fits(slot: String) -> Array:
+	return GameSettings.RPG_EQUIPMENT.keys().filter(func(id: String) -> bool:
+		return id in owned and GameSettings.RPG_EQUIPMENT[id]["kind"] == kind_of(slot) and (equipped[slot] == id or not id in equipped.values()))
+
+
+## The equipment she'd have on after putting `id` ("" for nothing) in the slot.
+func wearing_with(slot: String, id: String) -> Dictionary:
+	var after := equipped.duplicate()
+	after[slot] = id
+	return after
+
+
+func equip(slot: String, id: String) -> bool:
+	if id != "" and not id in fits(slot):
+		return false
+	equipped[slot] = id
+	return true
+
+
+## The best she owns in every slot, going by all its numbers added up.
+func best_equipment() -> Dictionary:
+	var best := {}
+	for slot: String in GameSettings.RPG_SLOTS:
+		best[slot] = ""
+		var best_worth := 0
+		for id: String in owned:
+			if GameSettings.RPG_EQUIPMENT[id]["kind"] != kind_of(slot) or id in best.values():
+				continue
+			var worth := 0
+			for stat: String in GameSettings.RPG_STATS:
+				worth += int(GameSettings.RPG_EQUIPMENT[id].get(stat, 0))
+			if worth > best_worth:
+				best[slot] = id
+				best_worth = worth
+	return best
+
+
+func buy_equipment(id: String) -> bool:
+	if id in owned or not _pay(GameSettings.RPG_EQUIPMENT[id]["cost"]):
+		return false
+	owned.append(id)
+	return true
+
+
+## "+8 attack, -1 agility"
+static func bonus_text(id: String) -> String:
+	var parts: Array = []
+	for stat: String in GameSettings.RPG_STATS:
+		var amount := int(GameSettings.RPG_EQUIPMENT[id].get(stat, 0))
+		if amount != 0:
+			parts.append("%+d %s" % [amount, GameSettings.RPG_STATS[stat].to_lower()])
+	return ", ".join(parts)
 
 
 func restore() -> void:
@@ -106,6 +187,20 @@ func use(id: String) -> bool:
 	heal(item.get("hp", 0))
 	add_mp(item.get("mp", 0))
 	wear(-int(item.get("gear", 0)))
+	return true
+
+
+## Skills that heal also work outside battle.
+func can_cast(id: String) -> bool:
+	var skill: Dictionary = GameSettings.RPG_SKILLS[id]
+	return skill.has("heal") and hp < max_hp() and mp >= int(skill.get("mp", 0))
+
+
+func cast(id: String) -> bool:
+	if not can_cast(id):
+		return false
+	add_mp(-int(GameSettings.RPG_SKILLS[id].get("mp", 0)))
+	heal(roundi(max_hp() * float(GameSettings.RPG_SKILLS[id]["heal"])))
 	return true
 
 
@@ -165,7 +260,7 @@ func count_win(monster: String) -> void:
 
 func to_data() -> Dictionary:
 	return {"level": level, "xp": xp, "coins": coins, "hp": hp, "mp": mp, "tp": tp, "gear": gear,
-		"items": items, "quest": quest, "kills": kills, "map": map, "x": place.x, "y": place.y}
+		"items": items, "owned": owned, "equipped": equipped, "playtime": int(playtime), "quest": quest, "kills": kills, "map": map, "x": place.x, "y": place.y}
 
 
 ## Anything missing or out of range in the save falls back to a safe value.
@@ -181,6 +276,19 @@ static func from_data(data: Dictionary) -> RpgHero:
 	var saved_items = data.get("items", {})
 	for id: String in GameSettings.RPG_ITEMS:
 		hero.items[id] = maxi(0, int(saved_items.get(id, 0))) if saved_items is Dictionary else 0
+	var had = data.get("owned")
+	if had is Array: # saves from before there was equipment keep the starting set
+		hero.owned = []
+		for id in had:
+			if id is String and GameSettings.RPG_EQUIPMENT.has(id) and not id in hero.owned:
+				hero.owned.append(id)
+	var wore = data.get("equipped")
+	if wore is Dictionary:
+		for slot: String in hero.equipped:
+			hero.equipped[slot] = ""
+		for slot: String in hero.equipped:
+			hero.equip(slot, str(wore.get(slot, "")))
+	hero.playtime = maxf(0.0, float(data.get("playtime", 0)))
 	hero.quest = clampi(int(data.get("quest", 0)), 0, Quest.DONE) as Quest
 	hero.kills = int(data.get("kills", 0))
 	var saved_map := str(data.get("map", "town"))

@@ -71,7 +71,7 @@ func act(action: String, what := "") -> Array[Dictionary]:
 			hero.add_mp(GameSettings.RPG_MP_GUARD)
 			_say("%s raises her guard." % GameSettings.RPG_HERO_NAME, "hero", 0, "guard")
 		"run":
-			if rng.randf() < GameSettings.RPG_RUN_CHANCE:
+			if rng.randf() < GameSettings.RPG_RUN_CHANCE + edge() * GameSettings.RPG_DODGE_PER_POINT:
 				state = State.RAN
 				_say("%s gets away!" % GameSettings.RPG_HERO_NAME, "hero", 0, "run")
 				return _steps
@@ -98,7 +98,7 @@ func _use_skill(what: String) -> void:
 
 
 func _hit_monster(text: String, power: float, light: bool, kind: String) -> void:
-	var damage := hero.attack() * power
+	var damage := (float(hero.stats()["magic"]) if light else hero.attack()) * power
 	if light:
 		damage *= float(monster.get("light_weak", 1.0))
 	else:
@@ -119,7 +119,7 @@ func _monster_turn() -> void:
 		_say("%s paws the ground. Guard yourself!" % its_name, "monster", 0, "warn")
 	elif rng.randf() < float(monster.get("spores", 0.0)):
 		hero.add_mp(-GameSettings.RPG_SPORES_MP)
-		_hit_hero("%s puffs out spores that sap your MP." % its_name, 0.8, "spores")
+		_hit_hero("%s puffs out spores that sap your MP." % its_name, 0.8, "spores", "magic_defence")
 	else:
 		_hit_hero("%s attacks." % its_name, 1.0, "bash")
 	if hero.hp <= 0:
@@ -127,8 +127,17 @@ func _monster_turn() -> void:
 		_say("%s falls..." % GameSettings.RPG_HERO_NAME, "hero", 0, "beaten")
 
 
-func _hit_hero(text: String, power: float, kind: String) -> void:
-	var damage := float(monster["attack"]) * power - hero.defence()
+## How much quicker she is than the monster (less than 0 if it is quicker).
+func edge() -> int:
+	return int(hero.stats()["agility"]) - int(monster.get("agility", 0))
+
+
+func _hit_hero(text: String, power: float, kind: String, against := "defence") -> void:
+	var dodge := minf(edge() * GameSettings.RPG_DODGE_PER_POINT, GameSettings.RPG_DODGE_MAX)
+	if against == "defence" and dodge > 0.0 and rng.randf() < dodge:
+		_say(text + " %s slips aside!" % GameSettings.RPG_HERO_NAME, "hero", 0, "dodge")
+		return
+	var damage := float(monster["attack"]) * power - float(hero.stats()[against])
 	if guarding:
 		damage *= GameSettings.RPG_GUARD_CUT
 	var amount := _roll(damage)

@@ -8,7 +8,7 @@ const ART := "res://assets/images/rpg/"
 const FOOT := Vector2(420, 500) # where the monster stands
 const STEP_TIME := 0.75 # seconds each step of a turn is shown
 const SOUNDS := {"slash": "sword_clang", "sunder": "mighty_swing", "flare": "fire_flask", "heal": "stone_ward_shimmer", "guard": "stone_ward_shimmer",
-	"bash": "hit_thwack", "charge": "hit_thwack", "spores": "smoke_poof", "warn": "boss_war_horn", "beaten": "smoke_poof", "run": "arrow_thwip"}
+	"bash": "hit_thwack", "charge": "hit_thwack", "spores": "smoke_poof", "warn": "boss_war_horn", "beaten": "smoke_poof", "run": "arrow_thwip", "dodge": "smoke_poof"}
 
 var battle: RpgBattle
 var hud: Control # so the bars follow each step
@@ -16,6 +16,10 @@ var portrait: Control
 var playing := false
 ## Tests set this to 0 to play turns at once.
 var step_time := STEP_TIME
+## From the Options screen: start each menu on what was picked last time, and
+## show bright flashes.
+var remember := false
+var light_effects := true
 
 var monster: TextureRect
 var log_label: Label
@@ -27,6 +31,7 @@ var flash: ColorRect
 var about: Label
 
 var _portrait_home := Vector2.ZERO
+var _picked := {} # menu -> the number of the button last pressed in it
 
 
 func _ready() -> void:
@@ -105,7 +110,7 @@ func show_main() -> void:
 		["Items", show_items, true, "Use something from your bag."],
 		["Guard", _choose.bind("guard", ""), true, "Halve the next hit, and get back a little MP and TP."],
 		["Run", _choose.bind("run", ""), true, "Try to get away."],
-	], 3)
+	], 3, "main")
 
 
 func show_skills() -> void:
@@ -115,7 +120,7 @@ func show_skills() -> void:
 		var cost := "%d MP" % skill["mp"] if skill.has("mp") else "%d TP" % skill["tp"]
 		rows.append(["%s (%s)" % [skill["name"], cost], _choose.bind("skill", id), battle.can("skill", id), skill["about"]])
 	rows.append(["Back", show_main, true, ""])
-	_fill(rows, 2)
+	_fill(rows, 2, "skills")
 
 
 func show_items() -> void:
@@ -124,11 +129,11 @@ func show_items() -> void:
 		var item: Dictionary = GameSettings.RPG_ITEMS[id]
 		rows.append(["%s (%d)" % [item["name"], battle.hero.items[id]], _choose.bind("item", id), battle.can("item", id), item["about"]])
 	rows.append(["Back", show_main, true, ""])
-	_fill(rows, 2)
+	_fill(rows, 2, "items")
 
 
 ## Each row: [text, what it does, can it be picked, what it's for].
-func _fill(rows: Array, columns: int) -> void:
+func _fill(rows: Array, columns: int, which: String) -> void:
 	for old in list.get_children():
 		list.remove_child(old)
 		old.queue_free()
@@ -140,7 +145,11 @@ func _fill(rows: Array, columns: int) -> void:
 	list.add_child(grid)
 	var first: Button = null
 	for row: Array in rows:
-		var button := RpgUi.button(row[0], row[1])
+		var number := grid.get_child_count()
+		var button := RpgUi.button(row[0], func() -> void:
+			if row[0] != "Back":
+				_picked[which] = number
+			row[1].call())
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.disabled = not row[2]
 		button.focus_mode = Control.FOCUS_ALL if row[2] else Control.FOCUS_NONE
@@ -149,6 +158,10 @@ func _fill(rows: Array, columns: int) -> void:
 		grid.add_child(button)
 		if first == null and row[2]:
 			first = button
+	if remember and _picked.has(which):
+		var last: Button = grid.get_child(_picked[which])
+		if not last.disabled:
+			first = last
 	first.grab_focus()
 	_settle_menu()
 
@@ -212,11 +225,11 @@ func _show_step(step: Dictionary) -> void:
 		_shake(portrait, _portrait_home, 14 if kind == "charge" else 8)
 	elif not hurt_hero and amount > 0:
 		_shake(monster, _monster_home(), 16 if kind == "sunder" else 9)
-		monster.modulate = Color(1.9, 1.7, 1.5)
+		monster.modulate = Color(1.9, 1.7, 1.5) if light_effects else Color(1.0, 0.75, 0.7)
 		create_tween().tween_property(monster, "modulate", Color.WHITE, 0.35)
 	match kind:
 		"flare":
-			flash.color.a = 0.55
+			flash.color.a = 0.55 if light_effects else 0.0
 			create_tween().tween_property(flash, "color:a", 0.0, 0.5)
 		"warn":
 			monster.modulate = Color(1.7, 0.8, 0.7)
