@@ -3560,13 +3560,38 @@ static func polyglow_daily_moves(kinds: int, layers: int, blocks: int, gather: i
 const RPG_SAVE_PATH := "user://rpg_save.json"
 const RPG_CELL := 48 # pixels per map square
 const RPG_WALK_SPEED := 215.0 # pixels a second
+const RPG_DASH_SPEED := 345.0 # holding the dash key, or with "Always dash" on
+const RPG_SAVE_FILES := 5 # files to save to by hand, besides the autosave
 const RPG_REACH := 66.0 # how close (pixels) you must be to talk to someone
 const RPG_HERO_NAME := "Maren"
 const RPG_START_COINS := 30
 const RPG_START_ITEMS := {"tonic": 2, "moonwater": 1, "repair_kit": 0}
-# The hero at level 1, and what each level adds.
-const RPG_BASE := {"hp": 120, "mp": 30, "attack": 14, "defence": 6}
-const RPG_PER_LEVEL := {"hp": 14, "mp": 4, "attack": 3, "defence": 2}
+# The hero at level 1, before equipment, and what each level adds.
+const RPG_BASE := {"hp": 120, "mp": 30, "attack": 10, "defence": 4, "agility": 8, "magic": 14, "magic_defence": 4}
+const RPG_PER_LEVEL := {"hp": 14, "mp": 4, "attack": 3, "defence": 2, "agility": 1, "magic": 3, "magic_defence": 2}
+const RPG_STATS := {"attack": "Attack", "defence": "Defence", "agility": "Agility", "magic": "Magic attack", "magic_defence": "Magic defence"}
+# Each point of agility above the monster's is a chance to dodge, up to a limit,
+# and makes running away more likely.
+const RPG_DODGE_PER_POINT := 0.01
+const RPG_DODGE_MAX := 0.25
+# Equipment: one weapon, one suit of armour and three accessories at a time.
+const RPG_SLOTS := {"weapon": "Weapon", "armour": "Armour", "charm1": "Accessory", "charm2": "Accessory", "charm3": "Accessory"}
+const RPG_START_EQUIPMENT := {"weapon": "wardens_blade", "armour": "wardens_leathers", "charm1": "", "charm2": "", "charm3": ""}
+# "kind" is which slots it fits. "sold" is who sells it (an id in rpg_story.gd);
+# without it, it can only be earned.
+const RPG_EQUIPMENT := {
+	"wardens_blade": {"name": "Warden's Blade", "kind": "weapon", "attack": 4, "about": "Plain steel, honestly made. Every warden is given one."},
+	"moor_falchion": {"name": "Moor Falchion", "kind": "weapon", "attack": 8, "agility": -1, "cost": 70, "sold": "smith", "about": "A broad, heavy blade for broad, heavy monsters."},
+	"lantern_steel": {"name": "Lantern Steel", "kind": "weapon", "attack": 7, "magic": 6, "cost": 130, "sold": "smith", "about": "Forged beside the First Lantern. It never quite stops glowing."},
+	"wardens_leathers": {"name": "Warden's Leathers", "kind": "armour", "defence": 2, "magic_defence": 1, "about": "Light travelling leathers, soft with use."},
+	"studded_leathers": {"name": "Studded Leathers", "kind": "armour", "defence": 6, "magic_defence": 1, "agility": -1, "cost": 60, "sold": "smith", "about": "Steel studs turn a bite into a bruise."},
+	"waxed_coat": {"name": "Waxed Coat", "kind": "armour", "defence": 4, "magic_defence": 6, "agility": 1, "cost": 95, "sold": "smith", "about": "Keeps out the rain, and the spores."},
+	"swift_ribbon": {"name": "Swift Ribbon", "kind": "charm", "agility": 5, "cost": 40, "sold": "merchant", "about": "Tie it on and your feet feel lighter."},
+	"ember_ring": {"name": "Ember Ring", "kind": "charm", "magic": 4, "cost": 50, "sold": "merchant", "about": "Warm to the touch, even in the rain."},
+	"moss_ward": {"name": "Moss Ward", "kind": "charm", "magic_defence": 5, "cost": 35, "sold": "merchant", "about": "A pressed leaf that gloomcaps seem to respect."},
+	"iron_band": {"name": "Iron Band", "kind": "charm", "defence": 2, "cost": 45, "sold": "merchant", "about": "Heavy, ugly and very hard to dent."},
+	"tusk_charm": {"name": "Tusk Charm", "kind": "charm", "attack": 3, "defence": 2, "about": "A chip of Old Thornhide's tusk. Lanternmoor's thanks."},
+}
 # TP ("technique points") fill up as you fight and pay for the strongest blow.
 const RPG_TP_MAX := 100
 const RPG_TP_ATTACK := 12 # gained by attacking
@@ -3585,7 +3610,7 @@ const RPG_WORN_POWER := 0.8 # ...and works this well
 const RPG_BROKEN_POWER := 0.55 # with no durability left
 const RPG_REPAIR_COST := 0.4 # coins per point at the smithy
 const RPG_INN_COST := 10
-# "power" multiplies attack. "light" ignores defence, and some monsters hate it.
+# "power" multiplies attack, or magic attack for "light", which ignores defence.
 const RPG_SKILLS := {
 	"flare": {"name": "Lantern Flare", "mp": 8, "power": 1.6, "light": true, "about": "A burst of lantern light. Ignores defence; boglings hate it."},
 	"mend": {"name": "Mend", "mp": 10, "heal": 0.45, "about": "Heals 45% of your HP."},
@@ -3597,9 +3622,9 @@ const RPG_ITEMS := {
 	"repair_kit": {"name": "Repair Kit", "cost": 15, "gear": 40, "about": "Mends 40 points of gear."},
 }
 const RPG_MONSTERS := {
-	"bogling": {"name": "Bogling", "hp": 42, "attack": 15, "defence": 3, "xp": 16, "coins": 8, "light_weak": 1.5},
-	"gloomcap": {"name": "Gloomcap", "hp": 56, "attack": 18, "defence": 5, "xp": 24, "coins": 12, "spores": 0.3},
-	"thornhide": {"name": "Old Thornhide", "hp": 340, "attack": 34, "defence": 8, "xp": 120, "coins": 100, "charge_every": 3},
+	"bogling": {"name": "Bogling", "hp": 42, "attack": 15, "defence": 3, "agility": 8, "xp": 16, "coins": 8, "light_weak": 1.5},
+	"gloomcap": {"name": "Gloomcap", "hp": 56, "attack": 18, "defence": 5, "agility": 5, "xp": 24, "coins": 12, "spores": 0.3},
+	"thornhide": {"name": "Old Thornhide", "hp": 340, "attack": 34, "defence": 8, "agility": 7, "xp": 120, "coins": 100, "charge_every": 3},
 }
 const RPG_SPORES_MP := 6 # MP lost to a Gloomcap's spores
 const RPG_CHARGE_POWER := 2.0 # Old Thornhide's charge, the turn after it paws the ground

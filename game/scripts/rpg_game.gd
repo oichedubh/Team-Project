@@ -10,6 +10,8 @@ extends Control
 ##   rpg_hud.gd            HP, MP, TP and gear
 ##   rpg_talk.gd           the talking box (the words are in rpg_story.gd)
 ##   rpg_battle_screen.gd  battles (the rules are in rpg_battle.gd)
+##   rpg_menu.gd           the menu on Esc or Start, with a screen each for items,
+##                         skills, equipment, missions, options and saving
 ##   rpg_hero.gd           the hero's numbers, and saving
 
 enum State { MENU, WALKING, TALKING, BATTLE, PAUSED }
@@ -18,15 +20,11 @@ const WORLD := preload("res://scripts/rpg_world.gd")
 const HUD := preload("res://scripts/rpg_hud.gd")
 const TALK := preload("res://scripts/rpg_talk.gd")
 const BATTLE := preload("res://scripts/rpg_battle_screen.gd")
+const MENU_SCREEN := preload("res://scripts/rpg_menu.gd")
+const OPTIONS := preload("res://scripts/rpg_page_options.gd")
 const PORTRAIT := preload("res://assets/images/rpg/portrait_hero.png")
 const PORTRAIT_AT := Vector2(862, 56)
 const PORTRAIT_SIZE := Vector2(428, 700)
-
-const MOVE_KEYS := {
-	KEY_W: Vector2.UP, KEY_UP: Vector2.UP, KEY_S: Vector2.DOWN, KEY_DOWN: Vector2.DOWN,
-	KEY_A: Vector2.LEFT, KEY_LEFT: Vector2.LEFT, KEY_D: Vector2.RIGHT, KEY_RIGHT: Vector2.RIGHT,
-}
-const PAD_MOVES := {JOY_BUTTON_DPAD_UP: Vector2.UP, JOY_BUTTON_DPAD_DOWN: Vector2.DOWN, JOY_BUTTON_DPAD_LEFT: Vector2.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2.RIGHT}
 
 var state := State.MENU
 var hero := RpgHero.new()
@@ -44,13 +42,14 @@ var quest_label: Label
 var prompt: PanelContainer
 var prompt_label: Label
 var menu_box: Control
-var pause_box: Control
+var menu: Control
 var note_box: Control
+var ask_box: Control # a question over the menu: "Replace File 2?"
 var fade: ColorRect
 
-var _held := {} # move keys and d-pad buttons held down
 var _fighting := -1 # which monster on the map
 var _using_pad := false
+var _before_ask: Control # what was lit before the question, to go back to
 
 
 func _ready() -> void:
@@ -67,8 +66,6 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != State.MENU:
 		_save()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_held.clear() # or she'd keep walking when you come back
 
 
 # --- Starting ---
@@ -82,15 +79,22 @@ func _show_menu() -> void:
 	var buttons := []
 	if saved:
 		buttons.append(["Continue", _begin])
+	if range(1, GameSettings.RPG_SAVE_FILES + 1).any(func(file: int) -> bool: return FileAccess.file_exists(path_of(file))):
+		buttons.append(["Load a file", _show_files])
 	buttons.append(["New game", _ask_new_game if saved else _new_game])
 	buttons.append(["All games", _to_all_games])
 	_fill_popup(menu_box, "Lanternmoor", "Level %d, %d coins" % [hero.level, hero.coins] if saved else "Lamps are going out on the Moor Road, and it's your job to light them again.", buttons)
 	_set_state(State.MENU)
 
 
-## A new game writes over the old save, so check first.
+func _show_files() -> void:
+	menu_box.hide()
+	menu.open_files(hero)
+
+
+## A new game writes over the autosave, so check first.
 func _ask_new_game() -> void:
-	_fill_popup(menu_box, "Start again?", "This replaces your saved game: level %d, %d coins." % [hero.level, hero.coins], [["Keep my game", _show_menu], ["Start again", _new_game]])
+	_fill_popup(menu_box, "Start again?", "This replaces your autosave: level %d, %d coins. Files you saved yourself are safe." % [hero.level, hero.coins], [["Keep my game", _show_menu], ["Start again", _new_game]])
 
 
 func _new_game() -> void:
@@ -100,6 +104,30 @@ func _new_game() -> void:
 	_open_world()
 	_begin()
 	_save()
+
+
+## Where each save file is kept. 0 is the autosave, in the same place as the only
+## save there was before there were files to choose from.
+func path_of(file: int) -> String:
+	return save_path if file == 0 else "%s_%d.json" % [save_path.get_basename(), file]
+
+
+func _load(file: int) -> void:
+	var saved := RpgHero.load_saved(save_path)
+	if file != 0 and saved and saved.to_data() != RpgHero.load_saved(path_of(file)).to_data():
+		_ask("Load File %d?" % file, "As you play, it takes the place of your autosave: level %d, %d coins." % [saved.level, saved.coins], [["Load it", _load_now.bind(file)], ["Not now", _close_ask]])
+	else:
+		_load_now(file)
+
+
+func _load_now(file: int) -> void:
+	ask_box.hide()
+	hero = RpgHero.load_saved(path_of(file))
+	hud.hero = hero
+	hud.snap()
+	_open_world()
+	_begin()
+	_blink()
 
 
 func _begin() -> void:
@@ -113,15 +141,14 @@ func _open_world() -> void:
 
 func _set_state(new_state: State) -> void:
 	state = new_state
-	_held.clear()
 	world.push = Vector2.ZERO
 	world.paused = state != State.WALKING
 	menu_box.visible = state == State.MENU
-	pause_box.visible = state == State.PAUSED
+	menu.visible = state == State.PAUSED
 	talk.visible = state == State.TALKING
 	battle_screen.visible = state == State.BATTLE
 	quest_panel.visible = state in [State.WALKING, State.TALKING]
-	hud.visible = state != State.MENU
+	hud.visible = not state in [State.MENU, State.PAUSED] # the menu has its own bars
 	prompt.hide()
 	# While walking, the arrow keys and d-pad move the hero, not a menu.
 	Pad.enabled = state != State.WALKING
@@ -136,19 +163,13 @@ func _save() -> void:
 
 # --- Walking ---
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if state != State.MENU:
+		hero.playtime += delta
 	if state != State.WALKING:
 		return
-	var push := Vector2.ZERO
-	for way: Vector2 in _held.values():
-		push += way
-	push = push.limit_length(1.0)
-	if Input.get_connected_joypads().size() > 0:
-		var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-		if stick.length() > 0.3:
-			push = stick
-			_using_pad = true
-	world.push = push
+	world.push = Input.get_vector("rpg_left", "rpg_right", "rpg_up", "rpg_down")
+	world.dashing = Input.is_action_pressed("rpg_dash") != OPTIONS.on("rpg_always_dash")
 	_show_prompt()
 
 
@@ -158,15 +179,15 @@ func _show_prompt() -> void:
 	prompt.visible = not near.is_empty()
 	if near.is_empty():
 		return
-	prompt_label.text = "%s   %s" % ["A" if _using_pad else "E", RpgStory.NAMES[near["id"]]]
+	prompt_label.text = "%s   %s" % [Prefs.event_name(Prefs.binding("rpg_talk", "controller" if _using_pad else "keyboard")), RpgStory.NAMES[near["id"]]]
 	prompt.reset_size()
 	var at: Vector2 = world.on_screen(RpgMaps.pixels(near["at"]))
 	prompt.position = (at - Vector2(prompt.get_combined_minimum_size().x / 2.0, 118)).max(Vector2(8, 8))
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_E and not event.echo and state in [State.TALKING, State.BATTLE]:
-		# E also presses the lit button, so you can talk with one key.
+	if event is InputEventKey and event.is_action_pressed("rpg_talk") and state != State.WALKING:
+		# The talk key also presses the lit button, so you can do everything with it.
 		var focused := get_viewport().gui_get_focus_owner()
 		if focused is Button and focused.is_visible_in_tree() and not focused.disabled:
 			get_viewport().set_input_as_handled()
@@ -174,28 +195,30 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		_using_pad = true
 	elif event is InputEventKey:
 		_using_pad = false
-	if event.is_action_pressed("pause") and _on_pause():
+	if event.is_echo():
+		return
+	# Esc always works, whatever "pause" has been changed to.
+	if (event.is_action_pressed("pause") or (event is InputEventKey and event.is_action_pressed("ui_cancel"))) and _on_pause():
 		get_viewport().set_input_as_handled()
+		return
+	if ask_box.visible and event is InputEventJoypadButton and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_ask()
+		return
+	if state == State.PAUSED and menu.page == "" and not ask_box.visible and event.is_action_pressed("rpg_menu"):
+		get_viewport().set_input_as_handled()
+		_close_menu()
 		return
 	if state != State.WALKING:
 		return
-	var way := Vector2.ZERO
-	if event is InputEventKey and not event.echo:
-		way = MOVE_KEYS.get(event.physical_keycode, Vector2.ZERO)
-	elif event is InputEventJoypadButton:
-		way = PAD_MOVES.get(event.button_index, Vector2.ZERO)
-	if way != Vector2.ZERO:
-		var key: Variant = event.physical_keycode if event is InputEventKey else "pad%d" % event.button_index
-		if event.is_pressed():
-			_held[key] = way
-		else:
-			_held.erase(key)
+	if event.is_action_pressed("rpg_menu"):
 		get_viewport().set_input_as_handled()
-	elif (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E) or (event.is_action_pressed("ui_accept") and not event.is_echo()):
+		open_menu()
+	elif event.is_action_pressed("rpg_talk") or event.is_action_pressed("ui_accept"):
 		var near: Dictionary = world.nearest()
 		if not near.is_empty():
 			get_viewport().set_input_as_handled()
@@ -204,41 +227,78 @@ func _input(event: InputEvent) -> void:
 
 ## Esc, or Start on a controller. Returns true if it did something.
 func _on_pause() -> bool:
-	match state:
-		State.WALKING:
-			_save()
-			_set_state(State.PAUSED)
-			_fill_popup(pause_box, "Paused", _bag_text(), [["Carry on", _begin], ["Use a Red Tonic", _use_tonic], ["Use a Repair Kit", _use_kit], ["All games", _to_all_games]])
-		State.PAUSED:
-			_begin()
-		State.TALKING:
-			talk.pad_back()
-		State.BATTLE:
-			battle_screen.pad_back()
-		_:
-			return false
+	if ask_box.visible:
+		_close_ask()
+	elif menu.visible:
+		menu.back()
+	elif state == State.WALKING:
+		open_menu()
+	elif state == State.TALKING:
+		talk.pad_back()
+	elif state == State.BATTLE and not note_box.visible:
+		battle_screen.pad_back()
+	else:
+		return false
 	return true
 
 
-func _bag_text() -> String:
-	var bag: Array = []
-	for id: String in GameSettings.RPG_ITEMS:
-		bag.append("%s: %d" % [GameSettings.RPG_ITEMS[id]["name"], hero.items[id]])
-	return "%s\n%s" % ["     ".join(bag), "Walk: WASD, arrows or left stick     Talk: E or A\nYour game saves by itself."]
+# --- The menu ---
 
-
-func _use_tonic() -> void:
-	_use_from_bag("tonic")
-
-
-func _use_kit() -> void:
-	_use_from_bag("repair_kit")
-
-
-func _use_from_bag(id: String) -> void:
-	Sound.play("stone_ward_shimmer" if hero.use(id) else "hit_thwack")
-	pause_box.get_node("%Text").text = _bag_text()
+func open_menu() -> void:
 	_save()
+	_set_state(State.PAUSED)
+	menu.open(hero)
+
+
+func _close_menu() -> void:
+	if state == State.MENU: # it was only open to pick a file to load
+		menu.hide()
+		_show_menu()
+	else:
+		_begin()
+
+
+func _save_to(file: int) -> void:
+	if FileAccess.file_exists(path_of(file)):
+		_ask("Replace File %d?" % file, "What's in it now will be gone.", [["Keep it", _close_ask], ["Replace it", _save_now.bind(file)]])
+	else:
+		_save_now(file)
+
+
+func _save_now(file: int) -> void:
+	hero.place = world.hero_at
+	hero.save(path_of(file))
+	Sound.play("stone_ward_shimmer")
+	_close_ask()
+	menu.pages["save"].saved(file)
+
+
+func _ask_quit() -> void:
+	_ask("Stop playing?", "Your game is saved. Continue picks it up from here.", [["Keep playing", _close_ask], ["Title screen", _to_title], ["All games", _to_all_games]])
+
+
+func _to_title() -> void:
+	_save()
+	ask_box.hide()
+	_show_menu()
+
+
+func _ask(title: String, words: String, buttons: Array) -> void:
+	_before_ask = get_viewport().gui_get_focus_owner()
+	_fill_popup(ask_box, title, words, buttons)
+	ask_box.show()
+
+
+func _close_ask() -> void:
+	ask_box.hide()
+	if is_instance_valid(_before_ask) and _before_ask.is_visible_in_tree():
+		_before_ask.grab_focus()
+
+
+func _use_options() -> void:
+	world.light_effects = OPTIONS.on("rpg_light_effects")
+	battle_screen.light_effects = world.light_effects
+	battle_screen.remember = OPTIONS.on("rpg_command_memory")
 
 
 func _on_exit(exit: Dictionary) -> void:
@@ -319,6 +379,8 @@ func _back_to_map() -> void:
 
 
 func _to_all_games() -> void:
+	if state != State.MENU:
+		_save()
 	Pad.enabled = true
 	get_tree().change_scene_to_file(GameSettings.START_MENU_SCENE)
 
@@ -373,8 +435,18 @@ func _build() -> void:
 	talk.chosen.connect(_on_chosen)
 	add_child(talk)
 	menu_box = _make_popup()
-	pause_box = _make_popup()
+	menu = MENU_SCREEN.new()
+	menu.path_of = path_of
+	menu.closed.connect(_close_menu)
+	menu.save_wanted.connect(_save_to)
+	menu.load_wanted.connect(_load)
+	menu.quit_wanted.connect(_ask_quit)
+	menu.hero_changed.connect(_save)
+	menu.options_changed.connect(_use_options)
+	add_child(menu)
 	note_box = _make_popup()
+	ask_box = _make_popup()
+	_use_options()
 
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)

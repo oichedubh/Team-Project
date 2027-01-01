@@ -15,7 +15,7 @@ var _reveal: Tween
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", RpgUi.box())
+	add_theme_stylebox_override("panel", RpgUi.frame())
 	add_to_group("pad_screen")
 	custom_minimum_size = Vector2(610, 0)
 	var column := VBoxContainer.new()

@@ -207,6 +207,12 @@ Made with an AI image tool (OpenAI's GPT Image 2.5, in Figma), from a written de
 
 - `portrait_hero.png` (856 × 1399): the hero. Afterwards the background was cut out, and her hair, arms, hands and the top of her armour were repainted by script.
 
+Made by `python3 tools/art/make_rpg_menu_art.py` (drawings written as code), in `images/rpg/ui/`:
+
+- `panel.svg` (108 × 108): the blue panel with a copper frame. The corners stay as they are and the middle repeats.
+- `button.svg`, `button_lit.svg`, `button_off.svg` (200 × 56): the main menu's banners.
+- `icons.svg` (320 × 320): 25 icons, 64 × 64 each, for items, skills, equipment and the menu.
+
 Made by `python3 tools/art/make_rpg_box.py`:
 
 - `ui/rpg_box.png` (608 × 360): the picture on box 7 of the start menu, from the town and the portrait.
